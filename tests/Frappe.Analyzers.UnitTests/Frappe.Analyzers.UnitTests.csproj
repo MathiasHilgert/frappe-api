@@ -3,6 +3,8 @@
   <ItemGroup>
     <ProjectReference Include="../../eng/analyzers/Frappe.Analyzers/Frappe.Analyzers.csproj" />
     <ProjectReference Include="../Shared/Frappe.Testing.Compilation/Frappe.Testing.Compilation.csproj" />
+    <!-- The handler ports the CQRS rules and the registration generator look for, referenced so a sample uses the real ones. -->
+    <ProjectReference Include="../../src/Platform/Frappe.UseCases/Frappe.UseCases.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />

@@ -43,6 +43,10 @@
     <FrappeTestCode Condition="$(_FrappeRelativeDirectory.StartsWith('tests/Fixtures/')) And !$(MSBuildProjectName.EndsWith('Tests'))">false</FrappeTestCode>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Frappe.Analyzers reads it (build_property.FrappeTestCode): the CQRS rules and the handler registration skip test code. -->
+    <CompilerVisibleProperty Include="FrappeTestCode" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- Analyzer only, never a dependency of what we ship. Its rules are off except where .editorconfig enables them. -->
     <PackageReference Include="StyleCop.Analyzers" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
     <!-- Analyzer only. Sonar's default rule set plus cognitive complexity (S3776), configured in .editorconfig. -->
