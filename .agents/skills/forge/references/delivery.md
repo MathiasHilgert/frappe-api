@@ -75,4 +75,6 @@ the generated `_<timestamp>_` class, restore hand-written `Up`/`Down`), rerun th
    main between two PRs only when they share an area, and stops when a PR is behind or conflicting (rebase it, `just pr-check`, push, rerun the
    queue from it).
 7. Clean up: `git worktree remove`, delete merged local branches, remove scratch paths agents reported.
-8. Update the ODD document: task status, commit, PR, and a Log entry; close the feature with its open follow-ups.
+8. Update the ODD document: task status, commit, PR, and a Log entry.
+9. Settle the open follow-ups with the user (`references/followups.md`): each one is taken now, becomes an issue or is dropped. Then close the
+   feature.

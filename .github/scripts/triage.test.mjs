@@ -48,9 +48,12 @@ test('the type, size and breaking labels that no longer apply are removed; other
   assert.deepEqual(labelsToRemove(current, ['size: S', 'type: ci']), ['type: feat', 'size: L', 'breaking change']);
 });
 
-test('labels.json holds exactly the labels the check can set, each with a color and a description', () => {
+// Labels of issues, which no pull request check sets: an issue gets them from its template.
+const ISSUE_LABELS = ['follow-up'];
+
+test('labels.json holds exactly the labels the check can set and those of issues, each with a color and a description', () => {
   const settable = [...TYPES.map((type) => `type: ${type}`), 'breaking change', ...SIZES.map(({ size }) => `size: ${size}`), ...areas];
-  assert.deepEqual(labels.map(({ name }) => name).toSorted(), settable.toSorted());
+  assert.deepEqual(labels.map(({ name }) => name).toSorted(), [...settable, ...ISSUE_LABELS].toSorted());
   for (const { name, color, description } of labels) {
     assert.match(color, /^[0-9a-f]{6}$/, name);
     assert.ok(description.length > 0 && description.length <= 100, name);

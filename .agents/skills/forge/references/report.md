@@ -30,5 +30,5 @@ the scratchpad, publish it and give the link.
 8. **Signals.** Metrics, logs and alerts an operator now has.
 9. **Decisions that shaped it.** The user's choices that changed the result, each with the option it beat, one line each.
 10. **Delivered as.** The PRs in order (number, one-line purpose, merged or open), and the chain when there are several.
-11. **Left for later.** Follow-ups, accepted risks.
+11. **Left for later.** The follow-up issues by number (`references/followups.md`) and the accepted risks.
 12. **Where to look.** ODD document, main files, the Engram topics of the feature.
