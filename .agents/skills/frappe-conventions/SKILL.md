@@ -110,6 +110,7 @@ and no reviewer will check is a wish, not a rule.
 | add or change a table | data |
 | add or change an HTTP route, request, response, error code | http |
 | write or change tests | tests |
+| add or change a workflow, an action, a CI script or the lint configuration | ci |
 | look up a rule id you saw in code | search the repo for the id |
 
 ## By path (reviewers: union of every matching row)
@@ -123,6 +124,7 @@ and no reviewer will check is a wish, not a rule.
 | `src/Platform/**` | design, boundaries |
 | `src/Modules/*/*.Contracts/**`, `contracts/events/**` | contracts, boundaries |
 | `tests/**` | tests |
+| `.github/**`, `eng/**`, `.justfile` | ci |
 | any `*.cs` | craft, csharp |
 
 ## Card format
