@@ -54,11 +54,13 @@ product code itself.
 | Workflow returns `needs_decision` | Turn open blockers into decision requests and ask them the same way |
 | Speed over depth (user asked) | Review per PR: run `mode: "write"`, open the PRs, then `mode: "review"` with each task's `changedPaths`, `pr` and `signals` (run `scripts/review/signals.py --worktree <wt> --base origin/main` yourself) while CI runs; fix blockers only; advisories go to one final sweep |
 | All tasks `done` | Deliver per `references/delivery.md` |
+| Follow-ups left open after delivery (deferred decisions, parts scoped out, checks proven by hand) | One decision card each: take it now, create an issue or drop it (`references/followups.md`). Never leave one only in the report |
 | After every Workflow run | Measure it: `python3 -I scripts/metrics/run_timings.py <transcript dir of the run>` (or `--latest ~/.claude/projects/<project>`) and add the phases' minutes and the slowest agents to the ODD Log; the retro aggregates them |
 
 ## Execution Steps
 
-0. **Recall** from Engram (`references/memory.md`): lessons, and the feature's mirror and decisions when resuming.
+0. **Recall** from Engram (`references/memory.md`): lessons, and the feature's mirror and decisions when resuming; and the open follow-up
+   issues this feature makes due (`references/followups.md`, Recall).
 1. **Classify and grill** (`references/grill.md`) until every mandatory block is answered.
 2. **Design review and plan** (`references/plan.md`): write `odd/tasks/<feature>.md`, run the design critics, fix the design, set each task's shape,
    risk and contract flags, split into waves and PRs within the budget; show the TL briefing (`references/briefing.md`); wait for go.
@@ -71,7 +73,7 @@ product code itself.
    launch yourself (design review) use their definition files (`references/plan.md`).
 5. **Read** the result; update the ODD document per task (shape, risk, critics run and skipped, verdict, fix review); keep `criticStats` for the
    retro; relay questions or decisions.
-6. **Deliver** (`references/delivery.md`).
+6. **Deliver** (`references/delivery.md`), then settle every follow-up with the user (`references/followups.md`).
 7. **Retro** (`references/retro.md`): gather friction, fix forge or save lessons to Engram.
 8. **Report** (`references/report.md`): the story of what was built, in the chat (a page only when asked).
 
@@ -87,6 +89,7 @@ next step. After delivery: PRs, merges, follow-ups.
 - `references/delivery.md` — commits, PRs, CI, merge, cleanup
 - `references/briefing.md` — the TL briefing shown before go
 - `references/report.md` — the final report: story, pieces, data, events, PRs
+- `references/followups.md` — what a change leaves open: ask to take it now, create an issue or drop it; the issue format
 - `.agents/skills/frappe-conventions/SKILL.md` — the code conventions: its **By task** and **By path** tables say which rule files to read
 - `references/verification.md` — fast build, test and gate policy
 - `references/pitfalls.md` — known tool pitfalls every writer reads first

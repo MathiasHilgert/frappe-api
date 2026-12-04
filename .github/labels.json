@@ -21,5 +21,6 @@
   { "name": "area: engineering", "color": "d4c5f9", "description": "Analyzers, lint settings and just recipes (eng, .justfile)" },
   { "name": "area: agents", "color": "d4c5f9", "description": "Agent skills and conventions (.agents, .claude)" },
   { "name": "area: ci", "color": "d4c5f9", "description": "Workflows and repository configuration (.github)" },
-  { "name": "area: dependencies", "color": "d4c5f9", "description": "Packages, lock files and SDK" }
+  { "name": "area: dependencies", "color": "d4c5f9", "description": "Packages, lock files and SDK" },
+  { "name": "follow-up", "color": "fbca04", "description": "Work or a decision left open on purpose by a merged change" }
 ]
