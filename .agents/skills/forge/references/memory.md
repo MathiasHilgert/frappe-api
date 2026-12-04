@@ -36,7 +36,7 @@ superseded; a new subject gets a new, deliberate topic.
 
 | Stage | Read | Write |
 |---|---|---|
-| 0 Recall | `forge/lessons`, `odd/<feature>/tasks`, `forge/<feature>/decisions` (resume), and the feature's keywords | — |
+| 0 Recall | `forge/lessons`, `odd/<feature>/tasks`, `forge/<feature>/decisions` (resume), and the feature's keywords; then the open issues (`references/followups.md`) | — |
 | 1 Grill | Prior decisions on the same area (search keywords) | Each answered block to `forge/<feature>/decisions` |
 | 2 Design review + plan | — | `forge/<feature>/design`; `odd/<feature>/tasks` once the document exists |
 | 3–5 Workflow | — | Mid-run answers to `decisions`; agents' `learnings[]` and taken non-blocking decisions worth keeping; mirror refresh at each task transition |

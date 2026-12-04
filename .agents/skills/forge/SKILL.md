@@ -59,8 +59,8 @@ product code itself.
 
 ## Execution Steps
 
-0. **Recall** from Engram (`references/memory.md`): lessons, and the feature's mirror and decisions when resuming; and the open follow-up
-   issues this feature makes due (`references/followups.md`, Recall).
+0. **Recall** from Engram (`references/memory.md`): lessons, and the feature's mirror and decisions when resuming. Then review the
+   repository's open issues, always (`references/followups.md`, Recall): the ones this feature makes due go into the grill.
 1. **Classify and grill** (`references/grill.md`) until every mandatory block is answered.
 2. **Design review and plan** (`references/plan.md`): write `odd/tasks/<feature>.md`, run the design critics, fix the design, set each task's shape,
    risk and contract flags, split into waves and PRs within the budget; show the TL briefing (`references/briefing.md`); wait for go.
