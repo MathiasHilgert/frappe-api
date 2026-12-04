@@ -60,6 +60,20 @@
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'Frappe.Analyzers' And '$(MSBuildProjectName)' != 'Frappe.Analyzers.UnitTests' And Exists('$(MSBuildThisFileDirectory)eng/analyzers/Frappe.Analyzers/Frappe.Analyzers.csproj')">
     <ProjectReference Include="$(MSBuildThisFileDirectory)eng/analyzers/Frappe.Analyzers/Frappe.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
   </ItemGroup>
+  <!-- MOD-04: only a module's .Api project references ASP.NET Core; the rest of a module (and a fixture module) runs without it. -->
+  <Target Name="OnlyApiReferencesAspNetCore" BeforeTargets="ResolveFrameworkReferences;CollectPackageReferences" Condition="($(_FrappeRelativeDirectory.StartsWith('src/Modules/')) Or $(_FrappeRelativeDirectory.StartsWith('tests/Fixtures/'))) And !$(MSBuildProjectName.EndsWith('.Api')) And !$(MSBuildProjectName.EndsWith('Tests'))">
+    <ItemGroup>
+      <_AspNetCoreOutsideApi Include="@(FrameworkReference)" Condition="'%(Identity)' == 'Microsoft.AspNetCore.App'" />
+    </ItemGroup>
+    <Error Condition="'@(_AspNetCoreOutsideApi)' != ''" Text="MOD-04: $(MSBuildProjectName) is not a module's .Api project and may not reference Microsoft.AspNetCore.App; move the HTTP code to the module's .Api project." />
+  </Target>
+  <!-- MOD-04 again for ASP.NET Core a package brings in: it appears only after ResolvePackageAssets, as a TransitiveFrameworkReference. -->
+  <Target Name="OnlyApiReferencesAspNetCoreTransitively" AfterTargets="ResolvePackageAssets" Condition="($(_FrappeRelativeDirectory.StartsWith('src/Modules/')) Or $(_FrappeRelativeDirectory.StartsWith('tests/Fixtures/'))) And !$(MSBuildProjectName.EndsWith('.Api')) And !$(MSBuildProjectName.EndsWith('Tests'))">
+    <ItemGroup>
+      <_AspNetCoreOutsideApiTransitive Include="@(TransitiveFrameworkReference)" Condition="'%(Identity)' == 'Microsoft.AspNetCore.App'" />
+    </ItemGroup>
+    <Error Condition="'@(_AspNetCoreOutsideApiTransitive)' != ''" Text="MOD-04: $(MSBuildProjectName) is not a module's .Api project and may not reference Microsoft.AspNetCore.App; move the HTTP code to the module's .Api project." />
+  </Target>
   <ItemGroup>
     <!-- Thresholds of the code metrics rules (CA1502 cyclomatic complexity). -->
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)eng/CodeMetricsConfig.txt" Link="CodeMetricsConfig.txt" />

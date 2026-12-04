@@ -28,10 +28,17 @@ EF Core and Npgsql are referenced only by Infrastructure. Tests: `Frappe.<M>.Uni
 `ContractSuites/`; no database) and `Frappe.<M>.IntegrationTests` (Postgres in Testcontainers; runs the same contract suites on the EF
 implementations).
 
+What a host sees of a module is at most two extension methods: `<M>Module.Add<M>(this IHostApplicationBuilder)`, which
+registers the module's services, and, only when the module serves routes, `Map<M>(this IEndpointRouteBuilder)` in the `.Api`
+project, which maps its endpoints. `Add<M>` never lives in `.Api`, and only `.Api` references ASP.NET Core (MOD-04). The host
+calls them from its one list of modules. There is no module type or interface, and nothing scans assemblies for modules. A module
+has no lifecycle of its own: start and stop work is a standard `IHostedService` registered in `Add<M>`, and options use
+`ValidateOnStart` (MOD-08).
+
 ## One way to write everything
 
 A message is a `record`; a handler is a class with one `Handle(message, cancellationToken)` that implements one platform interface.
-Nothing is registered by hand: `AddModule` scans the module.
+How a module's handlers are registered is not decided yet.
 
 | To... | Write | Implement or call |
 |---|---|---|

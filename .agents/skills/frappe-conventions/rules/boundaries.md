@@ -1,7 +1,7 @@
 # Boundaries
 
-Judgment rules for where code lives and how modules talk. Which project may reference which is a test (`LayeringTests`, `ModuleDoorTests`);
-their failures name the rule id. Here is the part a test cannot decide.
+Judgment rules for where code lives and how modules talk. Which project may reference which is checked by the architecture tests
+(`Frappe.Architecture.Tests`) and the build; their failures name the rule id. Here is the part a test cannot decide.
 
 - CRIT-01 · Create a module only for a bounded context of its own
 - CRIT-02 · Extract to platform on the second real use, without business rules
@@ -12,6 +12,8 @@ their failures name the rule id. Here is the part a test cannot decide.
 - UOW-08 · Nothing external inside the transaction
 - CACHE-02 · Cache only by opt-in, for read-heavy data, with a freshness budget
 - EVT-15 · Consumers: write in the transaction, show after commit
+- MOD-08 · A module has no lifecycle of its own
+- MOD-09 · A module asks the platform itself for what it needs
 
 ## CRIT-01 · Create a module only for a bounded context of its own
 
@@ -84,3 +86,18 @@ their failures name the rule id. Here is the part a test cannot decide.
   client may retry accepts an `Idempotency-Key`.
 - **Why:** a retried message or request must not do the effect twice, and a lost one must not leave half of it.
 - **Aliases:** UOW-09, CQRS-10, HTTP-26.
+
+## MOD-08 · A module has no lifecycle of its own
+
+- **Rule:** work a module must do when the host starts or stops is a standard `IHostedService` it registers in `Add<M>`; options it
+  needs are bound with `ValidateOnStart`. No module start, stop or init hook.
+- **Why:** the host already runs hosted services in order and fails at start on invalid options; a second lifecycle is one more
+  thing to order and to forget.
+- **Bad:** an `IModule.InitializeAsync` the host calls after `Build()`.
+
+## MOD-09 · A module asks the platform itself for what it needs
+
+- **Rule:** `Add<M>` calls every platform `Add…` it needs itself instead of relying on the host or another module to have called it;
+  every platform `Add…` is idempotent, so calling it twice is harmless. `Add<M>` itself runs once because the host lists it once.
+- **Why:** a module that works only when the host remembered a call breaks when it is moved to another host or listed alone in a test.
+- **Bad:** a module that resolves `TimeProvider` and assumes the host called the platform's registration first.
