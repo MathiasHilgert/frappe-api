@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The sample module composed as a host composes it (AddSample, MapSample), one request per route and per error kind (TEST-26). -->
+  <ItemGroup>
+    <ProjectReference Include="../Frappe.Sample.Api/Frappe.Sample.Api.csproj" />
+    <ProjectReference Include="../Frappe.Sample.Infrastructure/Frappe.Sample.Infrastructure.csproj" />
+    <ProjectReference Include="../../../Shared/Frappe.Testing.Http/Frappe.Testing.Http.csproj" />
+  </ItemGroup>
+</Project>

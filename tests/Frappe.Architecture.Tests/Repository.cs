@@ -10,12 +10,17 @@ internal static class Repository
         return modules.Exists ? [.. modules.GetDirectories().Select(directory => directory.Name)] : [];
     }
 
-    /// <summary>The names of the projects (and so of the assemblies) under <paramref name="directory"/>, relative to the root.</summary>
+    /// <summary>
+    /// The names of the production projects (and so of the assemblies) under <paramref name="directory"/>, relative to the root: a
+    /// <c>*Tests</c> project there tests the module and is not part of it.
+    /// </summary>
     public static List<string> ProjectsUnder(string directory)
     {
         var root = new DirectoryInfo(Path.Combine(Root().FullName, directory));
         return root.Exists
-            ? [.. root.EnumerateFiles("*.csproj", SearchOption.AllDirectories).Select(project => Path.GetFileNameWithoutExtension(project.Name))]
+            ? [.. root.EnumerateFiles("*.csproj", SearchOption.AllDirectories)
+                .Select(project => Path.GetFileNameWithoutExtension(project.Name))
+                .Where(name => !name.EndsWith("Tests", StringComparison.Ordinal))]
             : [];
     }
 

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The sample module's aggregates: they decide with Result values and reference only the kernel. -->
+  <ItemGroup>
+    <ProjectReference Include="../../../../src/Platform/Frappe.Results/Frappe.Results.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Frappe.Sample.Application" />
+    <InternalsVisibleTo Include="Frappe.Sample.Infrastructure" />
+    <InternalsVisibleTo Include="Frappe.Sample.UnitTests" />
+    <InternalsVisibleTo Include="Frappe.Sample.IntegrationTests" />
+  </ItemGroup>
+</Project>

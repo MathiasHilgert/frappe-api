@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The sample module's use cases, one folder each; the generator writes AddSampleHandlers for them. -->
+  <ItemGroup>
+    <ProjectReference Include="../Frappe.Sample.Domain/Frappe.Sample.Domain.csproj" />
+    <ProjectReference Include="../Frappe.Sample.Contracts/Frappe.Sample.Contracts.csproj" />
+    <ProjectReference Include="../../../../src/Platform/Frappe.Results/Frappe.Results.csproj" />
+    <ProjectReference Include="../../../../src/Platform/Frappe.UseCases/Frappe.UseCases.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Frappe.Sample.Api" />
+    <InternalsVisibleTo Include="Frappe.Sample.Infrastructure" />
+    <InternalsVisibleTo Include="Frappe.Sample.UnitTests" />
+    <InternalsVisibleTo Include="Frappe.Sample.IntegrationTests" />
+  </ItemGroup>
+</Project>
