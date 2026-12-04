@@ -30,6 +30,12 @@ dotnet_diagnostic.FRP003.severity = warning
 dotnet_diagnostic.FRP004.severity = warning
 # CQRS-03 · Every message has exactly one handler in its assembly (FRP005).
 dotnet_diagnostic.FRP005.severity = warning
+# CQRS-09 · A query never answers a collection: the TResult of IQuery<TResult> is never an array or an IEnumerable<T>, string excepted (FRP006).
+dotnet_diagnostic.FRP006.severity = warning
+# CQRS-12 · <M>Module.Add<M> calls the generated Add<M>Handlers of its Application assembly directly in its body (FRP007).
+dotnet_diagnostic.FRP007.severity = warning
+# CQRS-13 · No parameter in an .Api assembly is typed as a class that implements a handler port (FRP008).
+dotnet_diagnostic.FRP008.severity = warning
 
 # STR-05 · The platform's handler interfaces are IDomainEventHandler<> and IIntegrationEventHandler<>. CA1711 reserves the suffix
 # EventHandler for delegates, which the platform never declares.

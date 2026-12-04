@@ -11,6 +11,11 @@ internal static class FrappeBuild
         RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture,
         System.TimeSpan.FromSeconds(1));
 
+    private static readonly Regex InfrastructureAssembly = new(
+        @"^Frappe\.(?<module>[A-Za-z_][A-Za-z0-9_]*)\.Infrastructure$",
+        RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture,
+        System.TimeSpan.FromSeconds(1));
+
     /// <summary>Whether the project is test code: the build property FrappeTestCode (Directory.Build.props) is true.</summary>
     public static bool IsTestCode(AnalyzerConfigOptions options) =>
         options.TryGetValue("build_property.FrappeTestCode", out var value)
@@ -22,4 +27,15 @@ internal static class FrappeBuild
         var match = ApplicationAssembly.Match(assemblyName ?? string.Empty);
         return match.Success ? match.Groups["module"].Value : null;
     }
+
+    /// <summary>The module <c>M</c> of an assembly named <c>Frappe.M.Infrastructure</c>; null for any other assembly.</summary>
+    public static string? InfrastructureModuleOf(string? assemblyName)
+    {
+        var match = InfrastructureAssembly.Match(assemblyName ?? string.Empty);
+        return match.Success ? match.Groups["module"].Value : null;
+    }
+
+    /// <summary>Whether the assembly is an Api project: its name ends with <c>.Api</c>.</summary>
+    public static bool IsApi(string? assemblyName) =>
+        assemblyName?.EndsWith(".Api", System.StringComparison.Ordinal) == true;
 }
