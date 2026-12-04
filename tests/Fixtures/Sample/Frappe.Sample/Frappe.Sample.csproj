@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A well-formed module the architecture tests check (MOD-01, MOD-02, MOD-03 and MOD-05 must pass on it): its services, without
+       ASP.NET Core (IHostApplicationBuilder is in the base framework). -->
+  <ItemGroup>
+    <ProjectReference Include="../Frappe.Sample.Contracts/Frappe.Sample.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Frappe.Sample.Api" />
+    <InternalsVisibleTo Include="Frappe.Sample.UnitTests" />
+  </ItemGroup>
+</Project>

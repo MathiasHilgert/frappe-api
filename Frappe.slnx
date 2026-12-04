@@ -15,10 +15,19 @@
   <Folder Name="/tests/Analyzers/">
     <Project Path="tests/Frappe.Analyzers.UnitTests/Frappe.Analyzers.UnitTests.csproj" />
   </Folder>
+  <Folder Name="/tests/Architecture/">
+    <Project Path="tests/Frappe.Architecture.Tests/Frappe.Architecture.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Fixtures/Sample/">
+    <Project Path="tests/Fixtures/Sample/Frappe.Sample/Frappe.Sample.csproj" />
+    <Project Path="tests/Fixtures/Sample/Frappe.Sample.Api/Frappe.Sample.Api.csproj" />
+    <Project Path="tests/Fixtures/Sample/Frappe.Sample.Contracts/Frappe.Sample.Contracts.csproj" />
+  </Folder>
   <Folder Name="/tests/Hosts/">
     <Project Path="tests/Hosts/Frappe.Api.IntegrationTests/Frappe.Api.IntegrationTests.csproj" />
   </Folder>
   <Folder Name="/tests/Shared/">
+    <Project Path="tests/Shared/Frappe.Testing.Compilation/Frappe.Testing.Compilation.csproj" />
     <Project Path="tests/Shared/Frappe.Testing.Http/Frappe.Testing.Http.csproj" />
   </Folder>
 </Solution>

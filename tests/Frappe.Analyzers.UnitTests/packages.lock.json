@@ -175,6 +175,12 @@
       },
       "frappe.analyzers": {
         "type": "Project"
+      },
+      "frappe.testing.compilation": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.CodeAnalysis.CSharp": "[5.9.0, )"
+        }
       }
     },
     "net11.0/linux-arm64": {
