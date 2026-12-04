@@ -6,8 +6,14 @@
     <File Path=".editorconfig" />
     <File Path="NuGet.config" />
   </Folder>
+  <Folder Name="/eng/analyzers/">
+    <Project Path="eng/analyzers/Frappe.Analyzers/Frappe.Analyzers.csproj" />
+  </Folder>
   <Folder Name="/src/Hosts/">
     <Project Path="src/Hosts/Frappe.Api/Frappe.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/Analyzers/">
+    <Project Path="tests/Frappe.Analyzers.UnitTests/Frappe.Analyzers.UnitTests.csproj" />
   </Folder>
   <Folder Name="/tests/Hosts/">
     <Project Path="tests/Hosts/Frappe.Api.IntegrationTests/Frappe.Api.IntegrationTests.csproj" />
