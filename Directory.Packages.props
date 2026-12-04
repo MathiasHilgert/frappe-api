@@ -3,6 +3,9 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
+  <ItemGroup Label="Testing">
+    <PackageVersion Include="TUnit" Version="1.81.10" />
+  </ItemGroup>
   <ItemGroup Label="Analyzers">
     <!-- Only SA1402/SA1649 (one type per file, named after it) are enabled, in .editorconfig. StyleCop has had no stable
          release since 1.1.118, which predates modern C#; 1.2.0-beta.556 is the build the .NET community pins. -->
