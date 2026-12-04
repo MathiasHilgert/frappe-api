@@ -1,0 +1,49 @@
+# Assigns the author and sets the area, size and type labels. The calling job checks out .github first and needs
+# `issues: write` and `pull-requests: write`. Used by CI and by the workflow that re-runs it when the title or labels change.
+# What to assign and which labels apply is decided in .github/scripts/triage.mjs; this action only calls GitHub.
+name: Assignee and labels set
+description: Assigns the author and labels the pull request by path, type and size
+
+runs:
+  using: composite
+  steps:
+    - name: Label by path
+      uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
+      with:
+        sync-labels: true
+    - name: Assign the author, and label by type and size
+      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+      with:
+        script: |
+          const { pathToFileURL } = require('node:url');
+          const { assigneeFor, authoredLines, labelsToRemove, wantedLabels } =
+            await import(pathToFileURL(`${process.env.GITHUB_WORKSPACE}/.github/scripts/triage.mjs`));
+          // The event payload is a snapshot: a run started by an older event (CI on a push) can finish after one started by a
+          // title edit, so the title, author and assignees are read fresh from GitHub.
+          const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: context.payload.pull_request.number });
+          const issue = { ...context.repo, issue_number: pr.number };
+
+          const assignee = assigneeFor(pr);
+          if (assignee) {
+            await github.rest.issues.addAssignees({ ...issue, assignees: [assignee] });
+          }
+          const assigned = assignee ?? (pr.user.type === 'Bot' ? 'none (bot author)' : 'none (already assigned)');
+
+          const files = await github.paginate(github.rest.pulls.listFiles, { ...context.repo, pull_number: pr.number, per_page: 100 });
+          const lines = authoredLines(files);
+          const wanted = wantedLabels(pr.title, lines);
+
+          const { data: current } = await github.rest.issues.listLabelsOnIssue({ ...issue, per_page: 100 });
+          const removed = labelsToRemove(current.map((label) => label.name), wanted);
+          for (const name of removed) {
+            try {
+              await github.rest.issues.removeLabel({ ...issue, name });
+            } catch (error) {
+              if (error.status !== 404) throw error; // removed meanwhile by another run
+            }
+          }
+          await github.rest.issues.addLabels({ ...issue, labels: wanted });
+          await core.summary
+            .addRaw(`${lines} authored lines changed. Assigned: ${assigned}. Labels: ${wanted.join(', ')}. `)
+            .addRaw(`Removed: ${removed.join(', ') || 'none'}.`)
+            .write();
