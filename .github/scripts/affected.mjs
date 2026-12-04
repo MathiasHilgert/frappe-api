@@ -1,17 +1,15 @@
 // Which test suites a change can break, from the ProjectReference graph of the repository's .csproj files. A suite is
-// affected when it contains a changed file or references, directly or transitively, a project that contains one. CI runs
-// only the affected unit and integration suites on a pull request; the forge gate runs the same set
-// (`node .github/scripts/affected.mjs <root> <changed path>...`). When in doubt, every suite runs: a change to a shared build
-// file, or to a file the suites read that no project owns (a committed contract, the root .editorconfig).
+// affected when it contains a changed file or references, directly or transitively, a project that contains one. Only the
+// forge gate calls it (`node .github/scripts/affected.mjs <root> <changed path>...`); CI runs every suite. A change to a
+// shared build file (SHARED) affects every suite.
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CATEGORIES, CHECKS, matches } from './changes.mjs';
 
 /** Files every project builds with: a change to one affects every suite. */
 export const SHARED = /(^|\/)Directory\.(Build|Packages)\.(props|targets)$|^global\.json$|^NuGet\.config$|\.slnx$|^eng\//;
 
-/** The forge gate always runs the architecture suite; CI runs it in its own job. */
+/** The forge gate always runs the architecture suite. */
 export const ALWAYS = 'tests/Frappe.Architecture.Tests';
 
 const SKIPPED = new Set(['bin', 'obj', 'node_modules', 'TestResults']);
@@ -93,20 +91,6 @@ export function affected(projects, files) {
     }
     return [...seen].some((project) => touched.has(project));
   });
-}
-
-/**
- * The suites CI runs for a pull request's changed files: '*' for every suite, or the affected ones. Besides a shared build
- * file, a file the suites read that no project owns (a committed contract, the root .editorconfig) runs every suite.
- * @param {Map<string, Set<string>>} projects
- * @param {string[]} files
- * @returns {'*' | string[]}
- */
-export function scope(projects, files) {
-  const read = CHECKS.tests.flatMap((category) => CATEGORIES[category]);
-  const unowned = files.some((file) => owner(projects, file) === undefined && read.some((glob) => matches(glob, file)));
-  const selected = affected(projects, files);
-  return selected === null || unowned ? '*' : selected;
 }
 
 // The forge gate's interface: prints one suite directory per line, the architecture suite always included.

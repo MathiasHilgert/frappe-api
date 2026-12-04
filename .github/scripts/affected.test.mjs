@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { affected, loadProjects, owner, scope } from './affected.mjs';
+import { affected, loadProjects, owner } from './affected.mjs';
 
 // A small repository: a platform library, two modules, a host that references both, and their suites.
 const root = mkdtempSync(join(tmpdir(), 'affected-'));
@@ -56,14 +56,6 @@ test('the owner is the deepest project above the file, and hidden folders such a
   assert.equal(owner(projects, 'src/Modules/Orders/Frappe.Orders.Domain/Sub/Order.cs'), 'src/Modules/Orders/Frappe.Orders.Domain');
   assert.equal(owner(projects, 'README.md'), undefined);
   assert.equal(projects.has('.claude/worktrees/copy/src/Ignored'), false);
-});
-
-test('CI runs every suite for a file the suites read that no project owns, and the affected ones otherwise', () => {
-  assert.equal(scope(projects, ['contracts/openapi/v1.json']), '*');
-  assert.equal(scope(projects, ['.editorconfig']), '*');
-  assert.equal(scope(projects, ['Directory.Packages.props']), '*');
-  assert.deepEqual(scope(projects, ['src/Modules/Menu/Frappe.Menu.Domain/Dish.cs', 'docs/menu.md']), [API, MENU]);
-  assert.deepEqual(scope(projects, ['tools/bruno/menu/list.yml']), []);
 });
 
 test('the forge gate interface prints one suite per line, the architecture suite always included', () => {
