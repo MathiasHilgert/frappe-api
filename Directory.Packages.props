@@ -20,5 +20,8 @@
     <PackageVersion Include="Roslynator.Analyzers" Version="5.0.1" />
     <!-- EF Core LINQ performance rules (N+1, client evaluation, missing AsNoTracking). -->
     <PackageVersion Include="LinqContraband" Version="5.18.0" />
+    <!-- The Roslyn API eng/analyzers/Frappe.Analyzers is built against, and the compiler its tests run samples through. At
+         or below the compiler of the SDK in global.json, or that compiler refuses to load the analyzers. -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" />
   </ItemGroup>
 </Project>
