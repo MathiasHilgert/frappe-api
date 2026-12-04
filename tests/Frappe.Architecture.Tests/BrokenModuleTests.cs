@@ -22,6 +22,20 @@ public sealed class BrokenModuleTests
     }
 
     [Test]
+    public async Task An_add_in_an_unsuffixed_assembly_breaks_MOD_01()
+    {
+        // Arrange
+        var modules = ModuleLoader.FromImages(BrokenModule.WithAddInAnUnsuffixedAssembly());
+
+        // Act
+        var violations = ModuleRules.Check("MOD-01", modules);
+
+        // Assert
+        await Assert.That(violations)
+            .Contains(violation => Names(violation, "MOD-01", "Frappe.Broken.BrokenModule.AddBroken", " in Frappe.Broken must "));
+    }
+
+    [Test]
     public async Task A_map_outside_the_api_assembly_breaks_MOD_02()
     {
         // Arrange
@@ -123,6 +137,16 @@ public sealed class BrokenModuleTests
             }
             """);
 
+        /// <summary>The module's Add, well-formed but in <c>Frappe.Broken</c>, an assembly with no suffix.</summary>
+        public static MetadataReference WithAddInAnUnsuffixedAssembly() => Emit("Frappe.Broken", """
+            namespace Frappe.Broken;
+
+            public static class BrokenModule
+            {
+                public static IHostApplicationBuilder AddBroken(this IHostApplicationBuilder builder) => builder;
+            }
+            """);
+
         /// <summary>The module's Map, well-formed but in <c>Frappe.Broken</c>.</summary>
         public static MetadataReference WithMapOutsideItsApi() => Emit("Frappe.Broken", """
             namespace Frappe.Broken;
@@ -141,7 +165,7 @@ public sealed class BrokenModuleTests
             """);
 
         /// <summary>A well-formed module class, plus a second public class of the same name in another namespace and with no Add.</summary>
-        public static MetadataReference WithASecondModuleClass() => Emit("Frappe.Broken", """
+        public static MetadataReference WithASecondModuleClass() => Emit("Frappe.Broken.Infrastructure", """
             namespace Frappe.Broken
             {
                 public static class BrokenModule

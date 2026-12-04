@@ -5,7 +5,6 @@
     <ProjectReference Include="../Frappe.Sample.Contracts/Frappe.Sample.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="Frappe.Sample.Api" />
     <InternalsVisibleTo Include="Frappe.Sample.UnitTests" />
   </ItemGroup>
 </Project>

@@ -20,7 +20,7 @@ Each module is five projects under `src/Modules/<M>/`:
 |---|---|---|
 | `Frappe.<M>.Domain` | aggregates, value objects, `I<Root>Repository` beside its root, `Events/` (domain events) | the kernel only |
 | `Frappe.<M>.Application` | one folder per use case (message + handler), `Abstractions/` (ports, `I<M>UnitOfWork`), `I<Area>Queries` and read models, `IntegrationEventHandlers/`, `<M>Metrics` | its Domain, any module's Contracts |
-| `Frappe.<M>.Infrastructure` | `Persistence/` (DbContext, configurations, repositories, queries, migrations), one folder per provider, `DependencyInjection.cs` | its Application and Domain |
+| `Frappe.<M>.Infrastructure` | `Persistence/` (DbContext, configurations, repositories, queries, migrations), one folder per provider, `<M>Module.cs` | its Application and Domain |
 | `Frappe.<M>.Api` | HTTP endpoints, their request and response records | its Application and Contracts, never Infrastructure |
 | `Frappe.<M>.Contracts` | `IntegrationEvents/`, the public API other modules may call | `Frappe.IntegrationEvents` only (ARCH-20) |
 
@@ -28,12 +28,12 @@ EF Core and Npgsql are referenced only by Infrastructure. Tests: `Frappe.<M>.Uni
 `ContractSuites/`; no database) and `Frappe.<M>.IntegrationTests` (Postgres in Testcontainers; runs the same contract suites on the EF
 implementations).
 
-What a host sees of a module is at most two extension methods: `<M>Module.Add<M>(this IHostApplicationBuilder)`, which
-registers the module's services, and, only when the module serves routes, `Map<M>(this IEndpointRouteBuilder)` in the `.Api`
-project, which maps its endpoints. `Add<M>` never lives in `.Api`, and only `.Api` references ASP.NET Core (MOD-04). The host
-calls them from its one list of modules. There is no module type or interface, and nothing scans assemblies for modules. A module
-has no lifecycle of its own: start and stop work is a standard `IHostedService` registered in `Add<M>`, and options use
-`ValidateOnStart` (MOD-08).
+What a host sees of a module is at most two extension methods: `<M>Module.Add<M>(this IHostApplicationBuilder)`, which registers
+the module's services, and, only when the module serves routes, `Map<M>(this IEndpointRouteBuilder)` in the `.Api` project, which
+maps its endpoints. `<M>Module` and its `Add<M>` live in `Frappe.<M>.Infrastructure` (MOD-01), never in `.Api` or a project
+without a suffix, and only `.Api` references ASP.NET Core (MOD-04). The host calls them from its one list of modules. There is no
+module type or interface, and nothing scans assemblies for modules. A module has no lifecycle of its own: start and stop work is a
+standard `IHostedService` registered in `Add<M>`, and options use `ValidateOnStart` (MOD-08).
 
 ## One way to write everything
 

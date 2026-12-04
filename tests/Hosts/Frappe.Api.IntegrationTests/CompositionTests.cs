@@ -108,10 +108,24 @@ public sealed class CompositionTests
         var directories = ModuleDirectories();
 
         // Act
-        var failures = ModuleNamingFailures(ApiModules.All, directories);
+        var failures = ModuleNamingFailures(ApiModules.All, directories).Concat(ModuleHomeFailures(ApiModules.All));
 
         // Assert
         await Assert.That(failures).IsEmpty();
+    }
+
+    [Test]
+    public async Task Module_home_check_fails_on_an_add_outside_an_infrastructure_assembly()
+    {
+        // Arrange
+        ModuleEntry[] entries = [new(Samples.AddNothing, null)];
+
+        // Act
+        var failures = ModuleHomeFailures(entries);
+
+        // Assert
+        await Assert.That(failures).IsEquivalentTo([$"MOD-07: {nameof(Samples)}.{nameof(Samples.AddNothing)} is declared in "
+            + $"'Frappe.{Samples.Module}', not in a 'Frappe.<M>.Infrastructure' assembly."]);
     }
 
     [Test]
@@ -227,7 +241,8 @@ public sealed class CompositionTests
     }
 
     /// <summary>
-    /// MOD-07 (S3): every directory under <c>src/Modules</c> is named exactly once; the module of an entry is the assembly of its Add.
+    /// MOD-07 (S3): every directory under <c>src/Modules</c> is named exactly once; the module of an entry is the
+    /// <c>&lt;M&gt;</c> of the assembly <c>Frappe.&lt;M&gt;.Infrastructure</c> that declares its Add.
     /// </summary>
     private static List<string> ModuleNamingFailures(IReadOnlyList<ModuleEntry> entries, IReadOnlyList<string> directories)
     {
@@ -244,6 +259,17 @@ public sealed class CompositionTests
                 + $"not from 'Frappe.{ModuleName(entry)}.Api'."));
         return failures;
     }
+
+    /// <summary>MOD-07 (S3): the Add of every entry is declared in an assembly <c>Frappe.&lt;M&gt;.Infrastructure</c>.</summary>
+    private static List<string> ModuleHomeFailures(IReadOnlyList<ModuleEntry> entries) =>
+        [.. entries.Where(entry => !IsInfrastructure(AddAssembly(entry)))
+            .Select(entry => $"MOD-07: {Name(entry)} is declared in '{AddAssembly(entry)}', not in a 'Frappe.<M>.Infrastructure' assembly.")];
+
+    private static string AddAssembly(ModuleEntry entry) => entry.Add.Method.DeclaringType!.Assembly.GetName().Name!;
+
+    private static bool IsInfrastructure(string assembly) =>
+        assembly.Length > "Frappe..Infrastructure".Length
+        && assembly.StartsWith("Frappe.", StringComparison.Ordinal) && assembly.EndsWith(".Infrastructure", StringComparison.Ordinal);
 
     private static string MapAssembly(ModuleEntry entry) => entry.Map!.Method.DeclaringType!.Assembly.GetName().Name!;
 
@@ -312,9 +338,18 @@ public sealed class CompositionTests
     private static bool IsSequence(Type serviceType) =>
         SequenceServices.Contains(serviceType.IsGenericType ? serviceType.GetGenericTypeDefinition() : serviceType);
 
+    /// <summary>
+    /// The module of <paramref name="entry"/>: <c>&lt;M&gt;</c> of the assembly <c>Frappe.&lt;M&gt;.Infrastructure</c> that declares its Add;
+    /// an Add declared anywhere else names its assembly without <c>Frappe.</c>, and <see cref="ModuleHomeFailures"/> reports it.
+    /// </summary>
     private static string ModuleName(ModuleEntry entry)
     {
-        var assembly = entry.Add.Method.DeclaringType!.Assembly.GetName().Name!;
+        var assembly = AddAssembly(entry);
+        if (IsInfrastructure(assembly))
+        {
+            return assembly["Frappe.".Length..^".Infrastructure".Length];
+        }
+
         return assembly.StartsWith("Frappe.", StringComparison.Ordinal) ? assembly["Frappe.".Length..] : assembly;
     }
 

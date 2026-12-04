@@ -4,7 +4,6 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../Frappe.Sample/Frappe.Sample.csproj" />
     <ProjectReference Include="../Frappe.Sample.Contracts/Frappe.Sample.Contracts.csproj" />
   </ItemGroup>
 </Project>
