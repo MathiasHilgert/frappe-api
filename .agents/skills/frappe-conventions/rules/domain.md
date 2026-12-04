@@ -27,7 +27,7 @@ compiler or test checks that name their rule id.
 
 ## DOM-07 · Aggregates guard their own state
 
-- **Rule:** an aggregate has private setters, static factories and transitions that return `Result<Unit>` and raise their events. Its
+- **Rule:** an aggregate has private setters, static factories and transitions that return `Result` and raise their events. Its
   children are owned or complex types whose mutators are `internal` to the Domain project and are exposed as read-only collections; a child that
   needs its own identity across aggregates or its own lifecycle becomes its own aggregate. Data without behavior is a plain `*Row`, not an
   aggregate. Root-only `DbSet`s, the Domain project boundary and public setters or mutable collections on a domain type (DOM-10) are checked by
@@ -60,7 +60,7 @@ compiler or test checks that name their rule id.
 
 ## CQRS-06 · A command returns only what its answer needs
 
-- **Rule:** a command returns `Unit`, the id it created, or the resource it just wrote when the HTTP contract answers with it. It never reads
+- **Rule:** a command returns `Result`, the id it created, or the resource it just wrote when the HTTP contract answers with it. It never reads
   extra data to enrich the answer; anything else is a query.
 - **Why:** commands stay cheap and their result cannot drift from what was committed.
 
