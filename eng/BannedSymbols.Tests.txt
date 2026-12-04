@@ -1,0 +1,6 @@
+M:System.Threading.Tasks.Task.Delay(System.Int32);Tests wait for an effect through WaitUntil, never for a fixed time (TEST-13); a handler that must hang awaits a TaskCompletionSource
+M:System.Threading.Tasks.Task.Delay(System.Int32,System.Threading.CancellationToken);Tests wait for an effect through WaitUntil, never for a fixed time (TEST-13); a handler that must hang awaits a TaskCompletionSource
+M:System.Threading.Tasks.Task.Delay(System.TimeSpan);Tests wait for an effect through WaitUntil, never for a fixed time (TEST-13); a handler that must hang awaits a TaskCompletionSource
+M:System.Threading.Tasks.Task.Delay(System.TimeSpan,System.Threading.CancellationToken);Tests wait for an effect through WaitUntil, never for a fixed time (TEST-13); a handler that must hang awaits a TaskCompletionSource
+M:System.Threading.Tasks.Task.Delay(System.TimeSpan,System.TimeProvider);Tests wait for an effect through WaitUntil, never for a fixed time (TEST-13); a handler that must hang awaits a TaskCompletionSource
+M:System.Threading.Tasks.Task.Delay(System.TimeSpan,System.TimeProvider,System.Threading.CancellationToken);Tests wait for an effect through WaitUntil, never for a fixed time (TEST-13); a handler that must hang awaits a TaskCompletionSource

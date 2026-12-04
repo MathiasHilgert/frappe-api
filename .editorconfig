@@ -1,0 +1,140 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{json,yaml,yml,xml,csproj,props,targets,slnx}]
+indent_size = 2
+
+[*.cs]
+# CRAFT-03 · CS-05 · File-scoped namespaces (IDE0161) that match their folders (IDE0130, below).
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_style_var_for_built_in_types = true:suggestion
+csharp_style_var_when_type_is_apparent = true:suggestion
+# CS-03 · A class whose constructor only receives dependencies uses a primary constructor (IDE0290). The analyzer reads the
+# option's own severity, so it is warning here too, not only in dotnet_diagnostic.
+csharp_style_prefer_primary_constructors = true:warning
+dotnet_diagnostic.IDE0290.severity = warning
+# CS-06 · Pattern matching over casts and null checks: `as` + null check (IDE0019), `is` + cast (IDE0020),
+# chained comparisons (IDE0078) and `!(x is T)` (IDE0083).
+dotnet_diagnostic.IDE0019.severity = warning
+dotnet_diagnostic.IDE0020.severity = warning
+dotnet_diagnostic.IDE0078.severity = warning
+dotnet_diagnostic.IDE0083.severity = warning
+# CRAFT-03 · Usings sit outside the namespace, System first (System-first is sorted by dotnet format, not a diagnostic).
+csharp_using_directive_placement = outside_namespace:warning
+dotnet_sort_system_directives_first = true
+# CRAFT-04 · Fields are _camelCase, private constants PascalCase, no `this.` (IDE0003 for fields, IDE1006 naming rules below).
+dotnet_style_qualification_for_field = false:warning
+# Private constants and static readonly fields are PascalCase; only instance fields take the underscore.
+dotnet_naming_rule.private_constants_pascal.symbols = private_constants
+dotnet_naming_rule.private_constants_pascal.style = pascal_case
+dotnet_naming_rule.private_constants_pascal.severity = warning
+dotnet_naming_symbols.private_constants.applicable_kinds = field
+dotnet_naming_symbols.private_constants.applicable_accessibilities = private
+dotnet_naming_symbols.private_constants.required_modifiers = const
+dotnet_naming_rule.private_static_readonly_pascal.symbols = private_static_readonly
+dotnet_naming_rule.private_static_readonly_pascal.style = pascal_case
+dotnet_naming_rule.private_static_readonly_pascal.severity = warning
+dotnet_naming_symbols.private_static_readonly.applicable_kinds = field
+dotnet_naming_symbols.private_static_readonly.applicable_accessibilities = private
+dotnet_naming_symbols.private_static_readonly.required_modifiers = static, readonly
+dotnet_naming_style.pascal_case.capitalization = pascal_case
+dotnet_naming_rule.private_fields_underscore.symbols = private_fields
+dotnet_naming_rule.private_fields_underscore.style = underscore_camel
+dotnet_naming_rule.private_fields_underscore.severity = warning
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private
+dotnet_naming_style.underscore_camel.capitalization = camel_case
+dotnet_naming_style.underscore_camel.required_prefix = _
+
+# OBS-14 · Every log is a [LoggerMessage] method; no ILogger.LogInformation/LogWarning/... extension calls (CA1848).
+dotnet_diagnostic.CA1848.severity = warning
+# CA1716: identifiers like "Error" are intentional domain names.
+dotnet_diagnostic.CA1716.severity = suggestion
+# CA1062: nullable reference types already guard public arguments.
+dotnet_diagnostic.CA1062.severity = none
+# CA1040: empty marker interfaces (ICommand<T>, IQuery<T>, IDomainEvent, IIntegrationEvent) are deliberate:
+# they bind a request to its result type, or name a role, at compile time.
+dotnet_diagnostic.CA1040.severity = none
+# CRAFT-02 · CRAFT-11 · IDE style rules are warnings so TreatWarningsAsErrors fails on drift: write modern C#.
+# CS-02 · Collection expressions (IDE0028, IDE0300-IDE0305).
+dotnet_diagnostic.IDE0028.severity = warning
+dotnet_diagnostic.IDE0300.severity = warning
+dotnet_diagnostic.IDE0301.severity = warning
+dotnet_diagnostic.IDE0302.severity = warning
+dotnet_diagnostic.IDE0303.severity = warning
+dotnet_diagnostic.IDE0304.severity = warning
+dotnet_diagnostic.IDE0305.severity = warning
+# CS-05 · CRAFT-03 · File-scoped namespaces.
+dotnet_diagnostic.IDE0161.severity = warning
+dotnet_diagnostic.IDE0090.severity = warning
+# IDE0005 (unused usings) runs in build because GenerateDocumentationFile is on.
+dotnet_diagnostic.IDE0005.severity = warning
+# StyleCop.Analyzers is referenced only for one-type-per-file (SA1402/SA1649, enabled right after): every
+# StyleCop category is off here, so no other StyleCop rule (nor a stylecop.json) is required.
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.SpecialRules.severity = none
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.DocumentationRules.severity = none
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.LayoutRules.severity = none
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.MaintainabilityRules.severity = none
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.NamingRules.severity = none
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.OrderingRules.severity = none
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.ReadabilityRules.severity = none
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.SpacingRules.severity = none
+# CRAFT-06 · ARCH-17 · HTTP-03 · One type per file across the whole repo (one record per file): SA1402 one top-level type per file; SA1649 the file is
+# named after its first type.
+dotnet_diagnostic.SA1402.severity = warning
+dotnet_diagnostic.SA1649.severity = warning
+# CRAFT-03 · CS-05 · IDE0130: a file's namespace matches its folder (RootNamespace + folder path).
+dotnet_diagnostic.IDE0130.severity = warning
+# CRAFT-05 · Methods stay within the complexity budget. S3776: cognitive complexity above 15 (Sonar's default threshold). CA1502: cyclomatic
+# complexity above 10 (threshold in eng/CodeMetricsConfig.txt). Both are off by default; a method over budget fails the build.
+dotnet_diagnostic.S3776.severity = warning
+dotnet_diagnostic.CA1502.severity = warning
+
+[tests/**.cs]
+# TEST-24 · Analyzer relaxations for tests live only here, in .editorconfig.
+# CA1707: test names use underscores for readability.
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.CA2007.severity = none
+# CA1861: inline arrays keep test data next to the assertion.
+dotnet_diagnostic.CA1861.severity = none
+# A test reads top to bottom as one scenario; the complexity budget applies to production code.
+dotnet_diagnostic.S3776.severity = none
+dotnet_diagnostic.CA1502.severity = none
+# Tests talk to local containers and fakes: fixed URIs, loopback IPs, plain http and throwaway passwords are fixtures.
+dotnet_diagnostic.S1075.severity = none
+dotnet_diagnostic.S1313.severity = none
+dotnet_diagnostic.S5332.severity = none
+dotnet_diagnostic.S2068.severity = none
+
+# The fixture modules stand in for production code (tests/Fixtures/<Module>/), so the production rules apply to them again; only
+# their own test projects keep the test relaxations above.
+[tests/Fixtures/**.cs]
+dotnet_diagnostic.CA1707.severity = warning
+dotnet_diagnostic.CA1861.severity = warning
+dotnet_diagnostic.S3776.severity = warning
+dotnet_diagnostic.CA1502.severity = warning
+dotnet_diagnostic.S1075.severity = warning
+dotnet_diagnostic.S1313.severity = warning
+dotnet_diagnostic.S5332.severity = warning
+dotnet_diagnostic.S2068.severity = warning
+
+[tests/Fixtures/*/*Tests/**.cs]
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.CA1861.severity = none
+dotnet_diagnostic.S3776.severity = none
+dotnet_diagnostic.CA1502.severity = none
+dotnet_diagnostic.S1075.severity = none
+dotnet_diagnostic.S1313.severity = none
+dotnet_diagnostic.S5332.severity = none
+dotnet_diagnostic.S2068.severity = none
+
+[**/Migrations/*.cs]
+# EF Core migrations are generated by dotnet-ef; analyzers do not apply to generated code.
+generated_code = true
