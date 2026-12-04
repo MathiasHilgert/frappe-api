@@ -1,11 +1,12 @@
-# Re-runs the title check, under the name CI reports it with, when the pull request is edited: a new title can fix the
-# conventions or break them. The check is the composite action of .github/actions, the same code CI runs, so both
+# Re-runs the checks that read the pull request's title or labels, under the names CI reports them with, when those are
+# edited: a new title can fix the conventions or break them, or change the type and breaking labels, and a label edited
+# by hand is set back by triage. The checks are the composite actions of .github/actions, the same code CI runs, so both
 # workflows report the same verdict (the tests of the CI scripts run in the build job).
 name: Pull request metadata
 
 on:
   pull_request:
-    types: [edited]
+    types: [edited, labeled, unlabeled]
 
 permissions: {}
 
@@ -33,3 +34,26 @@ jobs:
           sparse-checkout: .github
       - name: Validate the title, the commits and the branch
         uses: ./.github/actions/conventions # zizmor: ignore[self-repository]
+
+  triage:
+    name: Assignee and labels set
+    # A pull request from a fork gets a read-only token: there is nothing to label with, so the job is skipped.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Harden the runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+      - name: Check out the conventions
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github
+      - name: Assign the author and label the pull request
+        uses: ./.github/actions/triage # zizmor: ignore[self-repository]

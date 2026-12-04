@@ -1,0 +1,24 @@
+# Area labels by changed path, applied by the "Assignee and labels set" check (actions/labeler). Which part of the system a
+# change touches; what kind of change it is comes from the title ("type:" labels).
+# Every label, with its color and description, is defined in .github/labels.json (`just labels` creates them on GitHub).
+# Run `just labels` once after this file first merges and after every edit of labels.json; until then GitHub creates a
+# missing label with a default color and no description.
+# Only folders that exist have an area: a module or the platform gets its own when it is created, here and in labels.json.
+"area: hosts":
+  - changed-files:
+      - any-glob-to-any-file: ["src/Hosts/**"]
+"area: tests":
+  - changed-files:
+      - any-glob-to-any-file: ["tests/**"]
+"area: engineering":
+  - changed-files:
+      - any-glob-to-any-file: ["eng/**", ".justfile"]
+"area: agents":
+  - changed-files:
+      - any-glob-to-any-file: [".agents/**", ".claude/**"]
+"area: ci":
+  - changed-files:
+      - any-glob-to-any-file: [".github/**"]
+"area: dependencies":
+  - changed-files:
+      - any-glob-to-any-file: ["Directory.Packages.props", "**/packages.lock.json", "global.json", "NuGet.config"]

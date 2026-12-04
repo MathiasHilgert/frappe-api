@@ -27,6 +27,13 @@ lint:
     if command -v typos > /dev/null; then typos --config eng/typos.toml; else echo "typos is not installed; skipped"; fi
     if command -v markdownlint-cli2 > /dev/null; then markdownlint-cli2 --config eng/markdownlint-cli2.jsonc "**/*.md"; else echo "markdownlint-cli2 is not installed; skipped"; fi
 
-# Run the tests of .github/scripts: the title, commit and branch conventions, line length, and which checks a change affects
+# Run the tests of .github/scripts: title, commit and branch conventions, line length, affected checks, triage and its labels
 conventions:
     node --test .github/scripts/*.test.mjs
+
+# Create or update the repository's GitHub labels from .github/labels.json (needs gh signed in with write access)
+labels:
+    jq -r '.[] | [.name, .color, .description] | @tsv' .github/labels.json | \
+    while IFS=$'\t' read -r name color description; do \
+        gh label create "$name" --color "$color" --description "$description" --force; \
+    done
