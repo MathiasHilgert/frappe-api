@@ -38,7 +38,16 @@ standard `IHostedService` registered in `Add<M>`, and options use `ValidateOnSta
 ## One way to write everything
 
 A message is a `record`; a handler is a class with one `Handle(message, cancellationToken)` that implements one platform interface.
-How a module's handlers are registered is not decided yet.
+A generator writes `Add<M>Handlers` for the module's Application assembly, and `Add<M>` calls it directly (CQRS-12). The handler is
+`internal sealed`, named `<Message>Handler`, and implements one port for a `record` message (CQRS-02); a message has exactly one handler
+(CQRS-03). A query never answers a collection: never an array or an `IEnumerable<T>` (CQRS-09). Messages and handlers are `internal`,
+visible (`InternalsVisibleTo`) only to the module's own Api, Infrastructure and tests.
+A caller takes the port (`ICommandHandler<,>`, `IQueryHandler<,>`) and never the handler class (CQRS-13), then calls
+`Handle(message, cancellationToken)`. An endpoint calls a handler; a command handler may call a query handler and never a command
+handler; a hosted service resolves the port from a scope it creates.
+`if (x is Failure failure) return failure;` is the one failure check, on `Result` and on `Result<T>` alike; after it the value is read
+with `x.Value`, which throws on a failed result (no `IsSuccess`, no `UnreachableException`).
+The build checks CQRS-02, CQRS-03, CQRS-09, CQRS-12 and CQRS-13.
 
 | To... | Write | Implement or call |
 |---|---|---|
@@ -51,6 +60,7 @@ How a module's handlers are registered is not decided yet.
 | record a business metric | a `[Counter<T>]` partial in `<M>Metrics` | call it from an integration event handler |
 | receive an HTTP body | `record PlaceOrderRequest(...)` in Api, never the command or query (API-12) | `request.ToCommand()` in the endpoint |
 | answer with an HTTP body | `record OrderResponse(...)` in Api, never the read model (API-13) | `result.ToHttpResult(OrderResponse.From)` |
+| answer a creation | the same response record | `result.ToCreated(id => $"/orders/{id}", PlacedOrderResponse.From)` (201 with `Location`) |
 | map an endpoint | `routes.MapGroup(string.Empty).RequireAuthorization()`, or `.AllowAnonymous()` on purpose (SEC-18) | one `Map<Area>` per `*Endpoints` class |
 | test an endpoint | one request per endpoint in IntegrationTests (TEST-26) | `app.SendAsync("POST /orders/{orderId:guid}/close", ...)` (`Frappe.Testing.Http`) |
 | send an enum outside the code | `value.ToCode()` (`EnumCode`); in a column, `StoredText.Converter<T>()` with `StoredText.Check<T>("column")` | the same snake_case code in a column, an event and a metric tag |
@@ -59,9 +69,11 @@ A command handler finds its root through its repository (one per handler, CQRS-1
 `unitOfWork.CommitAsync`, which dispatches the domain events, writes the outbox and commits in one transaction. What must change in a
 second aggregate is a handler of the domain event the first one raised. Commands and queries are named `<Message>Handler`;
 event handlers `<Purpose>On<Event>`. Counts, durations and failures per message are recorded by the platform with no module code.
-An endpoint hands the message to the handler interface and returns `result.ToHttpResult()`.
-Mappings are written by hand as a static method on the record they build; no mapping library and no mediator (ARCH-21). A request or
-response record holds plain values and records of its own project (API-14); an integration event holds plain data only (EVT-33).
+`unitOfWork.CommitAsync`, domain events and paging arrive with persistence; the sample module does not show them yet.
+An endpoint hands the message to the port and answers with `result.ToHttpResult(...)` or `result.ToCreated(...)`.
+Mappings are written by hand on the type the caller holds: `request.ToCommand()` on the request, `OrderResponse.From(model)` on the
+response; no mapping library and no mediator (ARCH-21). A request or response record holds plain values and records of its own
+project (API-14); an integration event holds plain data only (EVT-33).
 The subscription name is the inbox key: it stays when the class is renamed. A host calls `AddOutboxDispatch` once to deliver the outbox.
 Integration events arrive at least once and in no guaranteed order: a handler that needs order checks the state it reads. A version
 of an event that no handler subscribes to, or a name no registered module declares (a renamed event), fails its delivery instead of
