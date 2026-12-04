@@ -1,2 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- The integration tests read the host's module list (ApiModules.All) to check it; nothing else is internal to them. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Frappe.Api.IntegrationTests" />
+  </ItemGroup>
 </Project>
