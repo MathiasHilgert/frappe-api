@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Api host composed as deployed: what spans modules is checked here, never from one module's suite. -->
+  <ItemGroup>
+    <ProjectReference Include="../../Shared/Frappe.Testing.Http/Frappe.Testing.Http.csproj" />
+    <ProjectReference Include="../../../src/Hosts/Frappe.Api/Frappe.Api.csproj" />
+  </ItemGroup>
+</Project>

@@ -6,4 +6,13 @@
     <File Path=".editorconfig" />
     <File Path="NuGet.config" />
   </Folder>
+  <Folder Name="/src/Hosts/">
+    <Project Path="src/Hosts/Frappe.Api/Frappe.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/Hosts/">
+    <Project Path="tests/Hosts/Frappe.Api.IntegrationTests/Frappe.Api.IntegrationTests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Shared/">
+    <Project Path="tests/Shared/Frappe.Testing.Http/Frappe.Testing.Http.csproj" />
+  </Folder>
 </Solution>
