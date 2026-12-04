@@ -4,14 +4,7 @@
 ignore-hidden = false
 extend-exclude = [
   ".git/",
-]
-
-[default.extend-words]
-# Spanish word in .agents/skills/forge/references/communication.md.
-relevante = "relevante"
-
-[default]
-extend-ignore-re = [
-  # SQL CHECK constraints in the plural: CHECKs.
-  "CHECKs",
+  # The agent skills are not product text and hold templates in Spanish on purpose; .claude/ mirrors them.
+  ".agents/",
+  ".claude/",
 ]
