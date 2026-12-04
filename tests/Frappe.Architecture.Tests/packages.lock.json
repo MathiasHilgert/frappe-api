@@ -163,21 +163,20 @@
           "TUnit.Core": "1.81.10"
         }
       },
-      "frappe.sample": {
-        "type": "Project",
-        "dependencies": {
-          "Frappe.Sample.Contracts": "[1.0.0, )"
-        }
-      },
       "frappe.sample.api": {
         "type": "Project",
         "dependencies": {
-          "Frappe.Sample": "[1.0.0, )",
           "Frappe.Sample.Contracts": "[1.0.0, )"
         }
       },
       "frappe.sample.contracts": {
         "type": "Project"
+      },
+      "frappe.sample.infrastructure": {
+        "type": "Project",
+        "dependencies": {
+          "Frappe.Sample.Contracts": "[1.0.0, )"
+        }
       },
       "frappe.testing.compilation": {
         "type": "Project",

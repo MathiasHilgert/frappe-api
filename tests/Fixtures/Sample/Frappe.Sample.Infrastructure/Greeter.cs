@@ -1,8 +1,8 @@
 using Frappe.Sample.Contracts;
 
-namespace Frappe.Sample;
+namespace Frappe.Sample.Infrastructure;
 
-/// <summary>Greets: an internal type of the module, reached by its routes through <c>InternalsVisibleTo</c>.</summary>
+/// <summary>Greets: an internal type of the module, registered by its <c>AddSample</c>.</summary>
 internal sealed class Greeter
 {
     private readonly SampleGreeting _greeting = new("Hello from the sample module.");

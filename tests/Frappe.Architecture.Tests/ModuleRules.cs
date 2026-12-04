@@ -31,13 +31,13 @@ internal static class ModuleRules
 
     /// <summary>
     /// MOD-01: a module has exactly one <c>public static IHostApplicationBuilder Add&lt;M&gt;(this IHostApplicationBuilder builder)</c>, in a
-    /// public static class <c>&lt;M&gt;Module</c> outside its <c>.Api</c> assembly.
+    /// public static class <c>&lt;M&gt;Module</c> of the assembly <c>Frappe.&lt;M&gt;.Infrastructure</c>.
     /// </summary>
     private static List<string> OneAdd(LoadedModule module)
     {
         var name = $"Add{module.Name}";
         var shape = $"public static IHostApplicationBuilder {name}(this IHostApplicationBuilder builder) in a public static class "
-            + $"{module.Name}Module outside {Api(module)}";
+            + $"{module.Name}Module of {Infrastructure(module)}";
         var methods = MethodsNamed(module, name);
         var right = methods.Where(method => IsAdd(module, method)).ToList();
         var violations = methods.Except(right, SymbolEqualityComparer.Default).Cast<IMethodSymbol>()
@@ -79,14 +79,15 @@ internal static class ModuleRules
     }
 
     /// <summary>
-    /// MOD-03: a module's assemblies expose only <c>&lt;M&gt;Module</c>, its routes class and the types of <c>Frappe.&lt;M&gt;.Contracts</c>;
-    /// everything else is internal.
+    /// MOD-03: a module's assemblies expose only <c>&lt;M&gt;Module</c> of <c>Frappe.&lt;M&gt;.Infrastructure</c>, its routes class and
+    /// the types of <c>Frappe.&lt;M&gt;.Contracts</c>; everything else is internal.
     /// </summary>
     private static IEnumerable<string> OnlyTheDoorIsPublic(LoadedModule module) =>
         module.Assemblies.SelectMany(assembly => TypesOf(assembly.GlobalNamespace)
             .Where(type => IsVisibleOutside(type) && !IsDoor(module, assembly, type))
-            .Select(type => $"MOD-03: {assembly.Name} exposes {type.ToDisplayString()}; only {module.Name}Module, its routes class and the "
-                + $"types of Frappe.{module.Name}.Contracts may be public, everything else is internal."));
+            .Select(type => $"MOD-03: {assembly.Name} exposes {type.ToDisplayString()}; only {module.Name}Module of "
+                + $"{Infrastructure(module)}, its routes class and the types of Frappe.{module.Name}.Contracts may be public, everything "
+                + "else is internal."));
 
     /// <summary>
     /// MOD-05: a module's assembly references another module only through <c>Frappe.&lt;Other&gt;.Contracts</c>, and grants
@@ -114,7 +115,7 @@ internal static class ModuleRules
     private static bool IsAdd(LoadedModule module, IMethodSymbol method) =>
         IsExtensionOf(method, HostBuilder)
         && method.ContainingType.Name == $"{module.Name}Module"
-        && method.ContainingAssembly.Name != Api(module);
+        && method.ContainingAssembly.Name == Infrastructure(module);
 
     private static bool IsMap(LoadedModule module, IMethodSymbol method) =>
         IsExtensionOf(method, RouteBuilder) && method.ContainingAssembly.Name == Api(module);
@@ -155,6 +156,8 @@ internal static class ModuleRules
         });
 
     private static string Api(LoadedModule module) => $"Frappe.{module.Name}.Api";
+
+    private static string Infrastructure(LoadedModule module) => $"Frappe.{module.Name}.Infrastructure";
 
     private static string Describe(IMethodSymbol method) => $"{method.ToDisplayString()} in {method.ContainingAssembly.Name}";
 }

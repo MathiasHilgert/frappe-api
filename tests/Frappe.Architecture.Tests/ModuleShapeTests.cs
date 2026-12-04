@@ -53,7 +53,7 @@ public sealed class ModuleShapeTests
         using (Assert.Multiple())
         {
             await Assert.That(sample.Single().Assemblies.Select(assembly => assembly.Name))
-                .IsEquivalentTo(["Frappe.Sample", "Frappe.Sample.Api", "Frappe.Sample.Contracts"]);
+                .IsEquivalentTo(["Frappe.Sample.Api", "Frappe.Sample.Contracts", "Frappe.Sample.Infrastructure"]);
             await Assert.That(violations).IsEmpty();
         }
     }

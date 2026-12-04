@@ -1,3 +1,4 @@
+using Frappe.Sample.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -12,7 +13,7 @@ public static class SampleEndpoints
     {
         ArgumentNullException.ThrowIfNull(routes);
 
-        routes.MapGet("/sample", (Greeter greeter) => TypedResults.Ok(greeter.Greet())).AllowAnonymous();
+        routes.MapGet("/sample", () => TypedResults.Ok(new SampleGreeting("Hello from the sample module."))).AllowAnonymous();
         return routes;
     }
 }

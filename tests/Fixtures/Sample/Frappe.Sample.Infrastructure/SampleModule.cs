@@ -1,7 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
-namespace Frappe.Sample;
+namespace Frappe.Sample.Infrastructure;
 
 /// <summary>The sample module's services, added to any host (S2).</summary>
 public static class SampleModule
