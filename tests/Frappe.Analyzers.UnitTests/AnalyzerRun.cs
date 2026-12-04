@@ -18,11 +18,24 @@ internal static class AnalyzerRun
     /// <summary>
     /// Like <see cref="DiagnosticsOf"/>, but each source is compiled at the file path given with it, for rules that read where a file lives.
     /// </summary>
-    public static async Task<ImmutableArray<Diagnostic>> DiagnosticsAt(DiagnosticAnalyzer analyzer, params (string Path, string Source)[] files)
+    public static Task<ImmutableArray<Diagnostic>> DiagnosticsAt(DiagnosticAnalyzer analyzer, params (string Path, string Source)[] files) =>
+        Analyze(analyzer, SampleCompilation.Compile("Sample", [], files), testCode: false);
+
+    /// <summary>
+    /// Like <see cref="DiagnosticsOf(DiagnosticAnalyzer, string[])"/>, but compiled into the assembly <paramref name="assemblyName"/>, in
+    /// test code (the build property FrappeTestCode) when <paramref name="testCode"/> is set, for rules that read either.
+    /// </summary>
+    public static Task<ImmutableArray<Diagnostic>> DiagnosticsIn(
+        DiagnosticAnalyzer analyzer, string assemblyName, bool testCode, params string[] sources) =>
+        Analyze(
+            analyzer,
+            SampleCompilation.Compile(assemblyName, [], [.. sources.Select((source, index) => ($"Sample{index}.cs", source))]),
+            testCode);
+
+    private static async Task<ImmutableArray<Diagnostic>> Analyze(DiagnosticAnalyzer analyzer, Compilation compilation, bool testCode)
     {
-        var compilation = SampleCompilation.Compile("Sample", [], files);
         var options = new CompilationWithAnalyzersOptions(
-            new AnalyzerOptions([]),
+            new AnalyzerOptions([], new BuildProperties(testCode)),
             onAnalyzerException: null,
             concurrentAnalysis: false,
             logAnalyzerExecutionTime: false,

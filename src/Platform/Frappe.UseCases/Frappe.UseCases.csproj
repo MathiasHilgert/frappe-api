@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The handler ports a caller takes and a use case implements. IServiceCollection, which the generated registration of each
+       module extends, comes with the shared framework. -->
+  <ItemGroup>
+    <ProjectReference Include="../Frappe.Results/Frappe.Results.csproj" />
+  </ItemGroup>
+</Project>

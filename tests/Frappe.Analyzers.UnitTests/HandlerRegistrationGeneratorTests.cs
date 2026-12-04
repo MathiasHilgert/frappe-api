@@ -1,0 +1,140 @@
+using Microsoft.CodeAnalysis;
+
+namespace Frappe.Analyzers.UnitTests;
+
+/// <summary>
+/// S6: each production assembly named Frappe.&lt;M&gt;.Application gets <c>Add&lt;M&gt;Handlers</c>, which registers every well-shaped
+/// handler as scoped under its port.
+/// </summary>
+public sealed class HandlerRegistrationGeneratorTests
+{
+    private const string Application = "Frappe.Sample.Application";
+
+    [Test]
+    public async Task Each_handler_is_registered_as_scoped_under_its_port()
+    {
+        // Act
+        var output = GeneratorRun.Run(new HandlerRegistrationGenerator(), Application, false, UseCaseSamples.Messages, UseCaseSamples.Handlers);
+
+        // Assert
+        await Assert.That(output.Sources).IsEquivalentTo([Registration(
+            "global::Frappe.UseCases.ICommandHandler<global::Frappe.Sample.Application.Orders.CancelOrderCommand>",
+            "global::Frappe.Sample.Application.Orders.CancelOrderCommandHandler",
+            "global::Frappe.UseCases.IQueryHandler<global::Frappe.Sample.Application.Orders.GetOrdersQuery, string?>",
+            "global::Frappe.Sample.Application.Orders.GetOrdersQueryHandler",
+            "global::Frappe.UseCases.ICommandHandler<global::Frappe.Sample.Application.Orders.PlaceOrderCommand, int>",
+            "global::Frappe.Sample.Application.Orders.PlaceOrderCommandHandler")]);
+    }
+
+    [Test]
+    public async Task The_method_exists_with_no_handlers()
+    {
+        // Act
+        var output = GeneratorRun.Run(new HandlerRegistrationGenerator(), Application, false, UseCaseSamples.Messages);
+
+        // Assert
+        await Assert.That(output.Sources).IsEquivalentTo([Registration()]);
+    }
+
+    [Test]
+    public async Task A_malformed_handler_is_left_out_and_the_method_still_exists()
+    {
+        // Arrange
+        var malformed = UseCaseSamples.CloseOrderHandler("public sealed class CloseOrderCommandHandler : ICommandHandler<CloseOrderCommand>");
+        const string fileLocal = $$"""
+            {{UseCaseSamples.Usings}}
+
+            namespace Frappe.Sample.Application.Orders;
+
+            internal sealed record ArchiveOrderCommand(int OrderId) : ICommand;
+
+            file sealed class ArchiveOrderCommandHandler : ICommandHandler<ArchiveOrderCommand>
+            {
+                public Task<Result> Handle(ArchiveOrderCommand command, CancellationToken cancellationToken) =>
+                    throw new System.NotSupportedException();
+            }
+            """;
+
+        // Act
+        var output = GeneratorRun.Run(new HandlerRegistrationGenerator(), Application, false, UseCaseSamples.CloseOrder, malformed, fileLocal);
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(output.Sources).IsEquivalentTo([Registration()]);
+            await Assert.That(output.Diagnostics).IsEmpty();
+        }
+    }
+
+    [Test]
+    public async Task The_generated_code_compiles()
+    {
+        // Act
+        var output = GeneratorRun.Run(new HandlerRegistrationGenerator(), Application, false, UseCaseSamples.Messages, UseCaseSamples.Handlers);
+
+        // Assert
+        await Assert.That(output.Errors).IsEmpty();
+    }
+
+    [Test]
+    [Arguments("Frappe.Sample.Infrastructure")]
+    [Arguments("Frappe.Sample.Api")]
+    [Arguments("Frappe.Api")]
+    [Arguments("Frappe.Sample.Orders.Application")]
+    [Arguments("Sample.Application")]
+    public async Task An_assembly_not_named_after_a_module_Application_gets_nothing(string assemblyName)
+    {
+        // Act
+        var output = GeneratorRun.Run(new HandlerRegistrationGenerator(), assemblyName, false, UseCaseSamples.Messages, UseCaseSamples.Handlers);
+
+        // Assert
+        await Assert.That(output.Sources).IsEmpty();
+    }
+
+    [Test]
+    public async Task Test_code_gets_nothing()
+    {
+        // Act
+        var output = GeneratorRun.Run(new HandlerRegistrationGenerator(), Application, true, UseCaseSamples.Messages, UseCaseSamples.Handlers);
+
+        // Assert
+        await Assert.That(output.Sources).IsEmpty();
+    }
+
+    [Test]
+    public async Task An_unrelated_edit_reuses_the_registration()
+    {
+        // Act
+        var output = GeneratorRun.Run(new HandlerRegistrationGenerator(), Application, false, UseCaseSamples.Messages, UseCaseSamples.Handlers);
+
+        // Assert
+        await Assert.That(output.RerunReasons).IsNotEmpty().And
+            .All(reason => reason is IncrementalStepRunReason.Cached or IncrementalStepRunReason.Unchanged);
+    }
+
+    /// <summary>The source the generator writes for the Sample module, with one registration per port and handler pair.</summary>
+    private static string Registration(params string[] portsAndHandlers)
+    {
+        const string AddScoped = "global::Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddScoped";
+        var lines = portsAndHandlers.Chunk(2).Select(pair => $"        {AddScoped}<{pair[0]}, {pair[1]}>(services);\n");
+        return $$"""
+            // <auto-generated/>
+            #nullable enable
+
+            namespace Frappe.Sample.Application;
+
+            /// <summary>Registers the handlers of the Sample module (CQRS-03): each one scoped, under its port.</summary>
+            internal static class SampleHandlers
+            {
+                /// <summary>Registers every handler of Frappe.Sample.Application as scoped under the port it implements.</summary>
+                internal static global::Microsoft.Extensions.DependencyInjection.IServiceCollection AddSampleHandlers(
+                    this global::Microsoft.Extensions.DependencyInjection.IServiceCollection services)
+                {
+                    global::System.ArgumentNullException.ThrowIfNull(services);
+            {{string.Concat(lines)}}        return services;
+                }
+            }
+
+            """;
+    }
+}

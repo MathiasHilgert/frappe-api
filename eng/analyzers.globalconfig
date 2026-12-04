@@ -25,6 +25,11 @@ dotnet_diagnostic.FRP001.severity = warning
 dotnet_diagnostic.FRP002.severity = warning
 # CRAFT-10 · A SuppressMessage has a Justification; a #pragma warning disable has a comment on its line or the one above (FRP003).
 dotnet_diagnostic.FRP003.severity = warning
+# CQRS-02 · A handler is a top-level, non-generic, internal sealed class named <Message>Handler that implements one port for a record
+# message, in a Frappe.<M>.Application assembly (FRP004).
+dotnet_diagnostic.FRP004.severity = warning
+# CQRS-03 · Every message has exactly one handler in its assembly (FRP005).
+dotnet_diagnostic.FRP005.severity = warning
 
 # STR-05 · The platform's handler interfaces are IDomainEventHandler<> and IIntegrationEventHandler<>. CA1711 reserves the suffix
 # EventHandler for delegates, which the platform never declares.

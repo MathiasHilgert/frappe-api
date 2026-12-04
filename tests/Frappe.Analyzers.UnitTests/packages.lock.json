@@ -176,10 +176,19 @@
       "frappe.analyzers": {
         "type": "Project"
       },
+      "frappe.results": {
+        "type": "Project"
+      },
       "frappe.testing.compilation": {
         "type": "Project",
         "dependencies": {
           "Microsoft.CodeAnalysis.CSharp": "[5.9.0, )"
+        }
+      },
+      "frappe.usecases": {
+        "type": "Project",
+        "dependencies": {
+          "Frappe.Results": "[1.0.0, )"
         }
       }
     },
