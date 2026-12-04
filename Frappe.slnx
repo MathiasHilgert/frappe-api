@@ -9,6 +9,9 @@
   <Folder Name="/eng/analyzers/">
     <Project Path="eng/analyzers/Frappe.Analyzers/Frappe.Analyzers.csproj" />
   </Folder>
+  <Folder Name="/src/Platform/">
+    <Project Path="src/Platform/Frappe.Results/Frappe.Results.csproj" />
+  </Folder>
   <Folder Name="/src/Hosts/">
     <Project Path="src/Hosts/Frappe.Api/Frappe.Api.csproj" />
   </Folder>
@@ -25,6 +28,9 @@
   </Folder>
   <Folder Name="/tests/Hosts/">
     <Project Path="tests/Hosts/Frappe.Api.IntegrationTests/Frappe.Api.IntegrationTests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Platform/">
+    <Project Path="tests/Platform/Frappe.Results.UnitTests/Frappe.Results.UnitTests.csproj" />
   </Folder>
   <Folder Name="/tests/Shared/">
     <Project Path="tests/Shared/Frappe.Testing.Compilation/Frappe.Testing.Compilation.csproj" />
