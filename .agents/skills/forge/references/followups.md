@@ -53,5 +53,14 @@ Write each follow-up and its outcome (issue number, the change that took it, or 
 
 ## Recall
 
-At step 0 of a new feature, list the open follow-ups (`gh issue list --label follow-up --state open`) and read the ones whose "Pick it up
-when" the new feature fulfils. Raise them in the grill as part of the scope question.
+Every run reviews the repository's open issues at step 0, before the grill and before any research: never skip it, however small the change.
+
+1. List them all: `gh issue list --state open --limit 200 --json number,title,labels`. Every open issue counts, not only `follow-up`.
+2. Read in full (`gh issue view <n>`) each one that touches the area of the request, or whose "Pick it up when" the request fulfils.
+3. Sort what you read: **due** (this feature makes it due or is the work it asks for), **related** (same area, not due) or unrelated.
+4. In the grill's scope question, name every due issue and ask whether it is part of this feature; recommend including it when leaving
+   it out would make the feature decide the same thing twice. Mention the related ones in one line.
+5. Write the issues read and what was decided about each in the ODD `## Log`. An issue taken in becomes a spec, and the pull request
+   that delivers it carries `Closes #<n>`.
+
+If `gh` fails, say so to the user and continue; never report that there are no open issues without having listed them.
