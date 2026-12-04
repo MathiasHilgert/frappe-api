@@ -17,6 +17,8 @@ internal static class HandlerShape
 
     private static readonly ImmutableHashSet<string> Markers = ["ICommand", "ICommand`1", "IQuery`1"];
 
+    private static readonly ImmutableHashSet<string> QueryMarker = ["IQuery`1"];
+
     /// <summary>The handler ports <paramref name="type"/> implements.</summary>
     public static ImmutableArray<INamedTypeSymbol> PortsOf(INamedTypeSymbol type) =>
         [.. type.AllInterfaces.Where(contract => IsUseCases(contract, Ports))];
@@ -25,6 +27,10 @@ internal static class HandlerShape
     public static bool IsMessage(INamedTypeSymbol type) =>
         type.TypeKind is TypeKind.Class or TypeKind.Struct && !type.IsAbstract
         && type.AllInterfaces.Any(contract => IsUseCases(contract, Markers));
+
+    /// <summary>The result type of the query marker <c>IQuery&lt;TResult&gt;</c> when <paramref name="contract"/> is one; null otherwise.</summary>
+    public static ITypeSymbol? QueryResultOf(INamedTypeSymbol contract) =>
+        IsUseCases(contract, QueryMarker) ? contract.TypeArguments[0] : null;
 
     /// <summary>The message a port handles: its first type argument.</summary>
     public static ITypeSymbol MessageOf(INamedTypeSymbol port) => port.TypeArguments[0];
