@@ -27,6 +27,10 @@
     <Project Path="tests/Fixtures/Sample/Frappe.Sample.Infrastructure/Frappe.Sample.Infrastructure.csproj" />
     <Project Path="tests/Fixtures/Sample/Frappe.Sample.Api/Frappe.Sample.Api.csproj" />
     <Project Path="tests/Fixtures/Sample/Frappe.Sample.Contracts/Frappe.Sample.Contracts.csproj" />
+    <Project Path="tests/Fixtures/Sample/Frappe.Sample.Domain/Frappe.Sample.Domain.csproj" />
+    <Project Path="tests/Fixtures/Sample/Frappe.Sample.Application/Frappe.Sample.Application.csproj" />
+    <Project Path="tests/Fixtures/Sample/Frappe.Sample.UnitTests/Frappe.Sample.UnitTests.csproj" />
+    <Project Path="tests/Fixtures/Sample/Frappe.Sample.IntegrationTests/Frappe.Sample.IntegrationTests.csproj" />
   </Folder>
   <Folder Name="/tests/Hosts/">
     <Project Path="tests/Hosts/Frappe.Api.IntegrationTests/Frappe.Api.IntegrationTests.csproj" />

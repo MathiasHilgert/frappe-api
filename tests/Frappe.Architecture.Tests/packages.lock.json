@@ -163,25 +163,59 @@
           "TUnit.Core": "1.81.10"
         }
       },
+      "frappe.endpoints": {
+        "type": "Project",
+        "dependencies": {
+          "Frappe.Results": "[1.0.0, )"
+        }
+      },
+      "frappe.results": {
+        "type": "Project"
+      },
       "frappe.sample.api": {
         "type": "Project",
         "dependencies": {
+          "Frappe.Endpoints": "[1.0.0, )",
+          "Frappe.Sample.Application": "[1.0.0, )",
           "Frappe.Sample.Contracts": "[1.0.0, )"
+        }
+      },
+      "frappe.sample.application": {
+        "type": "Project",
+        "dependencies": {
+          "Frappe.Results": "[1.0.0, )",
+          "Frappe.Sample.Contracts": "[1.0.0, )",
+          "Frappe.Sample.Domain": "[1.0.0, )",
+          "Frappe.UseCases": "[1.0.0, )"
         }
       },
       "frappe.sample.contracts": {
         "type": "Project"
       },
+      "frappe.sample.domain": {
+        "type": "Project",
+        "dependencies": {
+          "Frappe.Results": "[1.0.0, )"
+        }
+      },
       "frappe.sample.infrastructure": {
         "type": "Project",
         "dependencies": {
-          "Frappe.Sample.Contracts": "[1.0.0, )"
+          "Frappe.Sample.Application": "[1.0.0, )",
+          "Frappe.Sample.Contracts": "[1.0.0, )",
+          "Frappe.Sample.Domain": "[1.0.0, )"
         }
       },
       "frappe.testing.compilation": {
         "type": "Project",
         "dependencies": {
           "Microsoft.CodeAnalysis.CSharp": "[5.9.0, )"
+        }
+      },
+      "frappe.usecases": {
+        "type": "Project",
+        "dependencies": {
+          "Frappe.Results": "[1.0.0, )"
         }
       },
       "Microsoft.CodeAnalysis.CSharp": {

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The sample module's handlers, each built with new over in-memory fakes: no container, no database (TEST-24). -->
+  <ItemGroup>
+    <ProjectReference Include="../Frappe.Sample.Application/Frappe.Sample.Application.csproj" />
+  </ItemGroup>
+</Project>

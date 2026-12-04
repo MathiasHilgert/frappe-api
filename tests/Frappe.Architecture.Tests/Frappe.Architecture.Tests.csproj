@@ -4,7 +4,7 @@
        proves every rule passes on a well-formed module. -->
   <ItemGroup>
     <ProjectReference Include="../../src/Modules/**/*.csproj" />
-    <ProjectReference Include="../Fixtures/Sample/**/*.csproj" />
+    <ProjectReference Include="../Fixtures/Sample/**/*.csproj" Exclude="../Fixtures/Sample/**/*Tests.csproj" />
     <ProjectReference Include="../Shared/Frappe.Testing.Compilation/Frappe.Testing.Compilation.csproj" />
   </ItemGroup>
 </Project>

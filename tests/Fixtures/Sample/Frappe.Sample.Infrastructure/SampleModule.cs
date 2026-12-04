@@ -1,3 +1,7 @@
+using Frappe.Sample.Application;
+using Frappe.Sample.Application.Abstractions;
+using Frappe.Sample.Domain.Orders;
+using Frappe.Sample.Infrastructure.Persistence;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -12,6 +16,10 @@ public static class SampleModule
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.Services.AddSingleton<Greeter>();
+        builder.Services.AddSingleton<InMemoryOrders>();
+        builder.Services.AddSingleton<IOrderRepository>(services => services.GetRequiredService<InMemoryOrders>());
+        builder.Services.AddSingleton<IOrderQueries>(services => services.GetRequiredService<InMemoryOrders>());
+        builder.Services.AddSampleHandlers();
         return builder;
     }
 }
