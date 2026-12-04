@@ -10,6 +10,7 @@
     <Project Path="eng/analyzers/Frappe.Analyzers/Frappe.Analyzers.csproj" />
   </Folder>
   <Folder Name="/src/Platform/">
+    <Project Path="src/Platform/Frappe.Endpoints/Frappe.Endpoints.csproj" />
     <Project Path="src/Platform/Frappe.Results/Frappe.Results.csproj" />
     <Project Path="src/Platform/Frappe.UseCases/Frappe.UseCases.csproj" />
   </Folder>
@@ -31,6 +32,7 @@
     <Project Path="tests/Hosts/Frappe.Api.IntegrationTests/Frappe.Api.IntegrationTests.csproj" />
   </Folder>
   <Folder Name="/tests/Platform/">
+    <Project Path="tests/Platform/Frappe.Endpoints.UnitTests/Frappe.Endpoints.UnitTests.csproj" />
     <Project Path="tests/Platform/Frappe.Results.UnitTests/Frappe.Results.UnitTests.csproj" />
   </Folder>
   <Folder Name="/tests/Shared/">

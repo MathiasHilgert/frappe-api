@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The one place a Result becomes an HTTP response: ToHttpResult maps each error kind to its status as RFC 9457 problem details. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Frappe.Results/Frappe.Results.csproj" />
+  </ItemGroup>
+</Project>
