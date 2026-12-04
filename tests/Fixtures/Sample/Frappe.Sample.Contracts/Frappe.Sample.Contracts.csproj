@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The sample module's public types, the only ones other modules may use (MOD-03, MOD-05). -->
+</Project>

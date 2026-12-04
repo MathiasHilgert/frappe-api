@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The shape of a module (MOD-01, MOD-02, MOD-03, MOD-05), checked on its built assemblies read as metadata. Every module under
+       src/Modules is referenced by glob, so a new module is checked without editing this file; the sample module under tests/Fixtures
+       proves every rule passes on a well-formed module. -->
+  <ItemGroup>
+    <ProjectReference Include="../../src/Modules/**/*.csproj" />
+    <ProjectReference Include="../Fixtures/Sample/**/*.csproj" />
+    <ProjectReference Include="../Shared/Frappe.Testing.Compilation/Frappe.Testing.Compilation.csproj" />
+  </ItemGroup>
+</Project>
