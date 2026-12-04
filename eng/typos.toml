@@ -1,0 +1,10 @@
+# Spell checking.
+[files]
+# .github/ (the workflows, the scripts) and the dotfiles are checked too; hidden paths are skipped by default.
+ignore-hidden = false
+extend-exclude = [
+  ".git/",
+  # The agent skills are not product text and hold templates in Spanish on purpose; .claude/ mirrors them.
+  ".agents/",
+  ".claude/",
+]

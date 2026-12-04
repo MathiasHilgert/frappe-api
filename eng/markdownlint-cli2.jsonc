@@ -1,0 +1,14 @@
+// Markdown lint.
+{
+  "config": {
+    "default": true,
+    // Prose is wrapped by the editor, not at a fixed width.
+    "MD013": false,
+    // Angle-bracket placeholders such as <Feature> in the forge reference docs.
+    "MD033": false,
+    // The agent and skill files open with frontmatter and prose, not a heading.
+    "MD041": false,
+    // Compact tables (|---|) are the repository's style.
+    "MD060": false
+  }
+}

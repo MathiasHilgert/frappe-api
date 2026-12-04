@@ -1,0 +1,105 @@
+# The pipeline of every pull request and of main: two jobs, one compilation. The checks that need more than this skeleton
+# (change detection, coverage, contracts, migrations, architecture and integration suites) arrive with their code.
+name: CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+
+jobs:
+  conventions:
+    name: PR follows the conventions
+    # Title, commits and branch exist only on a pull request.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Harden the runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+      - name: Check out the conventions
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github
+      - name: Validate the title, the commits and the branch
+        uses: ./.github/actions/conventions # zizmor: ignore[self-repository]
+
+  verify:
+    name: Code builds, is formatted and passes its tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Harden the runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check line length
+        run: node .github/scripts/line-length.mjs
+      - name: Run the tests of the CI scripts
+        run: node --test .github/scripts/*.test.mjs
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: "**/packages.lock.json"
+      - name: Restore packages from the lock files
+        run: dotnet restore Frappe.slnx --locked-mode
+      # The one compilation of the job: formatting, tests and the audit below reuse it.
+      - name: Build with every warning as an error
+        run: dotnet build Frappe.slnx --no-restore
+      - name: Check C# formatting
+        run: dotnet format Frappe.slnx --verify-no-changes --no-restore
+      - name: Run every test project
+        run: |
+          mapfile -t projects < <(find tests -name '*Tests.csproj' -not -path '*/bin/*' -not -path '*/obj/*' | sort)
+          echo "Found ${#projects[@]} test project(s)"
+          if [ "${#projects[@]}" -eq 0 ]; then
+            echo "::error::No test project found"
+            exit 1
+          fi
+          for project in "${projects[@]}"; do
+            dotnet run --project "$project" --no-build
+          done
+      - name: Audit direct and transitive packages
+        run: |
+          dotnet package list --project Frappe.slnx --vulnerable --include-transitive --format json > "$RUNNER_TEMP/vulnerable.json"
+          # A source that cannot be queried is reported as a problem with exit code 0: that is no answer, not a pass.
+          if [ "$(jq '.problems // [] | length' "$RUNNER_TEMP/vulnerable.json")" -gt 0 ]; then
+            jq -r '.problems[] | "\(.level): \(.text)"' "$RUNNER_TEMP/vulnerable.json"
+            echo "::error::The vulnerability audit could not complete"
+            exit 1
+          fi
+          count=$(jq '[.projects[].frameworks[]? | (.topLevelPackages // []) + (.transitivePackages // []) | .[]] | length' "$RUNNER_TEMP/vulnerable.json")
+          if [ "$count" -gt 0 ]; then
+            jq -r '.projects[] | .path as $p | .frameworks[]? | (.topLevelPackages // []) + (.transitivePackages // []) | .[]
+              | "\($p): \(.id) \(.resolvedVersion) " + ([.vulnerabilities[]? | "\(.severity) \(.advisoryurl)"] | join(", "))' \
+              "$RUNNER_TEMP/vulnerable.json" | sort -u | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "::error::$count vulnerable package(s); update them in Directory.Packages.props"
+            exit 1
+          fi
+          echo "No known vulnerabilities in direct or transitive packages." >> "$GITHUB_STEP_SUMMARY"
