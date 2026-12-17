@@ -1,0 +1,31 @@
+# React to an event
+
+A subscriber runs a command. Create the command, then what triggers it:
+
+```sh
+just new command Orders CloseOrder --aggregate Order --system
+just new subscriber Orders CloseOrder --on OrderServedV1
+```
+
+An event of another module is named with it: `--on Kitchen.TicketServedV1`. The reference to its Contracts is added.
+
+The tool maps the command's parameters to the event by name. When the event has nothing for one of them, it says which.
+
+## Then
+
+1. Decide which errors are not failures here, and declare them on the subscriber:
+
+   | Attribute | When |
+   | --- | --- |
+   | `[AlreadyHandled(code)]` | The change was made before: the message is done |
+   | `[RetryOn(code)]` | What it needs may not have arrived yet: try again |
+   | `[LatestStateOnly]` | Only the newest version of the aggregate matters |
+
+2. [Add the migration](change-the-schema.md) of the command, then run `just check`.
+
+## Rules
+
+- Every message can arrive twice, and out of order. The inbox drops the repeated one; the order is yours to handle.
+- A domain error dead-letters the message at once, unless it is declared above.
+- The subscriber holds no rule: it maps and calls the handler.
+- A message that a saga handles has no subscriber of its own in the same module.

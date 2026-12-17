@@ -1,0 +1,182 @@
+# What proves each guarantee
+
+Every guarantee of the platform is held by something that fails when it breaks: a test, an analyzer or a check.
+`ProofTests` fails the build when a name in the right column no longer exists, so a renamed or deleted proof cannot
+go unnoticed.
+
+A name is a test class, one test of it, a diagnostic id or a file.
+
+## Structure and module boundaries
+
+| Guarantee | Proof |
+| --- | --- |
+| Project references follow the matrix | `FRAPPE0002`, `FRAPPE0003`, `FRAPPE0004`, `ModuleShapeTests.EveryModuleLayer_ReferencesOnlyWhatTheMatrixAllows`, `BuildingBlockReferenceTests` |
+| Domain, Application and Contracts use no package | `ModuleShapeTests.DomainApplicationAndContracts_ReferenceNoPackageAndNoSharedFramework` |
+| Only Contracts and the module class are public | `ModuleShapeTests.OnlyContractsAndTheModuleClass_ArePublic` |
+| Contracts hold only facades, records, events and commands, and no domain type | `ModuleShapeTests.Contracts_HoldOnlyFacadesRecordsEventsAndCommands`, `ModuleShapeTests.Contracts_AreMadeOfPrimitivesAndOtherContracts` |
+| Every module is in the list the hosts load | `ModuleShapeTests.EveryModuleOnDisk_IsInTheListTheHostsLoad` |
+| Host code names no module | `HostTests.HostCode_NeverReferencesAModule` |
+| No project is called Common, Shared, Utils or BuildingBlocks | `FRAPPE0001` |
+| Each host starts only its own work | `HostRoleTests.Api_IsReady_AndStartsNoMessagingWork`, `HostRoleTests.Worker_IsReady_RunsTheMessagingWork_AndMapsNoEndpoint`, `HostRoleTests.Jobs_IsReady_RunsOnlyTheClock_AndMapsNoEndpoint` |
+
+## Commands, queries and the trigger pipeline
+
+| Guarantee | Proof |
+| --- | --- |
+| The pipeline has one order, and only the four triggers run it | `TriggerPipelineTests`, `UnitOfWorkTests.TriggerWithEveryOptionalStep_RunsExactlyTheDeclaredOrder`, `HandlerTests.OnlyTheTriggers_RunThePipeline` |
+| No mediator | `ForbiddenPackageTests.ForbiddenPackage_IsInNoLockFileOfWhatShips` |
+| One handler per command and query, and no decorators | `HandlerTests.EveryCommandAndQuery_HasExactlyOneHandler`, `HandlerTests.NoHandler_DecoratesAnother` |
+| Consecutive reads outside a command see only the caller's tenant | `PoolerTests.ConsecutiveReads_WithNoCommandAround_SeeOnlyTheCallersTenant` |
+| Only the unit of work saves, and only the Migrator migrates | `eng/BannedSymbols.txt` |
+| Error codes follow the grammar and are unique | `FRAPPE1002`, `FRAPPE1003`, `HandlerTests.EveryErrorCode_IsDeclaredInOnePlace` |
+| No `Result` is discarded | `FRAPPE1005` |
+| Handlers return expected failures instead of throwing | `FRAPPE1016` |
+| Commit on success, roll back on failure | `UnitOfWorkTests.SuccessfulCommand_RunsTheStepsInTheDeclaredOrderAndCommitsOnce`, `UnitOfWorkTests.FailedCommand_RollsBackAndCommitsNothing` |
+| An already handled failure still records its inbox row | `MessageTriggerTests.FailureDeclaredAsAlreadyHandled_RollsBackButRecordsTheInboxRowSeparately` |
+| A retry runs in a fresh scope | `UnitOfWorkTests.RetriedAttempt_GetsAFreshScopeAndLeavesNothingBehind` |
+| Inner calls join the open unit of work | `UnitOfWorkTests.HandlerCallingOtherHandlers_JoinsOneUnitOfWork` |
+
+## Persistence and tenant isolation
+
+| Guarantee | Proof |
+| --- | --- |
+| A tenant never reads another's rows, with filters off or raw SQL | `TenantIsolationTests.IgnoreQueryFilters_AsAnotherTenant_StillReturnsNoRows`, `TenantIsolationTests.RawSql_AsAnotherTenant_ReturnsNoRowsFromRootOrChildTables`, `TenantIsolationTests.EveryTableWithRowsOfATenant_IsEmptyForAnotherTenantAndForNone` |
+| Two tenants share a server connection behind PgBouncer | `PoolerTests.TwoTenants_InterleavedOnOneServerConnection_OnlyEverSeeTheirOwnRows`, `PoolerTests.ServerConnection_KeepsNothingOfTheTenantThatUsedIt` |
+| A request never holds one connection while it waits for another | `PoolerTests.RequestWithAnIdempotencyKey_NeverHoldsOneConnectionWhileItWaitsForAnother`, `PoolerTests.HandlerThatReadsAFeatureFlag_UsesOnlyTheConnectionItHas`, `UnitOfWorkTests.CommandWithAnIdempotencyKey_ReservesItBetweenTheChecksAndTheWork` |
+| Unique indexes start with the tenant | `PersistenceModelTests.EveryUniqueIndex_StartsWithTheTenantColumn` |
+| The runtime role cannot bypass row-level security | `TenantIsolationTests.RuntimeRole_IsNeitherSuperuserNorOwnerAndCannotBypassRowLevelSecurity`, `MigratorTests.RuntimeRoleThatBypassesRowLevelSecurity_IsRefused` |
+| Every table has a tenant column and a policy | `PersistenceModelTests.EveryTable_CarriesTheTenantColumn`, `MigratorTests.TableWithoutATenantPolicy_FailsThePolicyCoverageCheck` |
+| A policy changed by hand, or one more that lets rows through, stops the Migrator | `MigratorTests.PolicyThatLetsAnotherTenantIn_FailsThePolicyCoverageCheck` |
+| `Version` is the concurrency token, and a child moves it | `PersistenceModelTests.EveryAggregate_MapsVersionAsItsConcurrencyToken`, `PersistenceConventionTests.ChangingOnlyAChild_IncrementsTheRootVersionOnce` |
+| A stale version answers 412, a conflict 409 | `IfMatchTests.IfMatch_WithAStaleVersion_Answers412_AndChangesNothing`, `IfMatchTests.ConcurrentChange_ThatSurfacesWhenTheUnitOfWorkIsSaved_Answers409_AndChangesNothing` |
+| A context maps only its own schema | `PersistenceModelTests.EveryTable_LivesInTheModuleSchema` |
+| Query services never track, and query handlers use no repository | `FRAPPE1017`, `BuildingBlockReferenceTests.QueryHandlers_Never_UseRepositories` |
+| Modules never touch a cache library | `AdapterTests.Library_IsReferencedOnlyByItsAdapter` |
+
+## Messaging, sagas, external effects and jobs
+
+| Guarantee | Proof |
+| --- | --- |
+| Killing the relay or a consumer loses nothing and repeats nothing | `FaultInjectionTests` |
+| A message the stream can never take is set aside, and the ones behind it arrive | `FaultInjectionTests.MessageTheStreamCanNeverTake_IsSetAside_AndTheOnesBehindItArrive` |
+| Transient failures retry the whole schedule; permanent ones go straight to the dead letters | `MessagingTests.CodeDeclaredRetryable_IsRetriedTheWholeSchedule_ThenDeadLetteredWithItsCode`, `MessagingTests.UnexpectedException_OnEveryDelivery_DeadLettersAfterSixDeliveries`, `MessagingTests.DomainError_IsTerminatedOnTheFirstDelivery_AndDeadLetteredWithItsCode` |
+| A subscriber names only error codes that exist | `FRAPPE1007` |
+| An older snapshot that arrives late is dropped | `MessagingTests.LatestStateOnly_DropsAnOlderSnapshot_ButProcessesEqualReplayedAndUnversionedOnes` |
+| Contracts change only by addition | `ContractSnapshotTests.MessageSchemas_MatchTheCommittedSnapshot`, `ContractComparerTests` |
+| Every contract of every module is exported for review | `eng/scripts/check-scaffold.sh` |
+| One consumer per asynchronous command, and no subscription to an event nobody emits | `MessagingTests.EveryAsynchronousCommand_HasExactlyOneConsumer`, `MessagingTests.EverySubscribedEvent_IsPublishedBySomeone` |
+| Private messages stay private | `MessagingTests.Contracts_NeverDeclareAModulePrivateMessage`, `MessagingTests.CommandsAndModulePrivateMessages_AreConsumedOnlyByTheirOwnModule` |
+| Sagas see other modules only through Contracts | `ModuleShapeTests.EveryModuleLayer_ReferencesOnlyWhatTheMatrixAllows` |
+| Quartz is known only to the scheduler adapter | `JobTests.Quartz_IsReferencedOnlyByItsAdapter` |
+| No message carries personal data | `FRAPPE1015`, `MessagingTests.NoMessage_CarriesAPersonalValue` |
+| Every wait of a saga has a timeout that something handles | `FRAPPE1008`, `FRAPPE1009` |
+| A saga completes, compensates on confirmation and survives each timeout | `CalibrateWidgetSagaTests`, `CalibrationTests.Timeout_AsksForTheCancellation_AndOnlyTheConfirmedReversalReleasesTheWidget` |
+| An external effect follows its state table | `CalibrationStateTests`, `CalibrationTests.CancellationThatOvertakesItsCommand_PreventsIt`, `CalibrationTests.CommandPastItsDeadline_ExpiresWithoutCallingTheProvider` |
+| A replay for a settled attempt causes no effect | `CalibrationTests.CommandReplayedForASettledAttempt_NeverReachesTheProvider` |
+| A kill between the call and the commit records one effect | `CalibrationTests.KilledBetweenTheProvidersAnswerAndTheCommit_AsksBeforeItRepeats_AndHasOneEffect` |
+| A message older than the provider's memory goes to the dead letters | `CalibrationTests.MessageOlderThanTheProvidersMemory_GoesToTheDeadLetters_WithoutACall` |
+| External effects never run inside a unit of work | `FRAPPE1006` |
+| A unit of work that failed leaves no message for the next one | `ExternalEffectTests.MessageOfAUnitOfWorkThatFailed_IsNotSentByTheNextOne` |
+| One failing tenant does not stop the others | `JobTests.OneFailingTenant_DoesNotStopTheOthers_AndItsRunIsDeadLettered` |
+| Jobs refuses to start with no directory of tenants | `HostRoleTests.Jobs_OutsideDevelopment_WithoutATenantDirectory_RefusesToStart_AndSaysWhy` |
+
+## HTTP
+
+| Guarantee | Proof |
+| --- | --- |
+| Minimal APIs only | `HttpTests.Endpoints_AreMinimalApis_NeverControllersOrFastEndpoints` |
+| A missing registration fails the start | `RequiredDependenciesTests` |
+| Every invalid field is answered at once, with its path | `EndpointTests.Post_WithSeveralInvalidFields_Answers400_ListingEveryErrorWithItsPath` |
+| The OpenAPI document is reviewed as a snapshot, limits included | `ApiContractTests.Document_MatchesTheCommittedSnapshot`, `OpenApiTests.Document_ShowsTheLimitsThatCreateEnforces_AndTypedIdsAsUuids` |
+| A reference is never flattened into an id and a name | `OpenApiTests.Lint_RejectsSiblingIdAndName_WhereverTheyAreNested`, `OpenApiTests.Document_NeverFlattensAReferenceIntoSiblingIdAndName` |
+| Lists return the platform's pages | `HttpTests.EveryEndpoint_ThatReturnsManyItems_ReturnsAPlatformPage` |
+| Unknown sort fields are refused | `ListTests.List_WithAnInvalidParameter_Answers400_NamingIt` |
+| Idempotency keys: required, one effect, 409 in progress, 422 for another body, and a lease that expires | `IdempotencyTests.WithoutAKey_Answers400_AndHasNoEffect`, `IdempotencyTests.SameKeyTwice_HasOneEffect_AndTheSecondAnswerIsTheFirst`, `IdempotencyTests.SameKey_WhileTheFirstRequestIsInProgress_Answers409Immediately`, `IdempotencyTests.SameKey_WithADifferentBody_Answers422_AndHasNoEffect`, `IdempotencyTests.ExpiredLease_LetsARetryRun_AndTheRequestThatLostItHasNoEffect` |
+| Webhooks: one row and one effect, and nothing stored when unsigned | `WebhookTests.RepeatedDelivery_IsAnswered200_AndStoredOnce`, `WebhookTests.UnsignedDelivery_IsAnswered401_AndNeverStored`, `WebhookRelayTests.Webhook_DeliveredManyTimes_HasOneEffect_InTheTenantItNames` |
+| Names on the wire are written by hand and reviewed | `FRAPPE1002`, `FRAPPE1003`, `ContractSnapshotTests.Subjects_MatchTheCommittedSnapshot`, `ContractSnapshotTests.Permissions_MatchTheCommittedSnapshot` |
+
+## Security and privacy
+
+| Guarantee | Proof |
+| --- | --- |
+| Exactly one policy per message, of five kinds | `FRAPPE1001`, `PolicyAttributeTests.PolicyKinds_Always_AreTheClosedSetOfFive` |
+| An endpoint never dispatches a `[System]` message | `FRAPPE1010` |
+| What the system does is recorded as the system | `JobTests.Run_IsTheSystem_WithTheTickAsItsCause` |
+| Another tenant is not found, never forbidden | `EndpointTests.SessionPinnedToAnotherTenant_Answers404_NotForbidden`, `EndpointTests.UnpinnedSession_ThatIsNotAMemberOfTheTenant_Answers404` |
+| A failing authorizer denies | `AuthorizationTests.FailingAuthorizer_DeniesInsteadOfAllowing` |
+| Development stand-ins refuse to start elsewhere | `HttpConventionsTests.DevelopmentStandIn_OutsideDevelopment_FailsTheStart` |
+| No identity provider package | `ForbiddenPackageTests.ForbiddenPackage_IsInNoLockFileOfWhatShips` |
+| Encryption and lookup hashes give known answers, and a moved ciphertext does not decrypt | `PersonalDataProtectorTests.Protect_WithAKnownNonce_ProducesTheKnownCiphertext`, `PersonalDataProtectorTests.Unprotect_AtAnotherLocation_Fails`, `PersonalDataProtectorTests.Hash_OfAKnownValue_IsTheKnownHmac` |
+| Every personal value is stored only as ciphertext, and follows a key rotation | `PersistenceModelTests.EveryPersonalValueObject_IsStoredOnlyAsCiphertext`, `KeyRotationTests.ValuesOfARetiredKey_AreProtectedWithTheCurrentOne_InEveryTenant` |
+| Logs never show a personal value | `ContactLoggingTests`, `PersonalDataTests.PersonalValue_NeverShowsItself_AloneNorInsideARecord` |
+| Security headers on every response; CORS only for explicit origins | `ApiEdgeTests.EveryResponse_CarriesTheSecurityHeaders`, `ApiEdgeTests.OriginThatIsNotExplicit_FailsTheStart` |
+| Local secrets are never versioned | `eng/scripts/check-env-ignored.sh` |
+
+## Observability and resilience
+
+| Guarantee | Proof |
+| --- | --- |
+| Logging is source-generated, and Application never logs | `CA1848`, `ModuleShapeTests.DomainApplicationAndContracts_ReferenceNoPackageAndNoSharedFramework` |
+| Metric labels are bounded | `FRAPPE1004` |
+| Business metrics count only what committed | `MetricTests.ChangeThatIsSavedButNotCommitted_IsNotCounted`, `MetricTests.FailedHandler_IsNotCounted` |
+| Every `HttpClient` has a resilience handler | `HttpClientTests.EveryRegisteredHttpClient_HasAResilienceHandler` |
+| A required dependency with no registration fails the start | `RequiredDependenciesTests.MessageRequiringAPortNobodyRegistered_FailsTheStart_NamingBoth` |
+| Each criticality has its effect on readiness | `ReadinessTests` |
+| Alert rules are reviewed, and fire only when they should | `ContractSnapshotTests.AlertRules_MatchTheCommittedSnapshot`, `AlertRuleTests` |
+| A trace crosses from the sender to the consumer | `HostRoleTests.Worker_ConsumesAMessage_InTheTraceOfWhateverSentIt` |
+
+## Conventions of the code
+
+| Guarantee | Proof |
+| --- | --- |
+| A command carries only valid values | `FRAPPE1011` |
+| Presentation never touches an entity | `ModuleShapeTests.Presentation_NeverTouchesAnEntityOrAnAggregate` |
+| No empty ids, and `FromStorage` only where storage is read | `FRAPPE1012`, `FRAPPE1013` |
+| Ids are typed | `ModuleShapeTests.Ids_AreTyped_OnEntitiesAndInEverythingAHandlerReceives` |
+| Presentation folders match Application's | `ModuleShapeTests.EveryPresentationUseCase_HasItsApplicationFolder` |
+| A facade only reads | `FRAPPE1014`, `FacadeTests` |
+
+## Repository and delivery
+
+| Guarantee | Proof |
+| --- | --- |
+| Every gate passes a good input and fails a bad one | `eng/scripts/tests/run.sh` |
+| The root holds only what is allowed | `eng/scripts/check-root-allowlist.sh` |
+| Titles, scopes, descriptions and attribution are checked | `eng/scripts/commitlint.sh`, `eng/scripts/check-description.py`, `eng/scripts/check-ai-attribution.sh` |
+| Production mirrors the local environment | `eng/scripts/check-compose.py` |
+| A generated module, with every kind of artifact, builds and passes its tests | `eng/scripts/check-scaffold.sh` |
+| A generator overwrites nothing, and writes everything or nothing | `ModuleGeneratorTests.ModuleThatExists_IsNeverOverwritten`, `ModuleGeneratorTests.FileThatExists_IsNeverOverwritten_AndNothingElseIsWritten` |
+| Every recipe, command and file the documentation names exists | `DocumentationTests` |
+| No vault package | `ForbiddenPackageTests.ForbiddenPackage_IsInNoLockFileOfWhatShips` |
+| Every options class has a validator, and a host names the setting it misses | `HostTests.EveryOptionsClass_HasAValidator`, `HostRoleTests.Api_WithoutARequiredSetting_RefusesToStart_AndNamesIt` |
+| OpenFeature, HybridCache and FusionCache stay in their adapters | `AdapterTests.Library_IsReferencedOnlyByItsAdapter` |
+| Each capability works in a module | `CacheTests`, `FeatureFlagTests`, `BlobTests`, `NotificationTests`, `LocaleTests` |
+
+## Changes and releases
+
+| Guarantee | Proof |
+| --- | --- |
+| A breaking change of an endpoint, a message, a subject or a permission stops the pull request | `eng/scripts/contract-changes.py`, `ContractComparerTests` |
+| Every shipped module is in the API document that is compared | `ApiContractTests.Document_MatchesTheCommittedSnapshot` |
+| Metrics are reviewed, and their changes are in the digest | `ContractSnapshotTests.Metrics_MatchTheCommittedSnapshot` |
+| Every change of a model has its migration | `PersistenceModelTests.EveryModelChange_HasItsMigration` |
+| A migration neither breaks the running version nor locks a table | `eng/scripts/check-migrations.sh`, `MigratorTests.MigrationThatCannotGetItsLock_GivesUpInsteadOfBlockingTheTable` |
+| A change runs the integration tests of everything it can reach | `eng/scripts/affected-tests.py` |
+| The unit tests notice a change of the code | `eng/scripts/mutation.py` |
+| A test is never retried, and a quarantine needs an open issue | `eng/BannedSymbols.Tests.txt`, `eng/scripts/check-quarantine.py` |
+| No vulnerable package, no license outside the allowlist | `eng/Directory.Build.props`, `eng/scripts/check-licenses.py` |
+| No secret in the history | `eng/scripts/check-secrets.sh` |
+| No image runs as root or has a fixable vulnerability | `eng/scripts/check-images.sh` |
+| The containers start and answer | `eng/scripts/smoke-test.py` |
+
+## Seen by a person
+
+- `just up` and `just up-all` from a clean clone.
+- A trace from end to end in Grafana (<http://localhost:3000>) after `just up-all`.
+
+## Not proven yet
+
+Nothing holds these until the repository lives on GitHub:
+
+- A pull request that goes through every workflow, the merge queue and a release.
+- The images published to the registry, with their SBOM and provenance.

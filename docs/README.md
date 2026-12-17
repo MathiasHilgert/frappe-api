@@ -1,0 +1,31 @@
+# Documentation
+
+Start here to find the one page you need. The rules that are never negotiable are in [AGENTS.md](../AGENTS.md).
+
+## Recipes
+
+Each recipe starts with the command that creates the code; the rest is what only a person or an agent can decide.
+
+| I want to | Recipe |
+| --- | --- |
+| Start a module | [Create a module](recipes/create-a-module.md) |
+| Change something | [Create a command](recipes/create-a-command.md) |
+| Show something | [Create a query](recipes/create-a-query.md) |
+| Tell other modules that something happened | [Publish an integration event](recipes/publish-an-integration-event.md) |
+| React to something that happened | [React to an event](recipes/react-to-an-event.md) |
+| Do something on a schedule | [Add a job](recipes/add-a-job.md) |
+| Follow a process that takes minutes or days | [Add a saga](recipes/add-a-saga.md) |
+| Give a use case an HTTP endpoint | [Add an endpoint](recipes/add-an-endpoint.md) |
+| Change a table | [Change the schema](recipes/change-the-schema.md) |
+| Call a third party | [Call an external service](recipes/call-an-external-service.md) |
+
+## Guides
+
+| Guide | Answers |
+| --- | --- |
+| [Layers](guides/layers.md) | Where does this code go, and what may it reference? |
+| [Testing](guides/testing.md) | Which kind of test, with what, and how do I run one? |
+| [Pull requests and releases](guides/pull-requests.md) | What does CI check, what do I do when it fails, and how does a version ship? |
+| [Local environment](guides/local-environment.md) | How do I run it on my machine? |
+| [What proves each guarantee](proofs.md) | What fails if this breaks? |
+| [Changelog](CHANGELOG.md) | What did each version bring? |
