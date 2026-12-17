@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>frappe</AssemblyName>
+    <RootNamespace>Frappe.Cli</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Its DbContext, DI and logging types must be the ones the module assemblies it loads were built against. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Also brings the C# compiler the scaffolding edits files with, in the one version the migrations tooling takes. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" />
+    <!-- Only for NKeys: the local environment gets one per host, as production does. -->
+    <PackageReference Include="NATS.Net" />
+    <PackageReference Include="System.CommandLine" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Frappe.Cli.IntegrationTests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Platform\Frappe.Platform.Persistence\Frappe.Platform.Persistence.csproj" />
+  </ItemGroup>
+</Project>

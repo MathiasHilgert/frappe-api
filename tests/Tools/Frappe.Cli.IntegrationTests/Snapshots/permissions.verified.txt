@@ -1,0 +1,9 @@
+﻿widgets.calibration.revert
+widgets.widget.archive
+widgets.widget.assemble
+widgets.widget.calibrate
+widgets.widget.describe
+widgets.widget.inspect
+widgets.widget.photograph
+widgets.widget.replace
+widgets.widget.view
