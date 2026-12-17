@@ -1,0 +1,15 @@
+{
+  "default": 80,
+  "projects": {
+    "Frappe.Platform.Analyzers": 79,
+    "Frappe.Platform.Application.Abstractions": 76,
+    "Frappe.Platform.Blobs": 41,
+    "Frappe.Platform.Caching": 24,
+    "Frappe.Platform.Dependencies": 47,
+    "Frappe.Platform.Http": 29,
+    "Frappe.Platform.Messaging": 54,
+    "Frappe.Platform.Notifications": 56,
+    "Frappe.Platform.Persistence": 11,
+    "Frappe.Platform.Scheduling": 55
+  }
+}

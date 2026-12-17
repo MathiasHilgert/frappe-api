@@ -1,0 +1,21 @@
+{
+  "allowed": ["Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MIT", "PostgreSQL", "Zlib"],
+  "exceptions": {
+    "microsoft.netcore.platforms": {
+      "ships": false,
+      "reason": "Microsoft .NET Library license, from before SPDX expressions. Only the analyzer project locks it, through netstandard2.0."
+    },
+    "microsoft.testing.extensions.codecoverage": {
+      "ships": false,
+      "reason": "Microsoft Software License, free to use and not open source. TUnit, an approved dependency, brings it into test projects. The owner accepted it on 2026-12-16."
+    },
+    "netstandard.library": {
+      "ships": false,
+      "reason": "MIT, declared as a link instead of an SPDX expression. Only the analyzer project locks it, through netstandard2.0."
+    },
+    "verify": {
+      "ships": false,
+      "reason": "MIT source with a maintenance fee on the binary. The owner accepted it; eng/Directory.Build.props holds the exemption and its expiry."
+    }
+  }
+}

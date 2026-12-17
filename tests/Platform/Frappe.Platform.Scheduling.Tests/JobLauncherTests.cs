@@ -44,6 +44,15 @@ public sealed class JobLauncherTests
     }
 
     [Test]
+    public async Task RunId_IsAWellFormedUuid_WhateverTheTick()
+    {
+        var ids = Enumerable.Range(0, 100).Select(seconds => JobLauncher.RunId(Job, null, Tick.AddSeconds(seconds)));
+
+        // The two top bits of the variant are 10 in every RFC 9562 UUID.
+        await Assert.That(ids.All(id => (id.Variant & 0b1100) == 0b1000)).IsTrue();
+    }
+
+    [Test]
     public async Task FailedTick_IsReported_NeverThrown_AndReleasesTheLock()
     {
         await using var world = new FakeWorld(tenants: 1) { Breaks = true };

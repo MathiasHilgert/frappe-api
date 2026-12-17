@@ -1,0 +1,2 @@
+frappe.samples._internal.sample.requested
+frappe.samples.sample.sold.v1

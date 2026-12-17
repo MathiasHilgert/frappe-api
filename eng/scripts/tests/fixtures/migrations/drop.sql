@@ -1,0 +1,3 @@
+START TRANSACTION;
+ALTER TABLE samples.samples DROP COLUMN name;
+COMMIT;

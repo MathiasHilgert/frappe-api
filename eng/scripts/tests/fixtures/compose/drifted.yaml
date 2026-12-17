@@ -1,0 +1,13 @@
+# A production file with one of each mistake check-compose.py looks for.
+name: drifted
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    healthcheck: { test: ["CMD", "true"] }
+    deploy: { resources: { limits: { cpus: "1" } } }
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+  api:
+    build: { context: . }
+    environment: { DOTNET_ENVIRONMENT: Development }

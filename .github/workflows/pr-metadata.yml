@@ -19,6 +19,8 @@ env:
   CI: true
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
+  # The owner sets the label, and the code owners still have to approve the files.
+  APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'breaking-approved') && '--approved' || '' }}
   # Renovate and release-please describe their own pull requests.
   AUTOMATED: ${{ github.event.pull_request.user.type == 'Bot' || startsWith(github.head_ref, 'release-please--') }}
 
@@ -59,3 +61,93 @@ jobs:
         if: env.AUTOMATED != 'true'
         run: eng/scripts/check-description.py --kind pr "$RUNNER_TEMP/pr/body.md"
 
+  contracts:
+    name: contracts
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          # The pull request merged with main: the first parent is main.
+          fetch-depth: 2
+      - uses: ./.github/actions/setup
+      - name: Check out main beside it
+        run: git worktree add --detach "$RUNNER_TEMP/main" HEAD^1
+      - name: No breaking change of an endpoint, a message, a subject or a permission
+        run: |
+          mkdir -p "$RUNNER_TEMP/digest"
+          eng/scripts/contract-changes.py "$RUNNER_TEMP/main" . ${APPROVED:+"$APPROVED"} \
+            --digest "$RUNNER_TEMP/digest/digest.md" --sections "$RUNNER_TEMP/sections.txt"
+      - name: Show the digest
+        if: always()
+        run: cat "$RUNNER_TEMP/digest/digest.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: contract-digest
+          path: ${{ runner.temp }}/digest/digest.md
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 1
+      - name: The description tells what changed for others
+        if: env.AUTOMATED != 'true'
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          printf '%s\n' "$PR_BODY" > "$RUNNER_TEMP/body.md"
+          required=()
+          while IFS= read -r section; do required+=(--require "$section"); done < "$RUNNER_TEMP/sections.txt"
+          eng/scripts/check-description.py --kind pr "${required[@]}" "$RUNNER_TEMP/body.md"
+
+  migrations:
+    name: migrations
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+      - uses: ./.github/actions/setup
+      - name: Check out main beside it
+        run: git worktree add --detach "$RUNNER_TEMP/main" HEAD^1
+      - name: New migrations neither break the running version nor lock a table
+        run: eng/scripts/check-migrations.sh "$RUNNER_TEMP/main" ${APPROVED:+"$APPROVED"}
+
+  # The only job that may write to the pull request. It runs no code of the pull request, and a fork has no token to
+  # write with: there the digest is in the summary of the run.
+  digest:
+    name: contract digest
+    needs: contracts
+    if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        continue-on-error: true
+        with:
+          name: contract-digest
+      - uses: actions/github-script@v9.0.0
+        with:
+          script: |
+            const fs = require('fs');
+            if (!fs.existsSync('digest.md')) return;
+            const marker = '<!-- contract-digest -->';
+            const digest = fs.readFileSync('digest.md', 'utf8').slice(0, 60000);
+            const issue = { ...context.repo, issue_number: context.payload.pull_request.number };
+            const comments = await github.paginate(github.rest.issues.listComments, { ...issue, per_page: 100 });
+            const posted = comments.find((comment) => comment.user.type === 'Bot' && comment.body.startsWith(marker));
+            const body = `${marker}\n${digest}`;
+            if (digest.trim() === '') {
+              if (posted) await github.rest.issues.deleteComment({ ...context.repo, comment_id: posted.id });
+            } else if (!posted) {
+              await github.rest.issues.createComment({ ...issue, body });
+            } else if (posted.body !== body) {
+              await github.rest.issues.updateComment({ ...context.repo, comment_id: posted.id, body });
+            }

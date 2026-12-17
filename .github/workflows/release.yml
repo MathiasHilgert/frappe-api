@@ -1,0 +1,60 @@
+name: Release
+
+# Every merge updates the release pull request. Merging that one tags the version and publishes the images.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: release pull request
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      created: ${{ steps.release.outputs.release_created }}
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - uses: googleapis/release-please-action@v5.0.3
+        id: release
+        with:
+          # GitHub starts no workflow for what its own token does, so the release pull request would never get its
+          # checks. docs/guides/pull-requests.md says what this token needs.
+          token: ${{ secrets.RELEASE_TOKEN }}
+          config-file: .github/release-please-config.json
+          manifest-file: .github/release-please-manifest.json
+
+  images:
+    name: images
+    needs: release-please
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: docker/setup-buildx-action@v4.4.1
+      - uses: docker/login-action@v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Refresh the layer cache, and publish when this merge is a release
+        env:
+          CREATED: ${{ needs.release-please.outputs.created }}
+          RELEASE: ${{ needs.release-please.outputs.version }}
+        run: |
+          export REGISTRY="ghcr.io/${GITHUB_REPOSITORY,,}" WRITE_CACHE=true
+          if [[ "$CREATED" == "true" ]]; then
+            export PUBLISH=true VERSION="$RELEASE"
+            docker buildx bake --file deploy/docker/docker-bake.hcl --push
+          else
+            docker buildx bake --file deploy/docker/docker-bake.hcl --set '*.output=type=cacheonly'
+          fi

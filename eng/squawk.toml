@@ -1,0 +1,15 @@
+# Squawk reads the SQL of the migrations a pull request adds, as the Migrator runs it.
+pg_version = "18.0"
+excluded_rules = [
+  # EF Core writes character varying(n) for a string with a maximum length; widening one rewrites nothing.
+  "prefer-text-field",
+  # A 32-bit number is a choice of the domain type, not of the migration.
+  "prefer-bigint-over-int",
+  # The Migrator sets lock_timeout on every connection it opens (MigratorTests proves it).
+  "require-lock-timeout",
+  # A migration may take long as long as it blocks nobody, which is what the remaining rules look for.
+  "require-statement-timeout",
+  # EF Core runs a migration in a transaction, so a failure leaves nothing to run over. The exception is an index
+  # created concurrently: there IF NOT EXISTS would accept the invalid index a failure leaves behind.
+  "prefer-robust-stmts",
+]

@@ -1,8 +1,13 @@
 name: CI
 
-# The title and the description are checked in pr-metadata.yml.
+# A pull request runs what it can break; the merge queue and the nightly run execute everything.
+# The title, the description, the contracts and the migrations are checked in pr-metadata.yml.
 on:
   pull_request:
+  merge_group:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -20,33 +25,211 @@ jobs:
   build:
     name: build
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
+    outputs:
+      integration: ${{ steps.scope.outputs.integration }}
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-dotnet@v6.1.0
         with:
-          global-json-file: global.json
-      - run: dotnet tool restore
+          # A pull request is checked out as its merge with main: the first parent is main.
+          fetch-depth: 2
+      - uses: ./.github/actions/setup
       - name: Formatting
         run: dotnet csharpier check .
       - name: Root allowlist
         run: eng/scripts/check-root-allowlist.sh
       - name: Suppressions carry a justification
         run: eng/scripts/check-suppressions.sh
+      - name: CODEOWNERS covers every module
+        run: eng/scripts/check-codeowners.sh
+      - name: Production Compose file mirrors the local one
+        run: eng/scripts/check-compose.py
       - name: Restore, failing on a vulnerable package
         run: dotnet restore Frappe.slnx
+      - name: Licenses
+        run: eng/scripts/check-licenses.py
       - name: Build with analyzers
-        run: dotnet build Frappe.slnx --no-restore
-      - name: Tests
+        run: eng/scripts/within-budget.sh 180 "The full build" dotnet build Frappe.slnx --no-restore -bl:artifacts/build.binlog
+      - name: Integration tests this change can break
+        id: scope
         run: |
-          if find tests -name '*Tests.csproj' 2>/dev/null | grep -q .; then
-            dotnet test --solution Frappe.slnx --no-build
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            git diff --name-only HEAD^1 HEAD > "$RUNNER_TEMP/changed.txt"
+            tests="$(eng/scripts/affected-tests.py --changed "$RUNNER_TEMP/changed.txt")"
+          else
+            tests="$(eng/scripts/affected-tests.py --all)"
           fi
+          echo "integration=$tests" | tee -a "$GITHUB_OUTPUT"
+      - name: Pack the built tests
+        run: |
+          find tests -type d -path '*Tests/bin/Debug/net11.0' -print0 |
+            tar --create --use-compress-program 'zstd -T0 --long=27' --file "$RUNNER_TEMP/built-tests.tar.zst" --null --files-from -
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: built-tests
+          path: ${{ runner.temp }}/built-tests.tar.zst
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: build-binlog
+          path: artifacts/build.binlog
+          if-no-files-found: ignore
 
+  unit:
+    name: unit and architecture
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/built-tests
+      - name: Unit tests
+        run: eng/scripts/test.sh unit
+      - name: Architecture tests
+        if: success() || failure()
+        run: eng/scripts/test.sh architecture
+
+  integration:
+    name: ${{ matrix.tests.name }}
+    needs: build
+    if: needs.build.outputs.integration != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        tests: ${{ fromJson(needs.build.outputs.integration) }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/built-tests
+      - name: Integration tests
+        env:
+          PROJECT: ${{ matrix.tests.name }}
+        run: eng/scripts/test.sh project "$PROJECT"
+
+  # Not among the needs of `checks`: a flaky test is watched here while somebody fixes it, and blocks nobody.
+  quarantine:
+    name: quarantine (not blocking)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/built-tests
+      - name: Quarantined tests
+        run: eng/scripts/test.sh quarantine
+
+  repository-checks:
+    name: repository checks
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+      - uses: ./.github/actions/setup
+      - name: Every check passes a good input and fails a bad one
+        run: eng/scripts/tests/run.sh --with-network
+
+  scaffold:
+    name: scaffold
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/setup
+      - name: Generate modules into a scratch copy, build them and run their tests
+        run: eng/scripts/check-scaffold.sh
+
+  mutation:
+    name: mutation
+    needs: build
+    if: github.event_name != 'merge_group'
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 15 || 60 }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 2
+      - uses: ./.github/actions/setup
+      - name: Mutation score of the projects that changed, or of all of them at night
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            git diff --name-only HEAD^1 HEAD > "$RUNNER_TEMP/changed.txt"
+            eng/scripts/mutation.py --changed "$RUNNER_TEMP/changed.txt"
+          else
+            eng/scripts/mutation.py --all
+          fi
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: mutation
+          path: artifacts/mutation/**/reports/
+          if-no-files-found: ignore
+
+  security:
+    name: security
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - name: No secret in the history
+        run: eng/scripts/check-secrets.sh
+      - name: Every quarantined test has an open issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: eng/scripts/check-quarantine.py
+
+  images:
+    name: images and smoke run
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/setup
+      - uses: docker/setup-buildx-action@v4.4.1
+      - uses: docker/login-action@v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Build the images of the four hosts
+        run: |
+          export REGISTRY="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker buildx bake --file deploy/docker/docker-bake.hcl --load
+      - name: No image runs as root or has a fixable vulnerability
+        run: eng/scripts/check-images.sh frappe-api frappe-worker frappe-jobs frappe-migrator
+      - name: Create the local secrets
+        run: dotnet run --project src/Tools/Frappe.Cli -- local init
+      - name: Start everything
+        run: docker compose --file deploy/compose.yaml --profile apps up --no-build --wait
+      - name: Smoke test
+        run: eng/scripts/smoke-test.py
+      - name: Logs
+        if: failure()
+        run: docker compose --file deploy/compose.yaml --profile apps logs --no-color --tail 200
+
+  # The one check the ruleset names, whatever the matrix above holds.
   checks:
     name: checks
     if: always()
-    needs: [build]
+    needs: [build, unit, integration, repository-checks, scaffold, mutation, security, images]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
