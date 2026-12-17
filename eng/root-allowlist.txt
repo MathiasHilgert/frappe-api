@@ -11,6 +11,7 @@ Directory.Build.props
 Directory.Build.targets
 Directory.Packages.props
 Frappe.slnx
+LICENSE
 README.md
 deploy
 docs
