@@ -8,6 +8,7 @@
     <Project Path="src/Hosts/Frappe.Worker/Frappe.Worker.csproj" />
   </Folder>
   <Folder Name="/src/Platform/">
+    <Project Path="src/Platform/Frappe.Platform.Analyzers/Frappe.Platform.Analyzers.csproj" />
     <Project Path="src/Platform/Frappe.Platform.Application.Abstractions/Frappe.Platform.Application.Abstractions.csproj" />
     <Project Path="src/Platform/Frappe.Platform.Caching/Frappe.Platform.Caching.csproj" />
     <Project Path="src/Platform/Frappe.Platform.Contracts/Frappe.Platform.Contracts.csproj" />
@@ -32,6 +33,7 @@
     <Project Path="tests/Platform/Frappe.Platform.Caching.Tests/Frappe.Platform.Caching.Tests.csproj" />
     <Project Path="tests/Platform/Frappe.Platform.Notifications.Tests/Frappe.Platform.Notifications.Tests.csproj" />
     <Project Path="tests/Platform/Frappe.Platform.Persistence.Tests/Frappe.Platform.Persistence.Tests.csproj" />
+    <Project Path="tests/Platform/Frappe.Platform.Analyzers.Tests/Frappe.Platform.Analyzers.Tests.csproj" />
     <Project Path="tests/Platform/Frappe.Platform.Application.Abstractions.Tests/Frappe.Platform.Application.Abstractions.Tests.csproj" />
     <Project Path="tests/Platform/Frappe.Platform.Dependencies.Tests/Frappe.Platform.Dependencies.Tests.csproj" />
     <Project Path="tests/Platform/Frappe.Platform.Domain.Tests/Frappe.Platform.Domain.Tests.csproj" />
