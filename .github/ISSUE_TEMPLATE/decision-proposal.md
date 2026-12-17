@@ -1,7 +1,7 @@
 ---
 name: Decision proposal
 about: A decision that needs the owner's approval
-labels: ["decision", "needs-triage"]
+labels: ["type: decision", "status: needs-triage"]
 ---
 
 <!-- Delete every instruction comment and every section that does not apply. Never write N/A. -->

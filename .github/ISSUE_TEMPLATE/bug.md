@@ -1,7 +1,7 @@
 ---
 name: Bug
 about: Something behaves differently from what was specified
-labels: ["bug", "needs-triage"]
+labels: ["type: bug", "status: needs-triage"]
 ---
 
 <!-- Delete every instruction comment and every section that does not apply. Never write N/A. -->

@@ -135,7 +135,7 @@ def main() -> None:
         print(f"breaking: {change}", file=sys.stderr)
     if breaking and not arguments.approved:
         sys.exit(
-            "error: publish a new version beside the old one, or ask the owner for the `breaking-approved` label "
+            "error: publish a new version beside the old one, or ask the owner for the `status: breaking-approved` label "
             "(docs/guides/pull-requests.md)."
         )
     print(f"Contract check passed: {len(breaking)} approved breaking change(s).")

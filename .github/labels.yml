@@ -1,124 +1,168 @@
-# One label taxonomy for pull requests and issues. The sync workflow removes every label that is not listed here.
-# `frappe new module` adds one `module:<name>` label per module under Area.
+# One label taxonomy for pull requests and issues: `family: value`, one color per family. The sync workflow removes
+# every label that is not listed here. `frappe new module` adds one `module: <name>` label per module under Module.
+
+# Module
+- name: 'module: widgets'
+  color: '8957e5'
+  description: "The reference module"
+
+# Platform
+- name: 'platform: analyzers'
+  color: '1f6feb'
+  description: "Frappe.Platform.Analyzers"
+- name: 'platform: application-abstractions'
+  color: '1f6feb'
+  description: "Frappe.Platform.Application.Abstractions"
+- name: 'platform: blobs'
+  color: '1f6feb'
+  description: "Frappe.Platform.Blobs"
+- name: 'platform: caching'
+  color: '1f6feb'
+  description: "Frappe.Platform.Caching"
+- name: 'platform: contracts'
+  color: '1f6feb'
+  description: "Frappe.Platform.Contracts"
+- name: 'platform: dependencies'
+  color: '1f6feb'
+  description: "Frappe.Platform.Dependencies"
+- name: 'platform: domain'
+  color: '1f6feb'
+  description: "Frappe.Platform.Domain"
+- name: 'platform: feature-flags'
+  color: '1f6feb'
+  description: "Frappe.Platform.FeatureFlags"
+- name: 'platform: http'
+  color: '1f6feb'
+  description: "Frappe.Platform.Http"
+- name: 'platform: messaging'
+  color: '1f6feb'
+  description: "Frappe.Platform.Messaging"
+- name: 'platform: messaging-nats'
+  color: '1f6feb'
+  description: "Frappe.Platform.Messaging.Nats"
+- name: 'platform: modules'
+  color: '1f6feb'
+  description: "Frappe.Platform.Modules"
+- name: 'platform: notifications'
+  color: '1f6feb'
+  description: "Frappe.Platform.Notifications"
+- name: 'platform: persistence'
+  color: '1f6feb'
+  description: "Frappe.Platform.Persistence"
+- name: 'platform: primitives'
+  color: '1f6feb'
+  description: "Frappe.Platform.Primitives"
+- name: 'platform: scheduling'
+  color: '1f6feb'
+  description: "Frappe.Platform.Scheduling"
+- name: 'platform: scheduling-quartz'
+  color: '1f6feb'
+  description: "Frappe.Platform.Scheduling.Quartz"
+- name: 'platform: triggers'
+  color: '1f6feb'
+  description: "Frappe.Platform.Triggers"
 
 # Area
-- name: 'platform'
-  color: '1d76db'
-  description: "Platform projects, hosts and tools"
-- name: 'ci'
-  color: '1d76db'
-  description: "CI, build engineering and deployment files"
-- name: 'docs'
-  color: '1d76db'
+- name: 'area: hosts'
+  color: '0e8a8a'
+  description: "The API, Worker, Jobs and Migrator hosts"
+- name: 'area: cli'
+  color: '0e8a8a'
+  description: "The frappe command line tool"
+- name: 'area: architecture'
+  color: '0e8a8a'
+  description: "Architecture tests"
+- name: 'area: ci'
+  color: '0e8a8a'
+  description: "Workflows, checks and build settings"
+- name: 'area: deploy'
+  color: '0e8a8a'
+  description: "Containers and Compose files"
+- name: 'area: docs'
+  color: '0e8a8a'
   description: "Documentation"
 
+# Risk
+- name: 'risk: breaking'
+  color: 'b60205'
+  description: "The PR title carries a breaking-change marker"
+- name: 'risk: migration'
+  color: 'd93f0b'
+  description: "Changes the database schema"
+- name: 'risk: contract'
+  color: 'd93f0b'
+  description: "Touches a public contract or its snapshot"
+- name: 'risk: security'
+  color: 'd93f0b'
+  description: "Touches authorization, personal data or secrets"
+
+# Size
+- name: 'size: XS'
+  color: 'eeeeee'
+  description: "Fewer than 10 hand-written changed lines"
+- name: 'size: S'
+  color: 'd4d4d4'
+  description: "Fewer than 100 hand-written changed lines"
+- name: 'size: M'
+  color: 'b0b0b0'
+  description: "Fewer than 400 hand-written changed lines"
+- name: 'size: L'
+  color: '7a7a7a'
+  description: "Fewer than 1000 hand-written changed lines"
+- name: 'size: XL'
+  color: '444444'
+  description: "1000 or more hand-written changed lines"
+
 # Type
-- name: 'bug'
+- name: 'type: bug'
   color: '5319e7'
   description: "Something behaves differently from what was specified"
-- name: 'feature'
+- name: 'type: feature'
   color: '5319e7'
   description: "A new capability"
-- name: 'tech-debt'
+- name: 'type: tech-debt'
   color: '5319e7'
   description: "Code or tooling that slows the team down"
-- name: 'spike'
+- name: 'type: spike'
   color: '5319e7'
   description: "A time-boxed investigation"
-- name: 'decision'
+- name: 'type: decision'
   color: '5319e7'
   description: "A decision that needs the owner's approval"
-- name: 'incident'
+- name: 'type: incident'
   color: '5319e7'
   description: "Follow-up work after an incident"
 
-# PR type
-- name: 'feat'
-  color: '0e8a16'
-  description: "PR title type: feat"
-- name: 'fix'
-  color: '0e8a16'
-  description: "PR title type: fix"
-- name: 'refactor'
-  color: '0e8a16'
-  description: "PR title type: refactor"
-- name: 'perf'
-  color: '0e8a16'
-  description: "PR title type: perf"
-- name: 'test'
-  color: '0e8a16'
-  description: "PR title type: test"
-- name: 'build'
-  color: '0e8a16'
-  description: "PR title type: build"
-- name: 'chore'
-  color: '0e8a16'
-  description: "PR title type: chore"
-- name: 'revert'
-  color: '0e8a16'
-  description: "PR title type: revert"
-- name: 'breaking-change'
-  color: '0e8a16'
-  description: "The PR title carries a breaking-change marker"
-
-# Risk
-- name: 'migration'
-  color: 'd93f0b'
-  description: "Touches database migrations"
-- name: 'contract-change'
-  color: 'd93f0b'
-  description: "Touches a public contract or its snapshot"
-- name: 'security'
-  color: 'd93f0b'
-  description: "Touches security-sensitive code or configuration"
-
-# Size
-- name: 'size/XS'
-  color: 'c5def5'
-  description: "Fewer than 10 hand-written changed lines"
-- name: 'size/S'
-  color: 'c5def5'
-  description: "Fewer than 100 hand-written changed lines"
-- name: 'size/M'
-  color: 'c5def5'
-  description: "Fewer than 400 hand-written changed lines"
-- name: 'size/L'
-  color: 'c5def5'
-  description: "Fewer than 1000 hand-written changed lines"
-- name: 'size/XL'
-  color: 'c5def5'
-  description: "1000 or more hand-written changed lines"
-
 # Priority
-- name: 'priority/p0'
-  color: 'fbca04'
+- name: 'priority: p0'
+  color: 'b60205'
   description: "Drop everything"
-- name: 'priority/p1'
-  color: 'fbca04'
+- name: 'priority: p1'
+  color: 'e99695'
   description: "Next up"
-- name: 'priority/p2'
+- name: 'priority: p2'
   color: 'fbca04'
   description: "Planned"
-- name: 'priority/p3'
-  color: 'fbca04'
+- name: 'priority: p3'
+  color: 'fef2c0'
   description: "Someday"
 
 # Status
-- name: 'needs-triage'
+- name: 'status: needs-triage'
   color: 'bfdadc'
   description: "Not yet triaged"
-- name: 'blocked'
+- name: 'status: blocked'
   color: 'bfdadc'
   description: "Waiting on something else"
-- name: 'quarantine'
+- name: 'status: quarantine'
   color: 'bfdadc'
   description: "A flaky test excluded from the blocking run; needs an open issue"
-- name: 'breaking-approved'
+- name: 'status: breaking-approved'
   color: 'bfdadc'
   description: "The owner accepts the breaking contract change or the unsafe migration of this PR"
 - name: 'autorelease: pending'
-  color: 'bfdadc'
+  color: 'ededed'
   description: "Set by release-please on the open release PR"
 - name: 'autorelease: tagged'
-  color: 'bfdadc'
+  color: 'ededed'
   description: "Set by release-please once the release is tagged"

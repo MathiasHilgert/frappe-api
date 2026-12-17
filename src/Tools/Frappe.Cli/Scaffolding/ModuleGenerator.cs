@@ -236,20 +236,20 @@ internal static class ModuleGenerator
         files.Change(Path.Combine(github, "labeler.yml"), text => $"""
             {text.TrimEnd()}
 
-            'module:{module.Schema}':
+            'module: {module.Schema}':
               - changed-files:
                   - any-glob-to-any-file: ['src/Modules/{name}/**', 'tests/Modules/{name}/**']
 
             """);
         files.Change(Path.Combine(github, "labels.yml"), text =>
             text.Replace(
-                "\n# Type\n",
+                "\n# Platform\n",
                 $"""
-                - name: 'module:{module.Schema}'
-                  color: '1d76db'
+                - name: 'module: {module.Schema}'
+                  color: '8957e5'
                   description: "The {name} module"
 
-                # Type
+                # Platform
 
                 """,
                 StringComparison.Ordinal

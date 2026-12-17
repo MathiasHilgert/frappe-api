@@ -19,7 +19,7 @@ run always execute everything.
 
 ## Break a contract on purpose
 
-Sometimes nobody uses it any more. Ask the owner for the `breaking-approved` label: the findings are still listed, and
+Sometimes nobody uses it any more. Ask the owner for the `status: breaking-approved` label: the findings are still listed, and
 no longer fail. The code owners approve the changed files as always.
 
 ## A flaky test

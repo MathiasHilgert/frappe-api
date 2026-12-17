@@ -1,7 +1,7 @@
 ---
 name: Spike
 about: A time-boxed investigation that ends in an answer
-labels: ["spike", "needs-triage"]
+labels: ["type: spike", "status: needs-triage"]
 ---
 
 <!-- Delete every instruction comment and every section that does not apply. Never write N/A. -->
