@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Frappe.Platform.Domain\Frappe.Platform.Domain.csproj" />
+    <ProjectReference Include="..\Frappe.Platform.Primitives\Frappe.Platform.Primitives.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The saga runner, its store and the saga test kit drive what a saga itself cannot touch;
+         the feature flag provider reads a store that modules do not see. -->
+    <InternalsVisibleTo Include="Frappe.Platform.FeatureFlags" />
+    <InternalsVisibleTo Include="Frappe.Platform.Messaging" />
+    <InternalsVisibleTo Include="Frappe.Platform.Persistence" />
+    <InternalsVisibleTo Include="Frappe.Platform.Testing" />
+  </ItemGroup>
+</Project>
