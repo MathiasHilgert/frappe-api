@@ -9,6 +9,7 @@
     <Project Path="src/Platform/Frappe.Platform.Modules/Frappe.Platform.Modules.csproj" />
     <Project Path="src/Platform/Frappe.Platform.Primitives/Frappe.Platform.Primitives.csproj" />
     <Project Path="src/Platform/Frappe.Platform.Scheduling/Frappe.Platform.Scheduling.csproj" />
+    <Project Path="src/Platform/Frappe.Platform.Scheduling.Quartz/Frappe.Platform.Scheduling.Quartz.csproj" />
     <Project Path="src/Platform/Frappe.Platform.Triggers/Frappe.Platform.Triggers.csproj" />
   </Folder>
   <Folder Name="/tests/Platform/">
