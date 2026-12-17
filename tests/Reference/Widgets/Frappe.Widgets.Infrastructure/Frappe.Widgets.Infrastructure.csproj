@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\Platform\Frappe.Platform.Dependencies\Frappe.Platform.Dependencies.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Platform\Frappe.Platform.Modules\Frappe.Platform.Modules.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Platform\Frappe.Platform.Persistence\Frappe.Platform.Persistence.csproj" />
+    <ProjectReference Include="..\Frappe.Widgets.Application\Frappe.Widgets.Application.csproj" />
+    <ProjectReference Include="..\Frappe.Widgets.Domain\Frappe.Widgets.Domain.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,130 @@
+using Frappe.Platform.Domain;
+using Frappe.Platform.Primitives;
+using Frappe.Widgets.Domain.Calibrations;
+using Frappe.Widgets.Domain.Widgets.Events;
+
+namespace Frappe.Widgets.Domain.Widgets;
+
+internal sealed class Widget : AggregateRoot<WidgetId>
+{
+    private readonly List<WidgetPart> _parts = [];
+
+    private Widget(WidgetId id, WidgetName name)
+        : base(id)
+    {
+        Name = name;
+        Status = WidgetStatus.Active;
+    }
+
+    public WidgetName Name { get; private set; }
+
+    public WidgetStatus Status { get; private set; }
+
+    public WidgetCalibration Calibration { get; private set; }
+
+    public ContactEmail? Contact { get; private set; }
+
+    public PhotoId? Photo { get; private set; }
+
+    /// <summary>What the widget is for, in every language somebody wrote it in.</summary>
+    public LocalizedText? Description { get; private set; }
+
+    public IReadOnlyList<WidgetPart> Parts => _parts;
+
+    public static Result<Widget> Assemble(WidgetName name, IReadOnlyList<WidgetPartDraft> parts, DateTimeOffset now)
+    {
+        if (parts.Count == 0)
+            return WidgetErrors.NoParts;
+
+        var widget = new Widget(WidgetId.New(), name);
+        widget._parts.AddRange(parts.Select(WidgetPart.From));
+        widget.Raise(new WidgetAssembled(widget.Id, name, parts, now));
+        return widget;
+    }
+
+    public Result ChangePartQuantity(WidgetPartId partId, Quantity quantity)
+    {
+        if (Status != WidgetStatus.Active)
+            return WidgetErrors.NotActive(Id);
+
+        var part = _parts.Find(candidate => candidate.Id == partId);
+        if (part is null)
+            return WidgetErrors.PartNotFound(partId);
+
+        part.ChangeQuantity(quantity);
+        return Result.Success;
+    }
+
+    public Result AssignContact(ContactEmail contact)
+    {
+        if (Status != WidgetStatus.Active)
+            return WidgetErrors.NotActive(Id);
+
+        Contact = contact;
+        return Result.Success;
+    }
+
+    public Result AttachPhoto(PhotoId photo)
+    {
+        if (Status != WidgetStatus.Active)
+            return WidgetErrors.NotActive(Id);
+
+        Photo = photo;
+        return Result.Success;
+    }
+
+    public Result Describe(LocalizedText description)
+    {
+        if (Status != WidgetStatus.Active)
+            return WidgetErrors.NotActive(Id);
+
+        Description = description;
+        return Result.Success;
+    }
+
+    /// <summary>Mints the attempt's id here, so that everything that follows names this attempt and no other.</summary>
+    public Result<CalibrationId> RequestCalibration(DateTimeOffset now)
+    {
+        if (Status != WidgetStatus.Active)
+            return WidgetErrors.NotActive(Id);
+
+        if (Calibration == WidgetCalibration.Running)
+            return WidgetErrors.CalibrationRunning(Id);
+
+        var attempt = CalibrationId.New();
+        Calibration = WidgetCalibration.Running;
+        Raise(new WidgetCalibrationRequested(Id, attempt, now));
+        return attempt;
+    }
+
+    public Result CompleteCalibration()
+    {
+        var ended = EndCalibration(WidgetCalibration.Calibrated);
+        if (ended.IsSuccess)
+            Raise(new WidgetCalibrated(Id));
+
+        return ended;
+    }
+
+    /// <summary>The attempt came to nothing: the widget may be calibrated again.</summary>
+    public Result AbandonCalibration() => EndCalibration(WidgetCalibration.None);
+
+    public Result Archive(DateTimeOffset now)
+    {
+        if (Status != WidgetStatus.Active)
+            return WidgetErrors.NotActive(Id);
+
+        Status = WidgetStatus.Archived;
+        Raise(new WidgetArchived(Id, now));
+        return Result.Success;
+    }
+
+    private Result EndCalibration(WidgetCalibration ended)
+    {
+        if (Calibration != WidgetCalibration.Running)
+            return WidgetErrors.CalibrationNotRunning(Id);
+
+        Calibration = ended;
+        return Result.Success;
+    }
+}

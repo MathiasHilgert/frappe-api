@@ -1,0 +1,13 @@
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <!-- A module's internals are visible only among its own projects and its test projects. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Frappe.Widgets.Domain" />
+    <InternalsVisibleTo Include="Frappe.Widgets.Application" />
+    <InternalsVisibleTo Include="Frappe.Widgets.Infrastructure" />
+    <InternalsVisibleTo Include="Frappe.Widgets.Presentation" />
+    <InternalsVisibleTo Include="Frappe.Widgets.UnitTests" />
+    <InternalsVisibleTo Include="Frappe.Widgets.IntegrationTests" />
+  </ItemGroup>
+</Project>
