@@ -5,6 +5,7 @@
     <Project Path="src/Platform/Frappe.Platform.Contracts/Frappe.Platform.Contracts.csproj" />
     <Project Path="src/Platform/Frappe.Platform.Dependencies/Frappe.Platform.Dependencies.csproj" />
     <Project Path="src/Platform/Frappe.Platform.Domain/Frappe.Platform.Domain.csproj" />
+    <Project Path="src/Platform/Frappe.Platform.FeatureFlags/Frappe.Platform.FeatureFlags.csproj" />
     <Project Path="src/Platform/Frappe.Platform.Messaging/Frappe.Platform.Messaging.csproj" />
     <Project Path="src/Platform/Frappe.Platform.Messaging.Nats/Frappe.Platform.Messaging.Nats.csproj" />
     <Project Path="src/Platform/Frappe.Platform.Modules/Frappe.Platform.Modules.csproj" />
