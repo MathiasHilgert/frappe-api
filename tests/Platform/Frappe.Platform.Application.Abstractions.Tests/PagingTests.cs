@@ -128,6 +128,38 @@ public sealed class PagingTests
     }
 
     [Test]
+    [Arguments(int.MaxValue, 1)]
+    [Arguments(21_474_837, PageLimits.Max)]
+    public async Task OffsetRequest_ForTheLastPageThatCanBeSkippedTo_Accepts(int number, int size) =>
+        await Assert.That(OffsetRequest.Create(number, size).Value.Skip).IsEqualTo((number - 1) * size);
+
+    [Test]
+    [Arguments(21_474_838, PageLimits.Max)]
+    [Arguments(int.MaxValue, 2)]
+    [Arguments(int.MaxValue, PageLimits.Max)]
+    public async Task OffsetRequest_ForAPageTooHighToSkipTo_NamesThePage(int number, int size)
+    {
+        var page = OffsetRequest.Create(number, size);
+
+        await Assert.That(page.IsFailure).IsTrue();
+        await Assert.That(page.Error.FieldErrors[0].Field).IsEqualTo("page");
+        await Assert.That(page.Error.FieldErrors[0].Code).IsEqualTo(PagingErrors.PageOutOfRangeCode);
+    }
+
+    [Test]
+    public async Task OffsetPage_SaysWhichPageItIs_AndTheTotalOfTheList()
+    {
+        var request = OffsetRequest.Create(page: 2, pageSize: 2).Value;
+
+        var page = OffsetPage.From(["C"], request, total: 3);
+
+        await Assert.That(page.Items).IsEquivalentTo(["C"]);
+        await Assert.That(page.Page).IsEqualTo(2);
+        await Assert.That(page.PageSize).IsEqualTo(2);
+        await Assert.That(page.Total).IsEqualTo(3);
+    }
+
+    [Test]
     [Arguments(null)]
     [Arguments("")]
     [Arguments("  ")]

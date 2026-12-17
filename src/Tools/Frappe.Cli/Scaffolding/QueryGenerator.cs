@@ -6,7 +6,7 @@ namespace Frappe.Cli.Scaffolding;
 /// </summary>
 internal static class QueryGenerator
 {
-    public static void Generate(Workspace files, Aggregate aggregate, string name)
+    public static void Generate(Workspace files, Aggregate aggregate, string name, Paging paging)
     {
         if (!Words.IsPascal(name) || !name.Contains(aggregate.Name, StringComparison.Ordinal))
             throw new InvalidOperationException(
@@ -19,9 +19,17 @@ internal static class QueryGenerator
 
         if (name.StartsWith("List", StringComparison.Ordinal))
         {
-            ListQueryGenerator.Generate(files, aggregate, name);
+            if (paging == Paging.Offset)
+                NumberedListQueryGenerator.Generate(files, aggregate, name);
+            else
+                ListQueryGenerator.Generate(files, aggregate, name);
             return;
         }
+
+        if (paging == Paging.Offset)
+            throw new InvalidOperationException(
+                $"'{name}' reads one, so it has no pages. Only a List query takes --paging."
+            );
 
         if (!name.StartsWith("Get", StringComparison.Ordinal))
             throw new InvalidOperationException(

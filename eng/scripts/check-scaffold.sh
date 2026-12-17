@@ -59,6 +59,7 @@ frappe new subscriber Kitchen PrepareOrder --on Orders.OrderPlacedV1
 frappe new command Kitchen SubmitDish --aggregate Dish
 frappe new command Kitchen SendDish --aggregate Dish
 frappe new query Kitchen GetDishSummary --aggregate Dish
+frappe new query Kitchen ListDishes --aggregate Dish --paging offset
 frappe migration add Kitchen OrdersAndDishes
 
 dotnet csharpier check .
