@@ -1,6 +1,6 @@
 namespace Frappe.Platform.Application.Abstractions.Caching;
 
-/// <summary>The key of one cached value. Only <see cref="CacheKeys"/> builds one, so none is ever missing its tenant.</summary>
+/// <summary>The key of one cached value. Only <see cref="CacheKeys"/> builds one, so each one names its tenant or says it is global.</summary>
 public sealed record CacheKey
 {
     internal CacheKey(string value, string? family)

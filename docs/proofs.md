@@ -56,6 +56,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | A context maps only its own schema | `PersistenceModelTests.EveryTable_LivesInTheModuleSchema` |
 | Query services never track, and query handlers use no repository | `FRAPPE1017`, `BuildingBlockReferenceTests.QueryHandlers_Never_UseRepositories` |
 | Modules never touch a cache library | `AdapterTests.Library_IsReferencedOnlyByItsAdapter` |
+| A cache key names its tenant, or says it is global | `CacheKeysTests.WorkWithNoTenant_HasNoKeys`, `CacheKeysTests.GlobalKey_IsTheSame_InEveryTenantAndInNone` |
 
 ## Messaging, sagas, external effects and jobs
 
@@ -108,6 +109,9 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | An endpoint never dispatches a `[System]` message | `FRAPPE1010` |
 | What the system does is recorded as the system | `JobTests.Run_IsTheSystem_WithTheTickAsItsCause` |
 | Another tenant is not found, never forbidden | `EndpointTests.SessionPinnedToAnotherTenant_Answers404_NotForbidden`, `EndpointTests.UnpinnedSession_ThatIsNotAMemberOfTheTenant_Answers404` |
+| A global route answers anyone, in the language of the request, and runs in no tenant | `GlobalRouteTests.GlobalRoute_AnswersTheSame_WithoutASession_AndToAnyOne`, `GlobalRouteTests.GlobalRoute_WithACredentialNobodyAccepts_Answers401`, `GlobalRouteTests.GlobalRoute_SpeaksTheLanguageOfTheRequest`, `GlobalRouteTests.GlobalRoute_RunsInNoTenant_EvenForASessionPinnedToOne` |
+| A route is global only when its endpoint says so, and a global one that needs a tenant stops the start | `GlobalRouteTests.RouteOfABusiness_IsNotServedWithoutOne`, `GlobalRouteTests.GlobalRoute_DoesNotExistBelowABusiness`, `HttpConventionsTests.GlobalEndpoint_ThatNeedsATenant_FailsTheStart` |
+| A global resource belongs to one module, which may map several routes of it | `HttpConventionsTests.GlobalResource_MappedByTwoModules_FailsTheStart`, `HttpConventionsTests.GlobalResource_WithSeveralRoutesInOneModule_Starts` |
 | A failing authorizer denies | `AuthorizationTests.FailingAuthorizer_DeniesInsteadOfAllowing` |
 | Development stand-ins refuse to start elsewhere | `HttpConventionsTests.DevelopmentStandIn_OutsideDevelopment_FailsTheStart` |
 | No identity provider package | `ForbiddenPackageTests.ForbiddenPackage_IsInNoLockFileOfWhatShips` |

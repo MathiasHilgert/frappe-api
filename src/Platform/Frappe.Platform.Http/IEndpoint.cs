@@ -14,6 +14,8 @@ public interface IEndpoint
     /// </summary>
     int Version => 1;
 
-    /// <summary>Maps the endpoint. The route is relative to the tenant route group.</summary>
+    /// <summary>
+    /// Maps the endpoint. The route is relative to the tenant, or to the version for an <see cref="IGlobalEndpoint"/>.
+    /// </summary>
     void Map(IEndpointRouteBuilder app);
 }
