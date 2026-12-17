@@ -1,0 +1,51 @@
+<Project>
+  <PropertyGroup Label="Language and framework">
+    <TargetFramework>net11.0</TargetFramework>
+    <LangVersion>15.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <Deterministic>true</Deterministic>
+    <!-- release-please raises it. It is not Version, which every lock file repeats for the projects it references. -->
+    <!-- x-release-please-start-version -->
+    <InformationalVersion>0.0.0</InformationalVersion>
+    <!-- x-release-please-end -->
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Analysis">
+    <AnalysisLevel>latest</AnalysisLevel>
+    <AnalysisMode>All</AnalysisMode>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <CodeAnalysisTreatWarningsAsErrors>true</CodeAnalysisTreatWarningsAsErrors>
+    <!-- IDE0005 (unused usings) is only enforced on build when the documentation file is generated. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- CS1591 fires only because the documentation file is generated for IDE0005; XML documentation is not required. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Packages">
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RestoreLockedMode Condition="'$(CI)' == 'true'">true</RestoreLockedMode>
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Verify maintenance fee">
+    <!-- Verify's binary release is covered by a maintenance-fee agreement (OsmfEula.txt in the package). This claims
+         the exemption for consumers under US$10,000 of annual gross revenue. It is a declaration by the repository
+         owner: it lasts at most 12 months and must be renewed, or replaced by a sponsorship, before it expires. -->
+    <Verify_SponsorshipExemption>SmallRevenue</Verify_SponsorshipExemption>
+    <Verify_SponsorshipExemptionUntil>2027-12</Verify_SponsorshipExemptionUntil>
+  </PropertyGroup>
+
+  <ItemGroup Label="Banned APIs">
+    <AdditionalFiles
+      Include="$(MSBuildThisFileDirectory)BannedSymbols.txt"
+      Link="Properties/BannedSymbols.txt"
+    />
+  </ItemGroup>
+</Project>
