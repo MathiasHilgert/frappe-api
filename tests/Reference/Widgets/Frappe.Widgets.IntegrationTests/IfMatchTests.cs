@@ -1,0 +1,132 @@
+using System.Net;
+using System.Text.Json;
+
+namespace Frappe.Widgets.IntegrationTests;
+
+/// <summary>An endpoint that opted in with <c>WithIfMatch()</c> changes only the version the caller has seen.</summary>
+[ClassDataSource<WidgetsApp>(Shared = SharedType.PerTestSession)]
+public sealed class IfMatchTests(WidgetsApp app)
+{
+    private static readonly object Sprocket = new
+    {
+        name = "Sprocket",
+        parts = new[] { new { name = "Bolt", quantity = 4 } },
+    };
+
+    [Test]
+    public async Task IfMatch_WithTheCurrentVersion_Changes_AndTheVersionMovesOn()
+    {
+        using var client = app.HttpFor(await app.NewTenantAsync(), WidgetsClient.Permissions);
+        var (location, etag) = await CreateAsync(client);
+
+        using var archived = await ArchiveAsync(client, location, etag);
+
+        var (status, after) = await ReadAsync(client, location);
+        await Assert.That(archived.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await Assert.That(status).IsEqualTo("archived");
+        await Assert.That(after).IsNotEqualTo(etag);
+    }
+
+    [Test]
+    public async Task IfMatch_WithAStaleVersion_Answers412_AndChangesNothing()
+    {
+        using var client = app.HttpFor(await app.NewTenantAsync(), WidgetsClient.Permissions);
+        var (location, etag) = await CreateAsync(client);
+
+        using var archived = await ArchiveAsync(client, location, "\"41\"");
+
+        using var problem = JsonDocument.Parse(await archived.Content.ReadAsStringAsync());
+        var (status, after) = await ReadAsync(client, location);
+        await Assert.That(archived.StatusCode).IsEqualTo(HttpStatusCode.PreconditionFailed);
+        await Assert
+            .That(problem.RootElement.GetProperty("code").GetString())
+            .IsEqualTo("platform.request.precondition_failed");
+        await Assert.That(status).IsEqualTo("active");
+        await Assert.That(after).IsEqualTo(etag);
+    }
+
+    [Test]
+    public async Task IfMatch_ThatIsNotAnETag_Answers400()
+    {
+        using var client = app.HttpFor(await app.NewTenantAsync(), WidgetsClient.Permissions);
+        var (location, _) = await CreateAsync(client);
+
+        using var archived = await ArchiveAsync(client, location, "\"latest\"");
+
+        using var problem = JsonDocument.Parse(await archived.Content.ReadAsStringAsync());
+        await Assert.That(archived.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert
+            .That(problem.RootElement.GetProperty("code").GetString())
+            .IsEqualTo("platform.request.invalid_if_match");
+        await Assert
+            .That(problem.RootElement.GetProperty("errors")[0].GetProperty("field").GetString())
+            .IsEqualTo("If-Match");
+    }
+
+    [Test]
+    public async Task WithoutIfMatch_TheChangeIsMade_AndAStateThatDoesNotAllowItAnswers409()
+    {
+        using var client = app.HttpFor(await app.NewTenantAsync(), WidgetsClient.Permissions);
+        var (location, _) = await CreateAsync(client);
+
+        using var first = await ArchiveAsync(client, location, etag: null);
+        using var second = await ArchiveAsync(client, location, etag: null);
+
+        using var problem = JsonDocument.Parse(await second.Content.ReadAsStringAsync());
+        await Assert.That(first.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await Assert.That(second.StatusCode).IsEqualTo(HttpStatusCode.Conflict);
+        await Assert.That(problem.RootElement.GetProperty("code").GetString()).IsEqualTo("widgets.widget.not_active");
+    }
+
+    [Test]
+    public async Task ConcurrentChange_ThatSurfacesWhenTheUnitOfWorkIsSaved_Answers409_AndChangesNothing()
+    {
+        var tenant = await app.NewTenantAsync();
+        using var client = app.HttpFor(tenant, WidgetsClient.Permissions);
+
+        // The first request has seen that its name is free and waits; the second takes the name and commits.
+        app.Gate.HoldNext(tenant);
+#pragma warning disable CA2025 // The request is awaited below, before its client is disposed.
+        var held = client.PostOnceAsync("widgets", Sprocket);
+#pragma warning restore CA2025
+        await app.Gate.Reached(tenant);
+        using var winner = await client.PostOnceAsync("widgets", Sprocket);
+        app.Gate.Release(tenant);
+        using var loser = await held;
+
+        using var problem = JsonDocument.Parse(await loser.Content.ReadAsStringAsync());
+        await Assert.That(winner.StatusCode).IsEqualTo(HttpStatusCode.Created);
+        await Assert.That(loser.StatusCode).IsEqualTo(HttpStatusCode.Conflict);
+        await Assert.That(problem.RootElement.GetProperty("code").GetString()).IsEqualTo("widgets.widget.name_taken");
+        await Assert
+            .That(await app.ScalarAsRuntimeAsync<long>(tenant, "SELECT count(*) FROM widgets.widgets"))
+            .IsEqualTo(1);
+    }
+
+    private static async Task<(Uri Location, string ETag)> CreateAsync(HttpClient client)
+    {
+        using var created = await client.PostOnceAsync("widgets", Sprocket);
+        created.EnsureSuccessStatusCode();
+        using var read = await client.GetAsync(created.Headers.Location);
+        return (created.Headers.Location!, read.Headers.ETag!.Tag);
+    }
+
+    private static async Task<(string Status, string ETag)> ReadAsync(HttpClient client, Uri location)
+    {
+        using var read = await client.GetAsync(location);
+        using var widget = JsonDocument.Parse(await read.Content.ReadAsStringAsync());
+        return (widget.RootElement.GetProperty("status").GetString()!, read.Headers.ETag!.Tag);
+    }
+
+    private static async Task<HttpResponseMessage> ArchiveAsync(HttpClient client, Uri location, string? etag)
+    {
+        using var request = new HttpRequestMessage(
+            HttpMethod.Post,
+            new Uri($"{location.OriginalString}/archive", UriKind.Relative)
+        );
+        if (etag is not null)
+            request.Headers.TryAddWithoutValidation("If-Match", etag);
+
+        return await client.SendAsync(request);
+    }
+}
