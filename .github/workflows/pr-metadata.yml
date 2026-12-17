@@ -20,7 +20,7 @@ env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
   # The owner sets the label, and the code owners still have to approve the files.
-  APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'breaking-approved') && '--approved' || '' }}
+  APPROVED: "${{ contains(github.event.pull_request.labels.*.name, 'status: breaking-approved') && '--approved' || '' }}"
   # Renovate and release-please describe their own pull requests.
   AUTOMATED: ${{ github.event.pull_request.user.type == 'Bot' || startsWith(github.head_ref, 'release-please--') }}
 

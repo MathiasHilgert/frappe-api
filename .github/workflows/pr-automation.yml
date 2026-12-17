@@ -1,8 +1,9 @@
 name: PR automation
 
-# Runs on the base branch's code with a write token: never check out or execute pull request code here.
+# Not pull_request_target: GitHub blocks it by default on public repositories. A pull request from a fork gets a
+# read-only token, so these jobs skip it.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, synchronize, reopened]
 
 permissions:
@@ -13,7 +14,7 @@ permissions:
 jobs:
   assign-author:
     name: assign author
-    if: github.event.action == 'opened'
+    if: github.event.action == 'opened' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - name: Assign the PR to its author
@@ -23,8 +24,9 @@ jobs:
           AUTHOR: ${{ github.event.pull_request.user.login }}
         run: gh pr edit "$PR_URL" --add-assignee "$AUTHOR"
 
-  area-and-risk-labels:
-    name: area and risk labels
+  path-labels:
+    name: path labels
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/labeler@v7.0.0
@@ -32,22 +34,20 @@ jobs:
           configuration-path: .github/labeler.yml
           sync-labels: true
 
-  type-and-size-labels:
-    name: type and size labels
+  size-labels:
+    name: size and breaking labels
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/github-script@v9.0.0
         with:
           script: |
             const pr = context.payload.pull_request;
-            const types = ['feat', 'fix', 'docs', 'refactor', 'perf', 'test', 'build', 'ci', 'chore', 'revert'];
-            const sizes = ['size/XS', 'size/S', 'size/M', 'size/L', 'size/XL'];
+            const sizes = ['size: XS', 'size: S', 'size: M', 'size: L', 'size: XL'];
             const generated = [/packages\.lock\.json$/, /\.verified\.[^/]+$/, /\/Migrations\/.*\.Designer\.cs$/, /ModelSnapshot\.cs$/];
 
-            const title = /^(\w+)(\([^)]*\))?(!)?:/.exec(pr.title);
             const wanted = new Set();
-            if (title && types.includes(title[1])) wanted.add(title[1]);
-            if (title && title[3]) wanted.add('breaking-change');
+            if (/^\w+(\([^)]*\))?!:/.test(pr.title)) wanted.add('risk: breaking');
 
             const files = await github.paginate(github.rest.pulls.listFiles, {
               ...context.repo, pull_number: pr.number, per_page: 100,
@@ -55,10 +55,9 @@ jobs:
             const lines = files
               .filter((file) => !generated.some((pattern) => pattern.test(file.filename)))
               .reduce((total, file) => total + file.additions + file.deletions, 0);
-            wanted.add(lines < 10 ? 'size/XS' : lines < 100 ? 'size/S' : lines < 400 ? 'size/M' : lines < 1000 ? 'size/L' : 'size/XL');
+            wanted.add(lines < 10 ? 'size: XS' : lines < 100 ? 'size: S' : lines < 400 ? 'size: M' : lines < 1000 ? 'size: L' : 'size: XL');
 
-            // Area labels 'ci' and 'docs' are owned by the labeler job, so they are only ever added here.
-            const managed = new Set([...types.filter((type) => type !== 'ci' && type !== 'docs'), 'breaking-change', ...sizes]);
+            const managed = new Set(['risk: breaking', ...sizes]);
             const current = pr.labels.map((label) => label.name);
             for (const label of current.filter((name) => managed.has(name) && !wanted.has(name))) {
               await github.rest.issues.removeLabel({ ...context.repo, issue_number: pr.number, name: label });

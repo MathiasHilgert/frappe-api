@@ -16,12 +16,13 @@ jobs:
       - name: Check the description against its template
         env:
           ISSUE_BODY: ${{ github.event.issue.body }}
-          ISSUE_LABELS: ${{ join(github.event.issue.labels.*.name, ' ') }}
+          ISSUE_LABELS: ${{ join(github.event.issue.labels.*.name, ',') }}
         run: |
           kind=""
-          for label in $ISSUE_LABELS; do
+          IFS=',' read -ra labels <<< "$ISSUE_LABELS"
+          for label in "${labels[@]}"; do
             case "$label" in
-              bug | feature | tech-debt | spike | decision | incident) kind="$label" ;;
+              "type: bug" | "type: feature" | "type: tech-debt" | "type: spike" | "type: decision" | "type: incident") kind="${label#type: }" ;;
             esac
           done
           if [[ -z "$kind" ]]; then

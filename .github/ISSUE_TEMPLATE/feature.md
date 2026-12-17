@@ -1,7 +1,7 @@
 ---
 name: Feature
 about: A new capability, described by its acceptance criteria
-labels: ["feature", "needs-triage"]
+labels: ["type: feature", "status: needs-triage"]
 ---
 
 <!-- Delete every instruction comment and every section that does not apply. Never write N/A. -->

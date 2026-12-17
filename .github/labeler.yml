@@ -1,25 +1,113 @@
-# Area and risk labels from changed paths. `frappe new module` adds one `module:<name>` entry per module.
+# Module, platform, area and risk labels from changed paths. `frappe new module` adds one `module: <name>` entry.
 
-platform:
+'module: widgets':
   - changed-files:
-      - any-glob-to-any-file: ['src/Platform/**', 'src/Hosts/**', 'src/Tools/**', 'tests/Platform/**', 'tests/Reference/**']
+      - any-glob-to-any-file: ['tests/Reference/**']
 
-ci:
+'platform: analyzers':
   - changed-files:
-      - any-glob-to-any-file: ['.github/**', 'eng/**', 'deploy/**', 'justfile']
+      - any-glob-to-any-file: ['src/Platform/Frappe.Platform.Analyzers/**', 'tests/Platform/Frappe.Platform.Analyzers.*/**']
 
-docs:
+'platform: application-abstractions':
   - changed-files:
-      - any-glob-to-any-file: ['docs/**', '**/*.md']
+      - any-glob-to-any-file: ['src/Platform/Frappe.Platform.Application.Abstractions/**', 'tests/Platform/Frappe.Platform.Application.Abstractions.*/**']
 
-migration:
+'platform: blobs':
+  - changed-files:
+      - any-glob-to-any-file: ['src/Platform/Frappe.Platform.Blobs/**', 'tests/Platform/Frappe.Platform.Blobs.*/**']
+
+'platform: caching':
+  - changed-files:
+      - any-glob-to-any-file: ['src/Platform/Frappe.Platform.Caching/**', 'tests/Platform/Frappe.Platform.Caching.*/**']
+
+'platform: contracts':
+  - changed-files:
+      - any-glob-to-any-file: ['src/Platform/Frappe.Platform.Contracts/**', 'tests/Platform/Frappe.Platform.Contracts.*/**']
+
+'platform: dependencies':
+  - changed-files:
+      - any-glob-to-any-file: ['src/Platform/Frappe.Platform.Dependencies/**', 'tests/Platform/Frappe.Platform.Dependencies.*/**']
+
+'platform: domain':
+  - changed-files:
+      - any-glob-to-any-file: ['src/Platform/Frappe.Platform.Domain/**', 'tests/Platform/Frappe.Platform.Domain.*/**']
+
+'platform: feature-flags':
+  - changed-files:
+      - any-glob-to-any-file: ['src/Platform/Frappe.Platform.FeatureFlags/**', 'tests/Platform/Frappe.Platform.FeatureFlags.*/**']
+
+'platform: http':
+  - changed-files:
+      - any-glob-to-any-file: ['src/Platform/Frappe.Platform.Http/**', 'tests/Platform/Frappe.Platform.Http.*/**']
+
+'platform: messaging':
+  - changed-files:
+      - any-glob-to-any-file: ['src/Platform/Frappe.Platform.Messaging/**', 'tests/Platform/Frappe.Platform.Messaging.*/**']
+
+'platform: messaging-nats':
+  - changed-files:
+      - any-glob-to-any-file: ['src/Platform/Frappe.Platform.Messaging.Nats/**', 'tests/Platform/Frappe.Platform.Messaging.Nats.*/**']
+
+'platform: modules':
+  - changed-files:
+      - any-glob-to-any-file: ['src/Platform/Frappe.Platform.Modules/**', 'tests/Platform/Frappe.Platform.Modules.*/**']
+
+'platform: notifications':
+  - changed-files:
+      - any-glob-to-any-file: ['src/Platform/Frappe.Platform.Notifications/**', 'tests/Platform/Frappe.Platform.Notifications.*/**']
+
+'platform: persistence':
+  - changed-files:
+      - any-glob-to-any-file: ['src/Platform/Frappe.Platform.Persistence/**', 'tests/Platform/Frappe.Platform.Persistence.*/**']
+
+'platform: primitives':
+  - changed-files:
+      - any-glob-to-any-file: ['src/Platform/Frappe.Platform.Primitives/**', 'tests/Platform/Frappe.Platform.Primitives.*/**']
+
+'platform: scheduling':
+  - changed-files:
+      - any-glob-to-any-file: ['src/Platform/Frappe.Platform.Scheduling/**', 'tests/Platform/Frappe.Platform.Scheduling.*/**']
+
+'platform: scheduling-quartz':
+  - changed-files:
+      - any-glob-to-any-file: ['src/Platform/Frappe.Platform.Scheduling.Quartz/**', 'tests/Platform/Frappe.Platform.Scheduling.Quartz.*/**']
+
+'platform: triggers':
+  - changed-files:
+      - any-glob-to-any-file: ['src/Platform/Frappe.Platform.Triggers/**', 'tests/Platform/Frappe.Platform.Triggers.*/**']
+
+'area: hosts':
+  - changed-files:
+      - any-glob-to-any-file: ['src/Hosts/**', 'tests/Hosts/**']
+
+'area: cli':
+  - changed-files:
+      - any-glob-to-any-file: ['src/Tools/**', 'tests/Tools/**']
+
+'area: architecture':
+  - changed-files:
+      - any-glob-to-any-file: ['tests/Frappe.ArchitectureTests/**']
+
+'area: ci':
+  - changed-files:
+      - any-glob-to-any-file: ['.github/**', 'eng/**', 'justfile', 'Directory.*', 'global.json']
+
+'area: deploy':
+  - changed-files:
+      - any-glob-to-any-file: ['deploy/**', '.dockerignore']
+
+'area: docs':
+  - changed-files:
+      - any-glob-to-any-file: ['docs/**', '**/*.md', 'LICENSE']
+
+'risk: migration':
   - changed-files:
       - any-glob-to-any-file: ['**/Migrations/**']
 
-contract-change:
+'risk: contract':
   - changed-files:
       - any-glob-to-any-file: ['**/*.Contracts/**', '**/*.verified.*']
 
-security:
+'risk: security':
   - changed-files:
-      - any-glob-to-any-file: ['src/Platform/Frappe.Platform.Security*/**', 'eng/BannedSymbols.txt', 'deploy/.env.example']
+      - any-glob-to-any-file: ['**/Authorization/**', '**/Personal/**', 'eng/BannedSymbols.txt', 'deploy/.env.example']

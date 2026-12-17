@@ -1,7 +1,7 @@
 ---
 name: Incident follow-up
 about: Work that prevents an incident from happening again
-labels: ["incident", "needs-triage"]
+labels: ["type: incident", "status: needs-triage"]
 ---
 
 <!-- Delete every instruction comment and every section that does not apply. Never write N/A. -->

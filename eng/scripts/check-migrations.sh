@@ -63,7 +63,7 @@ if [[ "$status" -ne 0 && "$approved" == "--approved" ]]; then
   exit 0
 fi
 if [[ "$status" -ne 0 ]]; then
-  echo "error: expand first and contract in a later release (docs/recipes/change-the-schema.md), or ask the owner for the \`breaking-approved\` label." >&2
+  echo "error: expand first and contract in a later release (docs/recipes/change-the-schema.md), or ask the owner for the \`status: breaking-approved\` label." >&2
   exit 1
 fi
 echo "Migration check passed."
