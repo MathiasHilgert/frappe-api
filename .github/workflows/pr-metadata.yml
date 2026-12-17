@@ -2,7 +2,7 @@ name: PR metadata
 
 # What a reviewer should not have to check by hand. It runs again when the title, the description or a label changes,
 # without repeating the tests. In the merge queue these jobs are skipped, which counts as passed: nothing they read
-# can change there.
+# can change there. They are also skipped once the pull request is closed, because its commits may be gone.
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened, labeled, unlabeled]
@@ -12,7 +12,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: pr-metadata-${{ github.event.pull_request.number || github.ref }}
+  # A closed pull request shares no group: labelling one must not leave cancelled runs behind.
+  group: >-
+    pr-metadata-${{ github.event.pull_request.state == 'closed' && github.run_id
+    || github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 env:
@@ -27,7 +30,7 @@ env:
 jobs:
   metadata:
     name: metadata
-    if: github.event_name == 'pull_request'
+    if: github.event.pull_request.state == 'open'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -63,7 +66,7 @@ jobs:
 
   contracts:
     name: contracts
-    if: github.event_name == 'pull_request'
+    if: github.event.pull_request.state == 'open'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -102,7 +105,7 @@ jobs:
 
   migrations:
     name: migrations
-    if: github.event_name == 'pull_request'
+    if: github.event.pull_request.state == 'open'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -123,7 +126,9 @@ jobs:
   digest:
     name: contract digest
     needs: contracts
-    if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      always() && github.event.pull_request.state == 'open'
+      && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
