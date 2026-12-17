@@ -1,0 +1,150 @@
+using Frappe.Platform.Application.Abstractions.Tenancy;
+using Frappe.Platform.Domain;
+using Frappe.Platform.Persistence.Internal.Messaging;
+using Frappe.Platform.Primitives;
+using Frappe.Platform.Triggers;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
+
+namespace Frappe.Platform.Persistence.Internal;
+
+/// <summary>
+/// Opens the transaction of a unit of work and sets its tenant with a transaction-local setting, which is what
+/// the row-level security policies read. The setting ends with the transaction, so pooled connections are safe.
+/// </summary>
+internal sealed class EfUnitOfWorkFactory(ConstraintErrorMap constraints, OutboxComposer outbox) : IUnitOfWorkFactory
+{
+    public async ValueTask<IUnitOfWorkSession> BeginAsync(
+        IServiceProvider scope,
+        UnitOfWorkOptions options,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        var connection = scope.GetRequiredService<UnitOfWorkConnection>();
+        var transaction = await connection.BeginAsync(cancellationToken);
+        try
+        {
+            await using var batch = new NpgsqlBatch(connection.Connection, transaction);
+            if (options.ReadOnly)
+                batch.BatchCommands.Add(new NpgsqlBatchCommand("SET TRANSACTION READ ONLY"));
+
+            if (options.Tenant is { } tenant)
+            {
+                var setTenant = new NpgsqlBatchCommand("SELECT set_config('app.tenant_id', $1, true)");
+                setTenant.Parameters.Add(new NpgsqlParameter { Value = tenant.Value.ToString("D") });
+                batch.BatchCommands.Add(setTenant);
+            }
+
+            if (batch.BatchCommands.Count > 0)
+                await batch.ExecuteNonQueryAsync(cancellationToken);
+        }
+        catch
+        {
+            await connection.EndAsync(discardChanges: true);
+            throw;
+        }
+
+        return new Session(connection, constraints, outbox, scope, options.Tenant);
+    }
+
+    private sealed class Session(
+        UnitOfWorkConnection connection,
+        ConstraintErrorMap constraints,
+        OutboxComposer outbox,
+        IServiceProvider scope,
+        TenantId? tenant
+    ) : IUnitOfWorkSession
+    {
+        private readonly List<Action> _counters = [];
+        private bool _ended;
+
+        public async ValueTask<Error?> FlushAsync(CancellationToken cancellationToken)
+        {
+            foreach (var context in connection.Contexts)
+            {
+                try
+                {
+#pragma warning disable RS0030 // The unit of work is the one place that saves.
+                    await context.SaveChangesAsync(cancellationToken);
+#pragma warning restore RS0030
+                }
+                catch (VersionMismatchException)
+                {
+                    return PlatformErrors.VersionMismatch;
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    return PersistenceErrors.ConcurrencyConflict;
+                }
+                catch (DbUpdateException exception) when (Translate(exception) is { } error)
+                {
+                    return error;
+                }
+            }
+
+            // After the save, so every aggregate already carries the version that will commit.
+            var entries = outbox.Compose(scope, connection.Contexts, tenant);
+            await OutboxWriter.WriteAsync(connection.Connection, connection.Transaction!, entries, cancellationToken);
+            foreach (
+                var aggregate in connection.Contexts.SelectMany(context =>
+                    context.ChangeTracker.Entries<IAggregateRoot>()
+                )
+            )
+            {
+                _counters.AddRange(aggregate.Entity.DomainEvents.Select(DomainEventMetrics.CounterOf).OfType<Action>());
+                aggregate.Entity.ClearDomainEvents();
+            }
+
+            scope.GetRequiredService<PendingMessages>().Clear();
+            return null;
+        }
+
+        public async ValueTask<Error?> CommitAsync(CancellationToken cancellationToken)
+        {
+            try
+            {
+                await connection.Transaction!.CommitAsync(cancellationToken);
+            }
+            catch (PostgresException exception) when (constraints.Find(exception.ConstraintName) is { } error)
+            {
+                // A deferred constraint is checked at commit.
+                return error;
+            }
+
+            _ended = true;
+            await connection.EndAsync(discardChanges: false);
+            _counters.ForEach(count => count());
+            return null;
+        }
+
+        public async ValueTask RollbackAsync(CancellationToken cancellationToken)
+        {
+            if (_ended)
+                return;
+
+            _ended = true;
+            // A handler with an external effect opens its next unit of work in this same scope.
+            scope.GetRequiredService<PendingMessages>().Clear();
+            try
+            {
+                await connection.Transaction!.RollbackAsync(cancellationToken);
+            }
+            catch (Exception exception) when (exception is NpgsqlException or IOException or InvalidOperationException)
+            {
+                // The connection is gone, and with it the transaction. Throwing here would replace the failure
+                // that caused the rollback, which is the one the retry strategy has to see.
+            }
+            finally
+            {
+                await connection.EndAsync(discardChanges: true);
+            }
+        }
+
+        public ValueTask DisposeAsync() => RollbackAsync(CancellationToken.None);
+
+        private Error? Translate(DbUpdateException exception) =>
+            exception.InnerException is PostgresException postgres ? constraints.Find(postgres.ConstraintName) : null;
+    }
+}
