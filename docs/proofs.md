@@ -27,7 +27,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | No mediator | `ForbiddenPackageTests.ForbiddenPackage_IsInNoLockFileOfWhatShips` |
 | One handler per command and query, and no decorators | `HandlerTests.EveryCommandAndQuery_HasExactlyOneHandler`, `HandlerTests.NoHandler_DecoratesAnother` |
 | Consecutive reads outside a command see only the caller's tenant | `PoolerTests.ConsecutiveReads_WithNoCommandAround_SeeOnlyTheCallersTenant` |
-| Only the unit of work saves, and only the Migrator migrates | `eng/BannedSymbols.txt` |
+| Only the unit of work saves, and only the Migrator migrates and saves the data a module ships | `eng/BannedSymbols.txt` |
 | Error codes follow the grammar and are unique | `FRAPPE1002`, `FRAPPE1003`, `HandlerTests.EveryErrorCode_IsDeclaredInOnePlace` |
 | No `Result` is discarded | `FRAPPE1005` |
 | Handlers return expected failures instead of throwing | `FRAPPE1016` |
@@ -43,10 +43,14 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | A tenant never reads another's rows, with filters off or raw SQL | `TenantIsolationTests.IgnoreQueryFilters_AsAnotherTenant_StillReturnsNoRows`, `TenantIsolationTests.RawSql_AsAnotherTenant_ReturnsNoRowsFromRootOrChildTables`, `TenantIsolationTests.EveryTableWithRowsOfATenant_IsEmptyForAnotherTenantAndForNone` |
 | Two tenants share a server connection behind PgBouncer | `PoolerTests.TwoTenants_InterleavedOnOneServerConnection_OnlyEverSeeTheirOwnRows`, `PoolerTests.ServerConnection_KeepsNothingOfTheTenantThatUsedIt` |
 | A request never holds one connection while it waits for another | `PoolerTests.RequestWithAnIdempotencyKey_NeverHoldsOneConnectionWhileItWaitsForAnother`, `PoolerTests.HandlerThatReadsAFeatureFlag_UsesOnlyTheConnectionItHas`, `UnitOfWorkTests.CommandWithAnIdempotencyKey_ReservesItBetweenTheChecksAndTheWork` |
-| Unique indexes start with the tenant | `PersistenceModelTests.EveryUniqueIndex_StartsWithTheTenantColumn` |
+| Unique indexes of a tenant's table start with the tenant | `PersistenceModelTests.EveryUniqueIndex_StartsWithTheTenantColumn` |
 | The runtime role cannot bypass row-level security | `TenantIsolationTests.RuntimeRole_IsNeitherSuperuserNorOwnerAndCannotBypassRowLevelSecurity`, `MigratorTests.RuntimeRoleThatBypassesRowLevelSecurity_IsRefused` |
-| Every table has a tenant column and a policy | `PersistenceModelTests.EveryTable_CarriesTheTenantColumn`, `MigratorTests.TableWithoutATenantPolicy_FailsThePolicyCoverageCheck` |
+| Every table has a tenant column and a policy, unless it is declared global and reviewed | `PersistenceModelTests.EveryTable_CarriesTheTenantColumn`, `PersistenceModelTests.EveryGlobalTable_IsInTheReviewedList`, `MigratorTests.TableWithoutATenantPolicy_FailsThePolicyCoverageCheck` |
 | A policy changed by hand, or one more that lets rows through, stops the Migrator | `MigratorTests.PolicyThatLetsAnotherTenantIn_FailsThePolicyCoverageCheck` |
+| The application never writes a read-only global table | `GlobalTableTests.ReadOnlyGlobalTable_IsNeverWrittenByTheApplication`, `GlobalTableTests.ReadOnlyGlobalTable_ThatHadMoreRights_LosesThem_WhenTheMigratorRuns`, `GlobalTableTests.ReadOnlyGlobalTable_WrittenThroughAnotherRole_StopsTheMigrator` |
+| The application saves a writable global row with no tenant, and a global table is never left filtered | `GlobalTableTests.GlobalRow_IsSavedByTheApplication_WithoutATenant`, `GlobalTableTests.GlobalTable_ThatKeptRowLevelSecurity_StopsTheMigrator` |
+| A global table has no relationship to a tenant's row, no personal data and no table shared with a tenant's entity, and deleting its row deletes nothing of a tenant | `GlobalTableConventionTests.GlobalEntity_ThatPointsToATenantOne_IsRefused`, `GlobalTableConventionTests.GlobalEntity_WithPersonalData_IsRefused`, `GlobalTableConventionTests.GlobalEntity_ThatSharesATableWithATenant_IsRefused`, `GlobalTableConventionTests.TenantEntity_MayPointToAGlobalOne` |
+| Reference data matches its file after every run of the Migrator, all of it or none, and changes no tenant's row | `GlobalTableTests.ReferenceData_IsBroughtBackToItsFile_AndWhatLeftItIsRetired`, `GlobalTableTests.ReferenceDataThatChangesATenantsRow_StopsTheMigrator`, `GlobalTableTests.ReferenceDataThatFails_LeavesNothingBehind_AndStopsTheMigrator` |
 | `Version` is the concurrency token, and a child moves it | `PersistenceModelTests.EveryAggregate_MapsVersionAsItsConcurrencyToken`, `PersistenceConventionTests.ChangingOnlyAChild_IncrementsTheRootVersionOnce` |
 | A stale version answers 412, a conflict 409 | `IfMatchTests.IfMatch_WithAStaleVersion_Answers412_AndChangesNothing`, `IfMatchTests.ConcurrentChange_ThatSurfacesWhenTheUnitOfWorkIsSaved_Answers409_AndChangesNothing` |
 | A context maps only its own schema | `PersistenceModelTests.EveryTable_LivesInTheModuleSchema` |

@@ -26,12 +26,11 @@ internal static class ModelConventions
     {
         foreach (var entity in modelBuilder.Model.GetEntityTypes().ToList())
         {
-            var tenant = entity.AddProperty(ShadowProperties.TenantId, typeof(Guid));
-            if (!entity.IsOwned())
-                modelBuilder.Entity(entity.ClrType).HasQueryFilter(TenantFilter(entity.ClrType, context));
+            if (entity.GetGlobalAccess() is null)
+                MapTenant(modelBuilder, entity, context);
+            else
+                EnsureNothingInItBelongsToATenant(entity);
 
-            PrefixUniqueIndexes(entity, tenant);
-            MapPersonalProperties(entity, tenant);
             foreach (var property in entity.GetProperties().ToList())
                 MapProperty(property);
 
@@ -41,6 +40,79 @@ internal static class ModelConventions
             if (typeof(SagaState).IsAssignableFrom(entity.ClrType))
                 MapSagaState(entity);
         }
+
+        EnsureNoTableIsBothGlobalAndOfATenant(modelBuilder);
+    }
+
+    /// <summary>
+    /// The Migrator protects and exempts by table. Two entities that share one and disagree would leave a tenant's
+    /// rows in a table nobody checks.
+    /// </summary>
+    private static void EnsureNoTableIsBothGlobalAndOfATenant(ModelBuilder modelBuilder)
+    {
+        var shared = modelBuilder
+            .Model.GetEntityTypes()
+            .Where(entity => !entity.IsOwned() && entity.GetTableName() is not null)
+            .GroupBy(entity => (entity.GetSchema(), entity.GetTableName()))
+            .FirstOrDefault(table => table.Select(entity => entity.GetGlobalAccess()).Distinct().Count() > 1);
+        if (shared is not null)
+        {
+            throw new InvalidOperationException(
+                $"{string.Join(" and ", shared.Select(entity => entity.ClrType.Name))} share the table '{shared.Key.Item2}' and do not agree on whether it is global."
+            );
+        }
+    }
+
+    private static void MapTenant(ModelBuilder modelBuilder, IMutableEntityType entity, ModuleDbContext context)
+    {
+        var tenant = entity.AddProperty(ShadowProperties.TenantId, typeof(Guid));
+        if (!entity.IsOwned())
+            modelBuilder.Entity(entity.ClrType).HasQueryFilter(TenantFilter(entity.ClrType, context));
+
+        PrefixUniqueIndexes(entity, tenant);
+        MapPersonalProperties(entity, tenant);
+
+        // A referential action runs without row-level security: a cascade from a global row would delete the rows
+        // of every tenant at once.
+        foreach (var key in entity.GetForeignKeys().Where(key => key.PrincipalEntityType.GetGlobalAccess() is not null))
+            key.DeleteBehavior = DeleteBehavior.Restrict;
+    }
+
+    /// <summary>
+    /// Everyone reads a global row. A key to a tenant's row would show that it exists, personal data is encrypted
+    /// for one tenant, and a saga follows the messages of one. Only relationships are seen: an id kept as a plain
+    /// value is not.
+    /// </summary>
+    private static void EnsureNothingInItBelongsToATenant(IMutableEntityType entity)
+    {
+        var name = entity.ClrType.Name;
+        if (entity.BaseType is { } parent)
+        {
+            throw new InvalidOperationException(
+                $"{name} is global and inherits from {parent.ClrType.Name}: a global entity shares its table with no other."
+            );
+        }
+
+        if (entity.FindProperty(ShadowProperties.TenantId) is not null)
+            throw new InvalidOperationException($"{name} is global and has a {ShadowProperties.TenantId}.");
+
+        if (!entity.IsOwned() && entity.GetTableName() is null)
+            throw new InvalidOperationException($"{name} is global and maps to no table: only a table can be global.");
+
+        if (entity.GetForeignKeys().FirstOrDefault(key => key.PrincipalEntityType.GetGlobalAccess() is null) is { } key)
+        {
+            throw new InvalidOperationException(
+                $"{name} is global and points to {key.PrincipalEntityType.ClrType.Name}, which belongs to a tenant."
+            );
+        }
+
+        if (PersonalProperty.Of(entity.ClrType).Count > 0)
+            throw new InvalidOperationException(
+                $"{name} is global and holds personal data, which belongs to a tenant."
+            );
+
+        if (typeof(SagaState).IsAssignableFrom(entity.ClrType))
+            throw new InvalidOperationException($"{name} is global and is a saga, which belongs to a tenant.");
     }
 
     /// <summary><c>entity => EF.Property&lt;Guid&gt;(entity, "TenantId") == context.CurrentTenantId</c>, read per query.</summary>

@@ -16,7 +16,7 @@ partial class WidgetsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261216035304_WidgetPhoto";
+    public override string LastMigrationId => "20261217221717_Materials";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -382,6 +382,73 @@ partial class WidgetsDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_ledger_entries_widget_id");
 
                 b.ToTable("ledger_entries", "widgets");
+            });
+
+        modelBuilder.Entity("Frappe.Widgets.Domain.Materials.Material", b =>
+            {
+                b.Property<string>("Id")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("id");
+
+                b.Property<bool>("IsRetired")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_retired");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("name");
+
+                b.HasKey("Id")
+                    .HasName("pk_materials");
+
+                b.ToTable("materials", "widgets");
+
+                b.HasAnnotation("Frappe:GlobalAccess", "ReadOnly");
+            });
+
+        modelBuilder.Entity("Frappe.Widgets.Domain.Materials.MaterialPrice", b =>
+            {
+                b.Property<string>("Id")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("CreatedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("created_by");
+
+                b.Property<DateTimeOffset>("ModifiedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("modified_at");
+
+                b.Property<string>("ModifiedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("modified_by");
+
+                b.Property<decimal>("PerKilo")
+                    .HasPrecision(12, 2)
+                    .HasColumnType("numeric(12,2)")
+                    .HasColumnName("per_kilo");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_material_prices");
+
+                b.ToTable("material_prices", "widgets");
+
+                b.HasAnnotation("Frappe:GlobalAccess", "ReadWrite");
             });
 
         modelBuilder.Entity("Frappe.Widgets.Domain.Widgets.Widget", b =>

@@ -43,7 +43,8 @@ internal sealed class ModuleSaveInterceptor : SaveChangesInterceptor
         ProtectPersonalData(context, entries);
 
         var now = (context.Services?.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow();
-        var actor = ActorOf(context.Principal);
+        // With no scope there is no caller: the Migrator, which creates the context itself, is loading reference data.
+        var actor = context.Services is null ? SystemActor : ActorOf(context.Principal);
         var expected = context.Services?.GetService<ITriggerContext>()?.ExpectedVersion;
         foreach (var root in ChangedRoots(entries))
         {
@@ -62,7 +63,10 @@ internal sealed class ModuleSaveInterceptor : SaveChangesInterceptor
 
     private static void StampTenant(ModuleDbContext context, List<EntityEntry> entries)
     {
-        foreach (var entry in entries.Where(entry => entry.State == EntityState.Added))
+        var added = entries.Where(entry =>
+            entry.State == EntityState.Added && entry.Metadata.GetGlobalAccess() is null
+        );
+        foreach (var entry in added)
         {
             var tenant = context.CurrentTenantId;
             if (tenant == Guid.Empty)
