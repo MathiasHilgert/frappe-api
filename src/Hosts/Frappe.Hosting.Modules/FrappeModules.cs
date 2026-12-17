@@ -1,0 +1,9 @@
+using Frappe.Platform.Modules;
+
+namespace Frappe.Hosting.Modules;
+
+/// <summary>The one explicit list of modules every host loads. <c>frappe new module</c> adds the line.</summary>
+public static class FrappeModules
+{
+    public static IReadOnlyList<IModule> All { get; } = [];
+}

@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+    <PackageReference Include="Npgsql.OpenTelemetry" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.Http" />
+    <PackageReference Include="Scalar.AspNetCore" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Platform\Frappe.Platform.Application.Abstractions\Frappe.Platform.Application.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Platform\Frappe.Platform.Blobs\Frappe.Platform.Blobs.csproj" />
+    <ProjectReference Include="..\..\Platform\Frappe.Platform.Caching\Frappe.Platform.Caching.csproj" />
+    <ProjectReference Include="..\..\Platform\Frappe.Platform.Dependencies\Frappe.Platform.Dependencies.csproj" />
+    <ProjectReference Include="..\..\Platform\Frappe.Platform.Domain\Frappe.Platform.Domain.csproj" />
+    <ProjectReference Include="..\..\Platform\Frappe.Platform.FeatureFlags\Frappe.Platform.FeatureFlags.csproj" />
+    <ProjectReference Include="..\..\Platform\Frappe.Platform.Http\Frappe.Platform.Http.csproj" />
+    <ProjectReference Include="..\..\Platform\Frappe.Platform.Messaging.Nats\Frappe.Platform.Messaging.Nats.csproj" />
+    <ProjectReference Include="..\..\Platform\Frappe.Platform.Modules\Frappe.Platform.Modules.csproj" />
+    <ProjectReference Include="..\..\Platform\Frappe.Platform.Notifications\Frappe.Platform.Notifications.csproj" />
+    <ProjectReference Include="..\..\Platform\Frappe.Platform.Persistence\Frappe.Platform.Persistence.csproj" />
+    <ProjectReference Include="..\..\Platform\Frappe.Platform.Primitives\Frappe.Platform.Primitives.csproj" />
+    <ProjectReference Include="..\..\Platform\Frappe.Platform.Scheduling.Quartz\Frappe.Platform.Scheduling.Quartz.csproj" />
+    <ProjectReference Include="..\..\Platform\Frappe.Platform.Triggers\Frappe.Platform.Triggers.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Frappe.Hosts.IntegrationTests" />
+    <InternalsVisibleTo Include="Frappe.Platform.Testing" />
+  </ItemGroup>
+</Project>
