@@ -1,5 +1,6 @@
 using System.Reflection;
 using Frappe.Platform.Application.Abstractions;
+using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Http;
 using Frappe.Platform.Modules;
 using Frappe.Platform.Triggers;
@@ -10,9 +11,11 @@ namespace Frappe.Hosting.Defaults.Internal.Http;
 /// <summary>What the platform reads once from an endpoint, when the route is built.</summary>
 /// <param name="Descriptor">The trigger: its message, its policy, its module.</param>
 /// <param name="ServiceArguments">The arguments of the endpoint that come from dependency injection.</param>
+/// <param name="IsGlobal">Whether the endpoint runs in no tenant.</param>
 internal sealed record EndpointPlan(
     TriggerDescriptor Descriptor,
-    IReadOnlyList<EndpointPlan.ServiceArgument> ServiceArguments
+    IReadOnlyList<EndpointPlan.ServiceArgument> ServiceArguments,
+    bool IsGlobal
 )
 {
     public static EndpointPlan For(MethodInfo method, IServiceProvider services)
@@ -43,19 +46,29 @@ internal sealed record EndpointPlan(
             );
         }
 
+        var descriptor = TriggerDescriptor.For(
+            TriggerKind.Endpoint,
+            endpoint.Name,
+            contract.GetGenericArguments()[0],
+            implementations[0]
+        );
+        var isGlobal = typeof(IGlobalEndpoint).IsAssignableFrom(endpoint);
+        if (isGlobal && descriptor.Policy is not PublicAttribute)
+        {
+            throw new InvalidOperationException(
+                $"{endpoint.Name} is global, so {descriptor.Message.Name} must be [Public]: a permission is granted inside a tenant."
+            );
+        }
+
         var isService = services.GetRequiredService<IServiceProviderIsService>();
         return new EndpointPlan(
-            TriggerDescriptor.For(
-                TriggerKind.Endpoint,
-                endpoint.Name,
-                contract.GetGenericArguments()[0],
-                implementations[0]
-            ),
+            descriptor,
             [
                 .. parameters
                     .Select((parameter, index) => new ServiceArgument(index, parameter.ParameterType))
                     .Where(argument => isService.IsService(argument.Type)),
-            ]
+            ],
+            isGlobal
         );
     }
 

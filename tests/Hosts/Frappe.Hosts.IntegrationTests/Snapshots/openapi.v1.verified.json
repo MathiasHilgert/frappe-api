@@ -1387,6 +1387,74 @@
           }
         }
       }
+    },
+    "/v1/materials": {
+      "get": {
+        "tags": [
+          "widgets"
+        ],
+        "operationId": "listMaterials",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OffsetPageOfMaterialSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1470,6 +1538,55 @@
           }
         },
         "description": "One invalid field of a request."
+      },
+      "MaterialSummary": {
+        "required": [
+          "code",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "OffsetPageOfMaterialSummary": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MaterialSummary"
+            },
+            "description": "The items of this page."
+          },
+          "page": {
+            "type": "integer",
+            "description": "The number of this page, starting at 1.",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "How many items a page holds.",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "description": "How many items match the filters, on every page.",
+            "format": "int64"
+          }
+        },
+        "description": "A numbered page with the total, for lists whose reader jumps between pages."
       },
       "OffsetPageOfWidgetsInventoryItem": {
         "required": [
