@@ -1,0 +1,124 @@
+# One label taxonomy for pull requests and issues. The sync workflow removes every label that is not listed here.
+# `frappe new module` adds one `module:<name>` label per module under Area.
+
+# Area
+- name: 'platform'
+  color: '1d76db'
+  description: "Platform projects, hosts and tools"
+- name: 'ci'
+  color: '1d76db'
+  description: "CI, build engineering and deployment files"
+- name: 'docs'
+  color: '1d76db'
+  description: "Documentation"
+
+# Type
+- name: 'bug'
+  color: '5319e7'
+  description: "Something behaves differently from what was specified"
+- name: 'feature'
+  color: '5319e7'
+  description: "A new capability"
+- name: 'tech-debt'
+  color: '5319e7'
+  description: "Code or tooling that slows the team down"
+- name: 'spike'
+  color: '5319e7'
+  description: "A time-boxed investigation"
+- name: 'decision'
+  color: '5319e7'
+  description: "A decision that needs the owner's approval"
+- name: 'incident'
+  color: '5319e7'
+  description: "Follow-up work after an incident"
+
+# PR type
+- name: 'feat'
+  color: '0e8a16'
+  description: "PR title type: feat"
+- name: 'fix'
+  color: '0e8a16'
+  description: "PR title type: fix"
+- name: 'refactor'
+  color: '0e8a16'
+  description: "PR title type: refactor"
+- name: 'perf'
+  color: '0e8a16'
+  description: "PR title type: perf"
+- name: 'test'
+  color: '0e8a16'
+  description: "PR title type: test"
+- name: 'build'
+  color: '0e8a16'
+  description: "PR title type: build"
+- name: 'chore'
+  color: '0e8a16'
+  description: "PR title type: chore"
+- name: 'revert'
+  color: '0e8a16'
+  description: "PR title type: revert"
+- name: 'breaking-change'
+  color: '0e8a16'
+  description: "The PR title carries a breaking-change marker"
+
+# Risk
+- name: 'migration'
+  color: 'd93f0b'
+  description: "Touches database migrations"
+- name: 'contract-change'
+  color: 'd93f0b'
+  description: "Touches a public contract or its snapshot"
+- name: 'security'
+  color: 'd93f0b'
+  description: "Touches security-sensitive code or configuration"
+
+# Size
+- name: 'size/XS'
+  color: 'c5def5'
+  description: "Fewer than 10 hand-written changed lines"
+- name: 'size/S'
+  color: 'c5def5'
+  description: "Fewer than 100 hand-written changed lines"
+- name: 'size/M'
+  color: 'c5def5'
+  description: "Fewer than 400 hand-written changed lines"
+- name: 'size/L'
+  color: 'c5def5'
+  description: "Fewer than 1000 hand-written changed lines"
+- name: 'size/XL'
+  color: 'c5def5'
+  description: "1000 or more hand-written changed lines"
+
+# Priority
+- name: 'priority/p0'
+  color: 'fbca04'
+  description: "Drop everything"
+- name: 'priority/p1'
+  color: 'fbca04'
+  description: "Next up"
+- name: 'priority/p2'
+  color: 'fbca04'
+  description: "Planned"
+- name: 'priority/p3'
+  color: 'fbca04'
+  description: "Someday"
+
+# Status
+- name: 'needs-triage'
+  color: 'bfdadc'
+  description: "Not yet triaged"
+- name: 'blocked'
+  color: 'bfdadc'
+  description: "Waiting on something else"
+- name: 'quarantine'
+  color: 'bfdadc'
+  description: "A flaky test excluded from the blocking run; needs an open issue"
+- name: 'breaking-approved'
+  color: 'bfdadc'
+  description: "The owner accepts the breaking contract change or the unsafe migration of this PR"
+- name: 'autorelease: pending'
+  color: 'bfdadc'
+  description: "Set by release-please on the open release PR"
+- name: 'autorelease: tagged'
+  color: 'bfdadc'
+  description: "Set by release-please once the release is tagged"

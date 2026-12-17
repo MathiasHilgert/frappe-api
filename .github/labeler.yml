@@ -1,0 +1,25 @@
+# Area and risk labels from changed paths. `frappe new module` adds one `module:<name>` entry per module.
+
+platform:
+  - changed-files:
+      - any-glob-to-any-file: ['src/Platform/**', 'src/Hosts/**', 'src/Tools/**', 'tests/Platform/**', 'tests/Reference/**']
+
+ci:
+  - changed-files:
+      - any-glob-to-any-file: ['.github/**', 'eng/**', 'deploy/**', 'justfile']
+
+docs:
+  - changed-files:
+      - any-glob-to-any-file: ['docs/**', '**/*.md']
+
+migration:
+  - changed-files:
+      - any-glob-to-any-file: ['**/Migrations/**']
+
+contract-change:
+  - changed-files:
+      - any-glob-to-any-file: ['**/*.Contracts/**', '**/*.verified.*']
+
+security:
+  - changed-files:
+      - any-glob-to-any-file: ['src/Platform/Frappe.Platform.Security*/**', 'eng/BannedSymbols.txt', 'deploy/.env.example']

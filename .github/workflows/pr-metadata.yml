@@ -1,0 +1,61 @@
+name: PR metadata
+
+# What a reviewer should not have to check by hand. It runs again when the title, the description or a label changes,
+# without repeating the tests. In the merge queue these jobs are skipped, which counts as passed: nothing they read
+# can change there.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, labeled, unlabeled]
+  merge_group:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-metadata-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: true
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  # Renovate and release-please describe their own pull requests.
+  AUTOMATED: ${{ github.event.pull_request.user.type == 'Bot' || startsWith(github.head_ref, 'release-please--') }}
+
+jobs:
+  metadata:
+    name: metadata
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+      - name: Collect PR metadata
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/pr"
+          printf '%s\n' "$PR_TITLE" > "$RUNNER_TEMP/pr/title.txt"
+          printf '%s\n' "$PR_BODY" > "$RUNNER_TEMP/pr/body.md"
+          git log --format=%B "$BASE_SHA..$HEAD_SHA" > "$RUNNER_TEMP/pr/commits.txt"
+      - name: Commit messages are Conventional Commits
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: eng/scripts/commitlint.sh --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
+      - name: PR title is a Conventional Commit
+        run: eng/scripts/commitlint.sh --message-file "$RUNNER_TEMP/pr/title.txt"
+      - name: No AI attribution
+        run: eng/scripts/check-ai-attribution.sh "$RUNNER_TEMP/pr/title.txt" "$RUNNER_TEMP/pr/body.md" "$RUNNER_TEMP/pr/commits.txt"
+      - name: PR description
+        if: env.AUTOMATED != 'true'
+        run: eng/scripts/check-description.py --kind pr "$RUNNER_TEMP/pr/body.md"
+

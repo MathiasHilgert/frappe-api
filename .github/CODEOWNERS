@@ -1,0 +1,4 @@
+# Every module has two entries, one for src and one for tests; CI fails on a module without an owner.
+# `frappe new module` adds both lines.
+#
+# The repository-wide owner is not set yet: add `* @<owner>` here once the owning GitHub user or team is known.
