@@ -1,0 +1,234 @@
+﻿{
+  "frappe.widgets.calibration.cancel.v1": {
+    "kind": "command",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "calibrationId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "widgetId": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "calibrationId",
+        "widgetId"
+      ]
+    }
+  },
+  "frappe.widgets.calibration.cancelled.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "calibrationId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "widgetId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "cancelledAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "calibrationId",
+        "widgetId",
+        "cancelledAt"
+      ]
+    }
+  },
+  "frappe.widgets.calibration.completed.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "calibrationId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "widgetId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "completedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "calibrationId",
+        "widgetId",
+        "completedAt"
+      ]
+    }
+  },
+  "frappe.widgets.calibration.expired.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "calibrationId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "widgetId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "expiredAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "calibrationId",
+        "widgetId",
+        "expiredAt"
+      ]
+    }
+  },
+  "frappe.widgets.calibration.rejected.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "calibrationId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "widgetId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "rejectedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "calibrationId",
+        "widgetId",
+        "rejectedAt"
+      ]
+    }
+  },
+  "frappe.widgets.calibration.reverted.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "calibrationId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "widgetId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "revertedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "calibrationId",
+        "widgetId",
+        "revertedAt"
+      ]
+    }
+  },
+  "frappe.widgets.calibration.run.v1": {
+    "kind": "command",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "calibrationId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "widgetId": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "calibrationId",
+        "widgetId"
+      ]
+    }
+  },
+  "frappe.widgets.widget.archive.v1": {
+    "kind": "command",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "widgetId": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "widgetId"
+      ]
+    }
+  },
+  "frappe.widgets.widget.assembled.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "widgetId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "name": {
+          "type": "string"
+        },
+        "partCount": {
+          "type": "integer"
+        },
+        "assembledAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "widgetId",
+        "name",
+        "partCount",
+        "assembledAt"
+      ]
+    }
+  },
+  "frappe.widgets.widget.status_changed.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "widgetId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "status": {
+          "type": "string"
+        },
+        "changedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "widgetId",
+        "status",
+        "changedAt"
+      ]
+    }
+  }
+}

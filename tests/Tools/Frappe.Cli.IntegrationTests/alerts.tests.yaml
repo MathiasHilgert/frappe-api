@@ -1,0 +1,108 @@
+# Simulated metrics for `promtool test rules`, run by AlertRuleTests.
+rule_files: [rules.yaml]
+evaluation_interval: 1m
+tests:
+  - name: healthy
+    interval: 1m
+    input_series:
+      - series: 'frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_fault="false"}'
+        values: "0+1000x4400"
+      - series: 'frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_fault="true"}'
+        values: "0x2000 0+0x2400"
+      - series: 'frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",le="0.3"}'
+        values: "0+990x4400"
+      - series: 'frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}'
+        values: "0+1000x4400"
+      - series: 'frappe_platform_outbox_oldest_age_seconds{frappe_module="widgets"}'
+        values: "3x4400"
+      - series: 'frappe_platform_saga_expired_total{frappe_saga_name="CalibrateWidgetSaga"}'
+        values: "4x4400"
+    alert_rule_test:
+      - { eval_time: 72h, alertname: FrappeAvailabilityBurn, exp_alerts: [] }
+      - { eval_time: 72h, alertname: FrappeLatencyBurn, exp_alerts: [] }
+      - { eval_time: 72h, alertname: FrappeOutboxStuck, exp_alerts: [] }
+      - { eval_time: 72h, alertname: FrappeSagaExpired, exp_alerts: [] }
+
+  - name: five percent of the runs fail for an hour
+    interval: 1m
+    input_series:
+      - series: 'frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_fault="false"}'
+        values: "0+95x60"
+      - series: 'frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_fault="true"}'
+        values: "0+5x60"
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FrappeAvailabilityBurn",severity="page",window="1h"})
+        eval_time: 1h
+        exp_samples: [{ value: 1 }]
+
+  - name: the failures stopped ten minutes ago
+    interval: 1m
+    input_series:
+      - series: 'frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_fault="false"}'
+        values: "0+95x50 4850+100x10"
+      - series: 'frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_fault="true"}'
+        values: "0+5x50 250x10"
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FrappeAvailabilityBurn",window="1h"})
+        eval_time: 1h
+        exp_samples: []
+
+  - name: nine runs in ten are slow, with both spellings of a whole bound
+    interval: 1m
+    input_series:
+      - series: 'frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",le="0.3"}'
+        values: "0+10x60"
+      - series: 'frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}'
+        values: "0+100x60"
+      - series: 'frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="widgets",frappe_trigger_message="SlowWidget",le="1.0"}'
+        values: "0+10x60"
+      - series: 'frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="widgets",frappe_trigger_message="SlowWidget"}'
+        values: "0+100x60"
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FrappeLatencyBurn",severity="page",window="1h"})
+        eval_time: 1h
+        exp_samples: [{ value: 2 }]
+
+  - name: the first failure of its kind, on a counter that did not exist
+    interval: 1m
+    input_series:
+      - series: 'frappe_platform_dead_letters_added_total{frappe_module="widgets",frappe_messaging_consumer="widgets-A"}'
+        values: "_x30 1x10"
+      - series: 'frappe_platform_saga_expired_total{frappe_saga_name="CalibrateWidgetSaga"}'
+        values: "_x30 1x10"
+      - series: 'frappe_platform_job_ticks_total{frappe_job_name="a.b",frappe_job_outcome="Failed"}'
+        values: "_x30 1x10"
+      - series: 'frappe_platform_job_ticks_total{frappe_job_name="a.c",frappe_job_outcome="Completed"}'
+        values: "_x30 1x10"
+      - series: 'frappe_platform_outbox_oldest_age_seconds{frappe_module="widgets"}'
+        values: "0x30 90x10"
+      - series: 'frappe_platform_dead_letters_oldest_age_seconds{frappe_module="widgets"}'
+        values: "90000x40"
+      - series: 'http_server_request_duration_seconds_count{http_response_status_code="200"}'
+        values: "0+90x40"
+      - series: 'http_server_request_duration_seconds_count{http_response_status_code="503"}'
+        values: "0+10x40"
+      - series: 'frappe_platform_trigger_runs_total{frappe_trigger_outcome="Forbidden"}'
+        values: "0x30 0+50x10"
+    promql_expr_test:
+      - expr: count(ALERTS{alertstate="firing"})
+        eval_time: 39m
+        exp_samples: [{ value: 7 }]
+      - expr: count(ALERTS{alertname="FrappeJobFailed"})
+        eval_time: 39m
+        exp_samples: [{ value: 1 }]
+
+  - name: one table is behind at every hourly tick, another was behind only once
+    interval: 1m
+    input_series:
+      - series: 'frappe_platform_retention_behind_total{frappe_table="late"}'
+        values: "1x59 2x59 3x59 4x59 5x59 6x59 7x59 8x59"
+      - series: 'frappe_platform_retention_behind_total{frappe_table="recovered"}'
+        values: "0x59 1x419"
+    promql_expr_test:
+      - expr: count by (frappe_table) (ALERTS{alertname="FrappeRetentionBehind",alertstate="firing"})
+        eval_time: 5h
+        exp_samples: []
+      - expr: count by (frappe_table) (ALERTS{alertname="FrappeRetentionBehind",alertstate="firing"})
+        eval_time: 7h30m
+        exp_samples: [{ labels: '{frappe_table="late"}', value: 1 }]

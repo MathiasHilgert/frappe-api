@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="Verify.TUnit" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="alerts.tests.yaml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Hosts\Frappe.Hosting.Modules\Frappe.Hosting.Modules.csproj" />
+    <ProjectReference Include="..\..\..\src\Tools\Frappe.Cli\Frappe.Cli.csproj" />
+    <ProjectReference Include="..\..\Reference\Widgets\Frappe.Widgets.Infrastructure\Frappe.Widgets.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Reference\Widgets\Frappe.Widgets.Presentation\Frappe.Widgets.Presentation.csproj" />
+  </ItemGroup>
+</Project>

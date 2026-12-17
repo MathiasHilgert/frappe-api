@@ -27,6 +27,9 @@
     <Project Path="src/Platform/Frappe.Platform.Scheduling.Quartz/Frappe.Platform.Scheduling.Quartz.csproj" />
     <Project Path="src/Platform/Frappe.Platform.Triggers/Frappe.Platform.Triggers.csproj" />
   </Folder>
+  <Folder Name="/src/Tools/">
+    <Project Path="src/Tools/Frappe.Cli/Frappe.Cli.csproj" />
+  </Folder>
   <Folder Name="/tests/Hosts/">
     <Project Path="tests/Hosts/Frappe.Hosts.IntegrationTests/Frappe.Hosts.IntegrationTests.csproj" />
   </Folder>
@@ -53,5 +56,8 @@
     <Project Path="tests/Reference/Widgets/Frappe.Widgets.IntegrationTests/Frappe.Widgets.IntegrationTests.csproj" />
     <Project Path="tests/Reference/Widgets/Frappe.Widgets.Presentation/Frappe.Widgets.Presentation.csproj" />
     <Project Path="tests/Reference/Widgets/Frappe.Widgets.UnitTests/Frappe.Widgets.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Tools/">
+    <Project Path="tests/Tools/Frappe.Cli.IntegrationTests/Frappe.Cli.IntegrationTests.csproj" />
   </Folder>
 </Solution>

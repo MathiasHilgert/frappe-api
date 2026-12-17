@@ -1,0 +1,9 @@
+﻿frappe.widgets.calibration.cancelled
+frappe.widgets.calibration.completed
+frappe.widgets.calibration.expired
+frappe.widgets.calibration.rejected
+frappe.widgets.calibration.revert_requested
+frappe.widgets.calibration.reverted
+frappe.widgets.widget.archived
+frappe.widgets.widget.assembled [size]
+frappe.widgets.widget.calibration_requested

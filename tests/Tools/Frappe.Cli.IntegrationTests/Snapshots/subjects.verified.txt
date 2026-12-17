@@ -1,0 +1,16 @@
+﻿frappe.widgets._internal.calibration.cancellation_timed_out
+frappe.widgets._internal.calibration.requested
+frappe.widgets._internal.calibration.revert_due
+frappe.widgets._internal.calibration.timed_out
+frappe.widgets._internal.inspection.requested
+frappe.widgets._internal.notification.widget_calibrated
+frappe.widgets.calibration.cancel.v1
+frappe.widgets.calibration.cancelled.v1
+frappe.widgets.calibration.completed.v1
+frappe.widgets.calibration.expired.v1
+frappe.widgets.calibration.rejected.v1
+frappe.widgets.calibration.reverted.v1
+frappe.widgets.calibration.run.v1
+frappe.widgets.widget.archive.v1
+frappe.widgets.widget.assembled.v1
+frappe.widgets.widget.status_changed.v1

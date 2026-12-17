@@ -1,0 +1,45 @@
+using Frappe.Cli.Alerts;
+using Frappe.Cli.Contracts;
+using Frappe.Platform.Application.Abstractions.Authorization;
+using Frappe.Platform.Modules;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Frappe.Cli.IntegrationTests;
+
+/// <summary>What others depend on, compared with the committed snapshots: a change is a diff someone approves.</summary>
+public sealed class ContractSnapshotTests
+{
+    [Test]
+    public Task MessageSchemas_MatchTheCommittedSnapshot() =>
+        VerifyAsync(ContractDocument.Write(ContractDocument.Messages(AllModules.Descriptors)), "messages", "json");
+
+    [Test]
+    public Task Subjects_MatchTheCommittedSnapshot() =>
+        VerifyAsync(Lines(ContractDocument.Subjects(AllModules.Descriptors)), "subjects", "txt");
+
+    [Test]
+    public async Task Permissions_MatchTheCommittedSnapshot()
+    {
+        await using var services = new ServiceCollection()
+            .AddModules(new ConfigurationBuilder().Build(), AllModules.List)
+            .BuildServiceProvider();
+
+        var names = services.GetRequiredService<IPermissionCatalog>().Permissions.Select(permission => permission.Name);
+
+        await VerifyAsync(Lines(names), "permissions", "txt");
+    }
+
+    [Test]
+    public Task Metrics_MatchTheCommittedSnapshot() =>
+        VerifyAsync(Lines(ContractDocument.Metrics(AllModules.Descriptors)), "metrics", "txt");
+
+    [Test]
+    public Task AlertRules_MatchTheCommittedSnapshot() =>
+        VerifyAsync(AlertRules.Write(Objective.Of(AllModules.Descriptors)), "alerts", "yaml");
+
+    private static string Lines(IEnumerable<string> lines) => string.Join('\n', lines) + "\n";
+
+    private static async Task VerifyAsync(string text, string name, string extension) =>
+        await Verify(text, extension).UseDirectory("Snapshots").UseFileName(name);
+}
