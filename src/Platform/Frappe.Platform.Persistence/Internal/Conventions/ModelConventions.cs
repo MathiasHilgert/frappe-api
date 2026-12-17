@@ -1,0 +1,138 @@
+using System.Linq.Expressions;
+using System.Reflection;
+using Frappe.Platform.Application.Abstractions.Sagas;
+using Frappe.Platform.Domain;
+using Frappe.Platform.Persistence.Internal.Personal;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
+
+namespace Frappe.Platform.Persistence.Internal.Conventions;
+
+/// <summary>What <see cref="ModuleDbContext"/> does for every entity without the developer writing it.</summary>
+internal static class ModelConventions
+{
+    public const string LookupAnnotation = "Frappe:PersonalLookup:";
+
+    private static readonly MethodInfo PropertyMethod = typeof(EF)
+        .GetMethod(nameof(EF.Property))!
+        .MakeGenericMethod(typeof(Guid));
+
+    private static readonly PropertyInfo CurrentTenant = typeof(ModuleDbContext).GetProperty(
+        nameof(ModuleDbContext.CurrentTenantId),
+        BindingFlags.Instance | BindingFlags.NonPublic
+    )!;
+
+    public static void Apply(ModelBuilder modelBuilder, ModuleDbContext context)
+    {
+        foreach (var entity in modelBuilder.Model.GetEntityTypes().ToList())
+        {
+            var tenant = entity.AddProperty(ShadowProperties.TenantId, typeof(Guid));
+            if (!entity.IsOwned())
+                modelBuilder.Entity(entity.ClrType).HasQueryFilter(TenantFilter(entity.ClrType, context));
+
+            PrefixUniqueIndexes(entity, tenant);
+            MapPersonalProperties(entity, tenant);
+            foreach (var property in entity.GetProperties().ToList())
+                MapProperty(property);
+
+            if (typeof(IAggregateRoot).IsAssignableFrom(entity.ClrType))
+                MapAggregateRoot(entity);
+
+            if (typeof(SagaState).IsAssignableFrom(entity.ClrType))
+                MapSagaState(entity);
+        }
+    }
+
+    /// <summary><c>entity => EF.Property&lt;Guid&gt;(entity, "TenantId") == context.CurrentTenantId</c>, read per query.</summary>
+    private static LambdaExpression TenantFilter(Type entity, ModuleDbContext context)
+    {
+        var parameter = Expression.Parameter(entity, "entity");
+        var column = Expression.Call(PropertyMethod, parameter, Expression.Constant(ShadowProperties.TenantId));
+        var current = Expression.Property(Expression.Constant(context), CurrentTenant);
+        return Expression.Lambda(Expression.Equal(column, current), parameter);
+    }
+
+    /// <summary>
+    /// Prepends the tenant to every unique index, so one tenant's row never blocks another's and a constraint
+    /// error never reveals that the other row exists.
+    /// </summary>
+    private static void PrefixUniqueIndexes(IMutableEntityType entity, IMutableProperty tenant)
+    {
+        foreach (var index in entity.GetIndexes().Where(index => index.IsUnique).ToList())
+        {
+            if (index.Properties[0] == tenant)
+                continue;
+
+            IReadOnlyList<IMutableProperty> properties = [tenant, .. index.Properties.Cast<IMutableProperty>()];
+            var databaseName = index.FindAnnotation(RelationalAnnotationNames.Name)?.Value as string;
+            var filter = index.GetFilter();
+            var name = index.Name;
+            entity.RemoveIndex(index);
+
+            var prefixed = name is null ? entity.AddIndex(properties) : entity.AddIndex(properties, name);
+            prefixed.IsUnique = true;
+            if (databaseName is not null)
+                prefixed.SetDatabaseName(databaseName);
+
+            if (filter is not null)
+                prefixed.SetFilter(filter);
+        }
+    }
+
+    private static void MapPersonalProperties(IMutableEntityType entity, IMutableProperty tenant)
+    {
+        foreach (var personal in PersonalProperty.Of(entity.ClrType))
+        {
+            var column = Naming.SnakeCase(personal.Name);
+            var ciphertext = entity.AddProperty(ShadowProperties.Protected(personal.Name), typeof(string));
+            ciphertext.IsNullable = true;
+            ciphertext.SetColumnName(column);
+
+            if (entity.FindAnnotation(LookupAnnotation + personal.Name) is null)
+                continue;
+
+            var lookup = entity.AddProperty(ShadowProperties.Lookup(personal.Name), typeof(byte[]));
+            lookup.IsNullable = true;
+            lookup.SetColumnName(column + "_lookup");
+            entity.AddIndex([tenant, lookup]);
+        }
+    }
+
+    private static void MapProperty(IMutableProperty property)
+    {
+        // Ids are minted by the domain, never by the database.
+        if (property.IsPrimaryKey())
+            property.ValueGenerated = ValueGenerated.Never;
+
+        var type = Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType;
+        if (type.IsEnum && property.GetValueConverter() is null)
+            property.SetValueConverter(typeof(SnakeCaseEnumConverter<>).MakeGenericType(type));
+    }
+
+    private static void MapAggregateRoot(IMutableEntityType entity)
+    {
+        entity.AddIgnored(nameof(IAggregateRoot.DomainEvents));
+        entity.FindProperty(nameof(IAggregateRoot.Version))!.IsConcurrencyToken = true;
+
+        entity.AddProperty(ShadowProperties.CreatedAt, typeof(DateTimeOffset));
+        entity.AddProperty(ShadowProperties.CreatedBy, typeof(string)).IsNullable = false;
+        entity.AddProperty(ShadowProperties.ModifiedAt, typeof(DateTimeOffset));
+        entity.AddProperty(ShadowProperties.ModifiedBy, typeof(string)).IsNullable = false;
+    }
+
+    /// <summary>
+    /// Two starts of one saga can arrive at once. Only a unique index on the correlation key stops both from
+    /// creating it, so a saga without one does not build a model.
+    /// </summary>
+    private static void MapSagaState(IMutableEntityType entity)
+    {
+        entity.AddIgnored(nameof(SagaState.IsCompleted));
+        entity.FindProperty(nameof(SagaState.Version))!.IsConcurrencyToken = true;
+        if (!entity.GetIndexes().Any(index => index.IsUnique))
+        {
+            throw new InvalidOperationException(
+                $"{entity.ClrType.Name} has no unique index. Declare one on the property its saga correlates on."
+            );
+        }
+    }
+}
