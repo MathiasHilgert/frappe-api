@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers.Nats" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="Testcontainers.Redis" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Hosts\Frappe.Hosting.Defaults\Frappe.Hosting.Defaults.csproj" />
+    <ProjectReference Include="..\..\..\src\Platform\Frappe.Platform.Blobs\Frappe.Platform.Blobs.csproj" />
+    <ProjectReference Include="..\..\..\src\Platform\Frappe.Platform.Caching\Frappe.Platform.Caching.csproj" />
+    <ProjectReference Include="..\..\..\src\Platform\Frappe.Platform.FeatureFlags\Frappe.Platform.FeatureFlags.csproj" />
+    <ProjectReference Include="..\..\..\src\Platform\Frappe.Platform.Http\Frappe.Platform.Http.csproj" />
+    <ProjectReference Include="..\..\..\src\Platform\Frappe.Platform.Messaging\Frappe.Platform.Messaging.csproj" />
+    <ProjectReference Include="..\..\..\src\Platform\Frappe.Platform.Messaging.Nats\Frappe.Platform.Messaging.Nats.csproj" />
+    <ProjectReference Include="..\..\..\src\Platform\Frappe.Platform.Modules\Frappe.Platform.Modules.csproj" />
+    <ProjectReference Include="..\..\..\src\Platform\Frappe.Platform.Notifications\Frappe.Platform.Notifications.csproj" />
+    <ProjectReference Include="..\..\..\src\Platform\Frappe.Platform.Persistence\Frappe.Platform.Persistence.csproj" />
+    <ProjectReference Include="..\..\..\src\Platform\Frappe.Platform.Scheduling\Frappe.Platform.Scheduling.csproj" />
+    <ProjectReference Include="..\..\..\src\Platform\Frappe.Platform.Triggers\Frappe.Platform.Triggers.csproj" />
+  </ItemGroup>
+</Project>
