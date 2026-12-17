@@ -51,4 +51,12 @@ public sealed class MessageDescriptorTests
 
         await Assert.That(act).Throws<InvalidOperationException>();
     }
+
+    [Test]
+    public async Task Event_IsGlobal_OnlyWhenItsContractSaysSo()
+    {
+        await Assert.That(MessageDescriptor.Of(typeof(GadgetCatalogueChangedV1)).IsGlobal).IsTrue();
+        await Assert.That(MessageDescriptor.Of(typeof(GadgetBuiltV1)).IsGlobal).IsFalse();
+        await Assert.That(MessageDescriptor.Of(typeof(CalibrateProbeV1)).IsGlobal).IsFalse();
+    }
 }

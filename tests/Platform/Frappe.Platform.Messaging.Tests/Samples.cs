@@ -12,6 +12,9 @@ namespace Frappe.Platform.Messaging.Tests;
 [Event("gadgets.gadget.built")]
 internal sealed record GadgetBuiltV1(Guid GadgetId) : IIntegrationEvent;
 
+[Event("gadgets.catalogue.changed", IsGlobal = true)]
+internal sealed record GadgetCatalogueChangedV1(Guid GadgetId) : IIntegrationEvent;
+
 [Event("gadgets.gadget.built")]
 internal sealed record GadgetBuiltRenamedV1(Guid GadgetId) : IIntegrationEvent;
 
@@ -81,4 +84,9 @@ internal sealed class GadgetBuiltPublisher : IPublisher<GadgetBuilt, GadgetBuilt
 internal sealed class CommandPublisher : IPublisher<GadgetBuilt, CalibrateProbeV1>
 {
     public CalibrateProbeV1 Map(GadgetBuilt domainEvent) => new(domainEvent.GadgetId);
+}
+
+internal sealed class GadgetCatalogueChangedPublisher : IPublisher<GadgetBuilt, GadgetCatalogueChangedV1>
+{
+    public GadgetCatalogueChangedV1 Map(GadgetBuilt domainEvent) => new(domainEvent.GadgetId);
 }

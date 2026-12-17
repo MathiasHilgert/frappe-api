@@ -21,6 +21,9 @@ public static class MessageHeaders
     /// <summary>Set on a message replayed from a dead-letter queue: it bypasses the latest-state check.</summary>
     public const string Replay = "frappe-replay";
 
-    /// <summary>The attributes without which the relay refuses to publish and a consumer refuses to process.</summary>
-    public static IReadOnlyList<string> Required { get; } = [Id, Source, Type, Time, TenantId, CorrelationId];
+    /// <summary>
+    /// The attributes without which the relay refuses to publish and a consumer refuses to process. The tenant is
+    /// one more for every message whose contract is not global, and is refused on one whose contract is.
+    /// </summary>
+    public static IReadOnlyList<string> Required { get; } = [Id, Source, Type, Time, CorrelationId];
 }

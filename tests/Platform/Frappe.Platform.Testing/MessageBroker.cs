@@ -95,30 +95,12 @@ public sealed class MessageBroker : IAsyncDisposable
     }
 
     /// <summary>The dead letters of a module that belong to one tenant.</summary>
-    public async Task<IReadOnlyList<DeadLetter>> DeadLettersAsync(string module, TenantId tenant)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(module);
-        var consumer = await _jetStream.CreateOrderedConsumerAsync("FRAPPE_DLQ_" + module.ToUpperInvariant());
-        List<DeadLetter> letters = [];
-        await foreach (var entry in consumer.FetchNoWaitAsync<byte[]>(new NatsJSFetchOpts { MaxMsgs = 10_000 }))
-        {
-            var headers = (entry.Headers ?? []).ToDictionary(
-                header => header.Key,
-                header => header.Value.ToString(),
-                StringComparer.Ordinal
-            );
-            if (
-                string.Equals(
-                    headers.GetValueOrDefault(MessageHeaders.TenantId),
-                    tenant.ToString(),
-                    StringComparison.Ordinal
-                )
-            )
-                letters.Add(new DeadLetter(headers, Encoding.UTF8.GetString(entry.Data ?? [])));
-        }
+    public Task<IReadOnlyList<DeadLetter>> DeadLettersAsync(string module, TenantId tenant) =>
+        DeadLettersAsync(module, MessageHeaders.TenantId, tenant.ToString());
 
-        return letters;
-    }
+    /// <summary>The dead letters of one message of a module, whatever its tenant or with none.</summary>
+    public Task<IReadOnlyList<DeadLetter>> DeadLettersOfAsync(string module, string messageId) =>
+        DeadLettersAsync(module, MessageHeaders.Id, messageId);
 
     /// <summary>
     /// Whether a consumer has delivered and settled everything published so far. Deliveries are in stream order,
@@ -153,4 +135,23 @@ public sealed class MessageBroker : IAsyncDisposable
     }
 
     public ValueTask DisposeAsync() => _connection.DisposeAsync();
+
+    private async Task<IReadOnlyList<DeadLetter>> DeadLettersAsync(string module, string header, string value)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(module);
+        var consumer = await _jetStream.CreateOrderedConsumerAsync("FRAPPE_DLQ_" + module.ToUpperInvariant());
+        List<DeadLetter> letters = [];
+        await foreach (var entry in consumer.FetchNoWaitAsync<byte[]>(new NatsJSFetchOpts { MaxMsgs = 10_000 }))
+        {
+            var headers = (entry.Headers ?? []).ToDictionary(
+                header => header.Key,
+                header => header.Value.ToString(),
+                StringComparer.Ordinal
+            );
+            if (string.Equals(headers.GetValueOrDefault(header), value, StringComparison.Ordinal))
+                letters.Add(new DeadLetter(headers, Encoding.UTF8.GetString(entry.Data ?? [])));
+        }
+
+        return letters;
+    }
 }

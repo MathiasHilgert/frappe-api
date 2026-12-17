@@ -29,12 +29,12 @@ internal sealed partial class MessageProcessor(
         CancellationToken cancellationToken
     )
     {
-        var headers = (delivery.Headers ?? []).ToDictionary(
-            header => header.Key,
-            header => header.Value.ToString(),
-            StringComparer.Ordinal
-        );
-        if (!MessageEnvelope.TryRead(headers, out var envelope, out _))
+        // Header names differ by case between clients, and a name sent twice must not stop the consumer.
+        Dictionary<string, string> headers = new(StringComparer.OrdinalIgnoreCase);
+        foreach (var header in delivery.Headers ?? [])
+            headers[header.Key] = header.Value.ToString();
+
+        if (!MessageEnvelope.TryRead(headers, subscriber.Message.IsGlobal, out var envelope, out _))
         {
             await SettleAsync(
                 subscriber,
@@ -69,7 +69,7 @@ internal sealed partial class MessageProcessor(
         if (disposition.Kind == DispositionKind.Ack)
             await faults.AtAsync(
                 FaultPoint.ConsumerAfterCommit,
-                envelope.TenantId.ToString(),
+                envelope.TenantId?.ToString() ?? string.Empty,
                 envelope.Id,
                 cancellationToken
             );

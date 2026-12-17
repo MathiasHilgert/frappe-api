@@ -267,6 +267,19 @@ public abstract class FrappeApp(IEnumerable<IModule> modules) : IAsyncDisposable
             TriggerKind.Subscriber
         );
 
+    /// <summary>The platform itself working in no tenant, as a global job or the subscriber of a global event runs.</summary>
+    public FrappeClient SystemInNoTenant() =>
+        new(
+            this,
+            new TestPrincipal(
+                PrincipalKind.System,
+                SubjectId: null,
+                TenantId: null,
+                new HashSet<string>(StringComparer.Ordinal)
+            ),
+            TriggerKind.Job
+        );
+
     [SuppressMessage(
         "Security",
         "CA2100:Review SQL queries for security vulnerabilities",

@@ -24,6 +24,8 @@ internal sealed partial class OutboxRelay(
     ILogger<OutboxRelay> logger
 ) : BackgroundService
 {
+    private const string NotWhatTheContractAllows = "missing, malformed or not what the contract of the message allows";
+
     /// <summary>The server's code for a message above the limit of its stream.</summary>
     private const int MessageTooLarge = 10054;
 
@@ -70,10 +72,17 @@ internal sealed partial class OutboxRelay(
         List<OutboxReceipt> receipts = [];
         foreach (var message in batch)
         {
-            if (!MessageEnvelope.TryRead(message.Headers, out var envelope, out var missing))
+            if (
+                !MessageEnvelope.TryRead(
+                    message.Headers,
+                    catalog.IsGlobal(message.Subject),
+                    out var envelope,
+                    out var missing
+                )
+            )
             {
                 Log.Refused(logger, message.Id, missing);
-                receipts.Add(new(message.Id, $"The required attribute '{missing}' is missing or malformed."));
+                receipts.Add(new(message.Id, $"The attribute '{missing}' is {NotWhatTheContractAllows}."));
                 continue;
             }
 
@@ -111,7 +120,7 @@ internal sealed partial class OutboxRelay(
 
             await faults.AtAsync(
                 FaultPoint.RelayAfterStreamAck,
-                message.Headers[MessageHeaders.TenantId],
+                message.Headers.GetValueOrDefault(MessageHeaders.TenantId, string.Empty),
                 message.Id,
                 cancellationToken
             );
@@ -164,7 +173,7 @@ internal sealed partial class OutboxRelay(
 
         [LoggerMessage(
             Level = LogLevel.Error,
-            Message = "Refused to publish message {MessageId}: the required attribute {Attribute} is missing or malformed."
+            Message = "Refused to publish message {MessageId}: the attribute {Attribute} is missing, malformed or not what its contract allows."
         )]
         public static partial void Refused(ILogger logger, string messageId, string attribute);
 
