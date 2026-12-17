@@ -1,0 +1,208 @@
+# The local and integration environment.
+#
+#   just up       infrastructure only; hosts run from the IDE or `just run <host>`
+#   just up-all   the same plus the four hosts in containers (profile `apps`), as in production
+#
+# Secrets come from deploy/.env (gitignored; `just up` creates it from deploy/.env.example).
+name: frappe
+
+x-host: &host
+  profiles: [apps]
+  read_only: true
+  tmpfs: [/tmp]
+  # Longer than the hosts' own 30 s shutdown timeout, which is longer than the 25 s message drain.
+  stop_grace_period: 40s
+  restart: unless-stopped
+  healthcheck:
+    test: ["CMD", "/app/host", "--probe"]
+    interval: 5s
+    timeout: 5s
+    retries: 12
+    start_period: 10s
+
+x-host-environment: &host-environment
+  Persistence__ConnectionString: Host=postgres;Port=5432;Database=frappe;Username=frappe_runtime;Password=${POSTGRES_RUNTIME_PASSWORD:?run `just up` to create deploy/.env}
+  ConnectionStrings__Relay: Host=postgres;Port=5432;Database=frappe;Username=frappe_runtime;Password=${POSTGRES_RUNTIME_PASSWORD:?run `just up` to create deploy/.env}
+  PersonalData__Keys__k1: ${PersonalData__Keys__k1:?run `just up` to create deploy/.env}
+  PersonalData__CurrentKeyId: ${PersonalData__CurrentKeyId:?run `just up` to create deploy/.env}
+  PersonalData__LookupKey: ${PersonalData__LookupKey:?run `just up` to create deploy/.env}
+  Webhooks__Keys__k1: ${Webhooks__Keys__k1:?run `just up` to create deploy/.env}
+  Webhooks__CurrentKeyId: ${Webhooks__CurrentKeyId:?run `just up` to create deploy/.env}
+  Cache__ConnectionString: valkey:6379,password=${VALKEY_PASSWORD:?run `just up` to create deploy/.env}
+  Blobs__Endpoint: http://seaweedfs:8333/
+  # Signed addresses are opened outside the network of the containers, so they name the port published below.
+  Blobs__PublicEndpoint: http://localhost:8333/
+  Blobs__Bucket: frappe
+  Blobs__AccessKey: ${Blobs__AccessKey:?run `just up` to create deploy/.env}
+  Blobs__SecretKey: ${Blobs__SecretKey:?run `just up` to create deploy/.env}
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4317
+
+services:
+  postgres:
+    image: postgres:18.7
+    environment:
+      POSTGRES_USER: frappe_owner
+      POSTGRES_PASSWORD: ${POSTGRES_OWNER_PASSWORD:?run `just up` to create deploy/.env}
+      POSTGRES_DB: frappe
+      FRAPPE_RUNTIME_PASSWORD: ${POSTGRES_RUNTIME_PASSWORD:?run `just up` to create deploy/.env}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./postgres/10-runtime-role.sh:/docker-entrypoint-initdb.d/10-runtime-role.sh:ro
+    ports: ["127.0.0.1:5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready --username frappe_owner --dbname frappe"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  nats:
+    # The -alpine variant of the pinned version: the default image has no shell to run a healthcheck with.
+    image: nats:2.15.3-alpine
+    command: ["--config", "/etc/nats/nats.conf"]
+    volumes:
+      - nats-data:/data
+      - ./nats/nats.conf:/etc/nats/nats.conf:ro
+      - ./local/nats:/etc/nats/local:ro
+    ports: ["127.0.0.1:4222:4222"]
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:8222/healthz"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  valkey:
+    # A cache and nothing else: it keeps no data and drops what is used least when it is full.
+    image: valkey/valkey:9.2.2
+    command: ["sh", "-c", "exec valkey-server --save '' --appendonly no --maxmemory 128mb --maxmemory-policy allkeys-lru --requirepass \"$$VALKEY_PASSWORD\""]
+    environment:
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD:?run `just up` to create deploy/.env}
+    ports: ["127.0.0.1:6379:6379"]
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$VALKEY_PASSWORD valkey-cli ping | grep -q PONG"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.58
+    command: ["mini", "-dir=/data"]
+    environment:
+      AWS_ACCESS_KEY_ID: ${Blobs__AccessKey:?run `just up` to create deploy/.env}
+      AWS_SECRET_ACCESS_KEY: ${Blobs__SecretKey:?run `just up` to create deploy/.env}
+      S3_BUCKET: frappe
+    volumes:
+      - blob-data:/data
+    ports: ["127.0.0.1:8333:8333"]
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--output-document=/dev/null", "http://127.0.0.1:8333/healthz"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  mailpit:
+    # Every email sent locally ends up here and nowhere else: http://localhost:8025.
+    image: axllent/mailpit:v1.35.1
+    ports: ["127.0.0.1:8025:8025"]
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  otel-lgtm:
+    # Grafana, Loki, Tempo and Prometheus in one container. A development tool with AGPL components: it runs
+    # beside the platform and is never linked or shipped.
+    image: grafana/otel-lgtm:0.43.0
+    ports:
+      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/ready"]
+      interval: 3s
+      timeout: 3s
+      retries: 60
+
+  migrator:
+    profiles: [apps]
+    build:
+      context: ..
+      dockerfile: deploy/docker/Dockerfile
+      args: { HOST: Migrator }
+    read_only: true
+    tmpfs: [/tmp]
+    restart: "no"
+    environment:
+      <<: *host-environment
+      Migrator__ConnectionString: Host=postgres;Port=5432;Database=frappe;Username=frappe_owner;Password=${POSTGRES_OWNER_PASSWORD:?run `just up` to create deploy/.env}
+    depends_on:
+      postgres: { condition: service_healthy }
+      otel-lgtm: { condition: service_healthy }
+
+  api:
+    <<: *host
+    build:
+      context: ..
+      dockerfile: deploy/docker/Dockerfile
+      args: { HOST: Api }
+    environment:
+      <<: *host-environment
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      migrator: { condition: service_completed_successfully }
+      postgres: { condition: service_healthy }
+      valkey: { condition: service_healthy }
+      seaweedfs: { condition: service_healthy }
+      otel-lgtm: { condition: service_healthy }
+
+  worker:
+    <<: *host
+    build:
+      context: ..
+      dockerfile: deploy/docker/Dockerfile
+      args: { HOST: Worker }
+    environment:
+      <<: *host-environment
+      Nats__Servers: nats://nats:4222
+      Nats__Seed: ${NATS_WORKER_SEED:?run `just up` to create deploy/.env}
+      Nats__CaFile: /etc/frappe/nats-ca.pem
+      Notifications__Email__Provider: Mailpit
+      Notifications__Email__Endpoint: http://mailpit:8025/
+      Notifications__Email__From: no-reply@frappe.localhost
+      Notifications__Email__FromName: Frappe
+    volumes:
+      - ./local/nats/ca.pem:/etc/frappe/nats-ca.pem:ro
+    depends_on:
+      migrator: { condition: service_completed_successfully }
+      postgres: { condition: service_healthy }
+      valkey: { condition: service_healthy }
+      seaweedfs: { condition: service_healthy }
+      nats: { condition: service_healthy }
+      mailpit: { condition: service_healthy }
+      otel-lgtm: { condition: service_healthy }
+
+  jobs:
+    <<: *host
+    build:
+      context: ..
+      dockerfile: deploy/docker/Dockerfile
+      args: { HOST: Jobs }
+    environment:
+      <<: *host-environment
+      # Only until a module registers the directory of tenants: the in-memory one exists only in Development, and
+      # without any the host refuses to start.
+      DOTNET_ENVIRONMENT: Development
+      ASPNETCORE_ENVIRONMENT: Development
+      # The job store takes locks that outlive a transaction's pooling, so it never goes through PgBouncer.
+      Scheduler__ConnectionString: Host=postgres;Port=5432;Database=frappe;Username=frappe_runtime;Password=${POSTGRES_RUNTIME_PASSWORD:?run `just up` to create deploy/.env}
+    depends_on:
+      migrator: { condition: service_completed_successfully }
+      postgres: { condition: service_healthy }
+      valkey: { condition: service_healthy }
+      seaweedfs: { condition: service_healthy }
+      otel-lgtm: { condition: service_healthy }
+
+volumes:
+  postgres-data:
+  nats-data:
+  blob-data:
