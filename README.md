@@ -26,8 +26,10 @@ REST API of the operating system for gastronomic businesses, built to revolution
 ## Overview
 
 Frappe API is the backend foundation of a multi-tenant SaaS, built as a modular monolith on .NET 11 and C# 15.
-It provides what every business module needs (tenant isolation, messaging, jobs, HTTP conventions and tooling) and
-holds no business module yet. `tests/Reference/Widgets` is a complete sample module.
+It provides what every business module needs (tenant isolation, messaging, jobs, HTTP conventions and tooling). Its
+first module is Geo, the catalogue of countries, their divisions and localities, currencies and languages every
+business reads.
+`tests/Reference/Widgets` is a complete sample module.
 
 ## Architecture
 
@@ -108,8 +110,8 @@ The first `just up` generates the local secrets. They are ignored by Git. More i
 
 | Path | Holds |
 | --- | --- |
-| `src/` | Hosts, platform projects and tools |
-| `tests/` | Platform tests, the reference module and architecture tests |
+| `src/` | Hosts, platform projects, modules and tools |
+| `tests/` | Platform and module tests, the reference module and architecture tests |
 | `docs/` | Guides and per-task recipes |
 | `deploy/` | Compose files and container images |
 | `eng/` | Build settings, pinned packages, banned APIs and scripts |

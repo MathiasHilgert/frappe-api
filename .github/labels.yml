@@ -5,6 +5,9 @@
 - name: 'module: widgets'
   color: '8957e5'
   description: "The reference module"
+- name: 'module: geo'
+  color: '8957e5'
+  description: "The Geo module"
 
 # Platform
 - name: 'platform: analyzers'

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Platform\Frappe.Platform.Testing\Frappe.Platform.Testing.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Geo\Frappe.Geo.Application\Frappe.Geo.Application.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Geo\Frappe.Geo.Contracts\Frappe.Geo.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Geo\Frappe.Geo.Domain\Frappe.Geo.Domain.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Geo\Frappe.Geo.Infrastructure\Frappe.Geo.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Geo\Frappe.Geo.Presentation\Frappe.Geo.Presentation.csproj" />
+  </ItemGroup>
+</Project>
