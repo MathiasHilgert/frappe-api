@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Quartz" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Frappe.Platform.Scheduling\Frappe.Platform.Scheduling.csproj" />
+  </ItemGroup>
+</Project>
