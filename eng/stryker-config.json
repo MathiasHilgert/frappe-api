@@ -1,0 +1,6 @@
+{
+  "stryker-config": {
+    "ignore-mutations": ["string"],
+    "ignore-methods": ["*ArgumentNullException.ThrowIfNull"]
+  }
+}

@@ -1,0 +1,2 @@
+frappe.samples.sample.sold
+frappe.samples.sample.returned

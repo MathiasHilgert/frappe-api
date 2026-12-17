@@ -1,0 +1,16 @@
+{
+  "frappe.samples.sample.sold.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "sampleId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "sampleId"
+      ]
+    }
+  }
+}

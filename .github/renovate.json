@@ -1,0 +1,32 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "labels": ["chore"],
+  "semanticCommits": "enabled",
+  "semanticCommitType": "chore",
+  "semanticCommitScope": "deps",
+  "platformAutomerge": true,
+  "lockFileMaintenance": { "enabled": true },
+  "nuget": { "managerFilePatterns": ["/(^|/)eng/Directory\\.Packages\\.props$/", "/\\.csproj$/", "/(^|/)\\.config/dotnet-tools\\.json$/", "/(^|/)global\\.json$/"] },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The tools the scripts pin, each under a comment that names its source",
+      "managerFilePatterns": ["/^eng/scripts/[^/]+\\.(sh|py)$/"],
+      "matchStrings": ["# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+\\w+ ?= ?\"(?<currentValue>[^\"]+)\""]
+    }
+  ],
+  "packageRules": [
+    { "description": "Patch updates merge on green CI", "matchUpdateTypes": ["patch"], "automerge": true },
+    { "groupName": "OpenTelemetry", "matchPackageNames": ["/^OpenTelemetry\\./", "Npgsql.OpenTelemetry"] },
+    { "groupName": "EF Core and Npgsql", "matchPackageNames": ["/^Microsoft\\.EntityFrameworkCore/", "/^Npgsql/", "EFCore.NamingConventions", "/^EntityFrameworkCore\\.Exceptions/"] },
+    { "groupName": "ASP.NET Core and extensions", "matchPackageNames": ["/^Microsoft\\.AspNetCore\\./", "/^Microsoft\\.Extensions\\./"] },
+    { "groupName": "Roslyn", "matchPackageNames": ["/^Microsoft\\.CodeAnalysis/"] },
+    { "groupName": "Analyzers", "matchPackageNames": ["Meziantou.Analyzer", "Roslynator.Analyzers", "StyleCop.Analyzers"] },
+    { "groupName": "NATS", "matchPackageNames": ["/^NATS\\./"] },
+    { "groupName": "Quartz", "matchPackageNames": ["/^Quartz/"] },
+    { "groupName": "FusionCache", "matchPackageNames": ["/^ZiggyCreatures\\.FusionCache/", "StackExchange.Redis"] },
+    { "groupName": "Testcontainers", "matchPackageNames": ["/^Testcontainers/"] },
+    { "groupName": "Test framework", "matchPackageNames": ["TUnit", "/^Verify/", "/^TngTech\\.ArchUnitNET/", "NSubstitute"] }
+  ]
+}

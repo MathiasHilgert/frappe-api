@@ -1,0 +1,3 @@
+START TRANSACTION;
+ALTER TABLE samples.samples ADD size integer NOT NULL;
+COMMIT;

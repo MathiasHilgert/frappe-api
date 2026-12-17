@@ -1,0 +1,16 @@
+name: Get the built tests
+description: Installs the pinned .NET SDK and unpacks what the build job compiled, so no job compiles it again.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-dotnet@v6.1.0
+      with:
+        global-json-file: global.json
+    - uses: actions/download-artifact@v8.0.2
+      with:
+        name: built-tests
+        path: ${{ runner.temp }}
+    - name: Unpack
+      shell: bash
+      run: tar --extract --use-compress-program 'zstd -d --long=27' --file "$RUNNER_TEMP/built-tests.tar.zst"

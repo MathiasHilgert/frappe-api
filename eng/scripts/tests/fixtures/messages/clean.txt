@@ -1,0 +1,4 @@
+feat(platform): add the trigger pipeline
+
+The pipeline opens one unit of work per trigger. The idea came from reading how Claude and Copilot users
+describe their workflows, which is a plain mention and not an attribution.

@@ -1,0 +1,3 @@
+START TRANSACTION;
+ALTER TABLE samples.samples RENAME COLUMN name TO title;
+COMMIT;

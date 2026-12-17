@@ -1,0 +1,21 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "include-component-in-tag": false,
+  "bump-minor-pre-major": true,
+  "pull-request-title-pattern": "chore: release ${version}",
+  "pull-request-header": "Merging this pull request tags the version and publishes the images of the four hosts.",
+  "pull-request-footer": "Maintained by release-please from the titles of the merged pull requests.",
+  "changelog-sections": [
+    { "type": "feat", "section": "Features" },
+    { "type": "fix", "section": "Fixes" },
+    { "type": "perf", "section": "Performance" },
+    { "type": "revert", "section": "Reverts" }
+  ],
+  "packages": {
+    ".": {
+      "release-type": "simple",
+      "changelog-path": "docs/CHANGELOG.md",
+      "extra-files": [{ "type": "generic", "path": "eng/Directory.Build.props" }]
+    }
+  }
+}
