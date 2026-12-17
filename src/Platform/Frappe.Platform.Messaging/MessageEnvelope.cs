@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Domain;
+using Tenancy = Frappe.Platform.Application.Abstractions.Tenancy;
 
 namespace Frappe.Platform.Messaging;
 
@@ -23,7 +24,8 @@ public sealed record MessageEnvelope
 
     public required DateTimeOffset Time { get; init; }
 
-    public required TenantId TenantId { get; init; }
+    /// <summary>The tenant the message belongs to; none only for an event whose contract is global.</summary>
+    public TenantId? TenantId { get; init; }
 
     public required string CorrelationId { get; init; }
 
@@ -46,8 +48,16 @@ public sealed record MessageEnvelope
     public Locale? Locale { get; init; }
 
     /// <summary>Reads an envelope from headers, or names the required attribute that is missing or malformed.</summary>
+    /// <param name="headers">The headers of the message.</param>
+    /// <param name="isGlobal">
+    /// Whether the contract of the message is global. A global message must carry no tenant, and any other must
+    /// carry one: the contract decides, never the message.
+    /// </param>
+    /// <param name="envelope">The envelope, when the headers hold one.</param>
+    /// <param name="missing">The attribute that is missing, malformed or, for the tenant of a global message, present.</param>
     public static bool TryRead(
         IReadOnlyDictionary<string, string> headers,
+        bool isGlobal,
         [NotNullWhen(true)] out MessageEnvelope? envelope,
         [NotNullWhen(false)] out string? missing
     )
@@ -60,9 +70,10 @@ public sealed record MessageEnvelope
         if (missing is not null)
             return false;
 
+        TenantId? tenant = null;
         if (!TryTime(headers[MessageHeaders.Time], out var time))
             missing = MessageHeaders.Time;
-        else if (!TenantId.TryParse(headers[MessageHeaders.TenantId], CultureInfo.InvariantCulture, out var tenant))
+        else if (!TryTenant(headers.GetValueOrDefault(MessageHeaders.TenantId), isGlobal, out tenant))
             missing = MessageHeaders.TenantId;
         else
         {
@@ -110,9 +121,9 @@ public sealed record MessageEnvelope
             [MessageHeaders.Source] = Source,
             [MessageHeaders.Type] = Type,
             [MessageHeaders.Time] = Format(Time),
-            [MessageHeaders.TenantId] = TenantId.ToString(),
             [MessageHeaders.CorrelationId] = CorrelationId,
         };
+        Add(headers, MessageHeaders.TenantId, TenantId?.ToString());
         Add(headers, MessageHeaders.CausationId, CausationId);
         Add(headers, MessageHeaders.TraceParent, TraceParent);
         Add(headers, MessageHeaders.AggregateId, AggregateId);
@@ -121,6 +132,20 @@ public sealed record MessageEnvelope
         Add(headers, MessageHeaders.DeliverAt, DeliverAt is { } deliverAt ? Format(deliverAt) : null);
         Add(headers, MessageHeaders.Locale, Locale?.Value);
         return headers;
+    }
+
+    /// <summary>A global message names no tenant at all; any other names exactly one.</summary>
+    private static bool TryTenant(string? header, bool isGlobal, out TenantId? tenant)
+    {
+        tenant = null;
+        if (isGlobal)
+            return header is null;
+
+        if (!Tenancy.TenantId.TryParse(header, CultureInfo.InvariantCulture, out var parsed))
+            return false;
+
+        tenant = parsed;
+        return true;
     }
 
     private static void Add(Dictionary<string, string> headers, string name, string? value)

@@ -29,3 +29,6 @@ The tool maps the command's parameters to the event by name. When the event has 
 - A domain error dead-letters the message at once, unless it is declared above.
 - The subscriber holds no rule: it maps and calls the handler.
 - A message that a saga handles has no subscriber of its own in the same module.
+- The subscriber of a [global event](publish-an-integration-event.md#an-event-of-no-business) runs in no tenant: its
+  command is `[System]` and changes global tables only. The generated test delivers the event inside a tenant: take
+  the tenant out of its envelope, as `GlobalMessageTests` does.

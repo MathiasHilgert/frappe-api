@@ -11,6 +11,7 @@ frappe.widgets.calibration.expired.v1
 frappe.widgets.calibration.rejected.v1
 frappe.widgets.calibration.reverted.v1
 frappe.widgets.calibration.run.v1
+frappe.widgets.material.repriced.v1
 frappe.widgets.widget.archive.v1
 frappe.widgets.widget.assembled.v1
 frappe.widgets.widget.status_changed.v1

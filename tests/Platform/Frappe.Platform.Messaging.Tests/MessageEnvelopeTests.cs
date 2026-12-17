@@ -24,7 +24,7 @@ public sealed class MessageEnvelopeTests
     [Test]
     public async Task Envelope_WrittenToHeaders_ReadsBackEqual()
     {
-        var read = MessageEnvelope.TryRead(Full.ToHeaders(), out var envelope, out _);
+        var read = MessageEnvelope.TryRead(Full.ToHeaders(), isGlobal: false, out var envelope, out _);
 
         await Assert.That(read).IsTrue();
         await Assert.That(envelope).IsEqualTo(Full);
@@ -61,7 +61,12 @@ public sealed class MessageEnvelopeTests
 
         await Assert
             .That(headers.Keys.Order(StringComparer.Ordinal))
-            .IsEquivalentTo(MessageHeaders.Required.Append(MessageHeaders.SpecVersion).Order(StringComparer.Ordinal));
+            .IsEquivalentTo(
+                MessageHeaders
+                    .Required.Append(MessageHeaders.SpecVersion)
+                    .Append(MessageHeaders.TenantId)
+                    .Order(StringComparer.Ordinal)
+            );
     }
 
     [Test]
@@ -76,7 +81,7 @@ public sealed class MessageEnvelopeTests
         Dictionary<string, string> headers = new(Full.ToHeaders(), StringComparer.Ordinal);
         headers.Remove(attribute);
 
-        var read = MessageEnvelope.TryRead(headers, out _, out var missing);
+        var read = MessageEnvelope.TryRead(headers, isGlobal: false, out _, out var missing);
 
         await Assert.That(read).IsFalse();
         await Assert.That(missing).IsEqualTo(attribute);
@@ -89,9 +94,37 @@ public sealed class MessageEnvelopeTests
     {
         Dictionary<string, string> headers = new(Full.ToHeaders(), StringComparer.Ordinal) { [attribute] = value };
 
-        var read = MessageEnvelope.TryRead(headers, out _, out var missing);
+        var read = MessageEnvelope.TryRead(headers, isGlobal: false, out _, out var missing);
 
         await Assert.That(read).IsFalse();
         await Assert.That(missing).IsEqualTo(attribute);
+    }
+
+    [Test]
+    public async Task GlobalEnvelope_CarriesNoTenant_AndReadsBackEqual()
+    {
+        var global = Full with { TenantId = null };
+
+        var read = MessageEnvelope.TryRead(global.ToHeaders(), isGlobal: true, out var envelope, out _);
+
+        await Assert.That(global.ToHeaders().ContainsKey(MessageHeaders.TenantId)).IsFalse();
+        await Assert.That(read).IsTrue();
+        await Assert.That(envelope).IsEqualTo(global);
+    }
+
+    [Test]
+    [Arguments("0193b3a0-0000-7000-8000-00000000000a")]
+    [Arguments("")]
+    public async Task GlobalMessage_ThatNamesATenant_IsRefused(string tenant)
+    {
+        Dictionary<string, string> headers = new(Full.ToHeaders(), StringComparer.Ordinal)
+        {
+            [MessageHeaders.TenantId] = tenant,
+        };
+
+        var read = MessageEnvelope.TryRead(headers, isGlobal: true, out _, out var refused);
+
+        await Assert.That(read).IsFalse();
+        await Assert.That(refused).IsEqualTo(MessageHeaders.TenantId);
     }
 }

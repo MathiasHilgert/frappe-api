@@ -12,7 +12,8 @@ public sealed record IncomingMessage<T>(T Payload, MessageEnvelope Envelope, boo
 {
     public string Id => Envelope.Id;
 
-    public TenantId TenantId => Envelope.TenantId;
+    /// <summary>The tenant of the message; none for an event whose contract is global.</summary>
+    public TenantId? TenantId => Envelope.TenantId;
 
     public DateTimeOffset OccurredAt => Envelope.Time;
 
