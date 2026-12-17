@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <!-- HybridCache and IDistributedCache themselves come from the shared framework, not from packages. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="StackExchange.Redis" />
+    <PackageReference Include="ZiggyCreatures.FusionCache" />
+    <PackageReference Include="ZiggyCreatures.FusionCache.Backplane.StackExchangeRedis" />
+    <PackageReference Include="ZiggyCreatures.FusionCache.Serialization.SystemTextJson" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Frappe.Platform.Application.Abstractions\Frappe.Platform.Application.Abstractions.csproj" />
+    <ProjectReference Include="..\Frappe.Platform.Dependencies\Frappe.Platform.Dependencies.csproj" />
+  </ItemGroup>
+</Project>
