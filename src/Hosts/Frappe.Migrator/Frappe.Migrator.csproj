@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+  <PropertyGroup>
+    <!-- The platforms the container image is published for. Declared here, not on the command line, so the lock
+         file knows them and the image build can restore in locked mode. -->
+    <RuntimeIdentifiers>linux-x64;linux-arm64</RuntimeIdentifiers>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Platform\Frappe.Platform.Modules\Frappe.Platform.Modules.csproj" />
+    <ProjectReference Include="..\..\Platform\Frappe.Platform.Persistence\Frappe.Platform.Persistence.csproj" />
+    <ProjectReference Include="..\Frappe.Hosting.Defaults\Frappe.Hosting.Defaults.csproj" />
+    <ProjectReference Include="..\Frappe.Hosting.Modules\Frappe.Hosting.Modules.csproj" />
+  </ItemGroup>
+</Project>

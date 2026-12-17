@@ -1,4 +1,12 @@
 <Solution>
+  <Folder Name="/src/Hosts/">
+    <Project Path="src/Hosts/Frappe.Api/Frappe.Api.csproj" />
+    <Project Path="src/Hosts/Frappe.Hosting.Defaults/Frappe.Hosting.Defaults.csproj" />
+    <Project Path="src/Hosts/Frappe.Hosting.Modules/Frappe.Hosting.Modules.csproj" />
+    <Project Path="src/Hosts/Frappe.Jobs/Frappe.Jobs.csproj" />
+    <Project Path="src/Hosts/Frappe.Migrator/Frappe.Migrator.csproj" />
+    <Project Path="src/Hosts/Frappe.Worker/Frappe.Worker.csproj" />
+  </Folder>
   <Folder Name="/src/Platform/">
     <Project Path="src/Platform/Frappe.Platform.Application.Abstractions/Frappe.Platform.Application.Abstractions.csproj" />
     <Project Path="src/Platform/Frappe.Platform.Caching/Frappe.Platform.Caching.csproj" />
