@@ -1,0 +1,10 @@
+global using Frappe.Platform.Application.Abstractions;
+global using Frappe.Platform.Application.Abstractions.Tenancy;
+global using Frappe.Platform.Primitives;
+global using Frappe.Platform.Testing;
+global using Frappe.Platform.Triggers;
+global using Frappe.Widgets.Application.Ports;
+global using Frappe.Widgets.Application.Widgets.AssembleWidget;
+global using Frappe.Widgets.Application.Widgets.GetWidget;
+global using Frappe.Widgets.Domain.Widgets;
+global using Microsoft.Extensions.DependencyInjection;

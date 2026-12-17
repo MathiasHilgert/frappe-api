@@ -27,6 +27,9 @@
     <Project Path="src/Platform/Frappe.Platform.Scheduling.Quartz/Frappe.Platform.Scheduling.Quartz.csproj" />
     <Project Path="src/Platform/Frappe.Platform.Triggers/Frappe.Platform.Triggers.csproj" />
   </Folder>
+  <Folder Name="/tests/Hosts/">
+    <Project Path="tests/Hosts/Frappe.Hosts.IntegrationTests/Frappe.Hosts.IntegrationTests.csproj" />
+  </Folder>
   <Folder Name="/tests/Platform/">
     <Project Path="tests/Platform/Frappe.Platform.Messaging.Tests/Frappe.Platform.Messaging.Tests.csproj" />
     <Project Path="tests/Platform/Frappe.Platform.Blobs.Tests/Frappe.Platform.Blobs.Tests.csproj" />
@@ -47,6 +50,8 @@
     <Project Path="tests/Reference/Widgets/Frappe.Widgets.Contracts/Frappe.Widgets.Contracts.csproj" />
     <Project Path="tests/Reference/Widgets/Frappe.Widgets.Domain/Frappe.Widgets.Domain.csproj" />
     <Project Path="tests/Reference/Widgets/Frappe.Widgets.Infrastructure/Frappe.Widgets.Infrastructure.csproj" />
+    <Project Path="tests/Reference/Widgets/Frappe.Widgets.IntegrationTests/Frappe.Widgets.IntegrationTests.csproj" />
     <Project Path="tests/Reference/Widgets/Frappe.Widgets.Presentation/Frappe.Widgets.Presentation.csproj" />
+    <Project Path="tests/Reference/Widgets/Frappe.Widgets.UnitTests/Frappe.Widgets.UnitTests.csproj" />
   </Folder>
 </Solution>

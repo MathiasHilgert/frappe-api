@@ -1,0 +1,257 @@
+using Frappe.Platform.Application.Abstractions;
+using Frappe.Platform.Triggers;
+using Microsoft.Extensions.DependencyInjection;
+using TUnit.Assertions.Enums;
+using ReplaceWidget = Frappe.Widgets.Application.Widgets.ReplaceWidget.ReplaceWidget;
+using ReplaceWidgetHandler = Frappe.Widgets.Application.Widgets.ReplaceWidget.ReplaceWidgetHandler;
+
+namespace Frappe.Widgets.UnitTests.Pipeline;
+
+public sealed class UnitOfWorkTests
+{
+    private static readonly TriggerStep[] MessageOnlySteps =
+    [
+        TriggerStep.InboxDedupe,
+        TriggerStep.DeadlineCheck,
+        TriggerStep.IdempotencyReservation,
+    ];
+
+    [Test]
+    public async Task SuccessfulCommand_RunsTheStepsInTheDeclaredOrderAndCommitsOnce()
+    {
+        await using var harness = new PipelineHarness();
+
+        var outcome = await harness.AssembleAsync();
+
+        await Assert.That(outcome.Status).IsEqualTo(TriggerStatus.Succeeded);
+        await Assert
+            .That(outcome.Steps)
+            .IsEquivalentTo(TriggerPipelineOrder.Steps.Except(MessageOnlySteps), CollectionOrdering.Matching);
+        await Assert
+            .That(harness.UnitOfWork.Entries)
+            .IsEquivalentTo(["begin", "flush", "commit"], CollectionOrdering.Matching);
+        await Assert.That(harness.UnitOfWork.Opened.Single()).IsEqualTo(new(TestPrincipal.Tenant, ReadOnly: false));
+        await Assert.That(harness.Store.Committed.Single().Id).IsEqualTo(outcome.Value!.Value);
+    }
+
+    [Test]
+    public async Task TriggerWithEveryOptionalStep_RunsExactlyTheDeclaredOrder()
+    {
+        await using var harness = new PipelineHarness();
+        var invocation = PipelineHarness.Invocation<AssembleWidget, AssembleWidgetHandler>(
+            TestPrincipal.System,
+            TriggerKind.Subscriber
+        );
+        invocation = invocation with
+        {
+            Descriptor = invocation.Descriptor with { Consumer = PipelineHarness.Consumer },
+            MessageId = "message-1",
+            ExpiresAt = WidgetBuilder.Now.AddMinutes(5),
+            Idempotency = PipelineHarness.Key("key-1"),
+        };
+
+        var outcome = await harness.AssembleAsync(invocation: invocation);
+
+        await Assert.That(outcome.Steps).IsEquivalentTo(TriggerPipelineOrder.Steps, CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task CommandWithAnIdempotencyKey_ReservesItBetweenTheChecksAndTheWork()
+    {
+        await using var harness = new PipelineHarness();
+        var invocation = PipelineHarness.Invocation<AssembleWidget, AssembleWidgetHandler>() with
+        {
+            Idempotency = PipelineHarness.Key("key-1"),
+        };
+
+        var outcome = await harness.AssembleAsync(invocation: invocation);
+
+        // No unit of work is open while the reservation uses a connection of its own.
+        await Assert.That(outcome.Status).IsEqualTo(TriggerStatus.Succeeded);
+        await Assert
+            .That(harness.UnitOfWork.Entries)
+            .IsEquivalentTo(["begin", "rollback", "reserve", "begin", "flush", "commit"], CollectionOrdering.Matching);
+        await Assert
+            .That(harness.UnitOfWork.Opened.Select(options => options.ReadOnly))
+            .IsEquivalentTo([true, false], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task FailedCommand_RollsBackAndCommitsNothing()
+    {
+        await using var harness = new PipelineHarness();
+        await harness.AssembleAsync("Sprocket");
+        harness.UnitOfWork.Entries.Clear();
+
+        var outcome = await harness.AssembleAsync("Sprocket");
+
+        await Assert.That(outcome.Status).IsEqualTo(TriggerStatus.Failed);
+        await Assert.That(outcome.Value!.Error).IsEqualTo(WidgetErrors.NameTaken);
+        await Assert.That(outcome.Steps[^1]).IsEqualTo(TriggerStep.Handler);
+        await Assert
+            .That(harness.UnitOfWork.Entries)
+            .IsEquivalentTo(["begin", "rollback"], CollectionOrdering.Matching);
+        await Assert.That(harness.Store.Committed.Count).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task HandlerCallingOtherHandlers_JoinsOneUnitOfWork()
+    {
+        await using var harness = new PipelineHarness();
+        var replaced = (await harness.AssembleAsync("Sprocket")).Value!.Value;
+        harness.UnitOfWork.Entries.Clear();
+
+        var outcome = await harness.DispatchAsync<ReplaceWidget, Result<WidgetId>>(
+            new(replaced, WidgetBuilder.Name("Cog"), [WidgetBuilder.Part()]),
+            PipelineHarness.Invocation<ReplaceWidget, ReplaceWidgetHandler>()
+        );
+
+        await Assert.That(outcome.Status).IsEqualTo(TriggerStatus.Succeeded);
+        await Assert
+            .That(harness.UnitOfWork.Entries)
+            .IsEquivalentTo(["begin", "flush", "commit"], CollectionOrdering.Matching);
+        await Assert
+            .That(harness.Store.Committed.Select(widget => widget.Name.Value))
+            .IsEquivalentTo(["Sprocket", "Cog"], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task HandlerWhoseSecondInnerCallFails_CommitsNeitherChange()
+    {
+        await using var harness = new PipelineHarness();
+        var replaced = (await harness.AssembleAsync("Sprocket")).Value!.Value;
+        await harness.AssembleAsync("Cog");
+        harness.UnitOfWork.Entries.Clear();
+
+        var outcome = await harness.DispatchAsync<ReplaceWidget, Result<WidgetId>>(
+            new(replaced, WidgetBuilder.Name("Cog"), [WidgetBuilder.Part()]),
+            PipelineHarness.Invocation<ReplaceWidget, ReplaceWidgetHandler>()
+        );
+
+        await Assert.That(outcome.Value!.Error).IsEqualTo(WidgetErrors.NameTaken);
+        await Assert
+            .That(harness.UnitOfWork.Entries)
+            .IsEquivalentTo(["begin", "rollback"], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task Query_RunsInAReadOnlyTransaction()
+    {
+        await using var harness = new PipelineHarness();
+
+        var outcome = await harness.Pipeline.RunAsync(
+            PipelineHarness.Invocation<GetWidget, GetWidgetHandler>(),
+            (scope, token) =>
+                scope
+                    .Services.GetRequiredService<IQueryHandler<GetWidget, Result<WidgetResponse>>>()
+                    .Handle(new GetWidget(WidgetId.New()), token),
+            value => TriggerVerdict.Of(value),
+            CancellationToken.None
+        );
+
+        await Assert.That(outcome.Status).IsEqualTo(TriggerStatus.Failed);
+        await Assert.That(harness.UnitOfWork.Opened.Single().ReadOnly).IsTrue();
+    }
+
+    [Test]
+    public async Task FlushFailure_RollsBackAndReturnsTheTypedError()
+    {
+        await using var harness = new PipelineHarness();
+        harness.UnitOfWork.FlushError = WidgetErrors.NameTaken;
+
+        var outcome = await harness.AssembleAsync();
+
+        await Assert.That(outcome.Status).IsEqualTo(TriggerStatus.Failed);
+        await Assert.That(outcome.Error).IsEqualTo(WidgetErrors.NameTaken);
+        await Assert
+            .That(harness.UnitOfWork.Entries)
+            .IsEquivalentTo(["begin", "flush", "rollback"], CollectionOrdering.Matching);
+        await Assert.That(harness.Store.Committed).IsEmpty();
+    }
+
+    [Test]
+    public async Task UnexpectedException_PropagatesAndCommitsNothing()
+    {
+        await using var harness = new PipelineHarness();
+
+        var run = async () =>
+            await harness.Pipeline.RunAsync<Result>(
+                PipelineHarness.Invocation<AssembleWidget, AssembleWidgetHandler>(),
+                (_, _) => throw new InvalidOperationException("A bug."),
+                value => TriggerVerdict.Of(value),
+                CancellationToken.None
+            );
+
+        await Assert.That(run).Throws<InvalidOperationException>();
+        await Assert.That(harness.UnitOfWork.Entries).IsEquivalentTo(["begin"], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task RetriedAttempt_GetsAFreshScopeAndLeavesNothingBehind()
+    {
+        await using var harness = new PipelineHarness();
+        List<FakeWidgetRepository> repositories = [];
+        List<int> stagedAtStart = [];
+
+        var outcome = await harness.Pipeline.RunAsync(
+            PipelineHarness.Invocation<AssembleWidget, AssembleWidgetHandler>(),
+            async (scope, token) =>
+            {
+                var repository = scope.Services.GetRequiredService<FakeWidgetRepository>();
+                repositories.Add(repository);
+                stagedAtStart.Add(repository.Staged.Count);
+                var handler = scope.Services.GetRequiredService<ICommandHandler<AssembleWidget, Result<WidgetId>>>();
+                var result = await handler.Handle(PipelineHarness.Command(), token);
+                return scope.Attempt == 1 ? throw new TransientFailureException() : result;
+            },
+            value => TriggerVerdict.Of(value),
+            CancellationToken.None
+        );
+
+        await Assert.That(outcome.Status).IsEqualTo(TriggerStatus.Succeeded);
+        await Assert.That(repositories.Distinct().Count()).IsEqualTo(2);
+        await Assert.That(stagedAtStart).IsEquivalentTo([0, 0], CollectionOrdering.Matching);
+        await Assert.That(harness.Store.Committed.Count).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task TransientCommitFailure_RerunsTheWholeTrigger()
+    {
+        await using var harness = new PipelineHarness();
+        harness.UnitOfWork.CommitFailures = 1;
+
+        var outcome = await harness.AssembleAsync();
+
+        await Assert.That(outcome.Status).IsEqualTo(TriggerStatus.Succeeded);
+        await Assert
+            .That(harness.UnitOfWork.Entries)
+            .IsEquivalentTo(["begin", "flush", "begin", "flush", "commit"], CollectionOrdering.Matching);
+        await Assert.That(harness.Store.Committed.Count).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task AfterCommitAction_RunsOnlyWhenTheUnitOfWorkCommits()
+    {
+        await using var harness = new PipelineHarness();
+        List<string> counted = [];
+
+        async ValueTask<TriggerOutcome<Result>> RunAsync(Result result) =>
+            await harness.Pipeline.RunAsync(
+                PipelineHarness.Invocation<AssembleWidget, AssembleWidgetHandler>(),
+                (scope, _) =>
+                {
+                    var entries = harness.UnitOfWork.Entries;
+                    scope.Services.GetRequiredService<IAfterCommit>().Run(() => counted.Add(entries[^1]));
+                    return ValueTask.FromResult(result);
+                },
+                value => TriggerVerdict.Of(value),
+                CancellationToken.None
+            );
+
+        await RunAsync(Result.Failure(WidgetErrors.NoParts));
+        await Assert.That(counted).IsEmpty();
+
+        await RunAsync(Result.Success);
+        await Assert.That(counted).IsEquivalentTo(["commit"], CollectionOrdering.Matching);
+    }
+}

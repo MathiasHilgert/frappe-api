@@ -1,0 +1,9 @@
+global using Frappe.Platform.Primitives;
+global using Frappe.Widgets.Application.Ports;
+global using Frappe.Widgets.Application.Widgets.ArchiveWidget;
+global using Frappe.Widgets.Application.Widgets.AssembleWidget;
+global using Frappe.Widgets.Application.Widgets.GetWidget;
+global using Frappe.Widgets.Domain.Widgets;
+global using Frappe.Widgets.Domain.Widgets.Events;
+global using Frappe.Widgets.UnitTests.Builders;
+global using Frappe.Widgets.UnitTests.Fakes;
