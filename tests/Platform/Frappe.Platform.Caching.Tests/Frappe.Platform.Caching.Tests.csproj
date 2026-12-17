@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Platform\Frappe.Platform.Caching\Frappe.Platform.Caching.csproj" />
+    <ProjectReference Include="..\..\..\src\Platform\Frappe.Platform.Triggers\Frappe.Platform.Triggers.csproj" />
+  </ItemGroup>
+</Project>
