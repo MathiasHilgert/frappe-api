@@ -1,0 +1,13 @@
+# Strict: everything is excluded, then the build inputs are allowed back in.
+**
+!src/**
+!eng/**
+!Directory.Build.props
+!Directory.Build.targets
+!Directory.Packages.props
+!Frappe.slnx
+!global.json
+!nuget.config
+!.editorconfig
+**/bin/
+**/obj/
