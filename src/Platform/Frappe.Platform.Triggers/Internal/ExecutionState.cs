@@ -1,0 +1,117 @@
+using System.Diagnostics.CodeAnalysis;
+using Frappe.Platform.Application.Abstractions.Authorization;
+using Frappe.Platform.Application.Abstractions.Localization;
+using Frappe.Platform.Application.Abstractions.Tenancy;
+using Frappe.Platform.Domain;
+using Microsoft.Extensions.Logging;
+
+namespace Frappe.Platform.Triggers.Internal;
+
+/// <summary>The per-scope state of a trigger attempt: its principal, its ambient unit of work and its post-commit actions.</summary>
+internal sealed partial class ExecutionState(ILogger<ExecutionState> logger)
+    : ICurrentPrincipal,
+        ICurrentLocale,
+        ITriggerContext
+{
+    private readonly List<Func<CancellationToken, ValueTask>> _afterCommit = [];
+    private ICurrentPrincipal? _principal;
+
+    public PrincipalKind Kind => _principal?.Kind ?? PrincipalKind.Anonymous;
+
+    public string? SubjectId => _principal?.SubjectId;
+
+    public TenantId? TenantId => _principal?.TenantId;
+
+    public IUnitOfWorkSession? Session { get; private set; }
+
+    public InboxKey? InboxKey { get; set; }
+
+    public string? ModuleName { get; private set; }
+
+    public string? MessageId { get; private set; }
+
+    public string? CorrelationId { get; private set; }
+
+    public long? ExpectedVersion { get; private set; }
+
+    public Locale? Locale { get; private set; }
+
+    Locale ICurrentLocale.Locale =>
+        Locale ?? throw new InvalidOperationException("No trigger is running, so there is no current locale.");
+
+    public void Enter(TriggerInvocation invocation)
+    {
+        _principal = invocation.Principal;
+        ModuleName = invocation.Descriptor.Module;
+        MessageId = invocation.MessageId;
+        CorrelationId = invocation.CorrelationId;
+        ExpectedVersion = invocation.ExpectedVersion;
+    }
+
+    /// <summary>Settles the language of the run, once the unit of work that may have to ask for it is open.</summary>
+    public void Speak(Locale locale) => Locale = locale;
+
+    public void Attach(IUnitOfWorkSession session) => Session = session;
+
+    public void Detach()
+    {
+        Session = null;
+        _afterCommit.Clear();
+    }
+
+    public void AfterCommit(Action action)
+    {
+        if (Session is null)
+            action();
+        else
+            _afterCommit.Add(_ =>
+            {
+                action();
+                return ValueTask.CompletedTask;
+            });
+    }
+
+    public ValueTask AfterCommitAsync(Func<CancellationToken, ValueTask> action, CancellationToken cancellationToken)
+    {
+        if (Session is null)
+            return action(cancellationToken);
+
+        _afterCommit.Add(action);
+        return ValueTask.CompletedTask;
+    }
+
+    /// <summary>
+    /// Runs what waited for the commit. The work is already done and nothing here can undo it, so a failure is
+    /// logged, and a caller that went away does not stop it.
+    /// </summary>
+    [SuppressMessage(
+        "Design",
+        "CA1031:Do not catch general exception types",
+        Justification = "The unit of work has committed: answering with a failure would be a lie. The exception is logged."
+    )]
+    public async ValueTask RunAfterCommitAsync()
+    {
+        Func<CancellationToken, ValueTask>[] actions = [.. _afterCommit];
+        _afterCommit.Clear();
+        foreach (var action in actions)
+        {
+            try
+            {
+                await action(CancellationToken.None);
+            }
+            catch (Exception exception)
+            {
+                Log.AfterCommitFailed(logger, exception, ModuleName);
+            }
+        }
+    }
+
+    private static partial class Log
+    {
+        [LoggerMessage(
+            Level = LogLevel.Error,
+            Message = "A post-commit action of the module {Module} failed; the change itself is committed."
+        )]
+        public static partial void AfterCommitFailed(ILogger logger, Exception exception, string? module);
+    }
+}

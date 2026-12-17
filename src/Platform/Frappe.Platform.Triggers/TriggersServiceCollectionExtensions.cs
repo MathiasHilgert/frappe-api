@@ -1,0 +1,45 @@
+using Frappe.Platform.Application.Abstractions;
+using Frappe.Platform.Application.Abstractions.Authorization;
+using Frappe.Platform.Application.Abstractions.Caching;
+using Frappe.Platform.Application.Abstractions.Localization;
+using Frappe.Platform.Triggers.Internal;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
+
+namespace Frappe.Platform.Triggers;
+
+public static class TriggersServiceCollectionExtensions
+{
+    /// <summary>
+    /// Registers the trigger pipeline with fail-closed defaults. An <see cref="IUnitOfWorkFactory"/> has no
+    /// default: the persistence capability must provide it, or the host does not start.
+    /// </summary>
+    public static IServiceCollection AddFrappeTriggers(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.AddLogging();
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<ITriggerPipeline, TriggerPipeline>();
+        services.TryAddSingleton<ITriggerRetryStrategy, NoRetryStrategy>();
+        services.TryAddSingleton<IDependencyHealth, AlwaysAvailable>();
+        services.TryAddSingleton<IAuthorizer, DenyByDefaultAuthorizer>();
+
+        services.AddOptions<LocalizationOptions>();
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<LocalizationOptions>, LocalizationOptionsValidator>()
+        );
+        services.TryAddScoped<ITenantLocales, NoTenantLocales>();
+        services.TryAddScoped<LocaleResolver>();
+
+        services.TryAddScoped<ExecutionState>();
+        services.TryAddScoped<ICurrentPrincipal>(provider => provider.GetRequiredService<ExecutionState>());
+        services.TryAddScoped<ITriggerContext>(provider => provider.GetRequiredService<ExecutionState>());
+        services.TryAddScoped<ICurrentLocale>(provider => provider.GetRequiredService<ExecutionState>());
+        services.TryAddScoped<IUnitOfWorkScope, UnitOfWorkScope>();
+        services.TryAddScoped<IAfterCommit, AfterCommit>();
+        services.TryAddScoped<CacheKeys>();
+        return services;
+    }
+}
