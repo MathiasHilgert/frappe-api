@@ -1,0 +1,137 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using Frappe.Platform.Application.Abstractions.Tenancy;
+using Frappe.Platform.Domain;
+
+namespace Frappe.Platform.Messaging;
+
+/// <summary>
+/// The metadata of a message, carried in headers as CloudEvents attributes in binary mode. The body holds only
+/// the payload.
+/// </summary>
+public sealed record MessageEnvelope
+{
+    public const string SpecVersion = "1.0";
+
+    public required string Id { get; init; }
+
+    /// <summary>The publishing module, as <c>frappe.&lt;module&gt;</c>.</summary>
+    public required string Source { get; init; }
+
+    /// <summary>The message's contract name with its version, which is also its subject.</summary>
+    public required string Type { get; init; }
+
+    public required DateTimeOffset Time { get; init; }
+
+    public required TenantId TenantId { get; init; }
+
+    public required string CorrelationId { get; init; }
+
+    /// <summary>The id of the message whose handling sent this one.</summary>
+    public string? CausationId { get; init; }
+
+    public string? TraceParent { get; init; }
+
+    public string? AggregateId { get; init; }
+
+    public long? AggregateVersion { get; init; }
+
+    /// <summary>The deadline of an asynchronous command.</summary>
+    public DateTimeOffset? ExpiresAt { get; init; }
+
+    /// <summary>When a scheduled message is due; a moment already past means at once.</summary>
+    public DateTimeOffset? DeliverAt { get; init; }
+
+    /// <summary>The language of whoever caused the message; none when a schedule did.</summary>
+    public Locale? Locale { get; init; }
+
+    /// <summary>Reads an envelope from headers, or names the required attribute that is missing or malformed.</summary>
+    public static bool TryRead(
+        IReadOnlyDictionary<string, string> headers,
+        [NotNullWhen(true)] out MessageEnvelope? envelope,
+        [NotNullWhen(false)] out string? missing
+    )
+    {
+        ArgumentNullException.ThrowIfNull(headers);
+        envelope = null;
+        missing = MessageHeaders.Required.FirstOrDefault(name =>
+            string.IsNullOrWhiteSpace(headers.GetValueOrDefault(name))
+        );
+        if (missing is not null)
+            return false;
+
+        if (!TryTime(headers[MessageHeaders.Time], out var time))
+            missing = MessageHeaders.Time;
+        else if (!TenantId.TryParse(headers[MessageHeaders.TenantId], CultureInfo.InvariantCulture, out var tenant))
+            missing = MessageHeaders.TenantId;
+        else
+        {
+            envelope = new MessageEnvelope
+            {
+                Id = headers[MessageHeaders.Id],
+                Source = headers[MessageHeaders.Source],
+                Type = headers[MessageHeaders.Type],
+                Time = time,
+                TenantId = tenant,
+                CorrelationId = headers[MessageHeaders.CorrelationId],
+                CausationId = headers.GetValueOrDefault(MessageHeaders.CausationId),
+                TraceParent = headers.GetValueOrDefault(MessageHeaders.TraceParent),
+                AggregateId = headers.GetValueOrDefault(MessageHeaders.AggregateId),
+                AggregateVersion = long.TryParse(
+                    headers.GetValueOrDefault(MessageHeaders.AggregateVersion),
+                    NumberStyles.None,
+                    CultureInfo.InvariantCulture,
+                    out var version
+                )
+                    ? version
+                    : null,
+                ExpiresAt = TryTime(headers.GetValueOrDefault(MessageHeaders.ExpiresAt), out var expiresAt)
+                    ? expiresAt
+                    : null,
+                DeliverAt = TryTime(headers.GetValueOrDefault(MessageHeaders.DeliverAt), out var deliverAt)
+                    ? deliverAt
+                    : null,
+                Locale = Locale.TryCreate(headers.GetValueOrDefault(MessageHeaders.Locale), out var locale)
+                    ? locale
+                    : null,
+            };
+        }
+
+        return envelope is not null;
+    }
+
+    /// <summary>The headers of this envelope. Optional attributes that have no value are left out.</summary>
+    public IReadOnlyDictionary<string, string> ToHeaders()
+    {
+        Dictionary<string, string> headers = new(StringComparer.Ordinal)
+        {
+            [MessageHeaders.SpecVersion] = SpecVersion,
+            [MessageHeaders.Id] = Id,
+            [MessageHeaders.Source] = Source,
+            [MessageHeaders.Type] = Type,
+            [MessageHeaders.Time] = Format(Time),
+            [MessageHeaders.TenantId] = TenantId.ToString(),
+            [MessageHeaders.CorrelationId] = CorrelationId,
+        };
+        Add(headers, MessageHeaders.CausationId, CausationId);
+        Add(headers, MessageHeaders.TraceParent, TraceParent);
+        Add(headers, MessageHeaders.AggregateId, AggregateId);
+        Add(headers, MessageHeaders.AggregateVersion, AggregateVersion?.ToString(CultureInfo.InvariantCulture));
+        Add(headers, MessageHeaders.ExpiresAt, ExpiresAt is { } expiresAt ? Format(expiresAt) : null);
+        Add(headers, MessageHeaders.DeliverAt, DeliverAt is { } deliverAt ? Format(deliverAt) : null);
+        Add(headers, MessageHeaders.Locale, Locale?.Value);
+        return headers;
+    }
+
+    private static void Add(Dictionary<string, string> headers, string name, string? value)
+    {
+        if (!string.IsNullOrEmpty(value))
+            headers[name] = value;
+    }
+
+    private static string Format(DateTimeOffset time) =>
+        time.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture);
+
+    private static bool TryTime(string? value, out DateTimeOffset time) =>
+        DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out time);
+}
