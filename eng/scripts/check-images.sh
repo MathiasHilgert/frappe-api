@@ -8,6 +8,8 @@ trivy_version="0.77.0"
 
 status=0
 for image in "$@"; do
+  # A clean machine has not pulled it yet.
+  docker image inspect "$image" >/dev/null 2>&1 || docker pull --quiet "$image" >/dev/null
   user="$(docker image inspect --format '{{.Config.User}}' "$image")"
   case "${user%%:*}" in
     "" | 0 | root)

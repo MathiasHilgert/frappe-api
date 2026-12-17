@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="TngTech.ArchUnitNET" />
+    <PackageReference Include="TngTech.ArchUnitNET.TUnit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Hosts\Frappe.Api\Frappe.Api.csproj" />
+    <ProjectReference Include="..\..\src\Hosts\Frappe.Hosting.Defaults\Frappe.Hosting.Defaults.csproj" />
+    <ProjectReference Include="..\..\src\Hosts\Frappe.Hosting.Modules\Frappe.Hosting.Modules.csproj" />
+    <ProjectReference Include="..\..\src\Hosts\Frappe.Jobs\Frappe.Jobs.csproj" />
+    <ProjectReference Include="..\..\src\Hosts\Frappe.Migrator\Frappe.Migrator.csproj" />
+    <ProjectReference Include="..\..\src\Hosts\Frappe.Worker\Frappe.Worker.csproj" />
+    <ProjectReference Include="..\..\src\Platform\Frappe.Platform.Application.Abstractions\Frappe.Platform.Application.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Platform\Frappe.Platform.Messaging.Nats\Frappe.Platform.Messaging.Nats.csproj" />
+    <ProjectReference Include="..\..\src\Platform\Frappe.Platform.Contracts\Frappe.Platform.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Platform\Frappe.Platform.Domain\Frappe.Platform.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Platform\Frappe.Platform.Http\Frappe.Platform.Http.csproj" />
+    <ProjectReference Include="..\..\src\Platform\Frappe.Platform.Messaging\Frappe.Platform.Messaging.csproj" />
+    <ProjectReference Include="..\..\src\Platform\Frappe.Platform.Primitives\Frappe.Platform.Primitives.csproj" />
+    <ProjectReference Include="..\..\src\Platform\Frappe.Platform.Scheduling\Frappe.Platform.Scheduling.csproj" />
+    <ProjectReference Include="..\..\src\Platform\Frappe.Platform.Triggers\Frappe.Platform.Triggers.csproj" />
+    <ProjectReference Include="..\Reference\Widgets\Frappe.Widgets.Application\Frappe.Widgets.Application.csproj" />
+    <ProjectReference Include="..\Reference\Widgets\Frappe.Widgets.Contracts\Frappe.Widgets.Contracts.csproj" />
+    <ProjectReference Include="..\Reference\Widgets\Frappe.Widgets.Domain\Frappe.Widgets.Domain.csproj" />
+    <ProjectReference Include="..\Reference\Widgets\Frappe.Widgets.Infrastructure\Frappe.Widgets.Infrastructure.csproj" />
+    <ProjectReference Include="..\Reference\Widgets\Frappe.Widgets.Presentation\Frappe.Widgets.Presentation.csproj" />
+  </ItemGroup>
+</Project>
