@@ -11,6 +11,7 @@ internal static class NumberedListQueryGenerator
         Fake(files, aggregate, name);
         UnitTests(files, aggregate, name);
         ListQueryGenerator.IntegrationTests(files, aggregate, name);
+        PagingTests(files, aggregate, name);
     }
 
     private static void Application(Workspace files, Aggregate aggregate, string name)
@@ -62,8 +63,8 @@ internal static class NumberedListQueryGenerator
                     public async ValueTask<Result<OffsetPage<{{summary}}>>> Handle({{name}} query, CancellationToken cancellationToken)
                     {
                         var total = await {{aggregate.Many}}.CountAsync(cancellationToken);
-                        var items = await {{aggregate.Many}}.ListAsync(query.Order, query.Page.Skip, query.Page.PageSize, cancellationToken);
-                        return OffsetPage.From(items, query.Page, total);
+                        var fetched = await {{aggregate.Many}}.ListAsync(query.Order, query.Page.Skip, query.Page.PageSize, cancellationToken);
+                        return OffsetPage.From(fetched, query.Page, total);
                     }
                 }
                 """
@@ -213,6 +214,53 @@ internal static class NumberedListQueryGenerator
                     }
 
                     private static {{summary}} New(string name) => new(Guid.CreateVersion7(), name);
+                }
+                """
+            )
+        );
+    }
+
+    private static void PagingTests(Workspace files, Aggregate aggregate, string name)
+    {
+        var module = aggregate.Module;
+        files.Create(
+            Path.Combine(module.IntegrationTests, aggregate.Plural, name + "PagingTests.cs"),
+            CodeFile.Write(
+                $"Frappe.{module.Name}.IntegrationTests.{aggregate.Plural}",
+                ["System.Text.Json"],
+                $$"""
+                [ClassDataSource<{{module.Name}}App>(Shared = SharedType.PerTestSession)]
+                public sealed class {{name}}PagingTests({{module.Name}}App app)
+                {
+                    [Test]
+                    [Arguments("name", "A,B,C")]
+                    [Arguments("-name", "C,B,A")]
+                    [Arguments("createdAt", "B,C,A")]
+                    [Arguments("-createdAt", "A,C,B")]
+                    public async Task {{name}}_SortsBothWays_AcrossPages_AndSaysTheTotal(string sort, string expected)
+                    {
+                        var tenant = await app.NewTenantAsync();
+                        foreach (var name in (string[])["B", "C", "A"])
+                            await app.New{{aggregate.Name}}Async(tenant, name);
+
+                        using var client = app.HttpFor(tenant, "{{aggregate.Contract}}.view");
+                        List<string> names = [];
+                        List<long> totals = [];
+                        for (var number = 1; number <= 2; number++)
+                        {
+                            var page = await client.GetFromJsonAsync<JsonElement>(
+                                new Uri($"{{aggregate.Route}}{{ListQueryGenerator.Below(
+                    aggregate,
+                    name
+                )}}?sort={sort}&page={number}&pageSize=2", UriKind.Relative)
+                            );
+                            names.AddRange(page.GetProperty("items").EnumerateArray().Select(one => one.GetProperty("name").GetString()!));
+                            totals.Add(page.GetProperty("total").GetInt64());
+                        }
+
+                        await Assert.That(string.Join(',', names)).IsEqualTo(expected);
+                        await Assert.That(totals).IsEquivalentTo([3L, 3L]);
+                    }
                 }
                 """
             )

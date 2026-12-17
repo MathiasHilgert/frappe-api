@@ -1499,11 +1499,11 @@
           },
           "total": {
             "type": "integer",
-            "description": "How many items the whole list holds.",
+            "description": "How many items match the filters, on every page.",
             "format": "int64"
           }
         },
-        "description": "A numbered page with the total, for back-office tables that jump between pages."
+        "description": "A numbered page with the total, for lists whose reader jumps between pages."
       },
       "Part": {
         "required": [

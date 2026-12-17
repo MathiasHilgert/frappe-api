@@ -106,6 +106,7 @@ internal static class NewCommand
             Description = "How a list is read: cursor, to scroll it, or offset, to jump between numbered pages.",
             DefaultValueFactory = _ => Paging.Cursor,
         };
+        paging.AcceptOnlyFromAmong(StringComparer.OrdinalIgnoreCase, "cursor", "offset");
         return Verb(
             new("query", "Creates a query with its own query service and endpoint.")
             {

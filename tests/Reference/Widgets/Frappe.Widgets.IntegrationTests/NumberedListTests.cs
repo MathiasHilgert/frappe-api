@@ -55,7 +55,7 @@ public sealed class NumberedListTests(WidgetsApp app)
     }
 
     [Test]
-    public async Task Total_CountsWhatTheFilterMatches_AndNobodyElsesRows()
+    public async Task Filter_AppliesToThePageAndToItsTotal_AndNobodyElsesRowsCount()
     {
         using var client = app.HttpFor(await app.NewTenantAsync(), WidgetsClient.Permissions);
         using var other = app.HttpFor(await app.NewTenantAsync(), WidgetsClient.Permissions);
@@ -67,11 +67,12 @@ public sealed class NumberedListTests(WidgetsApp app)
         );
         archived.EnsureSuccessStatusCode();
 
-        var active = await PageAsync(client, "status=active&pageSize=1");
+        var active = await PageAsync(client, "status=active");
+        var one = await PageAsync(client, "status=active&pageSize=1");
         var all = await PageAsync(client, "pageSize=1");
 
-        await Assert.That(active.Total).IsEqualTo(2);
-        await Assert.That(all.Total).IsEqualTo(3);
+        await Assert.That(string.Join(',', active.Names)).IsEqualTo("A,C");
+        await Assert.That(new[] { active.Total, one.Total, all.Total }).IsEquivalentTo([2L, 2L, 3L]);
     }
 
     [Test]
