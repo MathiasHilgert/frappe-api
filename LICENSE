@@ -1,0 +1,63 @@
+NÜLLED SOFTWARE PROPRIETARY LICENSE
+
+Copyright (c) 2026 Nülled Software. All rights reserved.
+Contact: matthiashilgertlol@gmail.com
+
+This repository and everything in it, including source code, documentation,
+configuration, diagrams and history (the "Software"), is the exclusive property
+of Nülled Software. It is publicly visible. It is NOT open source and it is NOT
+free software.
+
+1. NO LICENSE IS GRANTED
+
+No right or license is granted, expressly, by implication, by estoppel or
+otherwise. Without the prior written permission of Nülled Software you may not:
+
+  a) use, run, deploy or host the Software, or offer it as a service, for any
+     purpose, whether commercial, non-commercial, educational, internal or
+     personal;
+  b) copy, download, mirror, store or reproduce the Software, in whole or in
+     part;
+  c) modify, translate, port or create derivative works of the Software,
+     including rewrites in another programming language;
+  d) distribute, publish, sublicense, sell, rent, lend or otherwise transfer the
+     Software or any derivative work;
+  e) use the Software, in whole or in part, to train, fine-tune, evaluate or
+     build datasets for machine learning models or code generation systems;
+  f) build or help build a product or service that competes with Nülled Software
+     using the Software or knowledge copied from it;
+  g) remove or alter this notice, or present the Software as your own work.
+
+2. THE ONLY EXCEPTION
+
+Because the repository is hosted publicly on GitHub, the GitHub Terms of Service
+let other GitHub users view it and fork it on GitHub. That limited right, only to
+the extent those terms require and only within GitHub, is the only permission
+available. A fork grants no other right and keeps this license.
+
+3. CONTRIBUTIONS
+
+Contributions are not solicited. Anyone who submits one assigns to Nülled
+Software all rights, title and interest in it, or, where assignment is not
+possible, grants Nülled Software a perpetual, worldwide, irrevocable,
+royalty-free, sublicensable license to use it for any purpose.
+
+4. TERMINATION AND ENFORCEMENT
+
+Any use outside this license is an infringement of copyright from its first
+moment. Permission given in writing ends automatically if its terms are
+breached; you must then stop all use and destroy every copy. Nülled Software may
+seek injunctive relief, damages and every other remedy the law provides.
+
+5. THIRD-PARTY COMPONENTS
+
+Third-party packages and material keep their own licenses. Nothing here limits
+the rights those licenses give you over those components.
+
+6. NO WARRANTY AND NO LIABILITY
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE AND
+NON-INFRINGEMENT. TO THE MAXIMUM EXTENT PERMITTED BY LAW, NÜLLED SOFTWARE IS NOT
+LIABLE FOR ANY CLAIM, DAMAGE OR OTHER LIABILITY ARISING FROM THE SOFTWARE OR ITS
+USE.
