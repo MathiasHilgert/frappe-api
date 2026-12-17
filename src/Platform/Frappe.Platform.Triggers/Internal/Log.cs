@@ -1,0 +1,49 @@
+using Microsoft.Extensions.Logging;
+
+namespace Frappe.Platform.Triggers.Internal;
+
+internal static partial class Log
+{
+    [LoggerMessage(
+        Level = LogLevel.Error,
+        Message = "The authorizer failed for trigger {Trigger}; the request is denied."
+    )]
+    public static partial void AuthorizerFailed(ILogger logger, Exception exception, string trigger);
+
+    [LoggerMessage(
+        Level = LogLevel.Error,
+        Message = "{Trigger} refused message {MessageId}, sent at {SentAt}: it is older than the provider's memory of its idempotency key."
+    )]
+    public static partial void KeyRetentionExceeded(
+        ILogger logger,
+        string trigger,
+        string? messageId,
+        DateTimeOffset sentAt
+    );
+
+    /// <summary>Success says nothing here: it is on the trace and in the metrics.</summary>
+    public static void Ended(ILogger logger, string trigger, TriggerStatus status, string? errorCode, bool isFault)
+    {
+        switch (status)
+        {
+            case TriggerStatus.Failed:
+                Failed(logger, isFault ? LogLevel.Error : LogLevel.Information, trigger, errorCode);
+                break;
+            case TriggerStatus.Forbidden:
+            case TriggerStatus.Unauthenticated:
+                Denied(logger, trigger, status);
+                break;
+            default:
+                break;
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Trigger {Trigger} failed with an unexpected exception.")]
+    public static partial void TriggerFailed(ILogger logger, Exception exception, string trigger);
+
+    [LoggerMessage(Message = "Trigger {Trigger} failed with {ErrorCode}; nothing was changed.")]
+    private static partial void Failed(ILogger logger, LogLevel level, string trigger, string? errorCode);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Trigger {Trigger} was denied: {Status}.")]
+    private static partial void Denied(ILogger logger, string trigger, TriggerStatus status);
+}

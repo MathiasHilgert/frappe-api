@@ -3,6 +3,7 @@
     <Project Path="src/Platform/Frappe.Platform.Application.Abstractions/Frappe.Platform.Application.Abstractions.csproj" />
     <Project Path="src/Platform/Frappe.Platform.Domain/Frappe.Platform.Domain.csproj" />
     <Project Path="src/Platform/Frappe.Platform.Primitives/Frappe.Platform.Primitives.csproj" />
+    <Project Path="src/Platform/Frappe.Platform.Triggers/Frappe.Platform.Triggers.csproj" />
   </Folder>
   <Folder Name="/tests/Platform/">
     <Project Path="tests/Platform/Frappe.Platform.Application.Abstractions.Tests/Frappe.Platform.Application.Abstractions.Tests.csproj" />

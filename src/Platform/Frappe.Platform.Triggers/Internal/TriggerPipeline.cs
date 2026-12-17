@@ -1,0 +1,429 @@
+using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
+using Frappe.Platform.Application.Abstractions.Authorization;
+using Frappe.Platform.Primitives;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+
+namespace Frappe.Platform.Triggers.Internal;
+
+/// <summary>The trigger pipeline. The steps run in the order declared by <see cref="TriggerPipelineOrder"/>.</summary>
+internal sealed class TriggerPipeline(
+    IServiceScopeFactory scopes,
+    ITriggerRetryStrategy retry,
+    IUnitOfWorkFactory unitOfWork,
+    TimeProvider time,
+    ILogger<TriggerPipeline> logger
+) : ITriggerPipeline
+{
+    public async ValueTask<TriggerOutcome<T>> RunAsync<T>(
+        TriggerInvocation invocation,
+        Func<TriggerScope, CancellationToken, ValueTask<T>> body,
+        Func<T, TriggerVerdict> verdict,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(invocation);
+        ArgumentNullException.ThrowIfNull(body);
+        ArgumentNullException.ThrowIfNull(verdict);
+
+        var descriptor = invocation.Descriptor;
+        // A message continues the trace of the trigger that sent it: one request is one trace, end to end.
+        using var activity = invocation.TraceParent is { } parent
+            ? Telemetry.Source.StartActivity(descriptor.Name, ActivityKindOf(descriptor.Kind), parent)
+            : Telemetry.Source.StartActivity(descriptor.Name, ActivityKindOf(descriptor.Kind));
+        var started = time.GetTimestamp();
+
+        // Reserved once per run: a retried attempt must not find its own reservation and answer as a duplicate.
+        var reservation = new Reservation();
+        try
+        {
+            var outcome = await retry.ExecuteAsync(
+                (attempt, token) => AttemptAsync(invocation, reservation, body, verdict, attempt, token),
+                cancellationToken
+            );
+
+            var read = outcome.Value is null ? default : verdict(outcome.Value);
+            var errorCode = outcome.Error?.Code ?? read.ErrorCode;
+            var isFault = outcome.Error is { } error ? error.Kind == ErrorKind.Unavailable : read.IsFault;
+            activity?.SetTag("frappe.trigger.outcome", outcome.Status.ToString());
+            if (
+                outcome.Status
+                is not (TriggerStatus.Succeeded or TriggerStatus.AlreadyHandled or TriggerStatus.Duplicate)
+            )
+                activity?.SetStatus(ActivityStatusCode.Error, errorCode);
+
+            Telemetry.Record(descriptor, outcome.Status.ToString(), errorCode, isFault, time.GetElapsedTime(started));
+            Log.Ended(logger, descriptor.Name, outcome.Status, errorCode, isFault);
+            return outcome;
+        }
+        catch (Exception exception)
+        {
+            activity?.SetStatus(ActivityStatusCode.Error, exception.GetType().Name);
+            Telemetry.Record(descriptor, "Exception", errorCode: null, isFault: true, time.GetElapsedTime(started));
+            Log.TriggerFailed(logger, exception, descriptor.Name);
+            throw;
+        }
+    }
+
+    private static ActivityKind ActivityKindOf(TriggerKind kind) =>
+        kind switch
+        {
+            TriggerKind.Endpoint => ActivityKind.Server,
+            TriggerKind.Subscriber or TriggerKind.Saga => ActivityKind.Consumer,
+            _ => ActivityKind.Internal,
+        };
+
+    private static async ValueTask<TriggerOutcome<T>> RunInUnitOfWorkAsync<T>(
+        Run<T> run,
+        IUnitOfWorkSession session,
+        Func<TriggerScope, CancellationToken, ValueTask<T>> body,
+        Func<T, TriggerVerdict> verdict,
+        TriggerScope scope,
+        CancellationToken cancellationToken
+    )
+    {
+        run.Steps.Add(TriggerStep.Handler);
+        var value = await body(scope, cancellationToken);
+        var read = verdict(value);
+        if (!read.IsSuccess)
+        {
+            await session.RollbackAsync(cancellationToken);
+            return await run.FailAsync(value, error: null, read.ErrorCode, cancellationToken);
+        }
+
+        run.Steps.Add(TriggerStep.PublishersAndOutbox);
+        var error = await session.FlushAsync(cancellationToken);
+        if (error is null && run.Inbox is not null && run.InboxKey is { } key)
+        {
+            // Two deliveries of one message can both pass the dedupe check; only one of them records it.
+            if (!await run.Inbox.RecordAsync(key, cancellationToken))
+            {
+                await session.RollbackAsync(cancellationToken);
+                return run.Stop(TriggerStatus.Duplicate);
+            }
+        }
+
+        if (error is null)
+        {
+            run.Steps.Add(TriggerStep.Commit);
+            error = await session.CommitAsync(cancellationToken);
+        }
+
+        if (error is not null)
+        {
+            // A named constraint reports at flush or commit what a handler check reports earlier, so a code
+            // declared as already handled counts the same wherever it surfaces.
+            await session.RollbackAsync(cancellationToken);
+            return await run.FailAsync(value, error, cancellationToken);
+        }
+
+        run.Steps.Add(TriggerStep.PostCommit);
+        await run.State.RunAfterCommitAsync();
+        return new(TriggerStatus.Succeeded, value, Error: null, run.Steps);
+    }
+
+    /// <summary>
+    /// The checks ran in a short read-only transaction. The handler now runs with no ambient unit of work, and
+    /// each inner command opens, commits and counts its own through <c>IUnitOfWorkScope</c>.
+    /// </summary>
+    private static async ValueTask<TriggerOutcome<T>> RunExternalEffectAsync<T>(
+        Run<T> run,
+        IUnitOfWorkSession session,
+        Func<TriggerScope, CancellationToken, ValueTask<T>> body,
+        Func<T, TriggerVerdict> verdict,
+        TriggerScope scope,
+        CancellationToken cancellationToken
+    )
+    {
+        var error = await session.CommitAsync(cancellationToken);
+        if (error is not null)
+            return run.Stop(TriggerStatus.Failed, error);
+
+        run.State.InboxKey = run.InboxKey;
+        run.Steps.Add(TriggerStep.Handler);
+        var value = await body(scope, cancellationToken);
+        var read = verdict(value);
+        return read.IsSuccess
+            ? new(TriggerStatus.Succeeded, value, Error: null, run.Steps)
+            : await run.FailAsync(value, error: null, read.ErrorCode, cancellationToken);
+    }
+
+    /// <summary>Reserves the key, or says how this request ends because another one has it.</summary>
+    private static async ValueTask<TriggerOutcome<T>?> ReserveAsync<T>(
+        Run<T> run,
+        IdempotencyRequest key,
+        CancellationToken cancellationToken
+    )
+    {
+        run.Steps.Add(TriggerStep.IdempotencyReservation);
+        var store = run.Services.GetRequiredService<IIdempotencyStore>();
+        if (!run.Reservation.IsHeld)
+        {
+            var reservation = await store.ReserveAsync(key, cancellationToken);
+            if (reservation.State != IdempotencyState.Held)
+                return run.Stop(TriggerStatus.Duplicate) with { Idempotency = reservation };
+
+            run.Reservation.IsHeld = true;
+            return null;
+        }
+
+        // A retry after a commit whose outcome was unknown: when the commit landed, nothing runs again.
+        return await store.FindCompletedAsync(key, cancellationToken) is { } landed
+            ? run.Stop(TriggerStatus.Duplicate) with
+            {
+                Idempotency = new IdempotencyReservation(IdempotencyState.Completed, landed),
+            }
+            : null;
+    }
+
+    private async ValueTask<TriggerOutcome<T>> AttemptAsync<T>(
+        TriggerInvocation invocation,
+        Reservation reservation,
+        Func<TriggerScope, CancellationToken, ValueTask<T>> body,
+        Func<T, TriggerVerdict> verdict,
+        int attempt,
+        CancellationToken cancellationToken
+    )
+    {
+        List<TriggerStep> steps = [TriggerStep.Telemetry, TriggerStep.ExecutionStrategy];
+
+        // Each attempt runs in a fresh scope: fresh adapters, no domain events left from a failed attempt.
+        var scope = scopes.CreateAsyncScope();
+        await using (scope)
+        {
+            var services = scope.ServiceProvider;
+            var state = services.GetRequiredService<ExecutionState>();
+            state.Enter(invocation);
+            var run = new Run<T>(invocation, services, state, services.GetService<IInbox>(), reservation, steps);
+
+            steps.Add(TriggerStep.UnitOfWorkOpen);
+            if (invocation.Idempotency is not { } key)
+                return await WorkAsync(run, body, verdict, attempt, isExpired: null, cancellationToken);
+
+            var (stopped, isExpired) = await CheckAndReserveAsync(run, key, cancellationToken);
+            return stopped ?? await WorkAsync(run, body, verdict, attempt, isExpired, cancellationToken);
+        }
+    }
+
+    /// <summary>The unit of work of an attempt.</summary>
+    /// <typeparam name="T">What the body returns.</typeparam>
+    /// <param name="run">The attempt.</param>
+    /// <param name="body">The handler.</param>
+    /// <param name="verdict">Reads the outcome of the body.</param>
+    /// <param name="attempt">The number of the attempt.</param>
+    /// <param name="isExpired">What the checks said of the deadline; <see langword="null"/> when they still have to run.</param>
+    /// <param name="cancellationToken">Cancels the work.</param>
+    private async ValueTask<TriggerOutcome<T>> WorkAsync<T>(
+        Run<T> run,
+        Func<TriggerScope, CancellationToken, ValueTask<T>> body,
+        Func<T, TriggerVerdict> verdict,
+        int attempt,
+        bool? isExpired,
+        CancellationToken cancellationToken
+    )
+    {
+        var descriptor = run.Invocation.Descriptor;
+        var session = await unitOfWork.BeginAsync(
+            run.Services,
+            new(run.Invocation.Principal.TenantId, descriptor.IsReadOnly || descriptor.IsExternalEffect),
+            cancellationToken
+        );
+        await using (session)
+        {
+            if (!descriptor.IsExternalEffect)
+                run.State.Attach(session);
+
+            try
+            {
+                if (isExpired is null)
+                {
+                    (var denied, isExpired) = await PreflightAsync(run, cancellationToken);
+                    if (denied is not null)
+                    {
+                        await session.RollbackAsync(cancellationToken);
+                        return denied;
+                    }
+                }
+
+                var scope = new TriggerScope(run.Services, isExpired.Value, attempt);
+                return descriptor.IsExternalEffect
+                    ? await RunExternalEffectAsync(run, session, body, verdict, scope, cancellationToken)
+                    : await RunInUnitOfWorkAsync(run, session, body, verdict, scope, cancellationToken);
+            }
+            finally
+            {
+                run.State.Detach();
+            }
+        }
+    }
+
+    /// <summary>
+    /// The checks in a short read-only unit of work, and then the reservation, with none open. A reservation commits
+    /// on a connection of its own: a trigger that held one while it waited for another would, with enough of them at
+    /// once, leave every trigger waiting for a connection that only the others can give back.
+    /// </summary>
+    private async ValueTask<(TriggerOutcome<T>? Stopped, bool IsExpired)> CheckAndReserveAsync<T>(
+        Run<T> run,
+        IdempotencyRequest key,
+        CancellationToken cancellationToken
+    )
+    {
+        bool isExpired;
+        var checks = await unitOfWork.BeginAsync(
+            run.Services,
+            new(run.Invocation.Principal.TenantId, ReadOnly: true),
+            cancellationToken
+        );
+        await using (checks)
+        {
+            (var denied, isExpired) = await PreflightAsync(run, cancellationToken);
+            // Nothing was written, and nothing read here is kept: the handler reads in its own unit of work.
+            await checks.RollbackAsync(cancellationToken);
+            if (denied is not null)
+                return (denied, false);
+        }
+
+        return (await ReserveAsync(run, key, cancellationToken), isExpired);
+    }
+
+    /// <summary>The language of the run, authorization, required dependencies, inbox dedupe and the deadline check.</summary>
+    private async ValueTask<(TriggerOutcome<T>? Denied, bool IsExpired)> PreflightAsync<T>(
+        Run<T> run,
+        CancellationToken cancellationToken
+    )
+    {
+        var descriptor = run.Invocation.Descriptor;
+        run.State.Speak(
+            run.Invocation.Locale
+                ?? await run
+                    .Services.GetRequiredService<LocaleResolver>()
+                    .DefaultOfAsync(run.Invocation.Principal.TenantId, cancellationToken)
+        );
+
+        run.Steps.Add(TriggerStep.Authorization);
+        var denial = await AuthorizeAsync(run.Services, run.Invocation, cancellationToken);
+        if (denial is { } status)
+            return (run.Stop(status), false);
+
+        run.Steps.Add(TriggerStep.RequiredDependencies);
+        var health = run.Services.GetRequiredService<IDependencyHealth>();
+        var unavailable = descriptor.RequiredDependencies.FirstOrDefault(port => !health.IsAvailable(port));
+        if (unavailable is not null)
+            return (run.Stop(TriggerStatus.Failed, PlatformErrors.DependencyUnavailable(unavailable)), false);
+
+        if (run.Inbox is not null && run.InboxKey is { } key)
+        {
+            run.Steps.Add(TriggerStep.InboxDedupe);
+            if (await run.Inbox.IsProcessedAsync(key, cancellationToken))
+                return (run.Stop(TriggerStatus.Duplicate), false);
+        }
+
+        // After the dedupe, so an old message whose effect is already recorded is still acknowledged.
+        if (
+            descriptor.KeyRetention is { } retention
+            && run.Invocation.SentAt is { } sentAt
+            && time.GetUtcNow() - sentAt > retention
+        )
+        {
+            Log.KeyRetentionExceeded(logger, descriptor.Name, run.Invocation.MessageId, sentAt);
+            return (run.Stop(TriggerStatus.Failed, PlatformErrors.KeyRetentionExceeded), false);
+        }
+
+        var isExpired = false;
+        if (run.Invocation.ExpiresAt is { } expiresAt)
+        {
+            run.Steps.Add(TriggerStep.DeadlineCheck);
+            isExpired = time.GetUtcNow() >= expiresAt;
+        }
+
+        return (null, isExpired);
+    }
+
+    [SuppressMessage(
+        "Design",
+        "CA1031:Do not catch general exception types",
+        Justification = "Authorization fails closed on any error; the exception is logged."
+    )]
+    private async ValueTask<TriggerStatus?> AuthorizeAsync(
+        IServiceProvider services,
+        TriggerInvocation invocation,
+        CancellationToken cancellationToken
+    )
+    {
+        var descriptor = invocation.Descriptor;
+        var principal = invocation.Principal;
+        if (descriptor.Policy is not { } policy)
+            return TriggerStatus.Forbidden;
+
+        // The system principal satisfies every policy, but an HTTP request never runs as the system principal.
+        if (principal.Kind == PrincipalKind.System)
+            return descriptor.Kind == TriggerKind.Endpoint ? TriggerStatus.Forbidden : null;
+
+        if (policy is SystemAttribute)
+            return TriggerStatus.Forbidden;
+
+        if (principal.Kind == PrincipalKind.Anonymous && policy is not (PublicAttribute or WebhookAttribute))
+            return TriggerStatus.Unauthenticated;
+
+        try
+        {
+            var request = new AuthorizationRequest(principal, policy, descriptor.Message, descriptor.RequiresStepUp);
+            var allowed = await services.GetRequiredService<IAuthorizer>().IsAllowedAsync(request, cancellationToken);
+            return allowed ? null : TriggerStatus.Forbidden;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            Log.AuthorizerFailed(logger, exception, descriptor.Name);
+            return TriggerStatus.Forbidden;
+        }
+    }
+
+    /// <summary>The idempotency reservation of one run, shared by its attempts.</summary>
+    private sealed class Reservation
+    {
+        public bool IsHeld { get; set; }
+    }
+
+    /// <summary>The moving parts of one attempt.</summary>
+    private sealed record Run<T>(
+        TriggerInvocation Invocation,
+        IServiceProvider Services,
+        ExecutionState State,
+        IInbox? Inbox,
+        Reservation Reservation,
+        List<TriggerStep> Steps
+    )
+    {
+        public InboxKey? InboxKey { get; } =
+            Invocation is { Descriptor.Consumer: { } consumer, MessageId: { } messageId }
+                ? new InboxKey(Invocation.Descriptor.Module ?? string.Empty, consumer, messageId)
+                : null;
+
+        public TriggerOutcome<T> Stop(TriggerStatus status, Error? error = null) => new(status, default, error, Steps);
+
+        /// <summary>
+        /// A failed body rolled everything back. A code declared as already handled still records the inbox row,
+        /// in its own short transaction, and counts as success.
+        /// </summary>
+        public ValueTask<TriggerOutcome<T>> FailAsync(T value, Error error, CancellationToken cancellationToken) =>
+            FailAsync(value, error, error.Code, cancellationToken);
+
+        public async ValueTask<TriggerOutcome<T>> FailAsync(
+            T value,
+            Error? error,
+            string? errorCode,
+            CancellationToken cancellationToken
+        )
+        {
+            var alreadyHandled = errorCode is not null && Invocation.Descriptor.AlreadyHandledCodes.Contains(errorCode);
+            if (!alreadyHandled)
+                return new(TriggerStatus.Failed, value, error, Steps);
+
+            if (Inbox is not null && InboxKey is { } key)
+                await Inbox.RecordSeparatelyAsync(key, cancellationToken);
+
+            return new(TriggerStatus.AlreadyHandled, value, Error: null, Steps);
+        }
+    }
+}

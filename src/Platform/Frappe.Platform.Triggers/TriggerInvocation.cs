@@ -1,0 +1,43 @@
+using Frappe.Platform.Application.Abstractions.Authorization;
+using Frappe.Platform.Domain;
+
+namespace Frappe.Platform.Triggers;
+
+/// <summary>One run of a trigger: who it runs as and, for a message, which message it is.</summary>
+public sealed record TriggerInvocation
+{
+    public required TriggerDescriptor Descriptor { get; init; }
+
+    /// <summary>The principal of this run. Its tenant is the tenant of the unit of work.</summary>
+    public required ICurrentPrincipal Principal { get; init; }
+
+    /// <summary>The id of the incoming message, for inbox deduplication.</summary>
+    public string? MessageId { get; init; }
+
+    /// <summary>The correlation id of the incoming message, passed on to the messages this run sends.</summary>
+    public string? CorrelationId { get; init; }
+
+    /// <summary>The W3C trace context of whatever caused this run, when it arrived in a message rather than in-process.</summary>
+    public string? TraceParent { get; init; }
+
+    /// <summary>The idempotency key of an endpoint that opted in, when the caller sent one.</summary>
+    public IdempotencyRequest? Idempotency { get; init; }
+
+    /// <summary>
+    /// The version the caller expects the aggregate it changes to have: the <c>If-Match</c> of an endpoint that
+    /// opted in. A change to an aggregate at another version fails.
+    /// </summary>
+    public long? ExpectedVersion { get; init; }
+
+    /// <summary>
+    /// The language of whoever caused this run: negotiated with an HTTP caller, or carried by the message. With
+    /// none, the pipeline takes the default of the tenant.
+    /// </summary>
+    public Locale? Locale { get; init; }
+
+    /// <summary>When the incoming message was first sent. A replay keeps the moment of the original.</summary>
+    public DateTimeOffset? SentAt { get; init; }
+
+    /// <summary>The deadline carried by an asynchronous command.</summary>
+    public DateTimeOffset? ExpiresAt { get; init; }
+}
