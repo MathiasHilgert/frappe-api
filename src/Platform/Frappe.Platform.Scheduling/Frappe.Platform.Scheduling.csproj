@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <!-- Dependency injection abstractions come from the shared framework, not from packages. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Frappe.Platform.Application.Abstractions\Frappe.Platform.Application.Abstractions.csproj" />
+    <ProjectReference Include="..\Frappe.Platform.Messaging\Frappe.Platform.Messaging.csproj" />
+    <ProjectReference Include="..\Frappe.Platform.Modules\Frappe.Platform.Modules.csproj" />
+    <ProjectReference Include="..\Frappe.Platform.Primitives\Frappe.Platform.Primitives.csproj" />
+    <ProjectReference Include="..\Frappe.Platform.Triggers\Frappe.Platform.Triggers.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Frappe.ArchitectureTests" />
+    <InternalsVisibleTo Include="Frappe.Platform.Scheduling.Tests" />
+  </ItemGroup>
+</Project>
