@@ -1,0 +1,88 @@
+using System.Diagnostics;
+using Frappe.Platform.Primitives;
+
+namespace Frappe.Platform.Http.Tests;
+
+public sealed class ErrorProblemsTests
+{
+    private const string Code = "platform.sample.not_open";
+
+    [Test]
+    [Arguments(ErrorKind.Validation, 400)]
+    [Arguments(ErrorKind.NotFound, 404)]
+    [Arguments(ErrorKind.Conflict, 409)]
+    [Arguments(ErrorKind.BusinessRule, 422)]
+    [Arguments(ErrorKind.Unavailable, 503)]
+    public async Task EveryErrorKind_HasOneStatus(ErrorKind kind, int status)
+    {
+        await Assert.That(ErrorProblems.StatusOf(kind)).IsEqualTo(status);
+    }
+
+    [Test]
+    public async Task EveryErrorKind_IsMapped()
+    {
+        foreach (var kind in Enum.GetValues<ErrorKind>())
+        {
+            await Assert.That(ErrorProblems.StatusOf(kind)).IsGreaterThanOrEqualTo(400);
+            await Assert.That(ProblemTitles.Of(code: null, ErrorProblems.StatusOf(kind), locale: null)).IsNotEmpty();
+        }
+    }
+
+    [Test]
+    public async Task Error_BecomesAProblem_WithItsCodeAsTypeAndMember()
+    {
+        var problem = Error.Conflict(Code, "Sample 7 is not open.").ToProblem();
+
+        await Assert.That(problem.Type).IsEqualTo("urn:frappe:error:platform.sample.not_open");
+        await Assert.That(problem.Title).IsEqualTo("Conflict");
+        await Assert.That(problem.Status).IsEqualTo(409);
+        await Assert.That(problem.Detail).IsEqualTo("Sample 7 is not open.");
+        await Assert.That(problem.Extensions[ErrorProblems.CodeMember]).IsEqualTo(Code);
+        await Assert.That(problem.Extensions.ContainsKey(ErrorProblems.ErrorsMember)).IsFalse();
+    }
+
+    [Test]
+    public async Task Problem_CarriesTheCurrentTrace()
+    {
+        using var activity = new Activity("request");
+        activity.Start();
+
+        var problem = Error.NotFound(Code, "Not here.").ToProblem();
+
+        await Assert.That(problem.Extensions[ErrorProblems.TraceIdMember]).IsEqualTo(activity.TraceId.ToHexString());
+    }
+
+    [Test]
+    public async Task ValidationError_ListsEveryFieldError_WithItsPathCodeAndDetail()
+    {
+        var error = Error.Validation([
+            new FieldError("name", "platform.name.empty", "A name is required."),
+            new FieldError("parts[0].quantity", "platform.quantity.negative", "Must be positive."),
+            new FieldError("name", "platform.name.too_long", "At most 80 characters."),
+        ]);
+
+        var problem = error.ToProblem();
+
+        var errors = (FieldProblem[])problem.Extensions[ErrorProblems.ErrorsMember]!;
+        await Assert.That(problem.Status).IsEqualTo(400);
+        await Assert
+            .That(errors)
+            .IsEquivalentTo([
+                new FieldProblem("name", "platform.name.empty", "A name is required."),
+                new FieldProblem("parts[0].quantity", "platform.quantity.negative", "Must be positive."),
+                new FieldProblem("name", "platform.name.too_long", "At most 80 characters."),
+            ]);
+    }
+
+    [Test]
+    [Arguments(404, "platform.request.not_found")]
+    [Arguments(405, "platform.request.method_not_allowed")]
+    [Arguments(429, "platform.request.rate_limited")]
+    [Arguments(500, "platform.unexpected")]
+    [Arguments(502, "platform.unexpected")]
+    [Arguments(400, "platform.request.invalid")]
+    public async Task ProblemNoHandlerProduced_GetsACodeFromItsStatus(int status, string code)
+    {
+        await Assert.That(ErrorProblems.CodeOf(status)).IsEqualTo(code);
+    }
+}

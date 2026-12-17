@@ -7,6 +7,7 @@
     <Project Path="src/Platform/Frappe.Platform.Domain/Frappe.Platform.Domain.csproj" />
     <Project Path="src/Platform/Frappe.Platform.Blobs/Frappe.Platform.Blobs.csproj" />
     <Project Path="src/Platform/Frappe.Platform.FeatureFlags/Frappe.Platform.FeatureFlags.csproj" />
+    <Project Path="src/Platform/Frappe.Platform.Http/Frappe.Platform.Http.csproj" />
     <Project Path="src/Platform/Frappe.Platform.Messaging/Frappe.Platform.Messaging.csproj" />
     <Project Path="src/Platform/Frappe.Platform.Messaging.Nats/Frappe.Platform.Messaging.Nats.csproj" />
     <Project Path="src/Platform/Frappe.Platform.Modules/Frappe.Platform.Modules.csproj" />
@@ -24,6 +25,7 @@
     <Project Path="tests/Platform/Frappe.Platform.Application.Abstractions.Tests/Frappe.Platform.Application.Abstractions.Tests.csproj" />
     <Project Path="tests/Platform/Frappe.Platform.Dependencies.Tests/Frappe.Platform.Dependencies.Tests.csproj" />
     <Project Path="tests/Platform/Frappe.Platform.Domain.Tests/Frappe.Platform.Domain.Tests.csproj" />
+    <Project Path="tests/Platform/Frappe.Platform.Http.Tests/Frappe.Platform.Http.Tests.csproj" />
     <Project Path="tests/Platform/Frappe.Platform.Scheduling.Tests/Frappe.Platform.Scheduling.Tests.csproj" />
     <Project Path="tests/Platform/Frappe.Platform.Primitives.Tests/Frappe.Platform.Primitives.Tests.csproj" />
   </Folder>
