@@ -1,0 +1,86 @@
+using Frappe.Platform.Application.Abstractions.Authorization;
+using Frappe.Platform.Triggers;
+
+namespace Frappe.Platform.Messaging.Tests;
+
+public sealed class MessageCatalogTests
+{
+    [Test]
+    public async Task Subscriber_IsDescribedByWhatItInjectsAndDeclares()
+    {
+        var catalog = Catalog(("probes", typeof(CalibrateProbeSubscriber)), ("probes", typeof(CalibrateProbeHandler)));
+
+        var subscriber = catalog.Subscribers.Single();
+
+        await Assert.That(subscriber.Consumer).IsEqualTo("probes-CalibrateProbeSubscriber");
+        await Assert.That(subscriber.Trigger.Kind).IsEqualTo(TriggerKind.Subscriber);
+        await Assert.That(subscriber.Trigger.Module).IsEqualTo("probes");
+        await Assert.That(subscriber.Trigger.Consumer).IsEqualTo(subscriber.Consumer);
+        await Assert.That(subscriber.Trigger.Message).IsEqualTo(typeof(CalibrateProbe));
+        await Assert.That(subscriber.Trigger.Policy).IsTypeOf<PermissionAttribute>();
+        await Assert.That(subscriber.Trigger.AlreadyHandledCodes).Contains(SampleErrors.AlreadyCalibratedCode);
+        await Assert.That(subscriber.RetryCodes).Contains(SampleErrors.NotFoundCode);
+        await Assert.That(subscriber.LatestStateOnly).IsFalse();
+    }
+
+    [Test]
+    public async Task SubscriberThatDispatchesNoCommand_RunsUnderTheSystemPolicy()
+    {
+        var catalog = Catalog(("gauges", typeof(GadgetBuiltSubscriber)));
+
+        var subscriber = catalog.Subscribers.Single();
+
+        await Assert.That(subscriber.Trigger.Policy).IsTypeOf<SystemAttribute>();
+        await Assert.That(subscriber.LatestStateOnly).IsTrue();
+        await Assert.That(subscriber.Message.Module).IsEqualTo("gadgets");
+    }
+
+    [Test]
+    public async Task DomainEvent_FindsItsPublishers_AndOnlyThose()
+    {
+        var catalog = Catalog(("gadgets", typeof(GadgetBuiltPublisher)));
+
+        var mapped = catalog
+            .PublishersOf(typeof(GadgetBuilt))
+            .Single()
+            .Map(EmptyServices.Instance, new GadgetBuilt(Guid.Empty));
+
+        await Assert.That(mapped).IsEqualTo(new GadgetBuiltV1(Guid.Empty));
+        await Assert.That(catalog.PublishersOf(typeof(string))).IsEmpty();
+    }
+
+    [Test]
+    public async Task CommandWithTwoConsumers_IsRejected()
+    {
+        var act = () =>
+            Catalog(("probes", typeof(CalibrateProbeSubscriber)), ("probes", typeof(SecondCalibrationSubscriber)));
+
+        await Assert.That(act).Throws<InvalidOperationException>();
+    }
+
+    [Test]
+    public async Task CommandConsumedByAnotherModule_IsRejected()
+    {
+        var act = () => Catalog(("gadgets", typeof(SecondCalibrationSubscriber)));
+
+        await Assert.That(act).Throws<InvalidOperationException>();
+    }
+
+    [Test]
+    public async Task PublisherThatMapsToACommand_IsRejected()
+    {
+        var act = () => Catalog(("gadgets", typeof(CommandPublisher)));
+
+        await Assert.That(act).Throws<InvalidOperationException>();
+    }
+
+    [Test]
+    public async Task PublisherOfAnotherModulesEvent_IsRejected()
+    {
+        var act = () => Catalog(("gauges", typeof(GadgetBuiltPublisher)));
+
+        await Assert.That(act).Throws<InvalidOperationException>();
+    }
+
+    private static MessageCatalog Catalog(params (string Name, Type Type)[] types) => new(types);
+}

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="NATS.Net" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Frappe.Platform.Application.Abstractions\Frappe.Platform.Application.Abstractions.csproj" />
+    <ProjectReference Include="..\Frappe.Platform.Dependencies\Frappe.Platform.Dependencies.csproj" />
+    <ProjectReference Include="..\Frappe.Platform.Messaging\Frappe.Platform.Messaging.csproj" />
+    <ProjectReference Include="..\Frappe.Platform.Modules\Frappe.Platform.Modules.csproj" />
+    <ProjectReference Include="..\Frappe.Platform.Primitives\Frappe.Platform.Primitives.csproj" />
+    <ProjectReference Include="..\Frappe.Platform.Triggers\Frappe.Platform.Triggers.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Frappe.Platform.Messaging.Tests" />
+    <InternalsVisibleTo Include="Frappe.Platform.Testing" />
+  </ItemGroup>
+</Project>

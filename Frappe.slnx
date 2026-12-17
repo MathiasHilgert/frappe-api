@@ -5,12 +5,14 @@
     <Project Path="src/Platform/Frappe.Platform.Dependencies/Frappe.Platform.Dependencies.csproj" />
     <Project Path="src/Platform/Frappe.Platform.Domain/Frappe.Platform.Domain.csproj" />
     <Project Path="src/Platform/Frappe.Platform.Messaging/Frappe.Platform.Messaging.csproj" />
+    <Project Path="src/Platform/Frappe.Platform.Messaging.Nats/Frappe.Platform.Messaging.Nats.csproj" />
     <Project Path="src/Platform/Frappe.Platform.Modules/Frappe.Platform.Modules.csproj" />
     <Project Path="src/Platform/Frappe.Platform.Primitives/Frappe.Platform.Primitives.csproj" />
     <Project Path="src/Platform/Frappe.Platform.Scheduling/Frappe.Platform.Scheduling.csproj" />
     <Project Path="src/Platform/Frappe.Platform.Triggers/Frappe.Platform.Triggers.csproj" />
   </Folder>
   <Folder Name="/tests/Platform/">
+    <Project Path="tests/Platform/Frappe.Platform.Messaging.Tests/Frappe.Platform.Messaging.Tests.csproj" />
     <Project Path="tests/Platform/Frappe.Platform.Application.Abstractions.Tests/Frappe.Platform.Application.Abstractions.Tests.csproj" />
     <Project Path="tests/Platform/Frappe.Platform.Dependencies.Tests/Frappe.Platform.Dependencies.Tests.csproj" />
     <Project Path="tests/Platform/Frappe.Platform.Domain.Tests/Frappe.Platform.Domain.Tests.csproj" />
