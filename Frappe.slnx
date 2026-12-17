@@ -42,4 +42,11 @@
     <Project Path="tests/Platform/Frappe.Platform.Scheduling.Tests/Frappe.Platform.Scheduling.Tests.csproj" />
     <Project Path="tests/Platform/Frappe.Platform.Primitives.Tests/Frappe.Platform.Primitives.Tests.csproj" />
   </Folder>
+  <Folder Name="/tests/Reference/Widgets/">
+    <Project Path="tests/Reference/Widgets/Frappe.Widgets.Application/Frappe.Widgets.Application.csproj" />
+    <Project Path="tests/Reference/Widgets/Frappe.Widgets.Contracts/Frappe.Widgets.Contracts.csproj" />
+    <Project Path="tests/Reference/Widgets/Frappe.Widgets.Domain/Frappe.Widgets.Domain.csproj" />
+    <Project Path="tests/Reference/Widgets/Frappe.Widgets.Infrastructure/Frappe.Widgets.Infrastructure.csproj" />
+    <Project Path="tests/Reference/Widgets/Frappe.Widgets.Presentation/Frappe.Widgets.Presentation.csproj" />
+  </Folder>
 </Solution>
