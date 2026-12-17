@@ -1,0 +1,42 @@
+# Allowed Conventional Commit scopes, one per line.
+# Fixed scopes
+ci
+github
+deps
+docs
+eng
+build
+deploy
+platform
+# Platform capabilities (one scope per Frappe.Platform.<Capability> project; added as capabilities are created)
+primitives
+domain
+application-abstractions
+contracts
+triggers
+modules
+persistence
+dependencies
+messaging
+messaging-nats
+scheduling
+caching
+feature-flags
+blobs
+notifications
+scheduling-quartz
+testing
+# Hosts and tools
+migrator
+api
+worker
+jobs
+hosting-defaults
+hosting-modules
+cli
+http
+analyzers
+architecture-tests
+# Reference module
+widgets
+# Modules (added by `frappe new module`)

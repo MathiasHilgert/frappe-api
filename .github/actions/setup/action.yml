@@ -1,0 +1,14 @@
+name: Set up the build
+description: Installs the pinned .NET SDK with a cached NuGet folder, and restores the local tools.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-dotnet@v6.1.0
+      with:
+        global-json-file: global.json
+        cache: true
+        cache-dependency-path: '**/packages.lock.json'
+    - name: Restore tools
+      shell: bash
+      run: dotnet tool restore

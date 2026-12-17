@@ -1,0 +1,8 @@
+# Extended regular expressions, one per line, matched case-insensitively against every line of
+# commit messages, PR titles and PR bodies. They match trailers and attribution phrases only,
+# never a plain mention of a vendor name.
+^[[:space:]]*co-authored-by:.*\b(claude|anthropic|copilot|chatgpt|openai|codex|cursor|gemini|devin|aider|windsurf|codeium|amazon q)\b
+^[[:space:]]*co-authored-by:.*noreply@(anthropic|openai)\.com
+\bgenerated (with|by) \[?(claude|chatgpt|copilot|codex|cursor|gemini|devin|aider|windsurf|an? ai|ai)\b
+\b(written|authored|created) (with|by) \[?(claude|chatgpt|copilot|codex|cursor|gemini|devin|aider|windsurf)\b
+🤖

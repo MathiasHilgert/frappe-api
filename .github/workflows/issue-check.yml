@@ -1,0 +1,32 @@
+name: Issue description
+
+on:
+  issues:
+    types: [opened, edited, labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  description:
+    name: description
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Check the description against its template
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_LABELS: ${{ join(github.event.issue.labels.*.name, ' ') }}
+        run: |
+          kind=""
+          for label in $ISSUE_LABELS; do
+            case "$label" in
+              bug | feature | tech-debt | spike | decision | incident) kind="$label" ;;
+            esac
+          done
+          if [[ -z "$kind" ]]; then
+            echo "error: the issue has no type label; create it from a template." >&2
+            exit 1
+          fi
+          printf '%s\n' "$ISSUE_BODY" > "$RUNNER_TEMP/issue.md"
+          eng/scripts/check-description.py --kind "$kind" "$RUNNER_TEMP/issue.md"

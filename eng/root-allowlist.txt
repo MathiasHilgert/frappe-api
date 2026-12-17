@@ -1,0 +1,22 @@
+# Entries allowed at the repository root, one per line. Anything else fails CI.
+.config
+.dockerignore
+.editorconfig
+.gitattributes
+.github
+.gitignore
+AGENTS.md
+CLAUDE.md
+Directory.Build.props
+Directory.Build.targets
+Directory.Packages.props
+Frappe.slnx
+README.md
+deploy
+docs
+eng
+global.json
+justfile
+nuget.config
+src
+tests
