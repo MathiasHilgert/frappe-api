@@ -1,0 +1,150 @@
+# Single source of truth for code style and analyzer severities.
+# CSharpier owns formatting; rules that overlap with it are disabled here.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{json,yml,yaml,xml,props,targets,csproj,slnx,slnf,config,md}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[justfile]
+indent_size = 4
+
+[*.cs]
+max_line_length = 120
+
+# Language conventions
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_style_prefer_primary_constructors = true:warning
+csharp_using_directive_placement = outside_namespace:warning
+dotnet_sort_system_directives_first = true
+csharp_style_var_for_built_in_types = true:suggestion
+csharp_style_var_when_type_is_apparent = true:suggestion
+csharp_style_var_elsewhere = true:suggestion
+csharp_style_expression_bodied_methods = when_on_single_line:suggestion
+csharp_prefer_braces = when_multiline:suggestion
+dotnet_style_qualification_for_field = false:warning
+dotnet_style_qualification_for_property = false:warning
+dotnet_style_qualification_for_method = false:warning
+dotnet_style_qualification_for_event = false:warning
+dotnet_style_require_accessibility_modifiers = for_non_interface_members:warning
+dotnet_style_namespace_match_folder = true:warning
+
+# The namespace equals the folder path.
+dotnet_diagnostic.IDE0130.severity = warning
+# Remove unnecessary usings.
+dotnet_diagnostic.IDE0005.severity = warning
+# Logs go through [LoggerMessage] only.
+dotnet_diagnostic.CA1848.severity = warning
+
+# Code standards say: no ConfigureAwait(false) in application code.
+dotnet_diagnostic.CA2007.severity = none
+dotnet_diagnostic.MA0004.severity = none
+
+# IDE formatting is owned by CSharpier.
+dotnet_diagnostic.IDE0055.severity = none
+
+# StyleCop: spacing (SA1000-SA1028) and layout (SA1500-SA1520) are owned by CSharpier.
+dotnet_diagnostic.SA1000.severity = none
+dotnet_diagnostic.SA1001.severity = none
+dotnet_diagnostic.SA1002.severity = none
+dotnet_diagnostic.SA1003.severity = none
+dotnet_diagnostic.SA1004.severity = none
+dotnet_diagnostic.SA1005.severity = none
+dotnet_diagnostic.SA1006.severity = none
+dotnet_diagnostic.SA1007.severity = none
+dotnet_diagnostic.SA1008.severity = none
+dotnet_diagnostic.SA1009.severity = none
+dotnet_diagnostic.SA1010.severity = none
+dotnet_diagnostic.SA1011.severity = none
+dotnet_diagnostic.SA1012.severity = none
+dotnet_diagnostic.SA1013.severity = none
+dotnet_diagnostic.SA1014.severity = none
+dotnet_diagnostic.SA1015.severity = none
+dotnet_diagnostic.SA1016.severity = none
+dotnet_diagnostic.SA1017.severity = none
+dotnet_diagnostic.SA1018.severity = none
+dotnet_diagnostic.SA1019.severity = none
+dotnet_diagnostic.SA1020.severity = none
+dotnet_diagnostic.SA1021.severity = none
+dotnet_diagnostic.SA1022.severity = none
+dotnet_diagnostic.SA1023.severity = none
+dotnet_diagnostic.SA1024.severity = none
+dotnet_diagnostic.SA1025.severity = none
+dotnet_diagnostic.SA1026.severity = none
+dotnet_diagnostic.SA1027.severity = none
+dotnet_diagnostic.SA1028.severity = none
+dotnet_diagnostic.SA1500.severity = none
+dotnet_diagnostic.SA1501.severity = none
+dotnet_diagnostic.SA1502.severity = none
+dotnet_diagnostic.SA1503.severity = none
+dotnet_diagnostic.SA1504.severity = none
+dotnet_diagnostic.SA1505.severity = none
+dotnet_diagnostic.SA1506.severity = none
+dotnet_diagnostic.SA1507.severity = none
+dotnet_diagnostic.SA1508.severity = none
+dotnet_diagnostic.SA1509.severity = none
+dotnet_diagnostic.SA1510.severity = none
+dotnet_diagnostic.SA1511.severity = none
+dotnet_diagnostic.SA1512.severity = none
+dotnet_diagnostic.SA1513.severity = none
+dotnet_diagnostic.SA1514.severity = none
+dotnet_diagnostic.SA1515.severity = none
+dotnet_diagnostic.SA1516.severity = none
+dotnet_diagnostic.SA1517.severity = none
+dotnet_diagnostic.SA1518.severity = none
+dotnet_diagnostic.SA1519.severity = none
+dotnet_diagnostic.SA1520.severity = none
+
+# File headers and XML documentation are not part of the code standards, and none of the reference code carries them.
+# Documentation is written where it helps; its presence and wording are not enforced.
+dotnet_diagnostic.SA1633.severity = none
+dotnet_diagnostic.SA1600.severity = none
+dotnet_diagnostic.SA1601.severity = none
+dotnet_diagnostic.SA1602.severity = none
+dotnet_diagnostic.SA1611.severity = none
+dotnet_diagnostic.SA1615.severity = none
+dotnet_diagnostic.SA1618.severity = none
+dotnet_diagnostic.SA1623.severity = none
+dotnet_diagnostic.SA1629.severity = none
+dotnet_diagnostic.SA1642.severity = none
+
+# The reference code never qualifies members with `this.` and names private fields with a leading underscore.
+dotnet_diagnostic.SA1101.severity = none
+dotnet_diagnostic.SA1309.severity = none
+
+# Test projects only (*.Tests, *.UnitTests, *.IntegrationTests, *.ArchitectureTests), not the reference module sources.
+# Test classes are public sealed and named Method_Scenario_Result or Given_When_Then.
+[tests/**Tests/**.cs]
+dotnet_diagnostic.CA1515.severity = none
+dotnet_diagnostic.CA1707.severity = none
+# Test arguments are supplied by the test framework.
+dotnet_diagnostic.CA1062.severity = none
+
+[*.cs]
+# CSharpier decides where parentheses and parameters break.
+dotnet_diagnostic.SA1110.severity = none
+dotnet_diagnostic.SA1111.severity = none
+
+# Marker interfaces (ICommand<T>, IDomainEvent, IIntegrationEvent) are the authoring model.
+dotnet_diagnostic.CA1040.severity = none
+
+# The reference code groups attributes in one set of brackets: [Permission("..."), Slo(...)].
+dotnet_diagnostic.SA1133.severity = none
+
+# Types are internal sealed by default and created by dependency injection, which this rule cannot see.
+dotnet_diagnostic.CA1812.severity = none
+
+# A use case lives in a folder named after its command or query and the namespace equals the folder path,
+# so in Application projects the message type always matches the last segment of its namespace.
+[**/Frappe.*.Application/**.cs]
+dotnet_diagnostic.MA0049.severity = none

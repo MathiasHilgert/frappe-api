@@ -1,0 +1,28 @@
+# Build output
+[Bb]in/
+[Oo]bj/
+artifacts/
+*.binlog
+
+# Test and mutation output
+TestResults/
+StrykerOutput/
+*.received.*
+
+# IDE
+.idea/
+.vs/
+.vscode/
+*.user
+*.suo
+
+# Local tooling
+.codegraph/
+
+# Secrets: only the example is versioned
+deploy/.env
+deploy/local/
+
+# OS
+.DS_Store
+Thumbs.db

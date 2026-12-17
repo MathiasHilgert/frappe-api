@@ -1,0 +1,144 @@
+<Project>
+  <!-- A dumping-ground project becomes a coupling hub: capabilities live in small single-purpose Platform projects. -->
+  <Target
+    Name="FrappeRejectDumpingGroundProjects"
+    BeforeTargets="BeforeBuild"
+    Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(MSBuildProjectName)', '(^|\.)(Common|Shared|Utils|BuildingBlocks)(\.|$)'))"
+  >
+    <Error
+      Code="FRAPPE0001"
+      Text="Project '$(MSBuildProjectName)' is named Common, Shared, Utils or BuildingBlocks. Use a single-purpose Frappe.Platform.&lt;Capability&gt; project instead."
+    />
+  </Target>
+
+  <!-- The in-house analyzers run on every project except themselves and their own tests. -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'Frappe.Platform.Analyzers' and '$(MSBuildProjectName)' != 'Frappe.Platform.Analyzers.Tests' and Exists('$(MSBuildThisFileDirectory)../src/Platform/Frappe.Platform.Analyzers/Frappe.Platform.Analyzers.csproj')">
+    <ProjectReference
+      Include="$(MSBuildThisFileDirectory)../src/Platform/Frappe.Platform.Analyzers/Frappe.Platform.Analyzers.csproj"
+      OutputItemType="Analyzer"
+      ReferenceOutputAssembly="false"
+      PrivateAssets="all"
+    />
+  </ItemGroup>
+
+  <!--
+    The project reference matrix. A project's layer comes from its name and location:
+    platform building blocks by exact name, module projects (src/Modules and the reference module under
+    tests/Reference) by their last name segment. Test projects are not constrained.
+  -->
+  <PropertyGroup Label="Reference matrix">
+    <_FrappeProjectDir>$(MSBuildProjectDirectory.Replace('\', '/'))</_FrappeProjectDir>
+    <_FrappeIsModuleProject
+      Condition="!$(MSBuildProjectName.EndsWith('Tests')) and ($(_FrappeProjectDir.Contains('/src/Modules/')) or $(_FrappeProjectDir.Contains('/tests/Reference/')))"
+      >true</_FrappeIsModuleProject>
+    <_FrappeAnyContracts>Frappe\.[A-Za-z0-9]+\.Contracts</_FrappeAnyContracts>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Reference matrix: platform building blocks">
+    <_FrappeLayer Condition="'$(MSBuildProjectName)' == 'Frappe.Platform.Primitives'"
+      >Platform.Primitives</_FrappeLayer>
+    <_FrappeLayer Condition="'$(MSBuildProjectName)' == 'Frappe.Platform.Domain'"
+      >Platform.Domain</_FrappeLayer>
+    <_FrappeLayer Condition="'$(MSBuildProjectName)' == 'Frappe.Platform.Application.Abstractions'"
+      >Platform.Application.Abstractions</_FrappeLayer>
+    <_FrappeLayer Condition="'$(MSBuildProjectName)' == 'Frappe.Platform.Contracts'"
+      >Platform.Contracts</_FrappeLayer>
+  </PropertyGroup>
+
+  <PropertyGroup
+    Label="Reference matrix: module projects"
+    Condition="'$(_FrappeIsModuleProject)' == 'true'"
+  >
+    <_FrappeModule>$(MSBuildProjectName.Split('.')[1])</_FrappeModule>
+    <_FrappeOwn>Frappe\.$(_FrappeModule)</_FrappeOwn>
+    <_FrappeLayer Condition="$(MSBuildProjectName.EndsWith('.Domain'))">Domain</_FrappeLayer>
+    <_FrappeLayer Condition="$(MSBuildProjectName.EndsWith('.Application'))"
+      >Application</_FrappeLayer>
+    <_FrappeLayer Condition="$(MSBuildProjectName.EndsWith('.Infrastructure'))"
+      >Infrastructure</_FrappeLayer>
+    <_FrappeLayer Condition="$(MSBuildProjectName.EndsWith('.Presentation'))"
+      >Presentation</_FrappeLayer>
+    <_FrappeLayer Condition="$(MSBuildProjectName.EndsWith('.Contracts'))">Contracts</_FrappeLayer>
+  </PropertyGroup>
+
+  <ItemGroup Label="Presentation conventions" Condition="'$(_FrappeLayer)' == 'Presentation'">
+    <!--
+      An endpoint declares Results<TSuccess, ValidationProblem, ProblemHttpResult>. The platform's
+      ValidationProblem lists every field error; the alias makes that name mean it, not the framework's.
+      A Presentation project with no endpoints does not reference the HTTP building block and gets no alias.
+    -->
+    <Using
+      Include="Frappe.Platform.Http.ValidationProblem"
+      Alias="ValidationProblem"
+      Condition="'@(ProjectReference->WithMetadataValue('Filename', 'Frappe.Platform.Http'))' != ''"
+    />
+  </ItemGroup>
+
+  <PropertyGroup Label="Reference matrix: rules per layer">
+    <!-- Pure layers reference no package and no shared framework beyond the BCL. -->
+    <_FrappePure
+      Condition="'$(_FrappeLayer)' != '' and '$(_FrappeLayer)' != 'Infrastructure' and '$(_FrappeLayer)' != 'Presentation'"
+      >true</_FrappePure>
+
+    <_FrappeAllowedProjects Condition="'$(_FrappeLayer)' == 'Platform.Primitives'"
+      >^%24</_FrappeAllowedProjects>
+    <_FrappeAllowedProjects Condition="'$(_FrappeLayer)' == 'Platform.Domain'"
+      >^Frappe\.Platform\.Primitives%24</_FrappeAllowedProjects>
+    <_FrappeAllowedProjects Condition="'$(_FrappeLayer)' == 'Platform.Application.Abstractions'"
+      >^Frappe\.Platform\.(Primitives|Domain)%24</_FrappeAllowedProjects>
+    <_FrappeAllowedProjects Condition="'$(_FrappeLayer)' == 'Platform.Contracts'"
+      >^Frappe\.Platform\.Primitives%24</_FrappeAllowedProjects>
+    <_FrappeAllowedProjects Condition="'$(_FrappeLayer)' == 'Domain'"
+      >^Frappe\.Platform\.(Domain|Primitives)%24</_FrappeAllowedProjects>
+    <_FrappeAllowedProjects Condition="'$(_FrappeLayer)' == 'Application'"
+      >^($(_FrappeOwn)\.Domain|$(_FrappeAnyContracts)|Frappe\.Platform\.Application\.Abstractions)%24</_FrappeAllowedProjects>
+    <_FrappeAllowedProjects Condition="'$(_FrappeLayer)' == 'Contracts'"
+      >^Frappe\.Platform\.(Contracts|Primitives)%24</_FrappeAllowedProjects>
+    <_FrappeAllowedProjects Condition="'$(_FrappeLayer)' == 'Infrastructure'"
+      >^($(_FrappeOwn)\.(Application|Domain|Contracts)|$(_FrappeAnyContracts)|Frappe\.Platform\..+)%24</_FrappeAllowedProjects>
+    <_FrappeAllowedProjects Condition="'$(_FrappeLayer)' == 'Presentation'"
+      >^($(_FrappeOwn)\.(Application|Domain|Contracts)|$(_FrappeAnyContracts)|Frappe\.Platform\.(?!Persistence|Messaging\.Nats).+)%24</_FrappeAllowedProjects>
+
+    <_FrappeForbiddenPackages Condition="'$(_FrappeLayer)' == 'Presentation'"
+      >^(Microsoft\.EntityFrameworkCore|Npgsql|EFCore\.|EntityFrameworkCore\.)</_FrappeForbiddenPackages>
+  </PropertyGroup>
+
+  <Target
+    Name="FrappeEnforceReferenceMatrix"
+    BeforeTargets="BeforeBuild"
+    Condition="'$(_FrappeLayer)' != ''"
+  >
+    <ItemGroup>
+      <_FrappeProjectRef
+        Include="@(ProjectReference->'%(Filename)')"
+        Exclude="Frappe.Platform.Analyzers"
+      />
+      <_FrappePackageRef
+        Include="@(PackageReference)"
+        Exclude="Meziantou.Analyzer;Microsoft.CodeAnalysis.BannedApiAnalyzers;Roslynator.Analyzers;StyleCop.Analyzers"
+      />
+      <_FrappeFrameworkRef Include="@(FrameworkReference)" Exclude="Microsoft.NETCore.App" />
+    </ItemGroup>
+
+    <Error
+      Code="FRAPPE0002"
+      Condition="'%(_FrappeProjectRef.Identity)' != '' and !$([System.Text.RegularExpressions.Regex]::IsMatch('%(_FrappeProjectRef.Identity)', '$(_FrappeAllowedProjects)'))"
+      Text="Reference matrix: '$(MSBuildProjectName)' ($(_FrappeLayer)) may not reference project '%(_FrappeProjectRef.Identity)'."
+    />
+    <Error
+      Code="FRAPPE0003"
+      Condition="'$(_FrappePure)' == 'true' and '@(_FrappePackageRef)' != ''"
+      Text="Reference matrix: '$(MSBuildProjectName)' ($(_FrappeLayer)) may not reference any package, found: @(_FrappePackageRef). Declare a port instead."
+    />
+    <Error
+      Code="FRAPPE0003"
+      Condition="'$(_FrappePure)' == 'true' and '@(_FrappeFrameworkRef)' != ''"
+      Text="Reference matrix: '$(MSBuildProjectName)' ($(_FrappeLayer)) may not reference a shared framework, found: @(_FrappeFrameworkRef)."
+    />
+    <Error
+      Code="FRAPPE0004"
+      Condition="'$(_FrappeForbiddenPackages)' != '' and '%(_FrappePackageRef.Identity)' != '' and $([System.Text.RegularExpressions.Regex]::IsMatch('%(_FrappePackageRef.Identity)', '$(_FrappeForbiddenPackages)'))"
+      Text="Reference matrix: '$(MSBuildProjectName)' ($(_FrappeLayer)) may not reference package '%(_FrappePackageRef.Identity)'."
+    />
+  </Target>
+</Project>

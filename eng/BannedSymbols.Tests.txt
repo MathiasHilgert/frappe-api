@@ -1,0 +1,7 @@
+M:System.Threading.Tasks.Task.Delay(System.Int32);Wait for what you expect with a polling helper such as FrappeApp.WaitUntilAsync.
+M:System.Threading.Tasks.Task.Delay(System.Int32,System.Threading.CancellationToken);Wait for what you expect with a polling helper such as FrappeApp.WaitUntilAsync.
+M:System.Threading.Tasks.Task.Delay(System.TimeSpan);Wait for what you expect with a polling helper such as FrappeApp.WaitUntilAsync.
+M:System.Threading.Tasks.Task.Delay(System.TimeSpan,System.Threading.CancellationToken);Wait for what you expect with a polling helper such as FrappeApp.WaitUntilAsync.
+M:System.Threading.Tasks.Task.Delay(System.TimeSpan,System.TimeProvider);Wait for what you expect with a polling helper such as FrappeApp.WaitUntilAsync.
+M:System.Threading.Tasks.Task.Delay(System.TimeSpan,System.TimeProvider,System.Threading.CancellationToken);Wait for what you expect with a polling helper such as FrappeApp.WaitUntilAsync.
+T:TUnit.Core.RetryAttribute;A retry hides a flaky test. Fix it, or mark it [Quarantine(issue)].

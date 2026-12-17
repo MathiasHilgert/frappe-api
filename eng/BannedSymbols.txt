@@ -1,0 +1,29 @@
+P:System.DateTime.Now;Use an injected TimeProvider.
+P:System.DateTime.UtcNow;Use an injected TimeProvider.
+P:System.DateTime.Today;Use an injected TimeProvider.
+P:System.DateTimeOffset.Now;Use an injected TimeProvider.
+P:System.DateTimeOffset.UtcNow;Use an injected TimeProvider.
+P:System.Threading.Tasks.Task`1.Result;Await the task instead of blocking on it.
+M:System.Threading.Tasks.Task.Wait;Await the task instead of blocking on it.
+M:System.Threading.Tasks.Task.Wait(System.Int32);Await the task instead of blocking on it.
+M:System.Threading.Tasks.Task.Wait(System.TimeSpan);Await the task instead of blocking on it.
+M:System.Threading.Tasks.Task.Wait(System.Threading.CancellationToken);Await the task instead of blocking on it.
+M:System.Threading.Tasks.Task.Wait(System.Int32,System.Threading.CancellationToken);Await the task instead of blocking on it.
+M:System.Threading.Tasks.Task.Wait(System.TimeSpan,System.Threading.CancellationToken);Await the task instead of blocking on it.
+M:System.Threading.Thread.Sleep(System.Int32);Use Task.Delay with an injected TimeProvider.
+M:System.Threading.Thread.Sleep(System.TimeSpan);Use Task.Delay with an injected TimeProvider.
+M:System.Net.Http.HttpClient.#ctor;Use IHttpClientFactory so the client gets the resilience handler.
+M:System.Net.Http.HttpClient.#ctor(System.Net.Http.HttpMessageHandler);Use IHttpClientFactory so the client gets the resilience handler.
+M:System.Net.Http.HttpClient.#ctor(System.Net.Http.HttpMessageHandler,System.Boolean);Use IHttpClientFactory so the client gets the resilience handler.
+M:Microsoft.EntityFrameworkCore.DbContext.SaveChanges;The trigger's unit of work saves and commits; a handler only changes aggregates.
+M:Microsoft.EntityFrameworkCore.DbContext.SaveChanges(System.Boolean);The trigger's unit of work saves and commits; a handler only changes aggregates.
+M:Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(System.Threading.CancellationToken);The trigger's unit of work saves and commits; a handler only changes aggregates.
+M:Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(System.Boolean,System.Threading.CancellationToken);The trigger's unit of work saves and commits; a handler only changes aggregates.
+M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.Migrate(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade);Only the Migrator host changes the schema.
+M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.Migrate(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.String);Only the Migrator host changes the schema.
+M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.MigrateAsync(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.Threading.CancellationToken);Only the Migrator host changes the schema.
+M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.MigrateAsync(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.String,System.Threading.CancellationToken);Only the Migrator host changes the schema.
+M:Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade.EnsureCreated;Only the Migrator host changes the schema.
+M:Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade.EnsureCreatedAsync(System.Threading.CancellationToken);Only the Migrator host changes the schema.
+M:Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade.EnsureDeleted;Only the Migrator host changes the schema.
+M:Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade.EnsureDeletedAsync(System.Threading.CancellationToken);Only the Migrator host changes the schema.
