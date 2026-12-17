@@ -2,6 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
   "include-component-in-tag": false,
   "bump-minor-pre-major": true,
+  "initial-version": "0.1.0",
   "pull-request-title-pattern": "chore: release ${version}",
   "pull-request-header": "Merging this pull request tags the version and publishes the images of the four hosts.",
   "pull-request-footer": "Maintained by release-please from the titles of the merged pull requests.",
