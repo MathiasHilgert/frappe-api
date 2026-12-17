@@ -1,0 +1,27 @@
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <!-- A test that sleeps is slow when it passes and flaky when it fails. -->
+  <ItemGroup>
+    <AdditionalFiles
+      Include="$(MSBuildThisFileDirectory)../eng/BannedSymbols.Tests.txt"
+      Link="Properties/BannedSymbols.Tests.txt"
+    />
+  </ItemGroup>
+
+  <!-- Every project whose name ends in Tests is a TUnit test application. -->
+  <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('Tests'))">
+    <OutputType>Exe</OutputType>
+    <IsTestProject>true</IsTestProject>
+    <!-- Tests read the sources and snapshots beside them, so a CI build keeps real paths instead of /_/. -->
+    <DeterministicSourcePaths>false</DeterministicSourcePaths>
+  </PropertyGroup>
+
+  <ItemGroup Condition="$(MSBuildProjectName.EndsWith('Tests'))">
+    <PackageReference Include="TUnit" />
+    <Compile
+      Include="$(MSBuildThisFileDirectory)QuarantineAttribute.cs"
+      Link="Properties/QuarantineAttribute.cs"
+    />
+  </ItemGroup>
+</Project>

@@ -1,1 +1,8 @@
-<Solution />
+<Solution>
+  <Folder Name="/src/Platform/">
+    <Project Path="src/Platform/Frappe.Platform.Primitives/Frappe.Platform.Primitives.csproj" />
+  </Folder>
+  <Folder Name="/tests/Platform/">
+    <Project Path="tests/Platform/Frappe.Platform.Primitives.Tests/Frappe.Platform.Primitives.Tests.csproj" />
+  </Folder>
+</Solution>
