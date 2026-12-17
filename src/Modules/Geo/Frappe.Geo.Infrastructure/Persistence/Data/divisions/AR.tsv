@@ -1,0 +1,2636 @@
+code	kind	name	parent	timeZone
+AR-02	province	Ciudad Autónoma de Buenos Aires		America/Argentina/Buenos_Aires
+AR-02007	department	Comuna 1	AR-02
+AR-02014	department	Comuna 2	AR-02
+AR-02021	department	Comuna 3	AR-02
+AR-02028	department	Comuna 4	AR-02
+AR-02035	department	Comuna 5	AR-02
+AR-02042	department	Comuna 6	AR-02
+AR-02049	department	Comuna 7	AR-02
+AR-02056	department	Comuna 8	AR-02
+AR-02063	department	Comuna 9	AR-02
+AR-02070	department	Comuna 10	AR-02
+AR-02077	department	Comuna 11	AR-02
+AR-02084	department	Comuna 12	AR-02
+AR-02091	department	Comuna 13	AR-02
+AR-02098	department	Comuna 14	AR-02
+AR-02105	department	Comuna 15	AR-02
+AR-022007	municipality	Comuna 1	AR-02
+AR-022014	municipality	Comuna 2	AR-02
+AR-022021	municipality	Comuna 3	AR-02
+AR-022028	municipality	Comuna 4	AR-02
+AR-022035	municipality	Comuna 5	AR-02
+AR-022042	municipality	Comuna 6	AR-02
+AR-022049	municipality	Comuna 7	AR-02
+AR-022056	municipality	Comuna 8	AR-02
+AR-022063	municipality	Comuna 9	AR-02
+AR-022070	municipality	Comuna 10	AR-02
+AR-022077	municipality	Comuna 11	AR-02
+AR-022084	municipality	Comuna 12	AR-02
+AR-022091	municipality	Comuna 13	AR-02
+AR-022098	municipality	Comuna 14	AR-02
+AR-022105	municipality	Comuna 15	AR-02
+AR-06	province	Buenos Aires		America/Argentina/Buenos_Aires
+AR-060007	municipality	Adolfo Alsina	AR-06
+AR-060014	municipality	Adolfo Gonzales Chaves	AR-06
+AR-060021	municipality	Alberti	AR-06
+AR-060028	municipality	Almirante Brown	AR-06
+AR-060035	municipality	Avellaneda	AR-06
+AR-060042	municipality	Ayacucho	AR-06
+AR-060049	municipality	Azul	AR-06
+AR-060056	municipality	Bahía Blanca	AR-06
+AR-060063	municipality	Balcarce	AR-06
+AR-06007	department	Adolfo Alsina	AR-06
+AR-060070	municipality	Baradero	AR-06
+AR-060077	municipality	Arrecifes	AR-06
+AR-060084	municipality	Benito Juárez	AR-06
+AR-060091	municipality	Berazategui	AR-06
+AR-060098	municipality	Berisso	AR-06
+AR-060105	municipality	Bolívar	AR-06
+AR-060112	municipality	Bragado	AR-06
+AR-060119	municipality	Brandsen	AR-06
+AR-060126	municipality	Campana	AR-06
+AR-060134	municipality	Cañuelas	AR-06
+AR-06014	department	Adolfo Gonzales Chaves	AR-06
+AR-060140	municipality	Capitán Sarmiento	AR-06
+AR-060147	municipality	Carlos Casares	AR-06
+AR-060154	municipality	Carlos Tejedor	AR-06
+AR-060161	municipality	Carmen de Areco	AR-06
+AR-060168	municipality	Castelli	AR-06
+AR-060175	municipality	Colón	AR-06
+AR-060182	municipality	Coronel de Marina Leonardo Rosales	AR-06
+AR-060189	municipality	Coronel Dorrego	AR-06
+AR-060196	municipality	Coronel Pringles	AR-06
+AR-060203	municipality	Coronel Suárez	AR-06
+AR-06021	department	Alberti	AR-06
+AR-060210	municipality	Chacabuco	AR-06
+AR-060218	municipality	Chascomús	AR-06
+AR-060224	municipality	Chivilcoy	AR-06
+AR-060231	municipality	Daireaux	AR-06
+AR-060238	municipality	Dolores	AR-06
+AR-060245	municipality	Ensenada	AR-06
+AR-060252	municipality	Escobar	AR-06
+AR-060260	municipality	Esteban Echeverría	AR-06
+AR-060266	municipality	Exaltación de la Cruz	AR-06
+AR-060270	municipality	Ezeiza	AR-06
+AR-060274	municipality	Florencio Varela	AR-06
+AR-060277	municipality	Florentino Ameghino	AR-06
+AR-06028	department	Almirante Brown	AR-06
+AR-060280	municipality	General Alvarado	AR-06
+AR-060287	municipality	General Alvear	AR-06
+AR-060294	municipality	General Arenales	AR-06
+AR-060301	municipality	General Belgrano	AR-06
+AR-060308	municipality	General Guido	AR-06
+AR-060315	municipality	General Juan Madariaga	AR-06
+AR-060322	municipality	General La Madrid	AR-06
+AR-060329	municipality	General Las Heras	AR-06
+AR-060336	municipality	General Lavalle	AR-06
+AR-060343	municipality	General Paz	AR-06
+AR-06035	department	Avellaneda	AR-06
+AR-060351	municipality	General Pinto	AR-06
+AR-060357	municipality	General Pueyrredón	AR-06
+AR-060364	municipality	General Rodríguez	AR-06
+AR-060371	municipality	General San Martín	AR-06
+AR-060385	municipality	General Viamonte	AR-06
+AR-060392	municipality	General Villegas	AR-06
+AR-060399	municipality	Guaminí	AR-06
+AR-060406	municipality	Hipólito Yrigoyen	AR-06
+AR-060408	municipality	Hurlingham	AR-06
+AR-060410	municipality	Ituzaingó	AR-06
+AR-060412	municipality	José C. Paz	AR-06
+AR-060413	municipality	Junín	AR-06
+AR-06042	department	Ayacucho	AR-06
+AR-060420	municipality	La Costa	AR-06
+AR-060427	municipality	La Matanza	AR-06
+AR-060434	municipality	Lanús	AR-06
+AR-060441	municipality	La Plata	AR-06
+AR-060448	municipality	Laprida	AR-06
+AR-060455	municipality	Las Flores	AR-06
+AR-060462	municipality	Leandro N. Alem	AR-06
+AR-060466	municipality	Lezama	AR-06
+AR-060469	municipality	Lincoln	AR-06
+AR-060476	municipality	Lobería	AR-06
+AR-060483	municipality	Lobos	AR-06
+AR-06049	department	Azul	AR-06
+AR-060490	municipality	Lomas de Zamora	AR-06
+AR-060497	municipality	Luján	AR-06
+AR-060505	municipality	Magdalena	AR-06
+AR-060511	municipality	Maipú	AR-06
+AR-060515	municipality	Malvinas Argentinas	AR-06
+AR-060518	municipality	Mar Chiquita	AR-06
+AR-060525	municipality	Marcos Paz	AR-06
+AR-060532	municipality	Mercedes	AR-06
+AR-060539	municipality	Merlo	AR-06
+AR-060547	municipality	Monte	AR-06
+AR-060553	municipality	Monte Hermoso	AR-06
+AR-06056	department	Bahía Blanca	AR-06
+AR-060560	municipality	Moreno	AR-06
+AR-060568	municipality	Morón	AR-06
+AR-060574	municipality	Navarro	AR-06
+AR-060581	municipality	Necochea	AR-06
+AR-060588	municipality	9 de Julio	AR-06
+AR-060595	municipality	Olavarría	AR-06
+AR-060602	municipality	Patagones	AR-06
+AR-060609	municipality	Pehuajó	AR-06
+AR-060616	municipality	Pellegrini	AR-06
+AR-060623	municipality	Pergamino	AR-06
+AR-06063	department	Balcarce	AR-06
+AR-060630	municipality	Pila	AR-06
+AR-060638	municipality	Pilar	AR-06
+AR-060644	municipality	Pinamar	AR-06
+AR-060648	municipality	Presidente Perón	AR-06
+AR-060651	municipality	Puán	AR-06
+AR-060655	municipality	Punta Indio	AR-06
+AR-060658	municipality	Quilmes	AR-06
+AR-060665	municipality	Ramallo	AR-06
+AR-060672	municipality	Rauch	AR-06
+AR-060679	municipality	Rivadavia	AR-06
+AR-060686	municipality	Rojas	AR-06
+AR-060693	municipality	Roque Pérez	AR-06
+AR-06070	department	Baradero	AR-06
+AR-060700	municipality	Saavedra	AR-06
+AR-060707	municipality	Saladillo	AR-06
+AR-060714	municipality	Salto	AR-06
+AR-060721	municipality	Salliqueló	AR-06
+AR-060728	municipality	San Andrés de Giles	AR-06
+AR-060735	municipality	San Antonio de Areco	AR-06
+AR-060742	municipality	San Cayetano	AR-06
+AR-060749	municipality	San Fernando	AR-06
+AR-060756	municipality	San Isidro	AR-06
+AR-060760	municipality	San Miguel	AR-06
+AR-060763	municipality	San Nicolás	AR-06
+AR-06077	department	Arrecifes	AR-06
+AR-060770	municipality	San Pedro	AR-06
+AR-060778	municipality	San Vicente	AR-06
+AR-060784	municipality	Suipacha	AR-06
+AR-060791	municipality	Tandil	AR-06
+AR-060798	municipality	Tapalqué	AR-06
+AR-060805	municipality	Tigre	AR-06
+AR-060812	municipality	Tordillo	AR-06
+AR-060819	municipality	Tornquist	AR-06
+AR-060826	municipality	Trenque Lauquen	AR-06
+AR-060833	municipality	Tres Arroyos	AR-06
+AR-06084	department	Benito Juárez	AR-06
+AR-060840	municipality	Tres de Febrero	AR-06
+AR-060847	municipality	Tres Lomas	AR-06
+AR-060854	municipality	25 de Mayo	AR-06
+AR-060861	municipality	Vicente López	AR-06
+AR-060868	municipality	Villa Gesell	AR-06
+AR-060875	municipality	Villarino	AR-06
+AR-060882	municipality	Zárate	AR-06
+AR-06091	department	Berazategui	AR-06
+AR-06098	department	Berisso	AR-06
+AR-06105	department	Bolívar	AR-06
+AR-06112	department	Bragado	AR-06
+AR-06119	department	Brandsen	AR-06
+AR-06126	department	Campana	AR-06
+AR-06134	department	Cañuelas	AR-06
+AR-06140	department	Capitán Sarmiento	AR-06
+AR-06147	department	Carlos Casares	AR-06
+AR-06154	department	Carlos Tejedor	AR-06
+AR-06161	department	Carmen de Areco	AR-06
+AR-06168	department	Castelli	AR-06
+AR-06175	department	Colón	AR-06
+AR-06182	department	Coronel de Marina Leonardo Rosales	AR-06
+AR-06189	department	Coronel Dorrego	AR-06
+AR-06196	department	Coronel Pringles	AR-06
+AR-06203	department	Coronel Suárez	AR-06
+AR-06210	department	Chacabuco	AR-06
+AR-06218	department	Chascomús	AR-06
+AR-06224	department	Chivilcoy	AR-06
+AR-06231	department	Daireaux	AR-06
+AR-06238	department	Dolores	AR-06
+AR-06245	department	Ensenada	AR-06
+AR-06252	department	Escobar	AR-06
+AR-06260	department	Esteban Echeverría	AR-06
+AR-06266	department	Exaltación de la Cruz	AR-06
+AR-06270	department	Ezeiza	AR-06
+AR-06274	department	Florencio Varela	AR-06
+AR-06277	department	Florentino Ameghino	AR-06
+AR-06280	department	General Alvarado	AR-06
+AR-06287	department	General Alvear	AR-06
+AR-06294	department	General Arenales	AR-06
+AR-06301	department	General Belgrano	AR-06
+AR-06308	department	General Guido	AR-06
+AR-06315	department	General Juan Madariaga	AR-06
+AR-06322	department	General La Madrid	AR-06
+AR-06329	department	General Las Heras	AR-06
+AR-06336	department	General Lavalle	AR-06
+AR-06343	department	General Paz	AR-06
+AR-06351	department	General Pinto	AR-06
+AR-06357	department	General Pueyrredón	AR-06
+AR-06364	department	General Rodríguez	AR-06
+AR-06371	department	General San Martín	AR-06
+AR-06385	department	General Viamonte	AR-06
+AR-06392	department	General Villegas	AR-06
+AR-06399	department	Guaminí	AR-06
+AR-06406	department	Hipólito Yrigoyen	AR-06
+AR-06408	department	Hurlingham	AR-06
+AR-06410	department	Ituzaingó	AR-06
+AR-06412	department	José C. Paz	AR-06
+AR-06413	department	Junín	AR-06
+AR-06420	department	La Costa	AR-06
+AR-06427	department	La Matanza	AR-06
+AR-06434	department	Lanús	AR-06
+AR-06441	department	La Plata	AR-06
+AR-06448	department	Laprida	AR-06
+AR-06455	department	Las Flores	AR-06
+AR-06462	department	Leandro N. Alem	AR-06
+AR-06466	department	Lezama	AR-06
+AR-06469	department	Lincoln	AR-06
+AR-06476	department	Lobería	AR-06
+AR-06483	department	Lobos	AR-06
+AR-06490	department	Lomas de Zamora	AR-06
+AR-06497	department	Luján	AR-06
+AR-06505	department	Magdalena	AR-06
+AR-06511	department	Maipú	AR-06
+AR-06515	department	Malvinas Argentinas	AR-06
+AR-06518	department	Mar Chiquita	AR-06
+AR-06525	department	Marcos Paz	AR-06
+AR-06532	department	Mercedes	AR-06
+AR-06539	department	Merlo	AR-06
+AR-06547	department	Monte	AR-06
+AR-06553	department	Monte Hermoso	AR-06
+AR-06560	department	Moreno	AR-06
+AR-06568	department	Morón	AR-06
+AR-06574	department	Navarro	AR-06
+AR-06581	department	Necochea	AR-06
+AR-06588	department	9 de Julio	AR-06
+AR-06595	department	Olavarría	AR-06
+AR-06602	department	Patagones	AR-06
+AR-06609	department	Pehuajó	AR-06
+AR-06616	department	Pellegrini	AR-06
+AR-06623	department	Pergamino	AR-06
+AR-06630	department	Pila	AR-06
+AR-06638	department	Pilar	AR-06
+AR-06644	department	Pinamar	AR-06
+AR-06648	department	Presidente Perón	AR-06
+AR-06651	department	Puán	AR-06
+AR-06655	department	Punta Indio	AR-06
+AR-06658	department	Quilmes	AR-06
+AR-06665	department	Ramallo	AR-06
+AR-06672	department	Rauch	AR-06
+AR-06679	department	Rivadavia	AR-06
+AR-06686	department	Rojas	AR-06
+AR-06693	department	Roque Pérez	AR-06
+AR-06700	department	Saavedra	AR-06
+AR-06707	department	Saladillo	AR-06
+AR-06714	department	Salto	AR-06
+AR-06721	department	Salliqueló	AR-06
+AR-06728	department	San Andrés de Giles	AR-06
+AR-06735	department	San Antonio de Areco	AR-06
+AR-06742	department	San Cayetano	AR-06
+AR-06749	department	San Fernando	AR-06
+AR-06756	department	San Isidro	AR-06
+AR-06760	department	San Miguel	AR-06
+AR-06763	department	San Nicolás	AR-06
+AR-06770	department	San Pedro	AR-06
+AR-06778	department	San Vicente	AR-06
+AR-06784	department	Suipacha	AR-06
+AR-06791	department	Tandil	AR-06
+AR-06798	department	Tapalqué	AR-06
+AR-06805	department	Tigre	AR-06
+AR-06812	department	Tordillo	AR-06
+AR-06819	department	Tornquist	AR-06
+AR-06826	department	Trenque Lauquen	AR-06
+AR-06833	department	Tres Arroyos	AR-06
+AR-06840	department	Tres de Febrero	AR-06
+AR-06847	department	Tres Lomas	AR-06
+AR-06854	department	25 de Mayo	AR-06
+AR-06861	department	Vicente López	AR-06
+AR-06868	department	Villa Gesell	AR-06
+AR-06875	department	Villarino	AR-06
+AR-06882	department	Zárate	AR-06
+AR-10	province	Catamarca		America/Argentina/Catamarca
+AR-100007	municipality	El Rodeo	AR-10
+AR-100014	municipality	La Puerta	AR-10
+AR-100021	municipality	Las Juntas	AR-10
+AR-100028	municipality	Los Varela	AR-10
+AR-100035	municipality	Ancasti	AR-10
+AR-100042	municipality	Aconquija	AR-10
+AR-100049	municipality	Andalgalá	AR-10
+AR-100056	municipality	Antofagasta de la Sierra	AR-10
+AR-100063	municipality	Belén	AR-10
+AR-10007	department	Ambato	AR-10
+AR-100070	municipality	Corral Quemado	AR-10
+AR-100077	municipality	Hualfin	AR-10
+AR-100084	municipality	Londres	AR-10
+AR-100091	municipality	Pozo de Piedra	AR-10
+AR-100098	municipality	Puerta de Corral Quemado	AR-10
+AR-100105	municipality	Puerta de San José	AR-10
+AR-100112	municipality	San Fernando	AR-10
+AR-100119	municipality	Villa Vil	AR-10
+AR-100126	municipality	Capayán	AR-10
+AR-100133	municipality	Huillapima	AR-10
+AR-10014	department	Ancasti	AR-10
+AR-100140	municipality	San Fernando del Valle de Catamarca	AR-10
+AR-100147	municipality	El Alto	AR-10
+AR-100154	municipality	Tapso	AR-10
+AR-100161	municipality	Fray Mamerto Esquiú	AR-10
+AR-100168	municipality	Icaño	AR-10
+AR-100175	municipality	Recreo	AR-10
+AR-100182	municipality	Paclín	AR-10
+AR-100185	municipality	Mutquin	AR-10
+AR-100189	municipality	Pomán	AR-10
+AR-100196	municipality	Saujil	AR-10
+AR-100203	municipality	San José	AR-10
+AR-10021	department	Andalgalá	AR-10
+AR-100210	municipality	Santa María	AR-10
+AR-100213	municipality	Los Altos	AR-10
+AR-100217	municipality	Santa Rosa	AR-10
+AR-100224	municipality	Fiambalá	AR-10
+AR-100231	municipality	Tinogasta	AR-10
+AR-100238	municipality	Valle Viejo	AR-10
+AR-10028	department	Antofagasta de la Sierra	AR-10
+AR-10035	department	Belén	AR-10
+AR-10042	department	Capayán	AR-10
+AR-10049	department	Capital	AR-10
+AR-10056	department	El Alto	AR-10
+AR-10063	department	Fray Mamerto Esquiú	AR-10
+AR-10070	department	La Paz	AR-10
+AR-10077	department	Paclín	AR-10
+AR-10084	department	Pomán	AR-10
+AR-10091	department	Santa María	AR-10
+AR-10098	department	Santa Rosa	AR-10
+AR-10105	department	Tinogasta	AR-10
+AR-10112	department	Valle Viejo	AR-10
+AR-14	province	Córdoba		America/Argentina/Cordoba
+AR-140007	municipality	Embalse	AR-14
+AR-140014	municipality	La Cruz	AR-14
+AR-140021	municipality	Los Cóndores	AR-14
+AR-140028	municipality	Río de los Sauces	AR-14
+AR-140035	municipality	Santa Rosa de Calamuchita	AR-14
+AR-140042	municipality	Villa del Dique	AR-14
+AR-140049	municipality	Villa General Belgrano	AR-14
+AR-140056	municipality	San Agustín	AR-14
+AR-140063	municipality	Villa Rumipal	AR-14
+AR-14007	department	Calamuchita	AR-14
+AR-140070	municipality	Villa Yacanto	AR-14
+AR-140077	municipality	Córdoba	AR-14
+AR-140084	municipality	Agua de Oro	AR-14
+AR-140091	municipality	Colonia Caroya	AR-14
+AR-140098	municipality	Colonia Tirolesa	AR-14
+AR-140102	municipality	Estación General Paz	AR-14
+AR-140105	municipality	Estación Juárez Celman	AR-14
+AR-140112	municipality	Jesús María	AR-14
+AR-140119	municipality	La Calera	AR-14
+AR-140126	municipality	La Granja	AR-14
+AR-140133	municipality	Malvinas Argentinas	AR-14
+AR-14014	department	Capital	AR-14
+AR-140140	municipality	Mendiolaza	AR-14
+AR-140143	municipality	Mi Granja	AR-14
+AR-140147	municipality	Río Ceballos	AR-14
+AR-140154	municipality	Saldán	AR-14
+AR-140161	municipality	Salsipuedes	AR-14
+AR-140168	municipality	Unquillo	AR-14
+AR-140175	municipality	Villa Allende	AR-14
+AR-140182	municipality	Cruz del Eje	AR-14
+AR-140185	municipality	El Brete	AR-14
+AR-140189	municipality	San Marcos Sierra	AR-14
+AR-140196	municipality	Serrezuela	AR-14
+AR-140203	municipality	Villa de Soto	AR-14
+AR-14021	department	Colón	AR-14
+AR-140210	municipality	Buchardo	AR-14
+AR-140217	municipality	Del Campillo	AR-14
+AR-140224	municipality	Huinca Renancó	AR-14
+AR-140231	municipality	Italó	AR-14
+AR-140238	municipality	Jovita	AR-14
+AR-140245	municipality	Mattaldi	AR-14
+AR-140252	municipality	Villa Huidobro	AR-14
+AR-140259	municipality	Villa Valeria	AR-14
+AR-140266	municipality	Arroyo Algodón	AR-14
+AR-140273	municipality	Arroyo Cabral	AR-14
+AR-14028	department	Cruz del Eje	AR-14
+AR-140280	municipality	Ausonia	AR-14
+AR-140287	municipality	Chazón	AR-14
+AR-140294	municipality	Etruria	AR-14
+AR-140301	municipality	La Laguna	AR-14
+AR-140308	municipality	La Palestina	AR-14
+AR-140315	municipality	La Playosa	AR-14
+AR-140322	municipality	Luca	AR-14
+AR-140329	municipality	Pasco	AR-14
+AR-140336	municipality	Silvio Pellico	AR-14
+AR-140343	municipality	Ticino	AR-14
+AR-14035	department	General Roca	AR-14
+AR-140350	municipality	Tío Pujio	AR-14
+AR-140357	municipality	Villa María	AR-14
+AR-140364	municipality	Villa Nueva	AR-14
+AR-140371	municipality	Deán Funes	AR-14
+AR-140378	municipality	Quilino	AR-14
+AR-140385	municipality	Alejandro Roca	AR-14
+AR-140392	municipality	Bengolea	AR-14
+AR-140399	municipality	Carnerillo	AR-14
+AR-140406	municipality	Charras	AR-14
+AR-140413	municipality	General Cabrera	AR-14
+AR-14042	department	General San Martín	AR-14
+AR-140420	municipality	General Deheza	AR-14
+AR-140427	municipality	Huanchilla	AR-14
+AR-140434	municipality	La Carlota	AR-14
+AR-140441	municipality	Los Cisnes	AR-14
+AR-140448	municipality	Olaeta	AR-14
+AR-140455	municipality	Reducción	AR-14
+AR-140462	municipality	Santa Eufemia	AR-14
+AR-140469	municipality	Ucacha	AR-14
+AR-140476	municipality	Alejo Ledesma	AR-14
+AR-140483	municipality	Arias	AR-14
+AR-14049	department	Ischilín	AR-14
+AR-140490	municipality	Camilo Aldao	AR-14
+AR-140497	municipality	Capitán General Bernardo O'Higgins	AR-14
+AR-140504	municipality	Cavanagh	AR-14
+AR-140511	municipality	Colonia Italiana	AR-14
+AR-140518	municipality	Corral de Bustos Ifflinger	AR-14
+AR-140525	municipality	Cruz Alta	AR-14
+AR-140532	municipality	General Baldissera	AR-14
+AR-140539	municipality	General Roca	AR-14
+AR-140546	municipality	Guatimozín	AR-14
+AR-140553	municipality	Inriville	AR-14
+AR-14056	department	Juárez Celman	AR-14
+AR-140560	municipality	Isla Verde	AR-14
+AR-140567	municipality	Leones	AR-14
+AR-140574	municipality	Los Surgentes	AR-14
+AR-140581	municipality	Marcos Juárez	AR-14
+AR-140588	municipality	Monte Buey	AR-14
+AR-140595	municipality	Saira	AR-14
+AR-140602	municipality	San Carlos Minas	AR-14
+AR-140609	municipality	Salsacate	AR-14
+AR-140616	municipality	General Levalle	AR-14
+AR-140623	municipality	La Cesira	AR-14
+AR-14063	department	Marcos Juárez	AR-14
+AR-140630	municipality	Laboulaye	AR-14
+AR-140637	municipality	Melo	AR-14
+AR-140644	municipality	Rosales	AR-14
+AR-140651	municipality	Serrano	AR-14
+AR-140658	municipality	Villa Rossi	AR-14
+AR-140665	municipality	Bialet Massé	AR-14
+AR-140672	municipality	Capilla del Monte	AR-14
+AR-140679	municipality	Cosquín	AR-14
+AR-140686	municipality	Huerta Grande	AR-14
+AR-140693	municipality	La Cumbre	AR-14
+AR-14070	department	Minas	AR-14
+AR-140700	municipality	La Falda	AR-14
+AR-140707	municipality	Los Cocos	AR-14
+AR-140710	municipality	San Antonio de Arredondo	AR-14
+AR-140714	municipality	San Esteban	AR-14
+AR-140721	municipality	Santa María de Punilla	AR-14
+AR-140728	municipality	Tanti	AR-14
+AR-140735	municipality	Valle Hermoso	AR-14
+AR-140742	municipality	Villa Carlos Paz	AR-14
+AR-140749	municipality	Villa Giardino	AR-14
+AR-140752	municipality	Villa Río Icho Cruz	AR-14
+AR-140754	municipality	Villa Santa Cruz del Lago	AR-14
+AR-140756	municipality	Achiras	AR-14
+AR-140763	municipality	Adelia María	AR-14
+AR-14077	department	Pocho	AR-14
+AR-140770	municipality	Alcira	AR-14
+AR-140777	municipality	Alpa Corral	AR-14
+AR-140784	municipality	Berrotarán	AR-14
+AR-140791	municipality	Bulnes	AR-14
+AR-140798	municipality	Chaján	AR-14
+AR-140805	municipality	Coronel Baigorria	AR-14
+AR-140812	municipality	Coronel Moldes	AR-14
+AR-140819	municipality	Elena	AR-14
+AR-140826	municipality	La Cautiva	AR-14
+AR-140833	municipality	Las Acequias	AR-14
+AR-14084	department	Presidente Roque Sáenz Peña	AR-14
+AR-140840	municipality	Las Higueras	AR-14
+AR-140847	municipality	Las Vertientes	AR-14
+AR-140854	municipality	Monte de los Gauchos	AR-14
+AR-140861	municipality	Río Cuarto	AR-14
+AR-140868	municipality	Sampacho	AR-14
+AR-140875	municipality	San Basilio	AR-14
+AR-140882	municipality	Santa Catalina Holmberg	AR-14
+AR-140889	municipality	Tosquita	AR-14
+AR-140896	municipality	Vicuña Mackenna	AR-14
+AR-140903	municipality	La Para	AR-14
+AR-14091	department	Punilla	AR-14
+AR-140910	municipality	La Puerta	AR-14
+AR-140917	municipality	Montecristo	AR-14
+AR-140924	municipality	Obispo Trejo	AR-14
+AR-140931	municipality	Piquillín	AR-14
+AR-140938	municipality	Río Primero	AR-14
+AR-140945	municipality	Villa Santa Rosa	AR-14
+AR-140952	municipality	Villa Fontana	AR-14
+AR-140959	municipality	Sebastián Elcano	AR-14
+AR-140966	municipality	Villa de María	AR-14
+AR-140973	municipality	Calchín	AR-14
+AR-14098	department	Río Cuarto	AR-14
+AR-140980	municipality	Calchín Oeste	AR-14
+AR-140987	municipality	Capilla del Carmen	AR-14
+AR-140994	municipality	Carrilobo	AR-14
+AR-141001	municipality	Colazo	AR-14
+AR-141008	municipality	Costa Sacate	AR-14
+AR-141015	municipality	Laguna Larga	AR-14
+AR-141022	municipality	Las Junturas	AR-14
+AR-141029	municipality	Luque	AR-14
+AR-141036	municipality	Manfredi	AR-14
+AR-141043	municipality	Matorrales	AR-14
+AR-14105	department	Río Primero	AR-14
+AR-141050	municipality	Oncativo	AR-14
+AR-141057	municipality	Pilar	AR-14
+AR-141064	municipality	Pozo del Molle	AR-14
+AR-141071	municipality	Río Segundo	AR-14
+AR-141078	municipality	Santiago Temple	AR-14
+AR-141085	municipality	Villa del Rosario	AR-14
+AR-141092	municipality	Mina Clavero	AR-14
+AR-141099	municipality	Nono	AR-14
+AR-141106	municipality	San Pedro	AR-14
+AR-141113	municipality	Villa Cura Brochero	AR-14
+AR-14112	department	Río Seco	AR-14
+AR-141120	municipality	Villa Sarmiento	AR-14
+AR-141127	municipality	La Paz	AR-14
+AR-141130	municipality	Las Tapias	AR-14
+AR-141132	municipality	Los Cerrillos	AR-14
+AR-141134	municipality	San Javier y Yacanto	AR-14
+AR-141141	municipality	San José	AR-14
+AR-141148	municipality	Villa de las Rosas	AR-14
+AR-141155	municipality	Villa Dolores	AR-14
+AR-141162	municipality	Alicia	AR-14
+AR-141169	municipality	Altos de Chipión	AR-14
+AR-141176	municipality	Arroyito	AR-14
+AR-141183	municipality	Balnearia	AR-14
+AR-14119	department	Río Segundo	AR-14
+AR-141190	municipality	Brinkmann	AR-14
+AR-141197	municipality	Colonia Marina	AR-14
+AR-141204	municipality	Colonia Prosperidad	AR-14
+AR-141211	municipality	Colonia San Bartolomé	AR-14
+AR-141218	municipality	Colonia Vignaud	AR-14
+AR-141225	municipality	Devoto	AR-14
+AR-141232	municipality	El Arañado	AR-14
+AR-141239	municipality	El Fortín	AR-14
+AR-141246	municipality	El Tío	AR-14
+AR-141253	municipality	Freyre	AR-14
+AR-14126	department	San Alberto	AR-14
+AR-141260	municipality	La Francia	AR-14
+AR-141267	municipality	La Paquita	AR-14
+AR-141274	municipality	La Tordilla	AR-14
+AR-141281	municipality	Las Varas	AR-14
+AR-141288	municipality	Las Varillas	AR-14
+AR-141295	municipality	Marull	AR-14
+AR-141302	municipality	Miramar de Ansenuza	AR-14
+AR-141309	municipality	Morteros	AR-14
+AR-141316	municipality	Porteña	AR-14
+AR-141323	municipality	Quebracho Herrado	AR-14
+AR-14133	department	San Javier	AR-14
+AR-141330	municipality	Sacanta	AR-14
+AR-141337	municipality	San Francisco	AR-14
+AR-141344	municipality	Saturnino María Laspiur	AR-14
+AR-141351	municipality	Seeber	AR-14
+AR-141358	municipality	Tránsito	AR-14
+AR-141365	municipality	Villa Concepción del Tío	AR-14
+AR-141372	municipality	Alta Gracia	AR-14
+AR-141375	municipality	Anisacate	AR-14
+AR-141377	municipality	Bouwer	AR-14
+AR-141379	municipality	Despeñaderos	AR-14
+AR-141386	municipality	Lozada	AR-14
+AR-141393	municipality	Malagueño	AR-14
+AR-14140	department	San Justo	AR-14
+AR-141400	municipality	Monte Ralo	AR-14
+AR-141407	municipality	Toledo	AR-14
+AR-141410	municipality	Villa Parque Santa Ana	AR-14
+AR-141414	municipality	San Francisco del Chañar	AR-14
+AR-141421	municipality	Almafuerte	AR-14
+AR-141428	municipality	Colonia Almada	AR-14
+AR-141435	municipality	Corralito	AR-14
+AR-141442	municipality	Dalmacio Vélez	AR-14
+AR-141449	municipality	Hernando	AR-14
+AR-141456	municipality	James Craik	AR-14
+AR-141463	municipality	Las Perdices	AR-14
+AR-14147	department	Santa María	AR-14
+AR-141470	municipality	Los Zorros	AR-14
+AR-141477	municipality	Oliva	AR-14
+AR-141484	municipality	Pampayasta Sud	AR-14
+AR-141491	municipality	Río Tercero	AR-14
+AR-141498	municipality	Tancacha	AR-14
+AR-141505	municipality	Villa Ascasubi	AR-14
+AR-141512	municipality	Cañada de Luque	AR-14
+AR-141519	municipality	Las Peñas	AR-14
+AR-141526	municipality	Sarmiento	AR-14
+AR-141533	municipality	Sinsacate	AR-14
+AR-14154	department	Sobremonte	AR-14
+AR-141540	municipality	Villa del Totoral	AR-14
+AR-141547	municipality	Las Arrias	AR-14
+AR-141554	municipality	Lucio Victorio Mansilla	AR-14
+AR-141561	municipality	San José de la Dormida	AR-14
+AR-141568	municipality	San José de las Salinas	AR-14
+AR-141575	municipality	San Pedro Norte	AR-14
+AR-141582	municipality	Villa Tulumba	AR-14
+AR-141589	municipality	Alto Alegre	AR-14
+AR-141596	municipality	Ballesteros	AR-14
+AR-141603	municipality	Ballesteros Sud	AR-14
+AR-14161	department	Tercero Arriba	AR-14
+AR-141610	municipality	Bell Ville	AR-14
+AR-141617	municipality	Benjamín Gould	AR-14
+AR-141624	municipality	Canals	AR-14
+AR-141631	municipality	Chilibroste	AR-14
+AR-141638	municipality	Cintra	AR-14
+AR-141645	municipality	Colonia Bismarck	AR-14
+AR-141652	municipality	Idiazábal	AR-14
+AR-141659	municipality	Justiniano Posse	AR-14
+AR-141666	municipality	Laborde	AR-14
+AR-141673	municipality	Monte Leña	AR-14
+AR-14168	department	Totoral	AR-14
+AR-141680	municipality	Monte Maíz	AR-14
+AR-141687	municipality	Morrison	AR-14
+AR-141694	municipality	Noetinger	AR-14
+AR-141701	municipality	Ordóñez	AR-14
+AR-141708	municipality	Pascanas	AR-14
+AR-141715	municipality	Pueblo Italiano	AR-14
+AR-141722	municipality	San Antonio de Litín	AR-14
+AR-141729	municipality	San Marcos Sud	AR-14
+AR-141736	municipality	Viamonte	AR-14
+AR-141743	municipality	Wenceslao Escalante	AR-14
+AR-14175	department	Tulumba	AR-14
+AR-14182	department	Unión	AR-14
+AR-142007	municipality	Amboy	AR-14
+AR-142014	municipality	Parque Calmayo	AR-14
+AR-142021	municipality	Cañada del Sauce	AR-14
+AR-142028	municipality	Las Bajadas	AR-14
+AR-142035	municipality	Las Caleras	AR-14
+AR-142042	municipality	Los Molinos	AR-14
+AR-142049	municipality	Los Reartes	AR-14
+AR-142056	municipality	Lutti	AR-14
+AR-142063	municipality	San Ignacio	AR-14
+AR-142070	municipality	Segunda Usina	AR-14
+AR-142077	municipality	Villa Amancay	AR-14
+AR-142084	municipality	Villa Ciudad Parque Los Reartes	AR-14
+AR-142091	municipality	Villa Quillinzo	AR-14
+AR-142098	municipality	Colonia Vicente Agüero	AR-14
+AR-142105	municipality	El Manzano	AR-14
+AR-142126	municipality	Villa Cerro Azul	AR-14
+AR-142133	municipality	Alto de los Quebrachos	AR-14
+AR-142140	municipality	Bañado de Soto	AR-14
+AR-142147	municipality	Cruz de Caña	AR-14
+AR-142161	municipality	Guanaco Muerto	AR-14
+AR-142168	municipality	La Batea	AR-14
+AR-142175	municipality	La Higuera	AR-14
+AR-142182	municipality	Las Cañadas	AR-14
+AR-142189	municipality	Las Playas	AR-14
+AR-142196	municipality	Los Chañaritos	AR-14
+AR-142203	municipality	Media Naranja	AR-14
+AR-142210	municipality	Paso Viejo	AR-14
+AR-142217	municipality	Tuclame	AR-14
+AR-142224	municipality	Nicolás Bruzzone	AR-14
+AR-142231	municipality	Onagoity	AR-14
+AR-142238	municipality	Pincén	AR-14
+AR-142245	municipality	Ranqueles	AR-14
+AR-142252	municipality	Villa Sarmiento	AR-14
+AR-142259	municipality	Avellaneda	AR-14
+AR-142266	municipality	Cañada de Río Pinto	AR-14
+AR-142273	municipality	Chuña	AR-14
+AR-142280	municipality	Copacabana	AR-14
+AR-142287	municipality	Los Pozos	AR-14
+AR-142294	municipality	Olivares de San Nicolás	AR-14
+AR-142301	municipality	Villa Gutiérrez	AR-14
+AR-142308	municipality	Assunta	AR-14
+AR-142315	municipality	El Rastreador	AR-14
+AR-142322	municipality	Pacheco de Melo	AR-14
+AR-142329	municipality	Paso del Durazno	AR-14
+AR-142336	municipality	Colonia Barge	AR-14
+AR-142343	municipality	Saladillo	AR-14
+AR-142350	municipality	Villa Elisa	AR-14
+AR-142357	municipality	Ciénaga del Coro	AR-14
+AR-142364	municipality	El Chacho	AR-14
+AR-142371	municipality	Estancia de Guadalupe	AR-14
+AR-142378	municipality	Guasapampa	AR-14
+AR-142385	municipality	La Playa	AR-14
+AR-142392	municipality	Talaini	AR-14
+AR-142399	municipality	Tosno	AR-14
+AR-142406	municipality	Chancani	AR-14
+AR-142413	municipality	Las Palmas	AR-14
+AR-142420	municipality	Los Talares	AR-14
+AR-142427	municipality	San Gerónimo	AR-14
+AR-142434	municipality	Tala Cañada	AR-14
+AR-142441	municipality	Villa de Pocho	AR-14
+AR-142448	municipality	Leguizamón	AR-14
+AR-142455	municipality	Río Bamba	AR-14
+AR-142462	municipality	San Joaquín	AR-14
+AR-142469	municipality	Cabalango	AR-14
+AR-142476	municipality	Casa Grande	AR-14
+AR-142483	municipality	Charbonier	AR-14
+AR-142490	municipality	Cuesta Blanca	AR-14
+AR-142497	municipality	Estancia Vieja	AR-14
+AR-142504	municipality	Mayu Sumaj	AR-14
+AR-142518	municipality	San Roque	AR-14
+AR-142525	municipality	Tala Huasi	AR-14
+AR-142532	municipality	Villa Parque Síquiman	AR-14
+AR-142553	municipality	Chucul	AR-14
+AR-142560	municipality	La Carolina El Potosí	AR-14
+AR-142567	municipality	Las Albahacas	AR-14
+AR-142574	municipality	Las Peñas Sud	AR-14
+AR-142581	municipality	Malena	AR-14
+AR-142588	municipality	Suco	AR-14
+AR-142595	municipality	Villa El Chacay	AR-14
+AR-142602	municipality	Washington	AR-14
+AR-142609	municipality	Atahona	AR-14
+AR-142616	municipality	Cañada de Machado	AR-14
+AR-142623	municipality	Capilla de los Remedios	AR-14
+AR-142630	municipality	Chalacea	AR-14
+AR-142637	municipality	Colonia Las Cuatro Esquinas	AR-14
+AR-142644	municipality	Comechingones	AR-14
+AR-142651	municipality	Diego de Rojas	AR-14
+AR-142658	municipality	El Crispín	AR-14
+AR-142665	municipality	Esquina	AR-14
+AR-142672	municipality	Kilómetro 658	AR-14
+AR-142679	municipality	La Posta	AR-14
+AR-142686	municipality	La Quinta	AR-14
+AR-142693	municipality	Las Gramillas	AR-14
+AR-142700	municipality	Las Saladas	AR-14
+AR-142707	municipality	Maquinista Gallini	AR-14
+AR-142714	municipality	Plaza de Mercedes	AR-14
+AR-142721	municipality	Sagrada Familia	AR-14
+AR-142728	municipality	Tinoco	AR-14
+AR-142735	municipality	Cerro Colorado	AR-14
+AR-142742	municipality	Chañar Viejo	AR-14
+AR-142749	municipality	Eufrasio Loza	AR-14
+AR-142756	municipality	Gutemberg	AR-14
+AR-142763	municipality	La Rinconada	AR-14
+AR-142770	municipality	Los Hoyos	AR-14
+AR-142777	municipality	Puesto de Castro	AR-14
+AR-142784	municipality	Rayo Cortado	AR-14
+AR-142791	municipality	Santa Elena	AR-14
+AR-142798	municipality	Villa Candelaria Norte	AR-14
+AR-142805	municipality	Colonia Videla	AR-14
+AR-142812	municipality	Impira	AR-14
+AR-142819	municipality	Los Chañaritos	AR-14
+AR-142826	municipality	Rincón	AR-14
+AR-142833	municipality	Ambul	AR-14
+AR-142840	municipality	Arroyo de los Patos	AR-14
+AR-142847	municipality	Las Calles	AR-14
+AR-142854	municipality	Las Rabonas	AR-14
+AR-142861	municipality	Panaholma	AR-14
+AR-142868	municipality	San Lorenzo	AR-14
+AR-142875	municipality	San Vicente	AR-14
+AR-142882	municipality	Sauce Arriba	AR-14
+AR-142889	municipality	Conlara	AR-14
+AR-142896	municipality	La Población	AR-14
+AR-142917	municipality	Los Hornillos	AR-14
+AR-142924	municipality	Luyaba	AR-14
+AR-142931	municipality	Colonia Anita	AR-14
+AR-142938	municipality	Colonia Iturraspe	AR-14
+AR-142945	municipality	Colonia Las Pichanas	AR-14
+AR-142952	municipality	Colonia San Pedro	AR-14
+AR-142959	municipality	Colonia Valtelina	AR-14
+AR-142966	municipality	Plaza Luxardo	AR-14
+AR-142973	municipality	Toro Pujio	AR-14
+AR-142980	municipality	Villa San Esteban	AR-14
+AR-143001	municipality	Dique Chico	AR-14
+AR-143008	municipality	Falda del Carmen	AR-14
+AR-143015	municipality	La Cumbrecita	AR-14
+AR-143022	municipality	La Paisanita	AR-14
+AR-143029	municipality	La Rancherita	AR-14
+AR-143036	municipality	La Serranita	AR-14
+AR-143043	municipality	Los Cedros	AR-14
+AR-143050	municipality	Potrero de Garay	AR-14
+AR-143057	municipality	Rafael García	AR-14
+AR-143064	municipality	San Clemente	AR-14
+AR-143071	municipality	Valle de Anisacate	AR-14
+AR-143078	municipality	Villa Ciudad de América	AR-14
+AR-143085	municipality	Villa del Prado	AR-14
+AR-143092	municipality	Villa La Bolsa	AR-14
+AR-143099	municipality	Villa Los Aromos	AR-14
+AR-143113	municipality	Villa San Isidro	AR-14
+AR-143120	municipality	Caminiaga	AR-14
+AR-143127	municipality	Chuña Huasi	AR-14
+AR-143134	municipality	Pozo Nuevo	AR-14
+AR-143141	municipality	General Fotheringham	AR-14
+AR-143148	municipality	Las Isletillas	AR-14
+AR-143155	municipality	Pampayasta Norte	AR-14
+AR-143162	municipality	Punta del Agua	AR-14
+AR-143169	municipality	Candelaria Sud	AR-14
+AR-143176	municipality	Capilla de Sitón	AR-14
+AR-143183	municipality	La Pampa	AR-14
+AR-143190	municipality	Los Mistoles	AR-14
+AR-143197	municipality	Simbolar	AR-14
+AR-143204	municipality	Churqui Cañada	AR-14
+AR-143211	municipality	El Rodeo	AR-14
+AR-143218	municipality	Rosario del Saladillo	AR-14
+AR-143225	municipality	Aldea Santa María	AR-14
+AR-143232	municipality	Ana Zumarán	AR-14
+AR-143239	municipality	Colonia Bremen	AR-14
+AR-143246	municipality	Villa Los Patos	AR-14
+AR-18	province	Corrientes		America/Argentina/Cordoba
+AR-180007	municipality	Bella Vista	AR-18
+AR-180010	municipality	Tres de Abril	AR-18
+AR-180014	municipality	San Antonio de Itatí	AR-18
+AR-180021	municipality	Corrientes	AR-18
+AR-180028	municipality	Riachuelo	AR-18
+AR-180035	municipality	Colonia Santa Rosa	AR-18
+AR-180042	municipality	Concepción del Yaguareté Corá	AR-18
+AR-180049	municipality	Tabay	AR-18
+AR-180056	municipality	Tatacuá	AR-18
+AR-180059	municipality	Cazadores Correntinos	AR-18
+AR-180063	municipality	Curuzú Cuatiá	AR-18
+AR-18007	department	Bella Vista	AR-18
+AR-180070	municipality	Perugorría	AR-18
+AR-180073	municipality	El Sombrero	AR-18
+AR-180077	municipality	Empedrado	AR-18
+AR-180084	municipality	Esquina	AR-18
+AR-180091	municipality	Pueblo Libertador	AR-18
+AR-180098	municipality	Alvear	AR-18
+AR-180105	municipality	Estación Torrent	AR-18
+AR-180112	municipality	Caá Catí	AR-18
+AR-180119	municipality	Itá Ibaté	AR-18
+AR-180126	municipality	Lomas de Vallejos	AR-18
+AR-180133	municipality	Palmar Grande	AR-18
+AR-180137	municipality	Carolina	AR-18
+AR-18014	department	Berón de Astrada	AR-18
+AR-180140	municipality	Goya	AR-18
+AR-180143	municipality	San Isidro	AR-18
+AR-180147	municipality	Itatí	AR-18
+AR-180154	municipality	Ramada Paso	AR-18
+AR-180161	municipality	Colonia Liebig	AR-18
+AR-180168	municipality	Ituzaingó	AR-18
+AR-180175	municipality	San Antonio Isla Apipé Grande	AR-18
+AR-180182	municipality	San Carlos	AR-18
+AR-180186	municipality	Villa Olivari	AR-18
+AR-180188	municipality	Cecilio Echavarría	AR-18
+AR-180189	municipality	Cruz de los Milagros	AR-18
+AR-180196	municipality	Gobernador Martínez	AR-18
+AR-180203	municipality	Lavalle	AR-18
+AR-18021	department	Capital	AR-18
+AR-180210	municipality	Santa Lucía	AR-18
+AR-180217	municipality	Yatay Ti Calle	AR-18
+AR-180224	municipality	Mburucuyá	AR-18
+AR-180231	municipality	Felipe Yofré	AR-18
+AR-180238	municipality	Mariano I. Loza	AR-18
+AR-180245	municipality	Mercedes	AR-18
+AR-180252	municipality	Colonia Libertad	AR-18
+AR-180259	municipality	Juan Pujol	AR-18
+AR-180266	municipality	Mocoretá	AR-18
+AR-180273	municipality	Monte Caseros	AR-18
+AR-18028	department	Concepción	AR-18
+AR-180280	municipality	Bonpland	AR-18
+AR-180287	municipality	Parada Pucheta	AR-18
+AR-180294	municipality	Paso de los Libres	AR-18
+AR-180301	municipality	Tapebicuá	AR-18
+AR-180308	municipality	Saladas	AR-18
+AR-180315	municipality	San Lorenzo	AR-18
+AR-180318	municipality	Pago de los Deseos	AR-18
+AR-180322	municipality	Paso de la Patria	AR-18
+AR-180329	municipality	San Cosme	AR-18
+AR-180336	municipality	Santa Ana de los Guácaras	AR-18
+AR-180343	municipality	Herlitzka	AR-18
+AR-18035	department	Curuzú Cuatiá	AR-18
+AR-180350	municipality	San Luis del Palmar	AR-18
+AR-180357	municipality	Colonia Carlos Pellegrini	AR-18
+AR-180364	municipality	Guaviraví	AR-18
+AR-180371	municipality	La Cruz	AR-18
+AR-180378	municipality	Yapeyú	AR-18
+AR-180385	municipality	Loreto	AR-18
+AR-180392	municipality	San Miguel	AR-18
+AR-180399	municipality	9 de Julio	AR-18
+AR-180406	municipality	Pedro R. Fernández	AR-18
+AR-180413	municipality	Chavarría	AR-18
+AR-180417	municipality	Colonia Pando	AR-18
+AR-18042	department	Empedrado	AR-18
+AR-180420	municipality	San Roque	AR-18
+AR-180427	municipality	Garruchos	AR-18
+AR-180434	municipality	Gobernador Virasoro	AR-18
+AR-180441	municipality	Garaví	AR-18
+AR-180448	municipality	Santo Tomé	AR-18
+AR-180455	municipality	Sauce	AR-18
+AR-18049	department	Esquina	AR-18
+AR-18056	department	General Alvear	AR-18
+AR-18063	department	General Paz	AR-18
+AR-18070	department	Goya	AR-18
+AR-18077	department	Itatí	AR-18
+AR-18084	department	Ituzaingó	AR-18
+AR-18091	department	Lavalle	AR-18
+AR-18098	department	Mburucuyá	AR-18
+AR-18105	department	Mercedes	AR-18
+AR-18112	department	Monte Caseros	AR-18
+AR-18119	department	Paso de los Libres	AR-18
+AR-18126	department	Saladas	AR-18
+AR-18133	department	San Cosme	AR-18
+AR-18140	department	San Luis del Palmar	AR-18
+AR-18147	department	San Martín	AR-18
+AR-18154	department	San Miguel	AR-18
+AR-18161	department	San Roque	AR-18
+AR-18168	department	Santo Tomé	AR-18
+AR-18175	department	Sauce	AR-18
+AR-22	province	Chaco		America/Argentina/Cordoba
+AR-220007	municipality	Concepción del Bermejo	AR-22
+AR-220014	municipality	Los Frentones	AR-22
+AR-220021	municipality	Pampa del Infierno	AR-22
+AR-220028	municipality	Taco Pozo	AR-22
+AR-220035	municipality	General Vedia	AR-22
+AR-220042	municipality	Isla del Cerrito	AR-22
+AR-220049	municipality	La Leonesa	AR-22
+AR-220056	municipality	Las Palmas	AR-22
+AR-220063	municipality	Puerto Bermejo	AR-22
+AR-22007	department	Almirante Brown	AR-22
+AR-220070	municipality	Puerto Eva Perón	AR-22
+AR-220077	municipality	Presidencia Roque Sáenz Peña	AR-22
+AR-220084	municipality	Charata	AR-22
+AR-220091	municipality	Gancedo	AR-22
+AR-220098	municipality	General Capdevila	AR-22
+AR-220105	municipality	General Pinedo	AR-22
+AR-220112	municipality	Hermoso Campo	AR-22
+AR-220119	municipality	Chorotis	AR-22
+AR-220126	municipality	Santa Sylvina	AR-22
+AR-220133	municipality	Corzuela	AR-22
+AR-22014	department	Bermejo	AR-22
+AR-220140	municipality	La Escondida	AR-22
+AR-220147	municipality	Lapachito	AR-22
+AR-220154	municipality	La Verde	AR-22
+AR-220161	municipality	Makallé	AR-22
+AR-220168	municipality	El Sauzalito	AR-22
+AR-220175	municipality	Fuerte Esperanza	AR-22
+AR-220182	municipality	Juan José Castelli	AR-22
+AR-220189	municipality	Miraflores	AR-22
+AR-220196	municipality	Misión Nueva Pompeya	AR-22
+AR-220203	municipality	Villa Río Bermejito	AR-22
+AR-22021	department	Comandante Fernández	AR-22
+AR-220210	municipality	Avia Terai	AR-22
+AR-220217	municipality	Campo Largo	AR-22
+AR-220224	municipality	Napenay	AR-22
+AR-220231	municipality	Colonia Popular	AR-22
+AR-220238	municipality	Laguna Blanca	AR-22
+AR-220245	municipality	Puerto Tirol	AR-22
+AR-220252	municipality	Ciervo Petiso	AR-22
+AR-220259	municipality	General San Martín	AR-22
+AR-220266	municipality	La Eduvigis	AR-22
+AR-220273	municipality	Laguna Limpia	AR-22
+AR-22028	department	Chacabuco	AR-22
+AR-220280	municipality	Pampa Almirón	AR-22
+AR-220287	municipality	Pampa del Indio	AR-22
+AR-220294	municipality	Presidencia Roca	AR-22
+AR-220301	municipality	Tres Isletas	AR-22
+AR-220308	municipality	Coronel Du Graty	AR-22
+AR-220315	municipality	Enrique Urién	AR-22
+AR-220322	municipality	Villa Ángela	AR-22
+AR-220329	municipality	Las Breñas	AR-22
+AR-220336	municipality	La Clotilde	AR-22
+AR-220343	municipality	La Tigra	AR-22
+AR-220350	municipality	San Bernardo	AR-22
+AR-220357	municipality	Presidencia de la Plaza	AR-22
+AR-22036	department	12 de Octubre	AR-22
+AR-220364	municipality	Colonia Benítez	AR-22
+AR-220371	municipality	Margarita Belén	AR-22
+AR-220378	municipality	Quitilipi	AR-22
+AR-220385	municipality	Barranqueras	AR-22
+AR-22039	department	2 de Abril	AR-22
+AR-220392	municipality	Basail	AR-22
+AR-220399	municipality	Fontana	AR-22
+AR-220406	municipality	Puerto Vilelas	AR-22
+AR-220413	municipality	Resistencia	AR-22
+AR-220420	municipality	Samuhú	AR-22
+AR-220427	municipality	Villa Berthet	AR-22
+AR-22043	department	Fray Justo Santa María de Oro	AR-22
+AR-220434	municipality	Capitán Solari	AR-22
+AR-220441	municipality	Colonia Elisa	AR-22
+AR-220448	municipality	Colonias Unidas	AR-22
+AR-220455	municipality	Las Garcitas	AR-22
+AR-220462	municipality	Cote Lai	AR-22
+AR-220469	municipality	Charadai	AR-22
+AR-220476	municipality	Machagai	AR-22
+AR-22049	department	General Belgrano	AR-22
+AR-22056	department	General Donovan	AR-22
+AR-22063	department	General Güemes	AR-22
+AR-22070	department	Independencia	AR-22
+AR-22077	department	Libertad	AR-22
+AR-22084	department	Libertador General San Martín	AR-22
+AR-22091	department	Maipú	AR-22
+AR-22098	department	Mayor Luis J. Fontana	AR-22
+AR-22105	department	9 de Julio	AR-22
+AR-22112	department	O'Higgins	AR-22
+AR-22119	department	Presidencia de la Plaza	AR-22
+AR-22126	department	1° de Mayo	AR-22
+AR-22133	department	Quitilipi	AR-22
+AR-22140	department	San Fernando	AR-22
+AR-22147	department	San Lorenzo	AR-22
+AR-22154	department	Sargento Cabral	AR-22
+AR-22161	department	Tapenagá	AR-22
+AR-22168	department	25 de Mayo	AR-22
+AR-26	province	Chubut		America/Argentina/Catamarca
+AR-260007	municipality	Puerto Madryn	AR-26
+AR-260014	municipality	Cholila	AR-26
+AR-260021	municipality	El Hoyo	AR-26
+AR-260028	municipality	El Maitén	AR-26
+AR-260035	municipality	Epuyén	AR-26
+AR-260042	municipality	Lago Puelo	AR-26
+AR-260049	municipality	Comodoro Rivadavia	AR-26
+AR-260056	municipality	Rada Tilly	AR-26
+AR-260063	municipality	Camarones	AR-26
+AR-26007	department	Biedma	AR-26
+AR-260070	municipality	Corcovado	AR-26
+AR-260077	municipality	Esquel	AR-26
+AR-260084	municipality	Trevelin	AR-26
+AR-260091	municipality	Dolavon	AR-26
+AR-260098	municipality	Gaiman	AR-26
+AR-260105	municipality	Tecka	AR-26
+AR-260112	municipality	Rawson	AR-26
+AR-260119	municipality	Trelew	AR-26
+AR-260126	municipality	Alto Río Senguer	AR-26
+AR-260133	municipality	Río Mayo	AR-26
+AR-26014	department	Cushamen	AR-26
+AR-260140	municipality	Sarmiento	AR-26
+AR-260147	municipality	Gobernador Costa	AR-26
+AR-260154	municipality	José de San Martín	AR-26
+AR-260161	municipality	Río Pico	AR-26
+AR-26021	department	Escalante	AR-26
+AR-26028	department	Florentino Ameghino	AR-26
+AR-26035	department	Futaleufú	AR-26
+AR-26042	department	Gaiman	AR-26
+AR-26049	department	Gastre	AR-26
+AR-26056	department	Languiñeo	AR-26
+AR-26063	department	Mártires	AR-26
+AR-26070	department	Paso de Indios	AR-26
+AR-26077	department	Rawson	AR-26
+AR-26084	department	Río Senguer	AR-26
+AR-26091	department	Sarmiento	AR-26
+AR-26098	department	Tehuelches	AR-26
+AR-26105	department	Telsen	AR-26
+AR-265007	municipality	Gualjaina	AR-26
+AR-265014	municipality	28 de Julio	AR-26
+AR-265021	municipality	Paso de Indios	AR-26
+AR-265028	municipality	Puerto Pirámides	AR-26
+AR-268014	municipality	Cushamen	AR-26
+AR-268021	municipality	Cerro Centinela	AR-26
+AR-268028	municipality	Dique Florentino Ameghino	AR-26
+AR-268035	municipality	Gastre	AR-26
+AR-268042	municipality	Lagunita Salada	AR-26
+AR-268049	municipality	Aldea Epulef	AR-26
+AR-268056	municipality	Carrenleufú	AR-26
+AR-268063	municipality	Colan Conhue	AR-26
+AR-268070	municipality	Paso del Sapo	AR-26
+AR-268077	municipality	Las Plumas	AR-26
+AR-268084	municipality	Los Altares	AR-26
+AR-268091	municipality	Aldea Beleiro	AR-26
+AR-268098	municipality	Doctor Ricardo Rojas	AR-26
+AR-268105	municipality	Facundo	AR-26
+AR-268112	municipality	Lago Blanco	AR-26
+AR-268119	municipality	Buen Pasto	AR-26
+AR-268126	municipality	Gan Gan	AR-26
+AR-268133	municipality	Telsen	AR-26
+AR-268147	municipality	Dr. Atilio Oscar Viglione	AR-26
+AR-30	province	Entre Ríos		America/Argentina/Cordoba
+AR-300007	municipality	Colón	AR-30
+AR-300014	municipality	San José	AR-30
+AR-300021	municipality	Ubajay	AR-30
+AR-300028	municipality	Villa Elisa	AR-30
+AR-300035	municipality	Colonia Ayuí	AR-30
+AR-300042	municipality	Concordia	AR-30
+AR-300049	municipality	Estancia Grande	AR-30
+AR-300056	municipality	La Criolla	AR-30
+AR-300063	municipality	Los Charrúas	AR-30
+AR-300070	municipality	Puerto Yeruá	AR-30
+AR-300077	municipality	Aldea Valle María	AR-30
+AR-30008	department	Colón	AR-30
+AR-300084	municipality	Diamante	AR-30
+AR-300091	municipality	General Ramírez	AR-30
+AR-300098	municipality	Villa Libertador San Martín	AR-30
+AR-300105	municipality	Chajarí	AR-30
+AR-300112	municipality	Federación	AR-30
+AR-300115	municipality	Los Conquistadores	AR-30
+AR-300119	municipality	San Jaime de la Frontera	AR-30
+AR-300126	municipality	Santa Ana	AR-30
+AR-300133	municipality	Villa del Rosario	AR-30
+AR-300140	municipality	Conscripto Bernardi	AR-30
+AR-300147	municipality	Federal	AR-30
+AR-30015	department	Concordia	AR-30
+AR-300154	municipality	Sauce de Luna	AR-30
+AR-300161	municipality	San José de Feliciano	AR-30
+AR-300168	municipality	General Galarza	AR-30
+AR-300175	municipality	Gualeguay	AR-30
+AR-300182	municipality	Aldea San Antonio	AR-30
+AR-300184	municipality	Enrique Carbó	AR-30
+AR-300185	municipality	Gilbert	AR-30
+AR-300189	municipality	San José de Gualeguaychú	AR-30
+AR-300196	municipality	Larroque	AR-30
+AR-300199	municipality	Pueblo General Belgrano	AR-30
+AR-300203	municipality	Urdinarrain	AR-30
+AR-30021	department	Diamante	AR-30
+AR-300210	municipality	Ceibas	AR-30
+AR-300217	municipality	Ibicuy	AR-30
+AR-300224	municipality	Villa Paranacito	AR-30
+AR-300231	municipality	Alcaraz	AR-30
+AR-300238	municipality	Bovril	AR-30
+AR-300245	municipality	La Paz	AR-30
+AR-300252	municipality	Piedras Blancas	AR-30
+AR-300255	municipality	San Gustavo	AR-30
+AR-300259	municipality	Santa Elena	AR-30
+AR-300266	municipality	Villa Aranguren	AR-30
+AR-300273	municipality	Villa Sabá Z. Hernández	AR-30
+AR-30028	department	Federación	AR-30
+AR-300280	municipality	Lucas González	AR-30
+AR-300287	municipality	Nogoyá	AR-30
+AR-300294	municipality	Cerrito	AR-30
+AR-300297	municipality	Colonia Avellaneda	AR-30
+AR-300301	municipality	Crespo	AR-30
+AR-300308	municipality	Hasenkamp	AR-30
+AR-300315	municipality	Hernandarias	AR-30
+AR-300322	municipality	María Grande	AR-30
+AR-300329	municipality	Oro Verde	AR-30
+AR-300336	municipality	Paraná	AR-30
+AR-300343	municipality	San Benito	AR-30
+AR-30035	department	Federal	AR-30
+AR-300350	municipality	Seguí	AR-30
+AR-300357	municipality	Tabossi	AR-30
+AR-300364	municipality	Viale	AR-30
+AR-300371	municipality	Villa Urquiza	AR-30
+AR-300378	municipality	General Campos	AR-30
+AR-300385	municipality	San Salvador	AR-30
+AR-300392	municipality	Gobernador Mansilla	AR-30
+AR-300399	municipality	Maciá	AR-30
+AR-300406	municipality	Rosario del Tala	AR-30
+AR-300413	municipality	Basavilbaso	AR-30
+AR-30042	department	Feliciano	AR-30
+AR-300420	municipality	Caseros	AR-30
+AR-300423	municipality	Colonia Elía	AR-30
+AR-300427	municipality	Concepción del Uruguay	AR-30
+AR-300434	municipality	Herrera	AR-30
+AR-300437	municipality	1º de Mayo	AR-30
+AR-300441	municipality	Pronunciamiento	AR-30
+AR-300448	municipality	San Justo	AR-30
+AR-300455	municipality	Santa Anita	AR-30
+AR-300462	municipality	Villa Mantero	AR-30
+AR-300469	municipality	Victoria	AR-30
+AR-300476	municipality	Villa Clara	AR-30
+AR-300483	municipality	Villa Domínguez	AR-30
+AR-30049	department	Gualeguay	AR-30
+AR-300490	municipality	Villaguay	AR-30
+AR-30056	department	Gualeguaychú	AR-30
+AR-30063	department	Islas del Ibicuy	AR-30
+AR-30070	department	La Paz	AR-30
+AR-30077	department	Nogoyá	AR-30
+AR-30084	department	Paraná	AR-30
+AR-30088	department	San Salvador	AR-30
+AR-30091	department	Tala	AR-30
+AR-30098	department	Uruguay	AR-30
+AR-30105	department	Victoria	AR-30
+AR-30113	department	Villaguay	AR-30
+AR-302007	municipality	Arroyo Barú	AR-30
+AR-302035	municipality	La Clarita	AR-30
+AR-302042	municipality	Pueblo Cazes	AR-30
+AR-302077	municipality	General Roca	AR-30
+AR-302084	municipality	Nueva Escocia	AR-30
+AR-302091	municipality	Pedernal	AR-30
+AR-302112	municipality	Aldea Protestante	AR-30
+AR-302126	municipality	Aldea Spatzenkutter	AR-30
+AR-302133	municipality	Colonia Ensayo	AR-30
+AR-302161	municipality	Gobernador Racedo	AR-30
+AR-302175	municipality	Las Cuevas	AR-30
+AR-302287	municipality	El Cimarrón	AR-30
+AR-302308	municipality	Nueva Vizcaya	AR-30
+AR-302376	municipality	San Víctor	AR-30
+AR-302383	municipality	Aldea Asunción	AR-30
+AR-302411	municipality	Distrito Sexto	AR-30
+AR-302453	municipality	Aldea San Juan	AR-30
+AR-302512	municipality	Estación Parera	AR-30
+AR-302526	municipality	Irazusta	AR-30
+AR-302596	municipality	Colonia Avigdor	AR-30
+AR-302638	municipality	El Solar	AR-30
+AR-302666	municipality	Ombú	AR-30
+AR-302780	municipality	Don Cristóbal II	AR-30
+AR-302787	municipality	Febre	AR-30
+AR-302808	municipality	XX de Septiembre	AR-30
+AR-302836	municipality	Aldea Santa María	AR-30
+AR-302843	municipality	Aldea Santa Rosa	AR-30
+AR-302899	municipality	Colonia Crespo	AR-30
+AR-302927	municipality	El Palenque	AR-30
+AR-302941	municipality	Estación Sosa	AR-30
+AR-302948	municipality	Gobernador Etchevehere	AR-30
+AR-302955	municipality	La Picada	AR-30
+AR-302962	municipality	Las Garzas	AR-30
+AR-302976	municipality	Paraje Las Tunas	AR-30
+AR-302999	municipality	Puerto Curtiembre	AR-30
+AR-303020	municipality	Sauce Montrull	AR-30
+AR-303027	municipality	Sauce Pinto	AR-30
+AR-303034	municipality	Tezanos Pinto	AR-30
+AR-303041	municipality	Villa Fontana	AR-30
+AR-303091	municipality	Durazno	AR-30
+AR-303098	municipality	Gobernador Echagüe	AR-30
+AR-303112	municipality	Gobernador Sola	AR-30
+AR-303119	municipality	Guardamonte	AR-30
+AR-303154	municipality	Comuna Tala	AR-30
+AR-303161	municipality	Las Moscas	AR-30
+AR-303168	municipality	Líbaros	AR-30
+AR-303175	municipality	Rocamora	AR-30
+AR-303182	municipality	San Cipriano	AR-30
+AR-303189	municipality	San Marcial	AR-30
+AR-303196	municipality	Antelo	AR-30
+AR-303245	municipality	Rincón de Nogoyá	AR-30
+AR-303252	municipality	Rincón del Doll	AR-30
+AR-303273	municipality	Ingeniero Sajaroff	AR-30
+AR-303280	municipality	Jubileo	AR-30
+AR-303329	municipality	Paso de La Laguna	AR-30
+AR-309005	municipality	San Miguel	AR-30
+AR-309007	municipality	Colonia San Anselmo y Aledañas	AR-30
+AR-309010	municipality	Hambis	AR-30
+AR-309015	municipality	Hocker	AR-30
+AR-309030	municipality	Pueblo Liebig	AR-30
+AR-309035	municipality	Clodomiro Ledesma	AR-30
+AR-309045	municipality	El Redomón	AR-30
+AR-309050	municipality	Estación Yeruá	AR-30
+AR-309055	municipality	Estación Yuquerí	AR-30
+AR-309070	municipality	San Justo	AR-30
+AR-309075	municipality	Aldea Brasilera	AR-30
+AR-309080	municipality	Aldea Grapschental	AR-30
+AR-309090	municipality	Aldea Salto	AR-30
+AR-309105	municipality	Costa Grande	AR-30
+AR-309110	municipality	Estación Camps	AR-30
+AR-309120	municipality	General Alvear	AR-30
+AR-309125	municipality	Isletas	AR-30
+AR-309135	municipality	Colonia Alemana	AR-30
+AR-309140	municipality	Colonia La Argentina	AR-30
+AR-309143	municipality	Colonia Santa María y Las Margaritas	AR-30
+AR-309145	municipality	Colonia Tunas	AR-30
+AR-309150	municipality	Gualeguaycito	AR-30
+AR-309155	municipality	La Florida	AR-30
+AR-309160	municipality	La Fraternidad y Santa Juana	AR-30
+AR-309165	municipality	Paraje Guayaquil	AR-30
+AR-309175	municipality	San Pedro	AR-30
+AR-309180	municipality	San Ramón	AR-30
+AR-309185	municipality	San Roque	AR-30
+AR-309190	municipality	Arroyo del Medio	AR-30
+AR-309192	municipality	Arroyo Las Tunas	AR-30
+AR-309193	municipality	Banderas	AR-30
+AR-309195	municipality	Distrito Diego López	AR-30
+AR-309205	municipality	El Gramiyal	AR-30
+AR-309210	municipality	Loma Limpia	AR-30
+AR-309220	municipality	Paso Duarte	AR-30
+AR-309225	municipality	Santa Lucía	AR-30
+AR-309230	municipality	Distrito Chañar	AR-30
+AR-309235	municipality	La Esmeralda	AR-30
+AR-309240	municipality	La Hierra	AR-30
+AR-309245	municipality	La Verbena	AR-30
+AR-309250	municipality	Laguna Benítez	AR-30
+AR-309255	municipality	Las Mulitas	AR-30
+AR-309260	municipality	Mulas Grandes	AR-30
+AR-309275	municipality	Distrito Cuarto	AR-30
+AR-309280	municipality	Distrito Primero	AR-30
+AR-309285	municipality	Distrito Quinto	AR-30
+AR-309295	municipality	Estación Lazo	AR-30
+AR-309300	municipality	González Calderón	AR-30
+AR-309305	municipality	Monte Redondo	AR-30
+AR-309310	municipality	Punta del Monte	AR-30
+AR-309325	municipality	Costa San Antonio	AR-30
+AR-309330	municipality	Costa Uruguay Norte	AR-30
+AR-309335	municipality	Costa Uruguay Sur	AR-30
+AR-309340	municipality	Cuchilla Redonda	AR-30
+AR-309345	municipality	Distrito Talitas	AR-30
+AR-309355	municipality	Estación Escriña	AR-30
+AR-309365	municipality	General Almada	AR-30
+AR-309375	municipality	Las Mercedes	AR-30
+AR-309380	municipality	Pastor Britos	AR-30
+AR-309385	municipality	Perdices	AR-30
+AR-309395	municipality	Rincón del Cinto	AR-30
+AR-309400	municipality	Rincón del Gato	AR-30
+AR-309405	municipality	Médanos	AR-30
+AR-309410	municipality	Ñancay	AR-30
+AR-309415	municipality	Alcaraz Norte	AR-30
+AR-309420	municipality	Alcaraz Sur	AR-30
+AR-309430	municipality	Colonia Carrasco	AR-30
+AR-309435	municipality	Colonia Oficial N° 13	AR-30
+AR-309440	municipality	Colonia Oficial Nº 3 y 14	AR-30
+AR-309445	municipality	Colonia Viraró	AR-30
+AR-309450	municipality	El Quebracho	AR-30
+AR-309460	municipality	Estaquitas	AR-30
+AR-309465	municipality	La Providencia	AR-30
+AR-309470	municipality	Las Toscas	AR-30
+AR-309480	municipality	Picada Berón	AR-30
+AR-309485	municipality	Puerto Algarrobo	AR-30
+AR-309495	municipality	San Ramírez	AR-30
+AR-309497	municipality	Saucecito	AR-30
+AR-309500	municipality	Sir Leonard	AR-30
+AR-309505	municipality	Yacaré	AR-30
+AR-309510	municipality	Yeso Oeste	AR-30
+AR-309515	municipality	Aldea San Miguel	AR-30
+AR-309520	municipality	Betbeder	AR-30
+AR-309525	municipality	Crucesitas Octava	AR-30
+AR-309530	municipality	Crucesitas Séptima	AR-30
+AR-309535	municipality	Crucesitas Tercera	AR-30
+AR-309540	municipality	Distrito Chiqueros	AR-30
+AR-309543	municipality	Distrito Sauce	AR-30
+AR-309545	municipality	Don Cristóbal I	AR-30
+AR-309560	municipality	Justo José de Urquiza	AR-30
+AR-309565	municipality	Laurencena	AR-30
+AR-309575	municipality	Aldea Eigenfeld	AR-30
+AR-309580	municipality	Maria Luisa	AR-30
+AR-309585	municipality	Aldea San Antonio	AR-30
+AR-309590	municipality	Aldea San Rafael	AR-30
+AR-309605	municipality	Antonio Tomás	AR-30
+AR-309610	municipality	Arroyo Burgos	AR-30
+AR-309615	municipality	Arroyo Corralito	AR-30
+AR-309620	municipality	Arroyo Maturrango	AR-30
+AR-309625	municipality	Arroyo Palo Seco	AR-30
+AR-309635	municipality	Colonia Celina	AR-30
+AR-309650	municipality	Colonia Merou	AR-30
+AR-309670	municipality	Distrito Tala	AR-30
+AR-309680	municipality	El Pingo	AR-30
+AR-309685	municipality	Espinillo Norte	AR-30
+AR-309705	municipality	María Grande 2º	AR-30
+AR-309710	municipality	Paso de la Arena	AR-30
+AR-309715	municipality	Paso de las Piedras	AR-30
+AR-309720	municipality	Pueblo Brugo	AR-30
+AR-309730	municipality	Quebracho	AR-30
+AR-309735	municipality	Santa Luisa	AR-30
+AR-309770	municipality	Colonia Baylina	AR-30
+AR-309775	municipality	Colonia Oficial Nº 5	AR-30
+AR-309780	municipality	San Ernesto	AR-30
+AR-309785	municipality	Walter Moss	AR-30
+AR-309790	municipality	Altamirano Sur	AR-30
+AR-309795	municipality	Arroyo Cle	AR-30
+AR-309820	municipality	La Ollita	AR-30
+AR-309825	municipality	Las Guachas	AR-30
+AR-309830	municipality	Sauce Sur	AR-30
+AR-309832	municipality	Arroyo Gená	AR-30
+AR-309880	municipality	Chilcas	AR-30
+AR-309885	municipality	Distrito Pajonal	AR-30
+AR-309890	municipality	Hinojal	AR-30
+AR-309895	municipality	Laguna del Pescado	AR-30
+AR-309900	municipality	Molino Doll	AR-30
+AR-309905	municipality	Montoya	AR-30
+AR-309917	municipality	Colonia Adivino	AR-30
+AR-309920	municipality	Estación Raíces	AR-30
+AR-309935	municipality	Lucas Norte	AR-30
+AR-309940	municipality	Lucas Sur Primero	AR-30
+AR-309945	municipality	Lucas Sur Segundo	AR-30
+AR-309950	municipality	Mojones Norte	AR-30
+AR-309955	municipality	Mojones Sur	AR-30
+AR-309957	municipality	Paraje Los Algarrobos	AR-30
+AR-309965	municipality	Raíces Oeste	AR-30
+AR-34	province	Formosa		America/Argentina/Cordoba
+AR-340007	municipality	Laguna Yema	AR-34
+AR-340028	municipality	Formosa	AR-34
+AR-340049	municipality	General Lucio Victorio Mansilla	AR-34
+AR-340056	municipality	Herradura	AR-34
+AR-340063	municipality	Misión San Francisco de Laishi	AR-34
+AR-34007	department	Bermejo	AR-34
+AR-340070	municipality	Villa Escolar	AR-34
+AR-340077	municipality	Ingeniero Guillermo Nicasio Juárez	AR-34
+AR-340091	municipality	Comandante Fontana	AR-34
+AR-340098	municipality	Estanislao del Campo	AR-34
+AR-340112	municipality	General Manuel Belgrano	AR-34
+AR-340119	municipality	Villa General Güemes	AR-34
+AR-340126	municipality	Ibarreta	AR-34
+AR-340133	municipality	Las Lomitas	AR-34
+AR-34014	department	Formosa	AR-34
+AR-340140	municipality	Pozo del Tigre	AR-34
+AR-340147	municipality	San Martín Dos	AR-34
+AR-340168	municipality	El Espinillo	AR-34
+AR-340175	municipality	Misión Tacaaglé	AR-34
+AR-340189	municipality	Clorinda	AR-34
+AR-340196	municipality	Laguna Blanca	AR-34
+AR-340203	municipality	Laguna Naick Neck	AR-34
+AR-34021	department	Laishi	AR-34
+AR-340210	municipality	Riacho He He	AR-34
+AR-340224	municipality	El Colorado	AR-34
+AR-340231	municipality	Mayor Villafañe	AR-34
+AR-340238	municipality	Palo Santo	AR-34
+AR-340245	municipality	Pirané	AR-34
+AR-340252	municipality	Villa Dos Trece	AR-34
+AR-340259	municipality	El Chorro	AR-34
+AR-34028	department	Matacos	AR-34
+AR-34035	department	Patiño	AR-34
+AR-34042	department	Pilagás	AR-34
+AR-34049	department	Pilcomayo	AR-34
+AR-34056	department	Pirané	AR-34
+AR-34063	department	Ramón Lista	AR-34
+AR-345007	municipality	Los Chiriguanos	AR-34
+AR-345014	municipality	Colonia Pastoril	AR-34
+AR-345021	municipality	Gran Guardia	AR-34
+AR-345028	municipality	San Hilario	AR-34
+AR-345042	municipality	Fortín Lugones	AR-34
+AR-345049	municipality	Subteniente Perín	AR-34
+AR-345056	municipality	Buena Vista	AR-34
+AR-345063	municipality	Tres Lagunas	AR-34
+AR-345070	municipality	Siete Palmas	AR-34
+AR-349105	municipality	Portón Negro	AR-34
+AR-38	province	Jujuy		America/Argentina/Jujuy
+AR-380014	municipality	Abra Pampa	AR-38
+AR-380035	municipality	San Salvador de Jujuy	AR-38
+AR-380042	municipality	Yala	AR-38
+AR-380049	municipality	Aguas Calientes	AR-38
+AR-380056	municipality	El Carmen	AR-38
+AR-380063	municipality	Monterrico	AR-38
+AR-38007	department	Cochinoca	AR-38
+AR-380070	municipality	Pampa Blanca	AR-38
+AR-380074	municipality	Puesto Viejo	AR-38
+AR-380077	municipality	Perico	AR-38
+AR-380091	municipality	El Aguilar	AR-38
+AR-380105	municipality	Humahuaca	AR-38
+AR-380119	municipality	Caimancito	AR-38
+AR-380126	municipality	Calilegua	AR-38
+AR-380133	municipality	Fraile Pintado	AR-38
+AR-38014	department	El Carmen	AR-38
+AR-380140	municipality	Libertador General San Martín	AR-38
+AR-380147	municipality	Yuto	AR-38
+AR-380154	municipality	Palpalá	AR-38
+AR-380161	municipality	San Antonio	AR-38
+AR-380196	municipality	La Esperanza	AR-38
+AR-380203	municipality	La Mendieta	AR-38
+AR-38021	department	Dr. Manuel Belgrano	AR-38
+AR-380224	municipality	San Pedro de Jujuy	AR-38
+AR-380238	municipality	El Talar	AR-38
+AR-380245	municipality	Palma Sola	AR-38
+AR-380252	municipality	Santa Clara	AR-38
+AR-38028	department	Humahuaca	AR-38
+AR-380322	municipality	Maimará	AR-38
+AR-380329	municipality	Tilcara	AR-38
+AR-38035	department	Ledesma	AR-38
+AR-380406	municipality	La Quiaca	AR-38
+AR-38042	department	Palpalá	AR-38
+AR-38049	department	Rinconada	AR-38
+AR-38056	department	San Antonio	AR-38
+AR-38063	department	San Pedro	AR-38
+AR-38070	department	Santa Bárbara	AR-38
+AR-38077	department	Santa Catalina	AR-38
+AR-38084	department	Susques	AR-38
+AR-38094	department	Tilcara	AR-38
+AR-38098	department	Tumbaya	AR-38
+AR-38105	department	Valle Grande	AR-38
+AR-38112	department	Yavi	AR-38
+AR-386007	municipality	Abdón Castro Tolay	AR-38
+AR-386014	municipality	Abralaite	AR-38
+AR-386021	municipality	Puesto del Marquez	AR-38
+AR-386056	municipality	Hipólito Yrigoyen	AR-38
+AR-386060	municipality	Palca de Aparzo	AR-38
+AR-386063	municipality	Tres Cruces	AR-38
+AR-386067	municipality	Uquia	AR-38
+AR-386070	municipality	Mina Pirquitas	AR-38
+AR-386077	municipality	Rinconada	AR-38
+AR-386091	municipality	Arrayanal	AR-38
+AR-386098	municipality	El Fuerte	AR-38
+AR-386105	municipality	Rodeito	AR-38
+AR-386112	municipality	Rosario de Río Grande	AR-38
+AR-386119	municipality	El Piquete	AR-38
+AR-386126	municipality	Vinalito	AR-38
+AR-386133	municipality	Cieneguillas	AR-38
+AR-386140	municipality	Cusi Cusi	AR-38
+AR-386147	municipality	Santa Catalina	AR-38
+AR-386154	municipality	Catua	AR-38
+AR-386161	municipality	Coranzuli	AR-38
+AR-386168	municipality	Susques	AR-38
+AR-386175	municipality	Huacalera	AR-38
+AR-386179	municipality	El Moreno	AR-38
+AR-386189	municipality	Purmamarca	AR-38
+AR-386196	municipality	Tumbaya	AR-38
+AR-386203	municipality	Volcán	AR-38
+AR-386210	municipality	Caspalá	AR-38
+AR-386217	municipality	Pampichuela	AR-38
+AR-386224	municipality	San Francisco	AR-38
+AR-386231	municipality	Santa Ana	AR-38
+AR-386238	municipality	Valle Grande	AR-38
+AR-386245	municipality	Barrios	AR-38
+AR-386252	municipality	Cangrejillos	AR-38
+AR-386259	municipality	El Cóndor	AR-38
+AR-386266	municipality	Pumahuasi	AR-38
+AR-386273	municipality	Yavi	AR-38
+AR-42	province	La Pampa		America/Argentina/Salta
+AR-420007	municipality	Abramo	AR-42
+AR-420011	municipality	Algarrobo del Águila	AR-42
+AR-420014	municipality	Alpachiri	AR-42
+AR-420021	municipality	Alta Italia	AR-42
+AR-420028	municipality	Anguil	AR-42
+AR-420035	municipality	Arata	AR-42
+AR-420042	municipality	Ataliva Roca	AR-42
+AR-420049	municipality	Bernardo Larroudé	AR-42
+AR-420056	municipality	Bernasconi	AR-42
+AR-420063	municipality	Caleufú	AR-42
+AR-42007	department	Atreucó	AR-42
+AR-420070	municipality	Carro Quemado	AR-42
+AR-420077	municipality	Catriló	AR-42
+AR-420084	municipality	Ceballos	AR-42
+AR-420091	municipality	Colonia Barón	AR-42
+AR-420098	municipality	Conhelo	AR-42
+AR-420105	municipality	Coronel Hilario Lagos	AR-42
+AR-420112	municipality	Doblas	AR-42
+AR-420116	municipality	Dorila	AR-42
+AR-420119	municipality	Eduardo Castex	AR-42
+AR-420126	municipality	Embajador Martini	AR-42
+AR-420133	municipality	General Acha	AR-42
+AR-42014	department	Caleu Caleu	AR-42
+AR-420140	municipality	General Campos	AR-42
+AR-420147	municipality	General Pico	AR-42
+AR-420154	municipality	General San Martín	AR-42
+AR-420158	municipality	Gobernador Duval	AR-42
+AR-420161	municipality	Guatraché	AR-42
+AR-420168	municipality	Ingeniero Luiggi	AR-42
+AR-420175	municipality	Intendente Alvear	AR-42
+AR-420182	municipality	Jacinto Aráuz	AR-42
+AR-420189	municipality	La Adela	AR-42
+AR-420196	municipality	La Humada	AR-42
+AR-42021	department	Capital	AR-42
+AR-420210	municipality	La Maruja	AR-42
+AR-420217	municipality	Lonquimay	AR-42
+AR-420224	municipality	Luan Toro	AR-42
+AR-420231	municipality	Macachín	AR-42
+AR-420238	municipality	Mauricio Mayer	AR-42
+AR-420245	municipality	Metileo	AR-42
+AR-420252	municipality	Miguel Cané	AR-42
+AR-420259	municipality	Miguel Riglos	AR-42
+AR-420266	municipality	Monte Nievas	AR-42
+AR-420273	municipality	Parera	AR-42
+AR-42028	department	Catriló	AR-42
+AR-420280	municipality	Puelches	AR-42
+AR-420287	municipality	Puelén	AR-42
+AR-420294	municipality	Quehué	AR-42
+AR-420301	municipality	Quemú Quemú	AR-42
+AR-420308	municipality	Rancul	AR-42
+AR-420315	municipality	Realicó	AR-42
+AR-420322	municipality	Rolón	AR-42
+AR-420329	municipality	Santa Isabel	AR-42
+AR-420336	municipality	Santa Rosa	AR-42
+AR-420343	municipality	Colonia Santa Teresa	AR-42
+AR-42035	department	Conhelo	AR-42
+AR-420350	municipality	Telén	AR-42
+AR-420357	municipality	Toay	AR-42
+AR-420364	municipality	Tomás M. Anchorena	AR-42
+AR-420371	municipality	Trenel	AR-42
+AR-420378	municipality	Uriburu	AR-42
+AR-420385	municipality	Colonia 25 de Mayo	AR-42
+AR-420392	municipality	Vértiz	AR-42
+AR-420399	municipality	Victorica	AR-42
+AR-420406	municipality	Villa Mirasol	AR-42
+AR-420413	municipality	Winifreda	AR-42
+AR-42042	department	Curacó	AR-42
+AR-42049	department	Chalileo	AR-42
+AR-42056	department	Chapaleufú	AR-42
+AR-42063	department	Chical Co	AR-42
+AR-42070	department	Guatraché	AR-42
+AR-42077	department	Hucal	AR-42
+AR-42084	department	Lihuel Calel	AR-42
+AR-42091	department	Limay Mahuida	AR-42
+AR-42098	department	Loventué	AR-42
+AR-42105	department	Maracó	AR-42
+AR-42112	department	Puelén	AR-42
+AR-42119	department	Quemú Quemú	AR-42
+AR-42126	department	Rancul	AR-42
+AR-42133	department	Realicó	AR-42
+AR-42140	department	Toay	AR-42
+AR-42147	department	Trenel	AR-42
+AR-42154	department	Utracán	AR-42
+AR-422007	municipality	Casa de Piedra	AR-42
+AR-425007	municipality	Adolfo Van Praet	AR-42
+AR-425014	municipality	Agustoni	AR-42
+AR-425028	municipality	Colonia Santa María	AR-42
+AR-425042	municipality	Cuchillo Co	AR-42
+AR-425049	municipality	Chacharramendi	AR-42
+AR-425063	municipality	Falucho	AR-42
+AR-425077	municipality	La Reforma	AR-42
+AR-425084	municipality	Limay Mahuida	AR-42
+AR-425091	municipality	Loventué	AR-42
+AR-425098	municipality	Maisonave	AR-42
+AR-425105	municipality	Perú	AR-42
+AR-425112	municipality	Pichi Huinca	AR-42
+AR-425119	municipality	Quetrequén	AR-42
+AR-425126	municipality	Relmo	AR-42
+AR-425133	municipality	Rucanelo	AR-42
+AR-425140	municipality	Sarah	AR-42
+AR-425147	municipality	Speluzzi	AR-42
+AR-425154	municipality	Unanué	AR-42
+AR-46	province	La Rioja		America/Argentina/La_Rioja
+AR-460007	municipality	Arauco	AR-46
+AR-460014	municipality	La Rioja	AR-46
+AR-460021	municipality	Castro Barros	AR-46
+AR-460028	municipality	General Felipe Varela	AR-46
+AR-460035	municipality	Chamical	AR-46
+AR-460042	municipality	Chilecito	AR-46
+AR-460049	municipality	Famatina	AR-46
+AR-460056	municipality	Ángel Vicente Peñaloza	AR-46
+AR-460063	municipality	General Belgrano	AR-46
+AR-46007	department	Arauco	AR-46
+AR-460070	municipality	General Juan Facundo Quiroga	AR-46
+AR-460077	municipality	General Lamadrid	AR-46
+AR-460084	municipality	General Ortiz de Ocampo	AR-46
+AR-460091	municipality	General San Martín	AR-46
+AR-460098	municipality	Vinchina	AR-46
+AR-460105	municipality	Independencia	AR-46
+AR-460112	municipality	Rosario Vera Peñaloza	AR-46
+AR-460119	municipality	San Blas de Los Sauces	AR-46
+AR-460126	municipality	Sanagasta	AR-46
+AR-46014	department	Capital	AR-46
+AR-46021	department	Castro Barros	AR-46
+AR-46028	department	General Felipe Varela	AR-46
+AR-46035	department	Chamical	AR-46
+AR-46042	department	Chilecito	AR-46
+AR-46049	department	Famatina	AR-46
+AR-46056	department	Ángel Vicente Peñaloza	AR-46
+AR-46063	department	General Belgrano	AR-46
+AR-46070	department	General Juan Facundo Quiroga	AR-46
+AR-46077	department	General Lamadrid	AR-46
+AR-46084	department	General Ortiz de Ocampo	AR-46
+AR-46091	department	General San Martín	AR-46
+AR-46098	department	Vinchina	AR-46
+AR-46105	department	Independencia	AR-46
+AR-46112	department	Rosario Vera Peñaloza	AR-46
+AR-46119	department	San Blas de Los Sauces	AR-46
+AR-46126	department	Sanagasta	AR-46
+AR-50	province	Mendoza		America/Argentina/Mendoza
+AR-500007	municipality	Mendoza	AR-50
+AR-500014	municipality	General Alvear	AR-50
+AR-500021	municipality	Godoy Cruz	AR-50
+AR-500028	municipality	Guaymallén	AR-50
+AR-500035	municipality	Junín	AR-50
+AR-500042	municipality	La Paz	AR-50
+AR-500049	municipality	Las Heras	AR-50
+AR-500056	municipality	Lavalle	AR-50
+AR-500063	municipality	Luján de Cuyo	AR-50
+AR-50007	department	Capital	AR-50
+AR-500070	municipality	Maipú	AR-50
+AR-500077	municipality	Malargüe	AR-50
+AR-500084	municipality	Rivadavia	AR-50
+AR-500091	municipality	San Carlos	AR-50
+AR-500098	municipality	San Martín	AR-50
+AR-500105	municipality	San Rafael	AR-50
+AR-500112	municipality	Santa Rosa	AR-50
+AR-500119	municipality	Tunuyán	AR-50
+AR-500126	municipality	Tupungato	AR-50
+AR-50014	department	General Alvear	AR-50
+AR-50021	department	Godoy Cruz	AR-50
+AR-50028	department	Guaymallén	AR-50
+AR-50035	department	Junín	AR-50
+AR-50042	department	La Paz	AR-50
+AR-50049	department	Las Heras	AR-50
+AR-50056	department	Lavalle	AR-50
+AR-50063	department	Luján de Cuyo	AR-50
+AR-50070	department	Maipú	AR-50
+AR-50077	department	Malargüe	AR-50
+AR-50084	department	Rivadavia	AR-50
+AR-50091	department	San Carlos	AR-50
+AR-50098	department	San Martín	AR-50
+AR-50105	department	San Rafael	AR-50
+AR-50112	department	Santa Rosa	AR-50
+AR-50119	department	Tunuyán	AR-50
+AR-50126	department	Tupungato	AR-50
+AR-54	province	Misiones		America/Argentina/Cordoba
+AR-540007	municipality	Apóstoles	AR-54
+AR-540014	municipality	Azara	AR-54
+AR-540021	municipality	San José	AR-54
+AR-540028	municipality	Tres Capones	AR-54
+AR-540035	municipality	Aristóbulo del Valle	AR-54
+AR-540042	municipality	Campo Grande	AR-54
+AR-540049	municipality	Dos de Mayo	AR-54
+AR-540056	municipality	Bonpland	AR-54
+AR-540063	municipality	Candelaria	AR-54
+AR-54007	department	Apóstoles	AR-54
+AR-540070	municipality	Cerro Corá	AR-54
+AR-540077	municipality	Loreto	AR-54
+AR-540084	municipality	Mártires	AR-54
+AR-540091	municipality	Profundidad	AR-54
+AR-540098	municipality	Santa Ana	AR-54
+AR-540105	municipality	Fachinal	AR-54
+AR-540112	municipality	Garupá	AR-54
+AR-540119	municipality	Posadas	AR-54
+AR-540126	municipality	Concepción de la Sierra	AR-54
+AR-540133	municipality	Santa María	AR-54
+AR-54014	department	Cainguás	AR-54
+AR-540140	municipality	Colonia Delicia	AR-54
+AR-540147	municipality	Colonia Victoria	AR-54
+AR-540154	municipality	Eldorado	AR-54
+AR-540161	municipality	9 de Julio	AR-54
+AR-540168	municipality	Santiago de Liniers	AR-54
+AR-540175	municipality	Bernardo de Irigoyen	AR-54
+AR-540182	municipality	Comandante Andresito	AR-54
+AR-540189	municipality	San Antonio	AR-54
+AR-540196	municipality	El Soberbio	AR-54
+AR-540203	municipality	San Vicente	AR-54
+AR-54021	department	Candelaria	AR-54
+AR-540210	municipality	Puerto Esperanza	AR-54
+AR-540217	municipality	Puerto Iguazú	AR-54
+AR-540224	municipality	Libertad	AR-54
+AR-540231	municipality	Colonia Wanda	AR-54
+AR-540238	municipality	Almafuerte	AR-54
+AR-540245	municipality	Arroyo del Medio	AR-54
+AR-540252	municipality	Caá Yarí	AR-54
+AR-540259	municipality	Cerro Azul	AR-54
+AR-540266	municipality	Dos Arroyos	AR-54
+AR-540273	municipality	Gobernador López	AR-54
+AR-54028	department	Capital	AR-54
+AR-540280	municipality	Leandro N. Alem	AR-54
+AR-540287	municipality	Olegario V. Andrade	AR-54
+AR-540294	municipality	Capioví	AR-54
+AR-540301	municipality	El Alcázar	AR-54
+AR-540308	municipality	Garuhapé	AR-54
+AR-540315	municipality	Puerto Leoni	AR-54
+AR-540322	municipality	Puerto Rico	AR-54
+AR-540329	municipality	Ruiz de Montoya	AR-54
+AR-540336	municipality	Caraguatay	AR-54
+AR-540343	municipality	Montecarlo	AR-54
+AR-54035	department	Concepción	AR-54
+AR-540350	municipality	Puerto Piray	AR-54
+AR-540357	municipality	Campo Ramón	AR-54
+AR-540364	municipality	Campo Viera	AR-54
+AR-540371	municipality	Colonia Alberdi	AR-54
+AR-540378	municipality	General Alvear	AR-54
+AR-540385	municipality	Guaraní	AR-54
+AR-540392	municipality	Los Helechos	AR-54
+AR-540399	municipality	Oberá	AR-54
+AR-540406	municipality	Panambí	AR-54
+AR-540413	municipality	San Martín	AR-54
+AR-54042	department	Eldorado	AR-54
+AR-540420	municipality	Colonia Polana	AR-54
+AR-540427	municipality	Corpus Christi	AR-54
+AR-540434	municipality	General Urquiza	AR-54
+AR-540441	municipality	Gobernador Roca	AR-54
+AR-540448	municipality	Hipólito Yrigoyen	AR-54
+AR-540455	municipality	Jardín América	AR-54
+AR-540462	municipality	San Ignacio	AR-54
+AR-540469	municipality	Santo Pipó	AR-54
+AR-540476	municipality	Florentino Ameghino	AR-54
+AR-540483	municipality	Itacaruaré	AR-54
+AR-54049	department	General Manuel Belgrano	AR-54
+AR-540490	municipality	Mojón Grande	AR-54
+AR-540497	municipality	San Javier	AR-54
+AR-540501	municipality	Pozo Azul	AR-54
+AR-540504	municipality	San Pedro	AR-54
+AR-540511	municipality	Alba Posse	AR-54
+AR-540518	municipality	Colonia Aurora	AR-54
+AR-540525	municipality	25 de Mayo	AR-54
+AR-54056	department	Guaraní	AR-54
+AR-54063	department	Iguazú	AR-54
+AR-54070	department	Leandro N. Alem	AR-54
+AR-54077	department	Libertador General San Martín	AR-54
+AR-54084	department	Montecarlo	AR-54
+AR-54091	department	Oberá	AR-54
+AR-54098	department	San Ignacio	AR-54
+AR-54105	department	San Javier	AR-54
+AR-54112	department	San Pedro	AR-54
+AR-54119	department	25 de Mayo	AR-54
+AR-58	province	Neuquén		America/Argentina/Salta
+AR-580007	municipality	Aluminé	AR-58
+AR-580014	municipality	Añelo	AR-58
+AR-580021	municipality	San Patricio del Chañar	AR-58
+AR-580028	municipality	Las Coloradas	AR-58
+AR-580035	municipality	Piedra del Águila	AR-58
+AR-580042	municipality	Centenario	AR-58
+AR-580049	municipality	Cutral Co	AR-58
+AR-580056	municipality	Neuquén	AR-58
+AR-580063	municipality	Plaza Huincul	AR-58
+AR-58007	department	Aluminé	AR-58
+AR-580070	municipality	Plottier	AR-58
+AR-580077	municipality	Senillosa	AR-58
+AR-580084	municipality	Villa El Chocón	AR-58
+AR-580091	municipality	Vista Alegre	AR-58
+AR-580098	municipality	Chos Malal	AR-58
+AR-580105	municipality	Tricao Malal	AR-58
+AR-580112	municipality	Junín de los Andes	AR-58
+AR-580119	municipality	San Martín de los Andes	AR-58
+AR-580126	municipality	Loncopué	AR-58
+AR-580133	municipality	Villa La Angostura	AR-58
+AR-58014	department	Añelo	AR-58
+AR-580140	municipality	Andacollo	AR-58
+AR-580147	municipality	Huinganco	AR-58
+AR-580154	municipality	Las Ovejas	AR-58
+AR-580161	municipality	Los Miches	AR-58
+AR-580168	municipality	Caviahue - Copahue	AR-58
+AR-580175	municipality	El Cholar	AR-58
+AR-580182	municipality	El Huecú	AR-58
+AR-580189	municipality	Taquimilán	AR-58
+AR-580196	municipality	Barrancas	AR-58
+AR-580203	municipality	Buta Ranquil	AR-58
+AR-58021	department	Catán Lil	AR-58
+AR-580210	municipality	Rincón de los Sauces	AR-58
+AR-580217	municipality	Picún Leufú	AR-58
+AR-580224	municipality	Bajada del Agrio	AR-58
+AR-580231	municipality	Las Lajas	AR-58
+AR-580238	municipality	Mariano Moreno	AR-58
+AR-580245	municipality	Zapala	AR-58
+AR-580252	municipality	Villa Pehuenia	AR-58
+AR-58028	department	Collón Curá	AR-58
+AR-58035	department	Confluencia	AR-58
+AR-58042	department	Chos Malal	AR-58
+AR-58049	department	Huiliches	AR-58
+AR-58056	department	Lácar	AR-58
+AR-58063	department	Loncopué	AR-58
+AR-58070	department	Los Lagos	AR-58
+AR-58077	department	Minas	AR-58
+AR-58084	department	Ñorquín	AR-58
+AR-58091	department	Pehuenches	AR-58
+AR-58098	department	Picún Leufú	AR-58
+AR-58105	department	Picunches	AR-58
+AR-58112	department	Zapala	AR-58
+AR-585014	municipality	Aguada San Roque	AR-58
+AR-585021	municipality	Los Chihuidos	AR-58
+AR-585028	municipality	Pilo Lil	AR-58
+AR-585035	municipality	Santo Tomás	AR-58
+AR-585042	municipality	Sauzal Bonito	AR-58
+AR-585049	municipality	Coyuco - Cochico	AR-58
+AR-585056	municipality	Villa Curi Leuvú	AR-58
+AR-585063	municipality	Chorriaca	AR-58
+AR-585070	municipality	Villa Traful	AR-58
+AR-585077	municipality	Guañacos	AR-58
+AR-585084	municipality	Manzano Amargo	AR-58
+AR-585091	municipality	Varvarco - Invernada Vieja	AR-58
+AR-585098	municipality	Villa del Nahueve	AR-58
+AR-585105	municipality	Octavio Pico	AR-58
+AR-585112	municipality	El Sauce	AR-58
+AR-585119	municipality	Paso Aguerre	AR-58
+AR-585126	municipality	Quili Malal	AR-58
+AR-585133	municipality	Covunco Abajo	AR-58
+AR-585140	municipality	Los Catutos	AR-58
+AR-585147	municipality	Ramón M. Castro	AR-58
+AR-585154	municipality	Villa Puente Picún Leufú	AR-58
+AR-62	province	Río Negro		America/Argentina/Salta
+AR-620007	municipality	Guardia Mitre	AR-62
+AR-620014	municipality	Viedma	AR-62
+AR-620021	municipality	Chimpay	AR-62
+AR-620028	municipality	Choele Choel	AR-62
+AR-620035	municipality	Coronel Belisle	AR-62
+AR-620042	municipality	Darwin	AR-62
+AR-620049	municipality	Lamarque	AR-62
+AR-620056	municipality	Luis Beltrán	AR-62
+AR-620063	municipality	Pomona	AR-62
+AR-62007	department	Adolfo Alsina	AR-62
+AR-620070	municipality	El Bolsón	AR-62
+AR-620077	municipality	San Carlos de Bariloche	AR-62
+AR-620084	municipality	General Conesa	AR-62
+AR-620091	municipality	Allen	AR-62
+AR-620098	municipality	Campo Grande	AR-62
+AR-620105	municipality	Catriel	AR-62
+AR-620112	municipality	Cervantes	AR-62
+AR-620119	municipality	Chichinales	AR-62
+AR-620126	municipality	Cinco Saltos	AR-62
+AR-620133	municipality	Cipolletti	AR-62
+AR-62014	department	Avellaneda	AR-62
+AR-620140	municipality	Contralmirante Cordero	AR-62
+AR-620147	municipality	General Enrique Godoy	AR-62
+AR-620154	municipality	General Fernández Oro	AR-62
+AR-620161	municipality	General Roca	AR-62
+AR-620168	municipality	Ingeniero Huergo	AR-62
+AR-620175	municipality	Mainqué	AR-62
+AR-620182	municipality	Villa Regina	AR-62
+AR-620189	municipality	Ministro Ramos Mexía	AR-62
+AR-620196	municipality	Sierra Colorada	AR-62
+AR-620203	municipality	Ñorquinco	AR-62
+AR-62021	department	Bariloche	AR-62
+AR-620210	municipality	Río Colorado	AR-62
+AR-620217	municipality	Comallo	AR-62
+AR-620224	municipality	Pilcaniyeu	AR-62
+AR-620231	municipality	San Antonio Oeste	AR-62
+AR-620238	municipality	Sierra Grande	AR-62
+AR-620245	municipality	Valcheta	AR-62
+AR-620252	municipality	Ingeniero Jacobacci	AR-62
+AR-620259	municipality	Los Menucos	AR-62
+AR-620266	municipality	Maquinchao	AR-62
+AR-620273	municipality	Dina Huapi	AR-62
+AR-62028	department	Conesa	AR-62
+AR-62035	department	El Cuy	AR-62
+AR-62042	department	General Roca	AR-62
+AR-62049	department	9 de Julio	AR-62
+AR-62056	department	Ñorquinco	AR-62
+AR-62063	department	Pichi Mahuida	AR-62
+AR-62070	department	Pilcaniyeu	AR-62
+AR-62077	department	San Antonio	AR-62
+AR-62084	department	Valcheta	AR-62
+AR-62091	department	25 de Mayo	AR-62
+AR-66	province	Salta		America/Argentina/Salta
+AR-660007	municipality	Apolinario Saravia	AR-66
+AR-660014	municipality	El Quebrachal	AR-66
+AR-660021	municipality	General Pizarro	AR-66
+AR-660028	municipality	Joaquín V. González	AR-66
+AR-660035	municipality	Las Lajitas	AR-66
+AR-660042	municipality	Cachi	AR-66
+AR-660049	municipality	Payogasta	AR-66
+AR-660056	municipality	Cafayate	AR-66
+AR-660063	municipality	Salta	AR-66
+AR-66007	department	Anta	AR-66
+AR-660070	municipality	San Lorenzo	AR-66
+AR-660077	municipality	San José de los Cerrillos	AR-66
+AR-660084	municipality	La Merced	AR-66
+AR-660091	municipality	Chicoana	AR-66
+AR-660098	municipality	El Carril	AR-66
+AR-660105	municipality	Campo Santo	AR-66
+AR-660112	municipality	El Bordo	AR-66
+AR-660119	municipality	General Güemes	AR-66
+AR-660126	municipality	Aguaray	AR-66
+AR-660133	municipality	Embarcación	AR-66
+AR-66014	department	Cachi	AR-66
+AR-660140	municipality	General Ballivián	AR-66
+AR-660147	municipality	General Mosconi	AR-66
+AR-660154	municipality	Profesor Salvador Mazza	AR-66
+AR-660161	municipality	Tartagal	AR-66
+AR-660168	municipality	Guachipas	AR-66
+AR-660175	municipality	Iruya	AR-66
+AR-660182	municipality	Isla de Cañas	AR-66
+AR-660189	municipality	La Caldera	AR-66
+AR-660196	municipality	Vaqueros	AR-66
+AR-660203	municipality	El Jardín	AR-66
+AR-66021	department	Cafayate	AR-66
+AR-660210	municipality	El Tala	AR-66
+AR-660217	municipality	La Candelaria	AR-66
+AR-660224	municipality	La Poma	AR-66
+AR-660231	municipality	Coronel Moldes	AR-66
+AR-660238	municipality	La Viña	AR-66
+AR-660245	municipality	San Antonio de los Cobres	AR-66
+AR-660252	municipality	Tolar Grande	AR-66
+AR-660259	municipality	El Galpón	AR-66
+AR-660266	municipality	San José de Metán	AR-66
+AR-660273	municipality	Molinos	AR-66
+AR-66028	department	Capital	AR-66
+AR-660280	municipality	Río Piedras	AR-66
+AR-660287	municipality	Seclantás	AR-66
+AR-660290	municipality	Aguas Blancas	AR-66
+AR-660294	municipality	Colonia Santa Rosa	AR-66
+AR-660301	municipality	Hipólito Yrigoyen	AR-66
+AR-660308	municipality	Pichanal	AR-66
+AR-660315	municipality	San Ramón de la Nueva Orán	AR-66
+AR-660322	municipality	Urundel	AR-66
+AR-660329	municipality	Rivadavia Banda Norte	AR-66
+AR-660336	municipality	Rivadavia Banda Sur	AR-66
+AR-660343	municipality	Santa Victoria Este	AR-66
+AR-66035	department	Cerrillos	AR-66
+AR-660350	municipality	El Potrero	AR-66
+AR-660357	municipality	Rosario de la Frontera	AR-66
+AR-660364	municipality	Campo Quijano	AR-66
+AR-660371	municipality	Rosario de Lerma	AR-66
+AR-660378	municipality	Angastaco	AR-66
+AR-660385	municipality	Animaná	AR-66
+AR-660392	municipality	San Carlos	AR-66
+AR-660399	municipality	Los Toldos	AR-66
+AR-660406	municipality	Nazareno	AR-66
+AR-660413	municipality	Santa Victoria Oeste	AR-66
+AR-66042	department	Chicoana	AR-66
+AR-66049	department	General Güemes	AR-66
+AR-66056	department	General José de San Martín	AR-66
+AR-66063	department	Guachipas	AR-66
+AR-66070	department	Iruya	AR-66
+AR-66077	department	La Caldera	AR-66
+AR-66084	department	La Candelaria	AR-66
+AR-66091	department	La Poma	AR-66
+AR-66098	department	La Viña	AR-66
+AR-66105	department	Los Andes	AR-66
+AR-66112	department	Metán	AR-66
+AR-66119	department	Molinos	AR-66
+AR-66126	department	Orán	AR-66
+AR-66133	department	Rivadavia	AR-66
+AR-66140	department	Rosario de la Frontera	AR-66
+AR-66147	department	Rosario de Lerma	AR-66
+AR-66154	department	San Carlos	AR-66
+AR-66161	department	Santa Victoria	AR-66
+AR-70	province	San Juan		America/Argentina/San_Juan
+AR-700007	municipality	Albardón	AR-70
+AR-700014	municipality	Angaco	AR-70
+AR-700021	municipality	Calingasta	AR-70
+AR-700028	municipality	San Juan	AR-70
+AR-700035	municipality	Caucete	AR-70
+AR-700042	municipality	Chimbas	AR-70
+AR-700049	municipality	Iglesia	AR-70
+AR-700056	municipality	Jáchal	AR-70
+AR-700063	municipality	9 de Julio	AR-70
+AR-70007	department	Albardón	AR-70
+AR-700070	municipality	Pocito	AR-70
+AR-700077	municipality	Rawson	AR-70
+AR-700084	municipality	Rivadavia	AR-70
+AR-700091	municipality	San Martín	AR-70
+AR-700098	municipality	Santa Lucía	AR-70
+AR-700105	municipality	Sarmiento	AR-70
+AR-700112	municipality	Ullum	AR-70
+AR-700119	municipality	Valle Fértil	AR-70
+AR-700126	municipality	25 de Mayo	AR-70
+AR-700133	municipality	Zonda	AR-70
+AR-70014	department	Angaco	AR-70
+AR-70021	department	Calingasta	AR-70
+AR-70028	department	Capital	AR-70
+AR-70035	department	Caucete	AR-70
+AR-70042	department	Chimbas	AR-70
+AR-70049	department	Iglesia	AR-70
+AR-70056	department	Jáchal	AR-70
+AR-70063	department	9 de Julio	AR-70
+AR-70070	department	Pocito	AR-70
+AR-70077	department	Rawson	AR-70
+AR-70084	department	Rivadavia	AR-70
+AR-70091	department	San Martín	AR-70
+AR-70098	department	Santa Lucía	AR-70
+AR-70105	department	Sarmiento	AR-70
+AR-70112	department	Ullum	AR-70
+AR-70119	department	Valle Fértil	AR-70
+AR-70126	department	25 de Mayo	AR-70
+AR-70133	department	Zonda	AR-70
+AR-74	province	San Luis		America/Argentina/San_Luis
+AR-740007	municipality	Candelaria	AR-74
+AR-740014	municipality	Luján	AR-74
+AR-740021	municipality	Quines	AR-74
+AR-740028	municipality	San Francisco	AR-74
+AR-740035	municipality	Los Manantiales	AR-74
+AR-740038	municipality	Estancia Grande	AR-74
+AR-740039	municipality	El Trapiche	AR-74
+AR-740042	municipality	La Toma	AR-74
+AR-740049	municipality	Concarán	AR-74
+AR-740056	municipality	Naschel	AR-74
+AR-740063	municipality	Tilisarao	AR-74
+AR-74007	department	Ayacucho	AR-74
+AR-740070	municipality	Justo Daract	AR-74
+AR-740073	municipality	Nación Ranquel	AR-74
+AR-740077	municipality	Villa Mercedes	AR-74
+AR-740084	municipality	Buena Esperanza	AR-74
+AR-740091	municipality	Unión	AR-74
+AR-740095	municipality	Carpintería	AR-74
+AR-740098	municipality	Santa Rosa	AR-74
+AR-740105	municipality	Villa de Merlo	AR-74
+AR-740108	municipality	Desaguadero	AR-74
+AR-740112	municipality	El Volcán	AR-74
+AR-740119	municipality	Juana Koslay	AR-74
+AR-740126	municipality	La Punta	AR-74
+AR-740130	municipality	Potrero de los Funes	AR-74
+AR-740133	municipality	San Luis	AR-74
+AR-74014	department	Belgrano	AR-74
+AR-740140	municipality	San Martín	AR-74
+AR-74021	department	Coronel Pringles	AR-74
+AR-74028	department	Chacabuco	AR-74
+AR-74035	department	General Pedernera	AR-74
+AR-74042	department	Gobernador Dupuy	AR-74
+AR-74049	department	Junín	AR-74
+AR-74056	department	Juan Martín de Pueyrredón	AR-74
+AR-74063	department	Libertador General San Martín	AR-74
+AR-746007	municipality	Leandro N. Alem	AR-74
+AR-746014	municipality	La Calera	AR-74
+AR-746021	municipality	Nogolí	AR-74
+AR-746028	municipality	Villa de la Quebrada	AR-74
+AR-746035	municipality	La Carolina	AR-74
+AR-746049	municipality	Fraga	AR-74
+AR-746063	municipality	Saladillo	AR-74
+AR-746070	municipality	Cortaderas	AR-74
+AR-746077	municipality	Papagayos	AR-74
+AR-746084	municipality	Renca	AR-74
+AR-746091	municipality	San Pablo	AR-74
+AR-746098	municipality	Villa del Carmen	AR-74
+AR-746105	municipality	Villa Larca	AR-74
+AR-746112	municipality	San José del Morro	AR-74
+AR-746119	municipality	Juan Jorba	AR-74
+AR-746126	municipality	Juan Llerena	AR-74
+AR-746133	municipality	La Punilla	AR-74
+AR-746140	municipality	Lavaisse	AR-74
+AR-746147	municipality	Anchorena	AR-74
+AR-746154	municipality	Arizona	AR-74
+AR-746161	municipality	Bagual	AR-74
+AR-746168	municipality	Batavia	AR-74
+AR-746175	municipality	Fortín El Patria	AR-74
+AR-746182	municipality	Fortuna	AR-74
+AR-746189	municipality	Navia	AR-74
+AR-746196	municipality	Nueva Galia	AR-74
+AR-746210	municipality	Lafinur	AR-74
+AR-746217	municipality	Los Molles	AR-74
+AR-746224	municipality	Talita	AR-74
+AR-746231	municipality	Alto Pelado	AR-74
+AR-746238	municipality	Alto Pencoso	AR-74
+AR-746245	municipality	Balde	AR-74
+AR-746252	municipality	Beazley	AR-74
+AR-746273	municipality	San Jerónimo	AR-74
+AR-746280	municipality	Zanjitas	AR-74
+AR-746287	municipality	La Vertiente	AR-74
+AR-746294	municipality	Las Aguadas	AR-74
+AR-746301	municipality	Las Chacras	AR-74
+AR-746308	municipality	Las Lagunas	AR-74
+AR-746315	municipality	Paso Grande	AR-74
+AR-746322	municipality	Villa de Praga	AR-74
+AR-78	province	Santa Cruz		America/Argentina/Rio_Gallegos
+AR-78007	department	Corpen Aike	AR-78
+AR-78014	department	Deseado	AR-78
+AR-78021	department	Güer Aike	AR-78
+AR-78028	department	Lago Argentino	AR-78
+AR-78035	department	Lago Buenos Aires	AR-78
+AR-78042	department	Magallanes	AR-78
+AR-78049	department	Río Chico	AR-78
+AR-82	province	Santa Fe		America/Argentina/Cordoba
+AR-820007	municipality	Armstrong	AR-82
+AR-820014	municipality	Las Parejas	AR-82
+AR-820021	municipality	Las Rosas	AR-82
+AR-820028	municipality	Casilda	AR-82
+AR-820035	municipality	Frontera	AR-82
+AR-820042	municipality	Rafaela	AR-82
+AR-820045	municipality	San Vicente	AR-82
+AR-820049	municipality	Sunchales	AR-82
+AR-820056	municipality	Villa Constitución	AR-82
+AR-820063	municipality	Firmat	AR-82
+AR-82007	department	Belgrano	AR-82
+AR-820070	municipality	Rufino	AR-82
+AR-820077	municipality	Venado Tuerto	AR-82
+AR-820084	municipality	Villa Cañás	AR-82
+AR-820091	municipality	Avellaneda	AR-82
+AR-820095	municipality	Florencia	AR-82
+AR-820098	municipality	Las Toscas	AR-82
+AR-820105	municipality	Malabrigo	AR-82
+AR-820112	municipality	Reconquista	AR-82
+AR-820119	municipality	Villa Ocampo	AR-82
+AR-820126	municipality	Cañada de Gómez	AR-82
+AR-820133	municipality	Totoras	AR-82
+AR-82014	department	Caseros	AR-82
+AR-820140	municipality	Laguna Paiva	AR-82
+AR-820142	municipality	Recreo	AR-82
+AR-820143	municipality	San José del Rincón	AR-82
+AR-820147	municipality	Santa Fe	AR-82
+AR-820154	municipality	Santo Tomé	AR-82
+AR-820158	municipality	Sauce Viejo	AR-82
+AR-820161	municipality	Esperanza	AR-82
+AR-820168	municipality	San Carlos Centro	AR-82
+AR-820171	municipality	San Jerónimo Norte	AR-82
+AR-820175	municipality	Tostado	AR-82
+AR-820182	municipality	Arroyo Seco	AR-82
+AR-820189	municipality	Funes	AR-82
+AR-820196	municipality	Granadero Baigorria	AR-82
+AR-820203	municipality	Pérez	AR-82
+AR-820207	municipality	Pueblo Esther	AR-82
+AR-82021	department	Castellanos	AR-82
+AR-820210	municipality	Rosario	AR-82
+AR-820217	municipality	Villa Gobernador Gálvez	AR-82
+AR-820224	municipality	Ceres	AR-82
+AR-820231	municipality	San Cristóbal	AR-82
+AR-820233	municipality	San Guillermo	AR-82
+AR-820235	municipality	Suardi	AR-82
+AR-820237	municipality	Romang	AR-82
+AR-820238	municipality	San Javier	AR-82
+AR-820245	municipality	Coronda	AR-82
+AR-820252	municipality	Gálvez	AR-82
+AR-820256	municipality	San Genaro	AR-82
+AR-820259	municipality	San Justo	AR-82
+AR-820266	municipality	Capitán Bermúdez	AR-82
+AR-820273	municipality	Carcarañá	AR-82
+AR-82028	department	Constitución	AR-82
+AR-820280	municipality	Fray Luis Beltrán	AR-82
+AR-820287	municipality	Puerto General San Martín	AR-82
+AR-820294	municipality	Roldán	AR-82
+AR-820301	municipality	San Lorenzo	AR-82
+AR-820308	municipality	El Trébol	AR-82
+AR-820315	municipality	San Jorge	AR-82
+AR-820322	municipality	Sastre y Ortiz	AR-82
+AR-820329	municipality	Calchaquí	AR-82
+AR-820336	municipality	Vera	AR-82
+AR-82035	department	Garay	AR-82
+AR-82042	department	General López	AR-82
+AR-82049	department	General Obligado	AR-82
+AR-82056	department	Iriondo	AR-82
+AR-82063	department	La Capital	AR-82
+AR-82070	department	Las Colonias	AR-82
+AR-82077	department	9 de Julio	AR-82
+AR-82084	department	Rosario	AR-82
+AR-82091	department	San Cristóbal	AR-82
+AR-82098	department	San Javier	AR-82
+AR-82105	department	San Jerónimo	AR-82
+AR-82112	department	San Justo	AR-82
+AR-82119	department	San Lorenzo	AR-82
+AR-82126	department	San Martín	AR-82
+AR-82133	department	Vera	AR-82
+AR-822007	municipality	Bouquet	AR-82
+AR-822014	municipality	Montes de Oca	AR-82
+AR-822021	municipality	Tortugas	AR-82
+AR-822028	municipality	Arequito	AR-82
+AR-822035	municipality	Arteaga	AR-82
+AR-822042	municipality	Berabevú	AR-82
+AR-822049	municipality	Bigand	AR-82
+AR-822056	municipality	Chabas	AR-82
+AR-822063	municipality	Chañar Ladeado	AR-82
+AR-822070	municipality	Gödeken	AR-82
+AR-822077	municipality	Los Molinos	AR-82
+AR-822084	municipality	Los Quirquinchos	AR-82
+AR-822091	municipality	San José de la Esquina	AR-82
+AR-822098	municipality	Sanford	AR-82
+AR-822105	municipality	Villada	AR-82
+AR-822112	municipality	Angélica	AR-82
+AR-822119	municipality	Ataliva	AR-82
+AR-822126	municipality	Aurelia	AR-82
+AR-822133	municipality	Bauer y Sigel	AR-82
+AR-822140	municipality	Bella Italia	AR-82
+AR-822147	municipality	Colonia Aldao	AR-82
+AR-822154	municipality	Colonia Bicha	AR-82
+AR-822161	municipality	Colonia Bigand	AR-82
+AR-822168	municipality	Castellanos	AR-82
+AR-822175	municipality	Colonia Cello	AR-82
+AR-822182	municipality	Colonia Iturraspe	AR-82
+AR-822189	municipality	Colonia Margarita	AR-82
+AR-822196	municipality	Colonia Raquel	AR-82
+AR-822203	municipality	Coronel Fraga	AR-82
+AR-822210	municipality	Egusquiza	AR-82
+AR-822217	municipality	Esmeralda	AR-82
+AR-822224	municipality	Estación Clucellas	AR-82
+AR-822231	municipality	Eusebia y Carolina	AR-82
+AR-822238	municipality	Eustolia	AR-82
+AR-822245	municipality	Fidela	AR-82
+AR-822252	municipality	Galisteo	AR-82
+AR-822259	municipality	Garibaldi	AR-82
+AR-822266	municipality	Hugentobler	AR-82
+AR-822273	municipality	Humberto Primo	AR-82
+AR-822280	municipality	Josefina	AR-82
+AR-822287	municipality	Lehmann	AR-82
+AR-822294	municipality	María Juana	AR-82
+AR-822301	municipality	Colonia Maua	AR-82
+AR-822308	municipality	Plaza Clucellas	AR-82
+AR-822315	municipality	Presidente Roca	AR-82
+AR-822322	municipality	Pueblo Marini	AR-82
+AR-822329	municipality	Ramona	AR-82
+AR-822336	municipality	Saguier	AR-82
+AR-822343	municipality	San Antonio	AR-82
+AR-822357	municipality	Santa Clara de Saguier	AR-82
+AR-822364	municipality	Susana	AR-82
+AR-822371	municipality	Tacural	AR-82
+AR-822378	municipality	Tacurales	AR-82
+AR-822385	municipality	Vila	AR-82
+AR-822392	municipality	Villa San José	AR-82
+AR-822399	municipality	Virginia	AR-82
+AR-822406	municipality	Zenón Pereyra	AR-82
+AR-822413	municipality	Alcorta	AR-82
+AR-822420	municipality	Bombal	AR-82
+AR-822427	municipality	Cañada Rica	AR-82
+AR-822434	municipality	Cepeda	AR-82
+AR-822441	municipality	Empalme Villa Constitución	AR-82
+AR-822448	municipality	General Gelly	AR-82
+AR-822455	municipality	Godoy	AR-82
+AR-822462	municipality	Juan B. Molina	AR-82
+AR-822469	municipality	Juncal	AR-82
+AR-822476	municipality	La Vanguardia	AR-82
+AR-822483	municipality	Máximo Paz	AR-82
+AR-822490	municipality	Pavón	AR-82
+AR-822497	municipality	Pavón Arriba	AR-82
+AR-822504	municipality	Peyrano	AR-82
+AR-822511	municipality	Rueda	AR-82
+AR-822518	municipality	Santa Teresa	AR-82
+AR-822525	municipality	Sargento Cabral	AR-82
+AR-822532	municipality	Theobald	AR-82
+AR-822539	municipality	Cayastá	AR-82
+AR-822546	municipality	Colonia Mascías	AR-82
+AR-822553	municipality	Helvecia	AR-82
+AR-822560	municipality	Saladero Mariano Cabal	AR-82
+AR-822567	municipality	Santa Rosa de Calchines	AR-82
+AR-822574	municipality	Aarón Castellanos	AR-82
+AR-822581	municipality	Amenábar	AR-82
+AR-822588	municipality	Cafferata	AR-82
+AR-822595	municipality	Cañada del Ucle	AR-82
+AR-822602	municipality	Carmen	AR-82
+AR-822609	municipality	Carreras	AR-82
+AR-822616	municipality	Chapuy	AR-82
+AR-822623	municipality	Chovet	AR-82
+AR-822630	municipality	Christophersen	AR-82
+AR-822637	municipality	Diego de Alvear	AR-82
+AR-822644	municipality	Elortondo	AR-82
+AR-822651	municipality	Hughes	AR-82
+AR-822658	municipality	La Chispa	AR-82
+AR-822665	municipality	Labordeboy	AR-82
+AR-822672	municipality	Lazzarino	AR-82
+AR-822679	municipality	Maggiolo	AR-82
+AR-822686	municipality	María Teresa	AR-82
+AR-822693	municipality	Melincué	AR-82
+AR-822700	municipality	Miguel Torres	AR-82
+AR-822707	municipality	Murphy	AR-82
+AR-822714	municipality	San Eduardo	AR-82
+AR-822721	municipality	San Francisco de Santa Fe	AR-82
+AR-822728	municipality	San Gregorio	AR-82
+AR-822735	municipality	Sancti Spiritu	AR-82
+AR-822742	municipality	Santa Isabel	AR-82
+AR-822749	municipality	Teodelina	AR-82
+AR-822756	municipality	Wheelwright	AR-82
+AR-822763	municipality	Arroyo Ceibal	AR-82
+AR-822770	municipality	Berna	AR-82
+AR-822777	municipality	El Araza	AR-82
+AR-822784	municipality	El Rabón	AR-82
+AR-822791	municipality	El Sombrerito	AR-82
+AR-822805	municipality	Guadalupe Norte	AR-82
+AR-822812	municipality	Ingeniero Chanourdie	AR-82
+AR-822819	municipality	La Sarita	AR-82
+AR-822826	municipality	Lanteri	AR-82
+AR-822833	municipality	Las Garzas	AR-82
+AR-822840	municipality	Los Laureles	AR-82
+AR-822847	municipality	Nicanor Molinas	AR-82
+AR-822854	municipality	San Antonio de Obligado	AR-82
+AR-822861	municipality	Tacuarendi	AR-82
+AR-822868	municipality	Villa Ana	AR-82
+AR-822875	municipality	Villa Guillermina	AR-82
+AR-822882	municipality	Bustinza	AR-82
+AR-822889	municipality	Carrizales	AR-82
+AR-822896	municipality	Classon	AR-82
+AR-822903	municipality	Correa	AR-82
+AR-822910	municipality	Lucio V. López	AR-82
+AR-822917	municipality	Oliveros	AR-82
+AR-822924	municipality	Pueblo Andino	AR-82
+AR-822931	municipality	Salto Grande	AR-82
+AR-822938	municipality	Serodino	AR-82
+AR-822945	municipality	Villa Eloísa	AR-82
+AR-822952	municipality	Arroyo Aguiar	AR-82
+AR-822959	municipality	Arroyo Leyes	AR-82
+AR-822966	municipality	Cabal	AR-82
+AR-822973	municipality	Campo Andino	AR-82
+AR-822980	municipality	Candioti	AR-82
+AR-822987	municipality	Emilia	AR-82
+AR-822994	municipality	Llambí Campbell	AR-82
+AR-823001	municipality	Monte Vera	AR-82
+AR-823008	municipality	Nelson	AR-82
+AR-823036	municipality	Cavour	AR-82
+AR-823043	municipality	San José	AR-82
+AR-823050	municipality	Cululú	AR-82
+AR-823057	municipality	Elisa	AR-82
+AR-823064	municipality	Empalme San Carlos	AR-82
+AR-823071	municipality	Felicia	AR-82
+AR-823078	municipality	Franck	AR-82
+AR-823085	municipality	Grutly	AR-82
+AR-823092	municipality	Hipatía	AR-82
+AR-823099	municipality	Humboldt	AR-82
+AR-823106	municipality	Ituzaingó	AR-82
+AR-823113	municipality	Jacinto L. Aráuz	AR-82
+AR-823120	municipality	La Pelada	AR-82
+AR-823127	municipality	Las Tunas	AR-82
+AR-823134	municipality	María Luisa	AR-82
+AR-823141	municipality	Matilde	AR-82
+AR-823148	municipality	Nuevo Torino	AR-82
+AR-823155	municipality	Pilar	AR-82
+AR-823162	municipality	Progreso	AR-82
+AR-823169	municipality	Providencia	AR-82
+AR-823176	municipality	Pujato Norte	AR-82
+AR-823183	municipality	Rivadavia	AR-82
+AR-823190	municipality	Sa Pereyra	AR-82
+AR-823197	municipality	San Agustín	AR-82
+AR-823204	municipality	San Carlos Norte	AR-82
+AR-823211	municipality	San Carlos Sud	AR-82
+AR-823218	municipality	San Jerónimo del Sauce	AR-82
+AR-823232	municipality	San Mariano	AR-82
+AR-823239	municipality	Santa Clara de Buena Vista	AR-82
+AR-823246	municipality	Santa María Centro	AR-82
+AR-823253	municipality	Santa María Norte	AR-82
+AR-823260	municipality	Santo Domingo	AR-82
+AR-823267	municipality	Sarmiento	AR-82
+AR-823274	municipality	Soutomayor	AR-82
+AR-823281	municipality	Esteban Rams	AR-82
+AR-823288	municipality	Gato Colorado	AR-82
+AR-823295	municipality	Gregoria Pérez de Denis	AR-82
+AR-823302	municipality	Juan de Garay	AR-82
+AR-823309	municipality	Logroño	AR-82
+AR-823316	municipality	Montefiore	AR-82
+AR-823323	municipality	Pozo Borrado	AR-82
+AR-823330	municipality	San Bernardo	AR-82
+AR-823337	municipality	Santa Margarita	AR-82
+AR-823344	municipality	Villa Minetti	AR-82
+AR-823351	municipality	Acebal	AR-82
+AR-823358	municipality	Albarellos	AR-82
+AR-823365	municipality	Álvarez	AR-82
+AR-823372	municipality	Alvear	AR-82
+AR-823379	municipality	Arminda	AR-82
+AR-823386	municipality	Carmen del Sauce	AR-82
+AR-823393	municipality	Coronel Bogado	AR-82
+AR-823400	municipality	Fighiera	AR-82
+AR-823407	municipality	General Lagos	AR-82
+AR-823414	municipality	Ibarlucea	AR-82
+AR-823421	municipality	Piñero	AR-82
+AR-823435	municipality	Pueblo Muñoz	AR-82
+AR-823442	municipality	Soldini	AR-82
+AR-823449	municipality	Uranga	AR-82
+AR-823456	municipality	Villa Amelia	AR-82
+AR-823463	municipality	Zavalla	AR-82
+AR-823470	municipality	Coronel Domínguez	AR-82
+AR-823477	municipality	Aguará Grande	AR-82
+AR-823484	municipality	Ambrosetti	AR-82
+AR-823491	municipality	Arrufo	AR-82
+AR-823498	municipality	Capivara	AR-82
+AR-823505	municipality	Colonia Ana	AR-82
+AR-823512	municipality	Colonia Bossi	AR-82
+AR-823519	municipality	Colonia Rosa	AR-82
+AR-823526	municipality	Constanza	AR-82
+AR-823533	municipality	Curupaity	AR-82
+AR-823540	municipality	Dos Rosas y La Legua	AR-82
+AR-823547	municipality	Hersilia	AR-82
+AR-823554	municipality	Huanqueros	AR-82
+AR-823561	municipality	La Cabral	AR-82
+AR-823568	municipality	Colonia Clara	AR-82
+AR-823575	municipality	La Lucila	AR-82
+AR-823582	municipality	La Rubia	AR-82
+AR-823589	municipality	Las Avispas	AR-82
+AR-823596	municipality	Las Palmeras	AR-82
+AR-823603	municipality	Moisés Ville	AR-82
+AR-823610	municipality	Monigotes	AR-82
+AR-823617	municipality	Monte Oscuridad	AR-82
+AR-823624	municipality	Ñanducita	AR-82
+AR-823631	municipality	Palacios	AR-82
+AR-823638	municipality	Portugalete	AR-82
+AR-823652	municipality	Santurce	AR-82
+AR-823659	municipality	Soledad	AR-82
+AR-823673	municipality	Villa Saralegui	AR-82
+AR-823680	municipality	Villa Trinidad	AR-82
+AR-823687	municipality	Alejandra	AR-82
+AR-823694	municipality	Cacique Ariacaiquín	AR-82
+AR-823701	municipality	Colonia Durán	AR-82
+AR-823708	municipality	La Brava	AR-82
+AR-823722	municipality	Arocena	AR-82
+AR-823729	municipality	Barrancas	AR-82
+AR-823736	municipality	Bernardo de Irigoyen	AR-82
+AR-823743	municipality	Campo Piaggio	AR-82
+AR-823750	municipality	Casalegno	AR-82
+AR-823757	municipality	Centeno	AR-82
+AR-823764	municipality	Desvío Arijón	AR-82
+AR-823771	municipality	Díaz	AR-82
+AR-823778	municipality	Gaboto	AR-82
+AR-823785	municipality	Gessler	AR-82
+AR-823792	municipality	Irigoyen	AR-82
+AR-823799	municipality	Larrechea	AR-82
+AR-823806	municipality	Loma Alta	AR-82
+AR-823813	municipality	López	AR-82
+AR-823820	municipality	Maciel	AR-82
+AR-823827	municipality	Monje	AR-82
+AR-823834	municipality	San Eugenio	AR-82
+AR-823841	municipality	San Fabián	AR-82
+AR-823862	municipality	Angeloni	AR-82
+AR-823869	municipality	Cayastacito	AR-82
+AR-823876	municipality	Colonia Dolores	AR-82
+AR-823883	municipality	Esther	AR-82
+AR-823890	municipality	Gobernador Crespo	AR-82
+AR-823897	municipality	La Camila	AR-82
+AR-823904	municipality	La Criolla	AR-82
+AR-823911	municipality	La Penca y Caraguatá	AR-82
+AR-823918	municipality	Marcelino Escalada	AR-82
+AR-823925	municipality	Naré	AR-82
+AR-823932	municipality	Pedro Gómez Cello	AR-82
+AR-823939	municipality	Ramayón	AR-82
+AR-823946	municipality	San Bernardo	AR-82
+AR-823953	municipality	San Martín Norte	AR-82
+AR-823960	municipality	Silva	AR-82
+AR-823967	municipality	Vera y Pintado	AR-82
+AR-823974	municipality	Videla	AR-82
+AR-823981	municipality	Aldao	AR-82
+AR-823988	municipality	Coronel Arnold	AR-82
+AR-823995	municipality	Fuentes	AR-82
+AR-824002	municipality	Luis Palacios	AR-82
+AR-824009	municipality	Pujato	AR-82
+AR-824016	municipality	Ricardone	AR-82
+AR-824023	municipality	San Jerónimo Sud	AR-82
+AR-824030	municipality	Timbúes	AR-82
+AR-824037	municipality	Villa Mugueta	AR-82
+AR-824044	municipality	Cañada Rosquín	AR-82
+AR-824051	municipality	Carlos Pellegrini	AR-82
+AR-824058	municipality	Casas	AR-82
+AR-824065	municipality	Castelar	AR-82
+AR-824072	municipality	Colonia Belgrano	AR-82
+AR-824079	municipality	Crispi	AR-82
+AR-824086	municipality	Landeta	AR-82
+AR-824093	municipality	Las Bandurrias	AR-82
+AR-824100	municipality	Las Petacas	AR-82
+AR-824107	municipality	Los Cardos	AR-82
+AR-824114	municipality	María Susana	AR-82
+AR-824121	municipality	Piamonte	AR-82
+AR-824128	municipality	San Martín de las Escobas	AR-82
+AR-824135	municipality	Traill	AR-82
+AR-824142	municipality	Cañada Ombú	AR-82
+AR-824149	municipality	Fortín Olmos	AR-82
+AR-824156	municipality	Garabato	AR-82
+AR-824163	municipality	Golondrina	AR-82
+AR-824170	municipality	Intiyaco	AR-82
+AR-824177	municipality	La Gallareta	AR-82
+AR-824184	municipality	Los Amores	AR-82
+AR-824188	municipality	Los Tábanos	AR-82
+AR-824191	municipality	Margarita	AR-82
+AR-824198	municipality	Tartagal	AR-82
+AR-824205	municipality	Toba	AR-82
+AR-86	province	Santiago del Estero		America/Argentina/Cordoba
+AR-86007	department	Aguirre	AR-86
+AR-86014	department	Alberdi	AR-86
+AR-86021	department	Atamisqui	AR-86
+AR-86028	department	Avellaneda	AR-86
+AR-86035	department	Banda	AR-86
+AR-86042	department	Belgrano	AR-86
+AR-86049	department	Capital	AR-86
+AR-86056	department	Copo	AR-86
+AR-86063	department	Choya	AR-86
+AR-86070	department	Figueroa	AR-86
+AR-86077	department	General Taboada	AR-86
+AR-86084	department	Guasayán	AR-86
+AR-86091	department	Jiménez	AR-86
+AR-86098	department	Juan Felipe Ibarra	AR-86
+AR-86105	department	Loreto	AR-86
+AR-86112	department	Mitre	AR-86
+AR-86119	department	Moreno	AR-86
+AR-86126	department	Ojo de Agua	AR-86
+AR-86133	department	Pellegrini	AR-86
+AR-86140	department	Quebrachos	AR-86
+AR-86147	department	Río Hondo	AR-86
+AR-86154	department	Rivadavia	AR-86
+AR-86161	department	Robles	AR-86
+AR-86168	department	Salavina	AR-86
+AR-86175	department	San Martín	AR-86
+AR-86182	department	Sarmiento	AR-86
+AR-86189	department	Silípica	AR-86
+AR-90	province	Tucumán		America/Argentina/Tucuman
+AR-900007	municipality	Burruyacú	AR-90
+AR-900014	municipality	San Miguel de Tucumán	AR-90
+AR-900021	municipality	Alderetes	AR-90
+AR-900028	municipality	Banda del Río Salí	AR-90
+AR-900035	municipality	Concepción	AR-90
+AR-900042	municipality	Famaillá	AR-90
+AR-900049	municipality	Graneros	AR-90
+AR-900056	municipality	Juan Bautista Alberdi	AR-90
+AR-900063	municipality	La Cocha	AR-90
+AR-90007	department	Burruyacú	AR-90
+AR-900070	municipality	Bella Vista	AR-90
+AR-900077	municipality	San Isidro de Lules	AR-90
+AR-900084	municipality	Monteros	AR-90
+AR-900091	municipality	Aguilares	AR-90
+AR-900098	municipality	Simoca	AR-90
+AR-900105	municipality	Tafí del Valle	AR-90
+AR-900112	municipality	Las Talitas	AR-90
+AR-900119	municipality	Tafí Viejo	AR-90
+AR-900126	municipality	Trancas	AR-90
+AR-900133	municipality	Yerba Buena	AR-90
+AR-90014	department	Cruz Alta	AR-90
+AR-90021	department	Chicligasta	AR-90
+AR-90028	department	Famaillá	AR-90
+AR-90035	department	Graneros	AR-90
+AR-90042	department	Juan Bautista Alberdi	AR-90
+AR-90049	department	La Cocha	AR-90
+AR-90056	department	Leales	AR-90
+AR-90063	department	Lules	AR-90
+AR-90070	department	Monteros	AR-90
+AR-90077	department	Río Chico	AR-90
+AR-90084	department	Capital	AR-90
+AR-90091	department	Simoca	AR-90
+AR-90098	department	Tafí del Valle	AR-90
+AR-90105	department	Tafí Viejo	AR-90
+AR-90112	department	Trancas	AR-90
+AR-90119	department	Yerba Buena	AR-90
+AR-908007	municipality	7 de Abril	AR-90
+AR-908014	municipality	El Chañar	AR-90
+AR-908021	municipality	El Naranjo y El Sunchal	AR-90
+AR-908028	municipality	El Puestito	AR-90
+AR-908035	municipality	El Timbó	AR-90
+AR-908042	municipality	Garmendia	AR-90
+AR-908049	municipality	Gobernador Piedrabuena	AR-90
+AR-908056	municipality	La Ramada y La Cruz	AR-90
+AR-908063	municipality	Benjamín Aráoz y El Tajamar	AR-90
+AR-908070	municipality	Villa Padre Monti	AR-90
+AR-908077	municipality	Colombres	AR-90
+AR-908084	municipality	Delfín Gallo	AR-90
+AR-908091	municipality	El Bracho y El Cevilar	AR-90
+AR-908098	municipality	El Naranjito	AR-90
+AR-908105	municipality	La Florida y Luisiana	AR-90
+AR-908112	municipality	Las Cejas	AR-90
+AR-908119	municipality	Los Bulacio y Los Villagra	AR-90
+AR-908126	municipality	Los Pereyra	AR-90
+AR-908133	municipality	Los Pérez	AR-90
+AR-908140	municipality	Los Ralos	AR-90
+AR-908147	municipality	Ranchillos y San Miguel	AR-90
+AR-908154	municipality	San Andrés	AR-90
+AR-908161	municipality	Alpachiri y El Molino	AR-90
+AR-908168	municipality	Alto Verde y Los Guchea	AR-90
+AR-908175	municipality	Arcadia	AR-90
+AR-908182	municipality	Gastona y Belicha	AR-90
+AR-908189	municipality	La Trinidad	AR-90
+AR-908196	municipality	Medina	AR-90
+AR-908203	municipality	Lamadrid	AR-90
+AR-908210	municipality	Taco Ralo	AR-90
+AR-908217	municipality	Escaba	AR-90
+AR-908224	municipality	Villa Belgrano	AR-90
+AR-908231	municipality	El Sacrificio	AR-90
+AR-908238	municipality	Huasa Pampa	AR-90
+AR-908245	municipality	Rumi Punco	AR-90
+AR-908252	municipality	San Ignacio	AR-90
+AR-908259	municipality	San José de la Cocha	AR-90
+AR-908266	municipality	Yánima y El Corralito	AR-90
+AR-908273	municipality	Agua Dulce y La Soledad	AR-90
+AR-908280	municipality	El Mojón	AR-90
+AR-908287	municipality	Esquina y Mancopa	AR-90
+AR-908294	municipality	Estación Aráoz y Tacanas	AR-90
+AR-908301	municipality	Las Talas	AR-90
+AR-908308	municipality	Los Gómez	AR-90
+AR-908315	municipality	Los Puestos	AR-90
+AR-908322	municipality	Manuel García Fernández	AR-90
+AR-908329	municipality	Quilmes y Los Sueldos	AR-90
+AR-908336	municipality	Río Colorado	AR-90
+AR-908343	municipality	Santa Rosa de Leales y Laguna Blanca	AR-90
+AR-908350	municipality	Villa de Leales	AR-90
+AR-908357	municipality	El Manantial	AR-90
+AR-908364	municipality	San Felipe y Santa Bárbara	AR-90
+AR-908371	municipality	San Pablo y Villa Nougués	AR-90
+AR-908378	municipality	Acheral	AR-90
+AR-908385	municipality	Amberes	AR-90
+AR-908392	municipality	Capitán Cáceres	AR-90
+AR-908399	municipality	El Cercado	AR-90
+AR-908406	municipality	León Rouges y Santa Rosa	AR-90
+AR-908413	municipality	Los Sosa	AR-90
+AR-908420	municipality	Río Seco	AR-90
+AR-908427	municipality	Santa Lucía	AR-90
+AR-908434	municipality	Sargento Moya	AR-90
+AR-908441	municipality	Soldado Maldonado	AR-90
+AR-908448	municipality	Teniente Berdina	AR-90
+AR-908455	municipality	Villa Quinteros	AR-90
+AR-908462	municipality	El Polear y Los Córdoba	AR-90
+AR-908469	municipality	Los Sarmiento y La Tipa	AR-90
+AR-908476	municipality	Monte Bello	AR-90
+AR-908483	municipality	Santa Ana	AR-90
+AR-908490	municipality	Atahona	AR-90
+AR-908497	municipality	Buena Vista	AR-90
+AR-908504	municipality	Ciudacita	AR-90
+AR-908511	municipality	Manuela Pedraza	AR-90
+AR-908518	municipality	Monteagudo	AR-90
+AR-908525	municipality	Pampa Mayo	AR-90
+AR-908532	municipality	Río Chico y Nueva Trinidad	AR-90
+AR-908539	municipality	San Pedro y San Antonio	AR-90
+AR-908546	municipality	Santa Cruz y La Tuna	AR-90
+AR-908553	municipality	Villa Chicligasta	AR-90
+AR-908560	municipality	Yerba Buena	AR-90
+AR-908567	municipality	Amaicha del Valle	AR-90
+AR-908574	municipality	Colalao del Valle	AR-90
+AR-908581	municipality	El Mollar	AR-90
+AR-908588	municipality	Raco	AR-90
+AR-908595	municipality	Anca Juli	AR-90
+AR-908602	municipality	El Cadillal	AR-90
+AR-908609	municipality	La Esperanza	AR-90
+AR-908616	municipality	Los Nogales	AR-90
+AR-908623	municipality	Choromoro	AR-90
+AR-908630	municipality	San Pedro de Colalao	AR-90
+AR-908637	municipality	Tapia	AR-90
+AR-908644	municipality	Cevil Redondo	AR-90
+AR-908651	municipality	San Javier	AR-90
+AR-94	province	Tierra del Fuego, Antártida e Islas del Atlántico Sur		America/Argentina/Ushuaia
+AR-940007	municipality	Río Grande	AR-94
+AR-940014	municipality	Ushuaia	AR-94
+AR-940021	municipality	Tolhuin	AR-94
+AR-94008	department	Río Grande	AR-94
+AR-94011	department	Tolhuin	AR-94
+AR-94015	department	Ushuaia	AR-94
+AR-94021	department	Islas del Atlántico Sur	AR-94
+AR-94028	department	Antártida Argentina	AR-94

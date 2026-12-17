@@ -111,3 +111,7 @@
 'risk: security':
   - changed-files:
       - any-glob-to-any-file: ['**/Authorization/**', '**/Personal/**', 'eng/BannedSymbols.txt', 'deploy/.env.example']
+
+'module: geo':
+  - changed-files:
+      - any-glob-to-any-file: ['src/Modules/Geo/**', 'tests/Modules/Geo/**']

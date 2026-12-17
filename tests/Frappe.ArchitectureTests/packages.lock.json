@@ -434,6 +434,48 @@
           "Frappe.Platform.Modules": "[1.0.0, )"
         }
       },
+      "frappe.geo.application": {
+        "type": "Project",
+        "dependencies": {
+          "Frappe.Geo.Contracts": "[1.0.0, )",
+          "Frappe.Geo.Domain": "[1.0.0, )",
+          "Frappe.Platform.Application.Abstractions": "[1.0.0, )"
+        }
+      },
+      "frappe.geo.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Frappe.Platform.Contracts": "[1.0.0, )",
+          "Frappe.Platform.Primitives": "[1.0.0, )"
+        }
+      },
+      "frappe.geo.domain": {
+        "type": "Project",
+        "dependencies": {
+          "Frappe.Platform.Domain": "[1.0.0, )",
+          "Frappe.Platform.Primitives": "[1.0.0, )"
+        }
+      },
+      "frappe.geo.infrastructure": {
+        "type": "Project",
+        "dependencies": {
+          "Frappe.Geo.Application": "[1.0.0, )",
+          "Frappe.Geo.Domain": "[1.0.0, )",
+          "Frappe.Platform.Modules": "[1.0.0, )",
+          "Frappe.Platform.Persistence": "[1.0.0, )"
+        }
+      },
+      "frappe.geo.presentation": {
+        "type": "Project",
+        "dependencies": {
+          "Frappe.Geo.Application": "[1.0.0, )",
+          "Frappe.Geo.Contracts": "[1.0.0, )",
+          "Frappe.Geo.Domain": "[1.0.0, )",
+          "Frappe.Platform.Http": "[1.0.0, )",
+          "Frappe.Platform.Messaging": "[1.0.0, )",
+          "Frappe.Platform.Scheduling": "[1.0.0, )"
+        }
+      },
       "frappe.hosting.defaults": {
         "type": "Project",
         "dependencies": {
@@ -464,6 +506,8 @@
       "frappe.hosting.modules": {
         "type": "Project",
         "dependencies": {
+          "Frappe.Geo.Infrastructure": "[1.0.0, )",
+          "Frappe.Geo.Presentation": "[1.0.0, )",
           "Frappe.Platform.Modules": "[1.0.0, )"
         }
       },
