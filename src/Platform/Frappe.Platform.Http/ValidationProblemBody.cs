@@ -1,0 +1,19 @@
+namespace Frappe.Platform.Http;
+
+/// <summary>An invalid request, with every invalid field.</summary>
+/// <param name="Type">A URN that names the error code.</param>
+/// <param name="Title">A short name of the kind of error.</param>
+/// <param name="Status">The HTTP status.</param>
+/// <param name="Code">The stable code of the error; clients localize by it.</param>
+/// <param name="Detail">What is wrong, in English, for a developer.</param>
+/// <param name="TraceId">The trace of the request.</param>
+/// <param name="Errors">Every invalid field.</param>
+public sealed record ValidationProblemBody(
+    string Type,
+    string Title,
+    int Status,
+    string Code,
+    string? Detail,
+    string? TraceId,
+    IReadOnlyList<FieldProblem> Errors
+);
