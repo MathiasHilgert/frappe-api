@@ -12,7 +12,14 @@ public sealed class MigratorTests(WidgetsApp app)
     [Test]
     public async Task Migrator_RunAgain_ChangesNothingAndSucceeds()
     {
+        // xmin names the transaction that last wrote a row: reference data that is already right is not written again.
+        const string written = "SELECT string_agg(id || ':' || xmin::text, ',' ORDER BY id) FROM widgets.materials";
         await app.MigrateAsync(FrappeApp.RuntimeRole);
+        var before = await app.ScalarAsOwnerAsync<string>(written);
+
+        await app.MigrateAsync(FrappeApp.RuntimeRole);
+
+        await Assert.That(await app.ScalarAsOwnerAsync<string>(written)).IsEqualTo(before);
 
         var policies = await app.ScalarAsOwnerAsync<long>(
             $"SELECT count(*) FROM pg_policies WHERE schemaname = 'widgets' AND policyname = '{RowLevelSecurity.Policy}'"
@@ -29,6 +36,7 @@ public sealed class MigratorTests(WidgetsApp app)
             SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
             WHERE n.nspname = 'widgets' AND c.relkind = 'r' 
               AND c.relname NOT IN ('__ef_migrations_history', 'outbox_messages', 'inbox_messages', 'inbox_watermarks', 'webhook_inbox')
+              AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = 'tenant_id')
               AND NOT (c.relrowsecurity AND c.relforcerowsecurity)
             """
         );

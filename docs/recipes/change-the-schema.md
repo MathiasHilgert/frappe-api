@@ -11,14 +11,38 @@ PostgreSQL.
 
 ## Then
 
-1. Read the migration. Row-level security is not in it: the Migrator adds it to every table of a tenant.
+1. Read the migration. Row-level security and rights are not in it: the Migrator adds them.
 2. Run the module's integration tests.
 3. Run `just check`.
 
-`dotnet run --project src/Tools/Frappe.Cli -- migration script Orders` prints the SQL the Migrator will run.
+`dotnet run --project src/Tools/Frappe.Cli -- migration script Orders` prints the SQL of the migrations. The Migrator then adds the policies and
+the rights, and loads the data.
+
+## Data that belongs to no business
+
+A catalogue everyone reads, such as countries, is declared global in its configuration. Every other table belongs to
+the tenant of the unit of work.
+
+```csharp
+builder.IsGlobal(GlobalAccess.ReadOnly); // ReadWrite when the application itself keeps it up to date
+```
+
+1. Add the table to `GlobalTables` in `PersistenceModelTests`. The line is what the reviewer approves: the same rows are
+   shown to every business.
+2. Ship the rows of a read-only table in a reviewed file, with an `IReferenceData<TContext>` that brings the table to
+   what the file says. The Migrator runs it every time, after the migrations, and saves all of it or nothing.
+3. Retire a row that leaves the file; never delete it. Other modules keep its code.
+
+A global table holds no personal data, has no relationship to a tenant's entity and shares its table with none: the
+model does not build. An id kept as a plain value is not seen, so never keep a tenant's id in one. A tenant's row may
+point to a global one; deleting the global row is then refused, never cascaded. Copy `Material`, in
+`tests/Reference/Widgets`.
 
 ## Rules
 
+- A table that becomes read-only loses a right, so it is a removal: do it in a later release, when nothing writes it.
+- A Migrator older than a global table refuses the schema that holds it. To go back past the release that created
+  one, drop the table first.
 - The old version of the code runs while the new one starts, so a release only adds. Remove a column in a later
   release, when nothing reads it. To rename one, add the new column, fill both, and remove the old one later.
 - CI reads the SQL of every new migration with Squawk, and refuses drops, renames, new required columns without a

@@ -12,6 +12,16 @@ public sealed class PersistenceModelTests
     private const string TenantColumn = "tenant_id";
     private const string TenantProperty = "TenantId";
 
+    /// <summary>
+    /// Every table that belongs to no tenant. A line here is a decision to show the same rows to every business:
+    /// review it as one.
+    /// </summary>
+    private static readonly string[] GlobalTables =
+    [
+        "widgets.material_prices: ReadWrite",
+        "widgets.materials: ReadOnly",
+    ];
+
     public static IEnumerable<Func<ModuleDbContext>> Contexts() =>
         PlatformAssemblies.ModuleInfrastructure.SelectMany(assembly =>
             assembly
@@ -41,9 +51,30 @@ public sealed class PersistenceModelTests
 
         var missing = context
             .Model.GetEntityTypes()
-            .Where(entity => !Columns(entity.GetProperties()).Contains(TenantColumn, StringComparer.Ordinal));
+            .Where(entity =>
+                entity.GetGlobalAccess() is null
+                && !Columns(entity.GetProperties()).Contains(TenantColumn, StringComparer.Ordinal)
+            );
 
         await Assert.That(missing.Select(entity => entity.Name).ToArray()).IsEmpty();
+    }
+
+    [Test]
+    public async Task EveryGlobalTable_IsInTheReviewedList()
+    {
+        List<string> global = [];
+        foreach (var create in Contexts())
+        {
+            await using var context = create();
+            global.AddRange(
+                context
+                    .Model.GetEntityTypes()
+                    .Where(entity => entity.GetGlobalAccess() is not null)
+                    .Select(entity => $"{entity.GetSchema()}.{entity.GetTableName()}: {entity.GetGlobalAccess()}")
+            );
+        }
+
+        await Assert.That(global.Distinct(StringComparer.Ordinal)).IsEquivalentTo(GlobalTables);
     }
 
     [Test]
@@ -54,6 +85,7 @@ public sealed class PersistenceModelTests
 
         var unscoped = context
             .Model.GetEntityTypes()
+            .Where(entity => entity.GetGlobalAccess() is null)
             .SelectMany(entity => entity.GetIndexes())
             .Where(index => index.IsUnique && index.Properties[0] is not IProperty { Name: TenantProperty });
 
