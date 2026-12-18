@@ -21,9 +21,11 @@ cd "$scratch"
 
 dotnet tool restore >/dev/null
 dotnet build src/Tools/Frappe.Cli --verbosity quiet
+
+# The CLI is built once and called as it was built: nothing it generates is part of it.
 frappe() {
     echo "frappe $*"
-    dotnet run --project src/Tools/Frappe.Cli -- "$@"
+    dotnet src/Tools/Frappe.Cli/bin/Debug/net11.0/frappe.dll "$@"
 }
 
 # A module with an aggregate and one artifact of every kind.
@@ -77,7 +79,7 @@ for tests in tests/Modules/*/*; do
 done
 
 # What the modules put on the wire shows up for review, and is accepted once somebody has seen it.
-contracts="$(dotnet run --project src/Tools/Frappe.Cli --no-build -- contracts export)"
+contracts="$(dotnet src/Tools/Frappe.Cli/bin/Debug/net11.0/frappe.dll contracts export)"
 for subject in frappe.orders.order.placed.v1 frappe.orders.order.served.v1 frappe.orders.order.paid.v1; do
     if [[ "$contracts" != *"\"$subject\""* ]]; then
         echo "$subject is missing from the exported contracts" >&2
@@ -87,12 +89,33 @@ done
 api_contract() {
     run tests/Hosts/Frappe.Hosts.IntegrationTests --treenode-filter '/*/*/ApiContractTests/*'
 }
-if run tests/Tools/Frappe.Cli.IntegrationTests || api_contract; then
+
+# The two suites that hold the contracts share nothing, so they run side by side. Sets cli and api to their results.
+contract_tests() {
+    local cli_log api_log cli_run api_run
+    cli_log="$(mktemp)"
+    api_log="$(mktemp)"
+    run tests/Tools/Frappe.Cli.IntegrationTests > "$cli_log" 2>&1 &
+    cli_run=$!
+    api_contract > "$api_log" 2>&1 &
+    api_run=$!
+    cli=0
+    api=0
+    wait "$cli_run" || cli=$?
+    wait "$api_run" || api=$?
+    cat "$cli_log" "$api_log"
+    rm -f "$cli_log" "$api_log"
+}
+contract_tests
+if [[ "$cli" -eq 0 || "$api" -eq 0 ]]; then
     echo "a new contract changed no snapshot" >&2
     exit 1
 fi
 eng/scripts/accept-snapshots.sh
-run tests/Tools/Frappe.Cli.IntegrationTests
-api_contract
+contract_tests
+if [[ "$cli" -ne 0 || "$api" -ne 0 ]]; then
+    echo "the contract tests fail with their snapshots accepted" >&2
+    exit 1
+fi
 run tests/Frappe.ArchitectureTests
 echo "Scaffold check passed."

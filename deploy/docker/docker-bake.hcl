@@ -1,4 +1,4 @@
-# Builds the images of the four hosts together, so they share the restored packages.
+# Builds the images of the four hosts together: they share the stage that compiles them, which runs once.
 #
 #   docker buildx bake --file deploy/docker/docker-bake.hcl --load     local images, named as Compose names them
 #
