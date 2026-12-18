@@ -57,7 +57,12 @@ internal static class CatalogueRules
         {
             Require(content.Countries.ContainsKey(code), $"localities/{code}.tsv", "there is no file of that country.");
         }
+
+        HolidayRules.Check(content);
     }
+
+    public static void Name(string file, string code, Dictionary<string, string>? name) =>
+        Require(name is not null && LocalizedText.Create(name).IsSuccess, file, $"{code} has no valid name.");
 
     public static void Require([DoesNotReturnIf(false)] bool holds, string file, string problem)
     {
@@ -199,9 +204,6 @@ internal static class CatalogueRules
             $"{code} is in a time zone its country does not list."
         );
     }
-
-    private static void Name(string file, string code, Dictionary<string, string>? name) =>
-        Require(name is not null && LocalizedText.Create(name).IsSuccess, file, $"{code} has no valid name.");
 
     private static bool Distinct(IReadOnlyList<string> values) =>
         values.Distinct(StringComparer.Ordinal).Count() == values.Count;

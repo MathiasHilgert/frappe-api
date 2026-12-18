@@ -3,8 +3,8 @@ using Frappe.Platform.Primitives;
 namespace Frappe.Geo.Contracts;
 
 /// <summary>
-/// What other modules may read of the catalogue of countries, synchronously. Nobody changes it: it comes from
-/// reviewed files. A code that was once valid always answers, retired or not, so a module can store it for good.
+/// What other modules may read of the catalogue of countries and their holidays, synchronously. No business changes
+/// it: the catalogue comes from reviewed files, and the holidays from them and from each government's file. A code that was once valid always answers, retired or not, so a module can store it for good.
 /// </summary>
 public interface IGeoFacade
 {
@@ -24,4 +24,18 @@ public interface IGeoFacade
 
     /// <summary>Every language content can be written in.</summary>
     ValueTask<Result<IReadOnlyList<GeoLanguage>>> ListLanguagesAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The holidays between two days, both included and at most a year apart, of a country, or of a division or a
+    /// locality of it, never both: the national ones and those of the places above it, or that govern it, that keep
+    /// their own.
+    /// </summary>
+    ValueTask<Result<GeoHolidays>> ListHolidaysAsync(
+        string countryCode,
+        string? divisionCode,
+        string? localityCode,
+        DateOnly first,
+        DateOnly last,
+        CancellationToken cancellationToken
+    );
 }

@@ -16,7 +16,7 @@ partial class GeoDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217234855_Catalogue";
+    public override string LastMigrationId => "20261218013024_Holidays";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -220,6 +220,184 @@ partial class GeoDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_divisions_country_kind_name_id");
 
                 b.ToTable("divisions", "geo");
+
+                b.HasAnnotation("Frappe:GlobalAccess", "ReadOnly");
+            });
+
+        modelBuilder.Entity("Frappe.Geo.Domain.Holidays.Holiday", b =>
+            {
+                b.Property<string>("Calendar")
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("calendar");
+
+                b.Property<string>("Key")
+                    .HasMaxLength(80)
+                    .HasColumnType("character varying(80)")
+                    .HasColumnName("key");
+
+                b.Property<string>("Category")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("category");
+
+                b.Property<string>("Community")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("community");
+
+                b.Property<string>("CommunityName")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("community_name");
+
+                b.Property<DateOnly>("Date")
+                    .HasColumnType("date")
+                    .HasColumnName("date");
+
+                b.Property<bool>("IsProvisional")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_provisional");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("name");
+
+                b.Property<DateOnly?>("OriginalDate")
+                    .HasColumnType("date")
+                    .HasColumnName("original_date");
+
+                b.HasKey("Calendar", "Key")
+                    .HasName("pk_holidays");
+
+                b.HasIndex("Calendar", "Date")
+                    .HasDatabaseName("ix_holidays_calendar_date");
+
+                b.ToTable("holidays", "geo");
+
+                b.HasAnnotation("Frappe:GlobalAccess", "ReadWrite");
+            });
+
+        modelBuilder.Entity("Frappe.Geo.Domain.Holidays.HolidayCalendar", b =>
+            {
+                b.Property<string>("Id")
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CheckedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("checked_at");
+
+                b.Property<string>("Country")
+                    .IsRequired()
+                    .HasMaxLength(2)
+                    .HasColumnType("character varying(2)")
+                    .HasColumnName("country");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("CreatedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("created_by");
+
+                b.Property<string>("Division")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("division");
+
+                b.Property<DateTimeOffset>("ModifiedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("modified_at");
+
+                b.Property<string>("ModifiedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("modified_by");
+
+                b.Property<string>("Place")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("place");
+
+                b.Property<string>("Source")
+                    .IsRequired()
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("source");
+
+                b.Property<DateTimeOffset?>("SourceAnsweredAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("source_answered_at");
+
+                b.Property<string>("SourceVersion")
+                    .HasMaxLength(80)
+                    .HasColumnType("character varying(80)")
+                    .HasColumnName("source_version");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("status");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.Property<int>("Year")
+                    .HasColumnType("integer")
+                    .HasColumnName("year");
+
+                b.HasKey("Id")
+                    .HasName("pk_holiday_calendars");
+
+                b.HasIndex("Country")
+                    .HasDatabaseName("ix_holiday_calendars_country");
+
+                b.HasIndex("Place", "Year")
+                    .HasDatabaseName("ix_holiday_calendars_place_year");
+
+                b.ToTable("holiday_calendars", "geo");
+
+                b.HasAnnotation("Frappe:GlobalAccess", "ReadWrite");
+            });
+
+        modelBuilder.Entity("Frappe.Geo.Domain.Holidays.HolidayCategory", b =>
+            {
+                b.Property<string>("Country")
+                    .HasMaxLength(2)
+                    .HasColumnType("character varying(2)")
+                    .HasColumnName("country");
+
+                b.Property<string>("Code")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("code");
+
+                b.Property<bool>("IsDayOff")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_day_off");
+
+                b.Property<bool>("IsRetired")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_retired");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("name");
+
+                b.HasKey("Country", "Code")
+                    .HasName("pk_holiday_categories");
+
+                b.ToTable("holiday_categories", "geo");
 
                 b.HasAnnotation("Frappe:GlobalAccess", "ReadOnly");
             });
@@ -575,6 +753,36 @@ partial class GeoDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_divisions_division_kinds_country_kind");
             });
 
+        modelBuilder.Entity("Frappe.Geo.Domain.Holidays.Holiday", b =>
+            {
+                b.HasOne("Frappe.Geo.Domain.Holidays.HolidayCalendar", null)
+                    .WithMany("Holidays")
+                    .HasForeignKey("Calendar")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_holidays_holiday_calendars_calendar");
+            });
+
+        modelBuilder.Entity("Frappe.Geo.Domain.Holidays.HolidayCalendar", b =>
+            {
+                b.HasOne("Frappe.Geo.Domain.Countries.Country", null)
+                    .WithMany()
+                    .HasForeignKey("Country")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_holiday_calendars_countries_country");
+            });
+
+        modelBuilder.Entity("Frappe.Geo.Domain.Holidays.HolidayCategory", b =>
+            {
+                b.HasOne("Frappe.Geo.Domain.Countries.Country", null)
+                    .WithMany()
+                    .HasForeignKey("Country")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_holiday_categories_countries_country");
+            });
+
         modelBuilder.Entity("Frappe.Geo.Domain.Localities.Locality", b =>
             {
                 b.HasOne("Frappe.Geo.Domain.Countries.Country", null)
@@ -602,6 +810,11 @@ partial class GeoDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("PartOf")
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("fk_localities_localities_part_of");
+            });
+
+        modelBuilder.Entity("Frappe.Geo.Domain.Holidays.HolidayCalendar", b =>
+            {
+                b.Navigation("Holidays");
             });
 #pragma warning restore 612, 618
     }

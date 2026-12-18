@@ -10,6 +10,7 @@ file here, in a reviewed pull request. No code names a country, a level or a cur
 | `countries/<code>.json` | One country, by ISO 3166-1 code: names, currencies, time zones and division levels |
 | `divisions/<code>.tsv` | The divisions of that country, one per line |
 | `localities/<code>.tsv` | The cities and towns of that country, one per line |
+| `holidays/<code>.json` | The holidays of that country: categories, the official file's types, rules, corrections |
 
 ## A country
 
@@ -45,12 +46,35 @@ Tab-separated, with a header: `code`, `name`, `division`, `government`, `timeZon
 - A line that leaves the file is not deleted from the table: the row is marked retired, and its code is never given
   to anything else, whether a division or a locality.
 
+## Its holidays
+
+The job `geo.refresh_holidays` builds the calendar of this year and the next two from this file, every hour.
+
+- `categories` are the kinds of day the country has, with `dayOff` for the ones nobody works. A category that leaves
+  the file is retired.
+- `officialTypes` maps each type of the official file to a category. The country's official file is configured under
+  `Geo:Holidays:Official:Paths:<code>`; a country with none has its holidays from its rules only.
+- `rules` are the law: a key that never changes, a category, the date (`fixed`, `nth-weekday`, `easter`, `hebrew` or
+  `islamic`), `move` (`to-monday` for a holiday the law moves) and `matches`, the names the official file gives it.
+  A `hebrew` or `islamic` date falls only in the years the platform's calendar tables cover (the islamic one, 1901
+  to 2076); outside them the official file is the only source of that day.
+  Where the official file is published, it replaces the rules of its categories; elsewhere the rules are provisional.
+  Only the days of those categories are: a day no official file speaks of, such as a commercial date, is never
+  provisional, even in a provisional year.
+- `reviewed` corrects a year by hand: a key with a date moves or adds it, a key with no date removes it. It has the
+  last word.
+- `accepted` lists the versions of an official file a person checked. The job refuses, and fails, a version that would
+  change a day already past or take more than two future holidays away at once, until its version is added here. The
+  failure names the version.
+- The same job fails when the official source has not answered for two days.
+
 ## Sources
 
 | Data | Source | License |
 | --- | --- | --- |
 | Divisions and localities of Argentina | [Georef](https://apis.datos.gob.ar/georef), read on 2026-12-17, adapted as below | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), Instituto Geográfico Nacional and INDEC |
 | Time zone of each province | IANA tz database, `zone1970.tab` | Public domain |
+| Holidays of Argentina | Laws 27.399 and 27.711, and the feriados published by the Ministerio del Interior | Public law |
 
 How `divisions/AR.tsv` and `localities/AR.tsv` are adapted from Georef:
 

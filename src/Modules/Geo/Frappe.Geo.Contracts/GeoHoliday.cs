@@ -1,0 +1,24 @@
+namespace Frappe.Geo.Contracts;
+
+/// <summary>A holiday, as other modules see it.</summary>
+/// <param name="Key">What tells it from the other holidays of its place, from year to year.</param>
+/// <param name="Place">The country or division whose calendar lists it.</param>
+/// <param name="Date">The day it is kept.</param>
+/// <param name="Name">Its name.</param>
+/// <param name="Category">Its category.</param>
+/// <param name="IsDayOff">Whether the law gives the day off.</param>
+/// <param name="Community">The community it applies to, when it applies to one.</param>
+/// <param name="IsProvisional">
+/// Whether the official source of its category may still move it. A day no official source speaks of, such as a
+/// commercial date, is never provisional, even in a year whose calendar is.
+/// </param>
+public sealed record GeoHoliday(
+    string Key,
+    GeoPlaceReference Place,
+    DateOnly Date,
+    string Name,
+    string Category,
+    bool IsDayOff,
+    string? Community,
+    bool IsProvisional
+);

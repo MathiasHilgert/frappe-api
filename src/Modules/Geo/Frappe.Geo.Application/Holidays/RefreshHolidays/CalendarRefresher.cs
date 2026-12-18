@@ -1,0 +1,63 @@
+using Frappe.Geo.Application.Ports;
+using Frappe.Geo.Domain.Holidays;
+using Frappe.Platform.Primitives;
+
+namespace Frappe.Geo.Application.Holidays.RefreshHolidays;
+
+/// <summary>
+/// Brings the national calendar of one country and year to what its sources say, inside a unit of work that the
+/// caller opened after the official file was read.
+/// </summary>
+internal sealed class CalendarRefresher(IHolidayCalendarRepository calendars)
+{
+    /// <summary>How long the official source may stay silent before the run fails, so someone looks.</summary>
+    public static readonly TimeSpan LongestSilence = TimeSpan.FromDays(2);
+
+    public async ValueTask<Result<RefreshedCalendar>> RefreshAsync(
+        HolidayBook book,
+        int year,
+        OfficialFetch fetch,
+        DateTimeOffset at,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(book);
+        ArgumentNullException.ThrowIfNull(fetch);
+        var id = HolidayCalendarId.Of(book.Country, null, year);
+        var calendar = await calendars.GetAsync(id, cancellationToken);
+        var isNew = calendar is null;
+        if (calendar is null)
+        {
+            calendar = HolidayCalendar.Open(book.Country, null, year);
+            calendars.Add(calendar);
+        }
+
+        if (isNew || fetch.Outcome is OfficialFetchOutcome.Published or OfficialFetchOutcome.NotPublished)
+            calendar.SourceAnswered(at);
+
+        RefreshedCalendar refreshed = new(
+            fetch.Outcome == OfficialFetchOutcome.Unavailable && at - calendar.SourceAnsweredAt > LongestSilence
+                ? calendar.SourceAnsweredAt
+                : null
+        );
+
+        // A year once official stays so: a file that is gone or out of reach is a fault of the source, not a change
+        // of the law. A year that never was official follows the rules meanwhile.
+        if (fetch.File is null && calendar.SourceVersion is not null)
+            return refreshed;
+
+        OfficialEdition? official = null;
+        if (fetch.File is { } file)
+        {
+            var reading = OfficialReading.Read(book, year, file);
+            if (reading.IsFailure)
+                return reading.Error;
+
+            official = reading.Value;
+        }
+
+        var edition = CalendarComposer.Compose(book, year, official);
+        var taken = calendar.Refresh(edition, book.Today(at), at);
+        return taken.IsFailure ? taken.Error : refreshed;
+    }
+}
