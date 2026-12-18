@@ -68,3 +68,4 @@ An administrator does this after the first push:
    checks. GitHub offers merge queues to public repositories of an organization, and to private ones only with
    Enterprise Cloud.
 4. Run the workflow "Labels sync" by hand.
+
