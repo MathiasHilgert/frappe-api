@@ -33,6 +33,8 @@ x-host-environment: &host-environment
   PersonalData__LookupKey: ${PersonalData__LookupKey:?set it from the secret store}
   Webhooks__Keys__k1: ${Webhooks__Keys__k1:?set it from the secret store}
   Webhooks__CurrentKeyId: ${Webhooks__CurrentKeyId:?set it from the secret store}
+  # Optional: with no key, Google is left out and the next address provider answers.
+  Geo__Addresses__Google__ApiKey: ${Geo__Addresses__Google__ApiKey:-}
   Cache__ConnectionString: valkey:6379,password=${VALKEY_PASSWORD:?set it from the secret store}
   Blobs__Endpoint: http://seaweedfs:8333/
   # Signed addresses are opened by browsers, so this is the public address in front of the blob store.

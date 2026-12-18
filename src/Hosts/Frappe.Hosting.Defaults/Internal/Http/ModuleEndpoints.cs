@@ -54,6 +54,7 @@ internal static class ModuleEndpoints
                 var group = app.MapGroup(isGlobal ? GlobalRoutes.Prefix(version) : TenantRoutes.Prefix(version))
                     .AddEndpointFilterFactory(EndpointTrigger.Create)
                     .WithTags(module.Name)
+                    .WithMetadata(new ModuleRoutes(module.Name))
                     .WithMetadata([.. (isGlobal ? GlobalStatuses : PlatformStatuses).Select(ProblemBody.Response)]);
                 foreach (var endpoint in routes)
                     endpoint.Map(group);

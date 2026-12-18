@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Frappe.Hosting.Defaults;
+using Frappe.Hosting.Defaults.Internal.Http;
 using Frappe.Platform.Http;
 using Frappe.Platform.Modules;
 using Frappe.Platform.Primitives;
@@ -68,6 +69,7 @@ internal sealed class ApiEdge : IAsyncDisposable
         app.MapGet("/whoami", (HttpContext context) => context.User.FindFirst("sub")?.Value ?? "anonymous");
         app.MapGet("/strict", () => "ok").RequireRateLimiting(RateLimitPolicies.Strict);
         app.MapGet("/tenants/{businessId}/strict", () => "ok").RequireRateLimiting(RateLimitPolicies.Strict);
+        MapStrictRoutesOfTwoModules(app);
         app.MapGet("/boom", string () => throw new InvalidOperationException(SecretDetail));
         app.MapGet("/leak", () =>
             TypedResults.Problem(detail: SecretDetail, statusCode: StatusCodes.Status500InternalServerError)
@@ -95,5 +97,22 @@ internal sealed class ApiEdge : IAsyncDisposable
     {
         Client.Dispose();
         await _app.DisposeAsync();
+    }
+
+    // What a module maps says whose it is; these say it themselves.
+    private static void MapStrictRoutesOfTwoModules(WebApplication app)
+    {
+        (string Route, string Module)[] routes =
+        [
+            ("/kitchen/a", "Kitchen"),
+            ("/kitchen/b", "Kitchen"),
+            ("/orders/a", "Orders"),
+        ];
+        foreach (var (route, module) in routes)
+        {
+            app.MapGet(route, () => "ok")
+                .RequireRateLimiting(RateLimitPolicies.Strict)
+                .WithMetadata(new ModuleRoutes(module));
+        }
     }
 }

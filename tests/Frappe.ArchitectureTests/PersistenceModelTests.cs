@@ -26,6 +26,7 @@ public sealed class PersistenceModelTests
         "geo.currencies: ReadOnly",
         "geo.division_kinds: ReadOnly",
         "geo.divisions: ReadOnly",
+        "geo.address_usage: ReadWrite",
         "geo.holiday_calendars: ReadWrite",
         "geo.holiday_categories: ReadOnly",
         "geo.holidays: ReadWrite",
