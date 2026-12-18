@@ -23,6 +23,11 @@ env:
 
 # Only the jobs that run the built tests wait for `build`. The others start at once: waiting for a build they do not
 # use would only make the answer later.
+#
+# A pull request into the branch of another one is a layer of a stack. It builds, runs its tests and its mutation, and
+# leaves the images, the scaffold and the checks of the scripts to the moment it goes into the default branch: a push
+# to a stack would otherwise run them once per layer. When a layer changes its base to the default branch,
+# pr-automation.yml starts its run again, and then it does all of it.
 jobs:
   build:
     name: build
@@ -128,23 +133,38 @@ jobs:
     name: repository checks
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/stack-layer
+        id: layer
       - uses: actions/setup-node@v7.2.0
+        if: steps.layer.outputs.full == 'true'
         with:
           node-version: 24
       - uses: ./.github/actions/setup
+        if: steps.layer.outputs.full == 'true'
       - name: Every check passes a good input and fails a bad one
+        if: steps.layer.outputs.full == 'true'
         run: eng/scripts/tests/run.sh --with-network
 
   scaffold:
     name: scaffold
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/stack-layer
+        id: layer
       - uses: ./.github/actions/setup
+        if: steps.layer.outputs.full == 'true'
       - name: Generate modules into a scratch copy, build them and run their tests
+        if: steps.layer.outputs.full == 'true'
         run: eng/scripts/check-scaffold.sh
 
   mutation:
@@ -197,11 +217,17 @@ jobs:
     permissions:
       contents: read
       packages: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/stack-layer
+        id: layer
       - uses: ./.github/actions/setup
+        if: steps.layer.outputs.full == 'true'
       - uses: docker/setup-buildx-action@v4.4.1
+        if: steps.layer.outputs.full == 'true'
       - uses: docker/login-action@v4.8.0
+        if: steps.layer.outputs.full == 'true'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -209,6 +235,7 @@ jobs:
       # The local secrets and the images of the services are what the smoke run waits for: they get ready while
       # the images of the hosts build.
       - name: Build the images of the four hosts, create the local secrets and pull the services
+        if: steps.layer.outputs.full == 'true'
         run: |
           export REGISTRY="ghcr.io/${GITHUB_REPOSITORY,,}"
           (
@@ -220,10 +247,13 @@ jobs:
           wait "$services" || { cat "$RUNNER_TEMP/services.log"; exit 1; }
           cat "$RUNNER_TEMP/services.log"
       - name: No image runs as root or has a fixable vulnerability
+        if: steps.layer.outputs.full == 'true'
         run: eng/scripts/check-images.sh frappe-api frappe-worker frappe-jobs frappe-migrator
       - name: Start everything
+        if: steps.layer.outputs.full == 'true'
         run: docker compose --file deploy/compose.yaml --profile apps up --no-build --wait
       - name: Smoke test
+        if: steps.layer.outputs.full == 'true'
         run: eng/scripts/smoke-test.py
       - name: Logs
         if: failure()

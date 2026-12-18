@@ -1,0 +1,29 @@
+name: Which layer of a stack this is
+description: >-
+  Says whether a job does all of its work. A pull request into another pull request's branch is a layer of a stack:
+  it skips the work that only matters once, when the layer goes into the default branch.
+
+outputs:
+  full:
+    description: "'true' unless this is a pull request into a branch that is not the default one."
+    value: ${{ steps.layer.outputs.full }}
+
+runs:
+  using: composite
+  steps:
+    # The base is asked for now, not read from the event: a run started again after the pull request changed its
+    # base still carries the event of its first attempt.
+    - name: Where this goes
+      id: layer
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PULL_REQUEST: ${{ github.event.pull_request.number }}
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      run: |
+        full=true
+        if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+          base="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PULL_REQUEST" --jq .base.ref)"
+          [[ "$base" == "$DEFAULT_BRANCH" ]] || full=false
+        fi
+        echo "full=$full" | tee -a "$GITHUB_OUTPUT"
