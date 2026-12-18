@@ -13,12 +13,67 @@ internal static class ListQueryGenerator
         IntegrationTests(files, aggregate, name);
     }
 
-    private static string Summary(Aggregate aggregate, string name) =>
+    internal static string Summary(Aggregate aggregate, string name) =>
         string.Equals(name, "List" + aggregate.Plural, StringComparison.Ordinal)
             ? aggregate.Name + "Summary"
             : name["List".Length..] + "Item";
 
-    private static string Space(Aggregate aggregate, string name) => $"{aggregate.Namespace("Application")}.{name}";
+    internal static string Space(Aggregate aggregate, string name) => $"{aggregate.Namespace("Application")}.{name}";
+
+    /// <summary><c>ListOrders</c> is the list itself; <c>ListOpenOrders</c> is <c>/open</c> below it.</summary>
+    internal static string Below(Aggregate aggregate, string name)
+    {
+        var rest = name["List".Length..].Replace(aggregate.Plural, string.Empty, StringComparison.Ordinal);
+        return rest.Length == 0 ? string.Empty : "/" + Words.Kebab(rest);
+    }
+
+    internal static void IntegrationTests(Workspace files, Aggregate aggregate, string name)
+    {
+        var module = aggregate.Module;
+        files.Create(
+            Path.Combine(module.IntegrationTests, aggregate.Plural, name + "EndpointTests.cs"),
+            CodeFile.Write(
+                $"Frappe.{module.Name}.IntegrationTests.{aggregate.Plural}",
+                ["System.Net", "System.Text.Json"],
+                $$"""
+                [ClassDataSource<{{module.Name}}App>(Shared = SharedType.PerTestSession)]
+                public sealed class {{name}}EndpointTests({{module.Name}}App app)
+                {
+                    private const string Permission = "{{aggregate.Contract}}.view";
+
+                    private static readonly Uri Route = new("{{aggregate.Route}}{{Below(
+                    aggregate,
+                    name
+                )}}", UriKind.Relative);
+
+                    [Test]
+                    public async Task {{name}}_ShowsTheTenantItsOwn_AndNobodyElses()
+                    {
+                        var tenant = await app.NewTenantAsync();
+                        await app.New{{aggregate.Name}}Async(tenant, "Mine");
+                        await app.New{{aggregate.Name}}Async(await app.NewTenantAsync(), "Theirs");
+                        using var client = app.HttpFor(tenant, Permission);
+
+                        var page = await client.GetFromJsonAsync<JsonElement>(Route);
+
+                        var names = page.GetProperty("items").EnumerateArray().Select(one => one.GetProperty("name").GetString()!);
+                        await Assert.That(names.ToArray()).IsEquivalentTo(["Mine"]);
+                    }
+
+                    [Test]
+                    public async Task {{name}}_WithoutItsPermission_IsForbidden()
+                    {
+                        using var client = app.HttpFor(await app.NewTenantAsync());
+
+                        using var response = await client.GetAsync(Route);
+
+                        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Forbidden);
+                    }
+                }
+                """
+            )
+        );
+    }
 
     private static void Application(Workspace files, Aggregate aggregate, string name)
     {
@@ -176,13 +231,6 @@ internal static class ListQueryGenerator
         );
     }
 
-    /// <summary><c>ListOrders</c> is the list itself; <c>ListOpenOrders</c> is <c>/open</c> below it.</summary>
-    private static string Below(Aggregate aggregate, string name)
-    {
-        var rest = name["List".Length..].Replace(aggregate.Plural, string.Empty, StringComparison.Ordinal);
-        return rest.Length == 0 ? string.Empty : "/" + Words.Kebab(rest);
-    }
-
     private static void Fake(Workspace files, Aggregate aggregate, string name)
     {
         var summary = Summary(aggregate, name);
@@ -236,54 +284,6 @@ internal static class ListQueryGenerator
                     }
 
                     private static {{summary}} New(string name) => new(Guid.CreateVersion7(), name);
-                }
-                """
-            )
-        );
-    }
-
-    private static void IntegrationTests(Workspace files, Aggregate aggregate, string name)
-    {
-        var module = aggregate.Module;
-        files.Create(
-            Path.Combine(module.IntegrationTests, aggregate.Plural, name + "EndpointTests.cs"),
-            CodeFile.Write(
-                $"Frappe.{module.Name}.IntegrationTests.{aggregate.Plural}",
-                ["System.Net", "System.Text.Json"],
-                $$"""
-                [ClassDataSource<{{module.Name}}App>(Shared = SharedType.PerTestSession)]
-                public sealed class {{name}}EndpointTests({{module.Name}}App app)
-                {
-                    private const string Permission = "{{aggregate.Contract}}.view";
-
-                    private static readonly Uri Route = new("{{aggregate.Route}}{{Below(
-                    aggregate,
-                    name
-                )}}", UriKind.Relative);
-
-                    [Test]
-                    public async Task {{name}}_ShowsTheTenantItsOwn_AndNobodyElses()
-                    {
-                        var tenant = await app.NewTenantAsync();
-                        await app.New{{aggregate.Name}}Async(tenant, "Mine");
-                        await app.New{{aggregate.Name}}Async(await app.NewTenantAsync(), "Theirs");
-                        using var client = app.HttpFor(tenant, Permission);
-
-                        var page = await client.GetFromJsonAsync<JsonElement>(Route);
-
-                        var names = page.GetProperty("items").EnumerateArray().Select(one => one.GetProperty("name").GetString()!);
-                        await Assert.That(names.ToArray()).IsEquivalentTo(["Mine"]);
-                    }
-
-                    [Test]
-                    public async Task {{name}}_WithoutItsPermission_IsForbidden()
-                    {
-                        using var client = app.HttpFor(await app.NewTenantAsync());
-
-                        using var response = await client.GetAsync(Route);
-
-                        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Forbidden);
-                    }
                 }
                 """
             )

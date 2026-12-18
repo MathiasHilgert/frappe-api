@@ -101,14 +101,26 @@ internal static class NewCommand
     private static Command Query()
     {
         Argument<string> name = new("name") { Description = "GetOrder to read one, ListOrders to read a page." };
+        Option<Paging> paging = new("--paging")
+        {
+            Description = "How a list is read: cursor, to scroll it, or offset, to jump between numbered pages.",
+            DefaultValueFactory = _ => Paging.Cursor,
+        };
+        paging.AcceptOnlyFromAmong(StringComparer.OrdinalIgnoreCase, "cursor", "offset");
         return Verb(
-            new("query", "Creates a query with its own query service and endpoint.") { Module, name, Aggregate },
+            new("query", "Creates a query with its own query service and endpoint.")
+            {
+                Module,
+                name,
+                Aggregate,
+                paging,
+            },
             async (parse, files, cancellationToken) =>
             {
                 var aggregate = Scaffolding
                     .Aggregate.Of(Open(parse, files), parse.GetRequiredValue(Aggregate))
                     .Required();
-                QueryGenerator.Generate(files, aggregate, parse.GetRequiredValue(name));
+                QueryGenerator.Generate(files, aggregate, parse.GetRequiredValue(name), parse.GetValue(paging));
                 await files.SaveAsync(Console.Out, cancellationToken);
                 return
                 [

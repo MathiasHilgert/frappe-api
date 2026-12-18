@@ -17,6 +17,7 @@ public sealed record OffsetRequest
     /// <summary>How many items a page holds, between 1 and <see cref="PageLimits.Max"/>.</summary>
     public int PageSize { get; }
 
+    /// <summary>How many items the pages before this one hold.</summary>
     public int Skip => (Page - 1) * PageSize;
 
     /// <summary>Reads the <c>page</c> and <c>pageSize</c> query parameters of a list endpoint that enabled them.</summary>
@@ -38,6 +39,9 @@ public sealed record OffsetRequest
                 )
             );
         }
+
+        if (errors.Count == 0 && number - 1 > int.MaxValue / size)
+            errors.Add(new FieldError("page", PagingErrors.PageOutOfRangeCode, "page is too high."));
 
         return errors.Count == 0 ? new OffsetRequest(number, size) : Error.Validation(errors);
     }
