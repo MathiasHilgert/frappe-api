@@ -20,6 +20,15 @@ public sealed class ZedlandApp : GeoApp
             }
             """,
             ["divisions/ZZ.tsv"] = "code\tkind\tname\tparent\ttimeZone\nZZ-1\tregion\tNorth\n",
+
+            // Harbor is one town and a piece of it, and the piece has the shorter code. Twin is two towns.
+            ["localities/ZZ.tsv"] =
+                "code\tname\tdivision\tgovernment\ttimeZone\tpartOf\n"
+                + "ZZ-H\tHarbor\tZZ-1\t\t\tZZ-HARBOR-TOWN\n"
+                + "ZZ-HARBOR-TOWN\tHarbor\tZZ-1\n"
+                + "ZZ-T1\tTwin\tZZ-1\n"
+                + "ZZ-T2\tTwin\tZZ-1\n"
+                + "ZZ-T3\tTwin\tZZ-1\t\t\tZZ-T1\n",
             ["holidays/ZZ.json"] = """
             {
               "officialTypes": { "national": "rest" },

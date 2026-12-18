@@ -31,47 +31,16 @@ internal sealed class ListLocalitiesQueryService(GeoDbContext context) : IListLo
         int skip,
         int take,
         CancellationToken cancellationToken
-    )
-    {
-        var page = await Matching(filter, await HeldAsync(filter, cancellationToken))
-            .OrderBy(locality => locality.Name)
-            .ThenBy(locality => locality.Id)
-            .Skip(skip)
-            .Take(take)
-            .Select(locality => new
-            {
-                locality.Id,
-                locality.Name,
-                locality.Division,
-                locality.Government,
-                locality.PartOf,
-            })
-            .ToListAsync(cancellationToken);
-
-        // What each one names comes with it by name, read for the whole page at once.
-        var places = await LocalityPlaces.ReadAsync(
+    ) =>
+        await LocalityPlaces.SummariesAsync(
             context,
-            [
-                .. page.Select(locality => new LocalityPlaces.Named(
-                    locality.Division,
-                    locality.Government,
-                    locality.PartOf
-                )),
-            ],
+            Matching(filter, await HeldAsync(filter, cancellationToken))
+                .OrderBy(locality => locality.Name)
+                .ThenBy(locality => locality.Id)
+                .Skip(skip)
+                .Take(take),
             cancellationToken
         );
-        return
-        [
-            .. page.Select(locality => new LocalitySummary(
-                locality.Id.Value,
-                locality.Name,
-                places.Divisions.Find(locality.Division)!,
-                places.Divisions.From(locality.Division),
-                places.Divisions.Find(locality.Government),
-                places.Whole(locality.PartOf)
-            )),
-        ];
-    }
 
     public async Task<long> CountAsync(LocalityFilter filter, CancellationToken cancellationToken) =>
         await Matching(filter, await HeldAsync(filter, cancellationToken)).LongCountAsync(cancellationToken);

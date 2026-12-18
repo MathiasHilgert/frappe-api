@@ -26,5 +26,8 @@ public sealed class HostsApp() : FrappeApp([new WidgetsModule()]), IAsyncInitial
         settings["Widgets:Calibrator:BaseAddress"] = "https://calibrator.test/";
         settings["Widgets:Calibrator:ApiKey"] = "calibrator-key";
         settings["Geo:Holidays:Official:BaseAddress"] = "https://ministry.test/";
+        settings["Geo:Addresses:Google:BaseAddress"] = "https://google.test/";
+        settings["Geo:Addresses:Google:GeocodingAddress"] = "https://geocoding.test/";
+        settings["Geo:Addresses:Georef:BaseAddress"] = "https://georef.test/api/";
     }
 }
