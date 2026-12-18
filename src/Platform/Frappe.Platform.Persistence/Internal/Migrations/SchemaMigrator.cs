@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Frappe.Platform.Application.Abstractions.Authorization;
+using Frappe.Platform.Domain;
 using Frappe.Platform.Persistence.Internal.Messaging;
 using Frappe.Platform.Persistence.Migrations;
 using Microsoft.EntityFrameworkCore;
@@ -73,6 +74,7 @@ internal sealed partial class SchemaMigrator(
 #pragma warning restore RS0030
 
             var tables = TenantTables(context);
+            var global = GlobalTables(context);
             foreach (var table in tables)
                 await ProtectAsync(connection, schema, table, settings.RuntimeRole, cancellationToken);
 
@@ -88,13 +90,42 @@ internal sealed partial class SchemaMigrator(
             await EnsureEveryTableIsProtectedAsync(
                 connection,
                 schema,
-                RowLevelSecurity.ExemptTables,
+                RowLevelSecurity.ExemptTables.Concat(global.Keys),
                 cancellationToken
             );
-            Log.Migrated(logger, schema, tables.Count);
+            await GrantGlobalTablesAsync(connection, schema, global, settings.RuntimeRole, cancellationToken);
+            await LoadReferenceDataAsync(module, address, cancellationToken);
+            Log.Migrated(logger, schema, tables.Count, global.Count);
         }
 
         await SyncPermissionsAsync(cancellationToken);
+    }
+
+    /// <summary>Gives each global table the rights it declares, and checks that the database agrees.</summary>
+    private static async Task GrantGlobalTablesAsync(
+        NpgsqlConnection connection,
+        string schema,
+        Dictionary<string, GlobalAccess> global,
+        string runtimeRole,
+        CancellationToken cancellationToken
+    )
+    {
+        foreach (var (table, access) in global)
+        {
+            if (access == GlobalAccess.ReadWrite)
+                await GrantAsync(connection, schema, table, runtimeRole, cancellationToken);
+            else
+                await GrantOnlyReadAsync(connection, schema, table, runtimeRole, cancellationToken);
+        }
+
+        await EnsureNoGlobalTableIsFilteredAsync(connection, schema, global.Keys, cancellationToken);
+        await EnsureReadOnlyTablesAreNotWrittenAsync(
+            connection,
+            schema,
+            global.Where(table => table.Value == GlobalAccess.ReadOnly).Select(table => table.Key),
+            runtimeRole,
+            cancellationToken
+        );
     }
 
     private static async Task MigratePlatformAsync(
@@ -137,6 +168,32 @@ internal sealed partial class SchemaMigrator(
             $"GRANT SELECT, INSERT, UPDATE, DELETE ON {Quote(schema)}.{Quote(table)} TO {Quote(runtimeRole)}",
             cancellationToken
         );
+
+    /// <summary>Takes back every right an earlier version of the table allowed, whatever it is, and leaves the right to read.</summary>
+    private static Task GrantOnlyReadAsync(
+        NpgsqlConnection connection,
+        string schema,
+        string table,
+        string runtimeRole,
+        CancellationToken cancellationToken
+    )
+    {
+        var name = $"{Quote(schema)}.{Quote(table)}";
+        var role = Quote(runtimeRole);
+        return ExecuteAsync(
+            connection,
+            // One command, so one transaction: no reader ever finds the right to read missing.
+            $"REVOKE ALL ON {name} FROM {role}, PUBLIC; GRANT SELECT ON {name} TO {role}",
+            cancellationToken
+        );
+    }
+
+    private static Dictionary<string, GlobalAccess> GlobalTables(ModuleDbContext context) =>
+        context
+            .Model.GetEntityTypes()
+            .Where(entity => entity.GetGlobalAccess() is not null)
+            .GroupBy(entity => entity.GetTableName()!, StringComparer.Ordinal)
+            .ToDictionary(table => table.Key, table => table.First().GetGlobalAccess()!.Value, StringComparer.Ordinal);
 
     private static List<string> TenantTables(ModuleDbContext context) =>
         [
@@ -249,6 +306,81 @@ internal sealed partial class SchemaMigrator(
         }
     }
 
+    /// <summary>
+    /// A table that used to belong to a tenant keeps row-level security after its migration drops the column: with
+    /// no policy left it would read as empty, to every business and without an error.
+    /// </summary>
+    private static async Task EnsureNoGlobalTableIsFilteredAsync(
+        NpgsqlConnection connection,
+        string schema,
+        IEnumerable<string> global,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE n.nspname = $1 AND c.relname = ANY($2) AND c.relrowsecurity
+            ORDER BY c.relname
+            """,
+            connection
+        );
+        command.Parameters.Add(new NpgsqlParameter { Value = schema });
+        command.Parameters.Add(new NpgsqlParameter { Value = global.ToArray() });
+
+        List<string> filtered = [];
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+            filtered.Add(reader.GetString(0));
+
+        if (filtered.Count > 0)
+        {
+            throw new PolicyCoverageException(
+                $"Schema '{schema}': these tables are declared global and still have row-level security on, so they would read as empty: "
+                    + string.Join(", ", filtered)
+                    + ". The migration that makes a table global also disables it."
+            );
+        }
+    }
+
+    /// <summary>
+    /// The grant says what the Migrator gave; this asks the database what the runtime role can do, whoever gave it:
+    /// a group it belongs to, a predefined role, a right on one column.
+    /// </summary>
+    private static async Task EnsureReadOnlyTablesAreNotWrittenAsync(
+        NpgsqlConnection connection,
+        string schema,
+        IEnumerable<string> tables,
+        string runtimeRole,
+        CancellationToken cancellationToken
+    )
+    {
+        List<string> written = [];
+        foreach (var table in tables)
+        {
+            await using var command = new NpgsqlCommand(
+                """
+                SELECT has_table_privilege($1, $2, 'INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN')
+                    OR has_any_column_privilege($1, $2, 'INSERT, UPDATE, REFERENCES')
+                """,
+                connection
+            );
+            command.Parameters.Add(new NpgsqlParameter { Value = runtimeRole });
+            command.Parameters.Add(new NpgsqlParameter { Value = $"{Quote(schema)}.{Quote(table)}" });
+            if ((bool)(await command.ExecuteScalarAsync(cancellationToken))!)
+                written.Add(table);
+        }
+
+        if (written.Count > 0)
+        {
+            throw new PolicyCoverageException(
+                $"Schema '{schema}': the runtime role '{runtimeRole}' can still change these read-only tables, through a role it belongs to: "
+                    + string.Join(", ", written)
+                    + "."
+            );
+        }
+    }
+
     /// <summary>Without this, FORCE means nothing: a superuser or a BYPASSRLS role ignores every policy.</summary>
     private static async Task EnsureRuntimeRoleIsRestrictedAsync(
         NpgsqlConnection connection,
@@ -303,12 +435,56 @@ internal sealed partial class SchemaMigrator(
         }
     }
 
+    /// <summary>What the module ships as data is saved at once, or not at all.</summary>
+    private async Task LoadReferenceDataAsync(
+        ModuleDbContextRegistration module,
+        string address,
+        CancellationToken cancellationToken
+    )
+    {
+        var scope = scopes.CreateAsyncScope();
+        await using (scope)
+        {
+            await using var context = ModuleDbContextFactory.Create(module.Context, module.Module, address);
+            await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+            await module.LoadReferenceData(scope.ServiceProvider, context, cancellationToken);
+
+            var raised = context
+                .ChangeTracker.Entries<IAggregateRoot>()
+                .SelectMany(aggregate => aggregate.Entity.DomainEvents)
+                .FirstOrDefault();
+            if (raised is not null)
+            {
+                throw new InvalidOperationException(
+                    $"The reference data of '{module.Module}' raised {raised.GetType().Name}: the Migrator publishes no event, so nobody would hear it."
+                );
+            }
+
+            var foreign = context
+                .ChangeTracker.Entries()
+                .FirstOrDefault(entry =>
+                    entry.State != EntityState.Unchanged && entry.Metadata.GetGlobalAccess() is null
+                );
+            if (foreign is not null)
+            {
+                throw new InvalidOperationException(
+                    $"The reference data of '{module.Module}' changes {foreign.Metadata.ClrType.Name}, which belongs to a tenant: it loads only global tables."
+                );
+            }
+
+#pragma warning disable RS0030 // No trigger runs here: the Migrator is the unit of work of the data a module ships.
+            await context.SaveChangesAsync(cancellationToken);
+#pragma warning restore RS0030
+            await transaction.CommitAsync(cancellationToken);
+        }
+    }
+
     private static partial class Log
     {
         [LoggerMessage(
             Level = LogLevel.Information,
-            Message = "Migrated schema {Schema}: {Tables} tenant tables protected."
+            Message = "Migrated schema {Schema}: {Tables} tenant tables protected, {Global} global tables."
         )]
-        public static partial void Migrated(ILogger logger, string schema, int tables);
+        public static partial void Migrated(ILogger logger, string schema, int tables, int global);
     }
 }

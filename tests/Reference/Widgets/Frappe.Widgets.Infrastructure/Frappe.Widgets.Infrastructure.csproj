@@ -6,4 +6,7 @@
     <ProjectReference Include="..\Frappe.Widgets.Application\Frappe.Widgets.Application.csproj" />
     <ProjectReference Include="..\Frappe.Widgets.Domain\Frappe.Widgets.Domain.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Persistence\Materials\materials.json" LogicalName="materials.json" />
+  </ItemGroup>
 </Project>

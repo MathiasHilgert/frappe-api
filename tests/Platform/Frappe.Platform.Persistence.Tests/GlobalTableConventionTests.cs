@@ -1,0 +1,194 @@
+using Frappe.Platform.Application.Abstractions.Sagas;
+using Frappe.Platform.Domain;
+using Frappe.Platform.Persistence.Internal.Conventions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
+using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata.Conventions;
+
+namespace Frappe.Platform.Persistence.Tests;
+
+/// <summary>A table belongs to the tenant unless its configuration says that it is global.</summary>
+public sealed class GlobalTableConventionTests
+{
+    private const string Tenant = "TenantId";
+
+    [Test]
+    public async Task Entity_ThatSaysNothing_BelongsToTheTenant()
+    {
+        var entity = Model(model => model.Entity<Visit>().HasIndex(visit => visit.PlaceId).IsUnique()).Single();
+
+        await Assert.That(entity.GetGlobalAccess()).IsNull();
+        await Assert.That(entity.FindProperty(Tenant)).IsNotNull();
+        await Assert.That(entity.GetDeclaredQueryFilters()).IsNotEmpty();
+        await Assert.That(IndexOf(entity)).IsEqualTo("TenantId,PlaceId");
+    }
+
+    [Test]
+    [Arguments(GlobalAccess.ReadOnly)]
+    [Arguments(GlobalAccess.ReadWrite)]
+    public async Task GlobalEntity_HasNoTenant_NoFilter_AndItsUniqueIndexAsWritten(GlobalAccess access)
+    {
+        var entity = Model(model => model.Entity<Visit>().IsGlobal(access).HasIndex(visit => visit.PlaceId).IsUnique())
+            .Single();
+
+        await Assert.That(entity.GetGlobalAccess()).IsEqualTo(access);
+        await Assert.That(entity.FindProperty(Tenant)).IsNull();
+        await Assert.That(entity.GetDeclaredQueryFilters()).IsEmpty();
+        await Assert.That(IndexOf(entity)).IsEqualTo("PlaceId");
+    }
+
+    [Test]
+    public async Task WhatAGlobalEntityOwns_IsGlobalToo()
+    {
+        var entities = Model(model =>
+            model.Entity<Place>().IsGlobal(GlobalAccess.ReadOnly).OwnsMany(place => place.Aliases)
+        );
+
+        var owned = entities.Single(entity => entity.IsOwned());
+
+        await Assert.That(owned.GetGlobalAccess()).IsEqualTo(GlobalAccess.ReadOnly);
+        await Assert.That(owned.FindProperty(Tenant)).IsNull();
+    }
+
+    [Test]
+    public async Task TenantEntity_MayPointToAGlobalOne()
+    {
+        var entities = Model(model =>
+        {
+            model.Entity<Place>().IsGlobal(GlobalAccess.ReadOnly).Ignore(place => place.Aliases);
+            model.Entity<Visit>().HasOne<Place>().WithMany().HasForeignKey(visit => visit.PlaceId);
+        });
+
+        var visit = entities.Single(entity => entity.ClrType == typeof(Visit));
+        await Assert.That(visit.FindProperty(Tenant)).IsNotNull();
+
+        // Deleting the global row never deletes what tenants hold: the database would not ask whose rows they are.
+        await Assert.That(visit.GetForeignKeys().Single().DeleteBehavior).IsEqualTo(DeleteBehavior.Restrict);
+    }
+
+    [Test]
+    public async Task GlobalEntity_ThatSharesATableWithATenant_IsRefused()
+    {
+        var act = () =>
+            Model(model =>
+            {
+                model.Entity<Place>().ToTable("places").IsGlobal(GlobalAccess.ReadOnly).Ignore(place => place.Aliases);
+                model.Entity<Visit>().ToTable("places");
+            });
+
+        var exception = await Assert.That(act).Throws<InvalidOperationException>();
+        await Assert.That(exception!.Message).Contains("'places'");
+    }
+
+    [Test]
+    public async Task GlobalEntity_ThatInherits_IsRefused()
+    {
+        var act = () =>
+            Model(model =>
+            {
+                model.Entity<Visit>();
+                model.Entity<GuidedVisit>().HasBaseType<Visit>().IsGlobal(GlobalAccess.ReadWrite);
+            });
+
+        var exception = await Assert.That(act).Throws<InvalidOperationException>();
+        await Assert.That(exception!.Message).Contains(nameof(GuidedVisit)).And.Contains("inherits");
+    }
+
+    [Test]
+    public async Task GlobalEntity_WithATenantOfItsOwn_IsRefused()
+    {
+        var act = () => Model(model => model.Entity<Visit>().IsGlobal(GlobalAccess.ReadWrite).Property<Guid>(Tenant));
+
+        var exception = await Assert.That(act).Throws<InvalidOperationException>();
+        await Assert.That(exception!.Message).Contains(Tenant);
+    }
+
+    [Test]
+    public async Task GlobalEntity_ThatPointsToATenantOne_IsRefused()
+    {
+        var act = () =>
+            Model(model =>
+            {
+                model.Entity<Place>().Ignore(place => place.Aliases);
+                model
+                    .Entity<Visit>()
+                    .IsGlobal(GlobalAccess.ReadWrite)
+                    .HasOne<Place>()
+                    .WithMany()
+                    .HasForeignKey(visit => visit.PlaceId);
+            });
+
+        var exception = await Assert.That(act).Throws<InvalidOperationException>();
+        await Assert.That(exception!.Message).Contains(nameof(Visit)).And.Contains(nameof(Place));
+    }
+
+    [Test]
+    public async Task GlobalEntity_WithPersonalData_IsRefused()
+    {
+        var act = () =>
+            Model(model => model.Entity<Person>().IsGlobal(GlobalAccess.ReadWrite).Ignore(person => person.Email));
+
+        var exception = await Assert.That(act).Throws<InvalidOperationException>();
+        await Assert.That(exception!.Message).Contains(nameof(Person)).And.Contains("personal");
+    }
+
+    [Test]
+    public async Task GlobalSaga_IsRefused()
+    {
+        var act = () => Model(model => model.Entity<Tour>().IsGlobal(GlobalAccess.ReadWrite));
+
+        var exception = await Assert.That(act).Throws<InvalidOperationException>();
+        await Assert.That(exception!.Message).Contains("is global and is a saga");
+    }
+
+    private static string IndexOf(IMutableEntityType entity) =>
+        string.Join(',', entity.GetIndexes().Single().Properties.Select(property => property.Name));
+
+    private static List<IMutableEntityType> Model(Action<ModelBuilder> configure)
+    {
+        var model = NpgsqlConventionSetBuilder.CreateModelBuilder();
+        configure(model);
+        using var context = new EmptyDbContext();
+        ModelConventions.Apply(model, context);
+        return [.. model.Model.GetEntityTypes()];
+    }
+
+    private sealed class EmptyDbContext()
+        : ModuleDbContext(new DbContextOptionsBuilder().UseNpgsql("Host=unused").Options, "places");
+
+    private sealed class Place
+    {
+        public Guid Id { get; init; }
+
+        public IList<Alias> Aliases { get; init; } = [];
+    }
+
+    private sealed class Alias
+    {
+        public string Text { get; init; } = string.Empty;
+    }
+
+    private class Visit
+    {
+        public Guid Id { get; init; }
+
+        public Guid PlaceId { get; init; }
+    }
+
+    private sealed class GuidedVisit : Visit;
+
+    private sealed class Person
+    {
+        public Guid Id { get; init; }
+
+        public Email? Email { get; init; }
+    }
+
+    private sealed class Tour : SagaState;
+
+    [Personal]
+    private sealed record Email(string Value) : IValueObject<string>
+    {
+        public static Email FromStorage(string value) => new(value);
+    }
+}
