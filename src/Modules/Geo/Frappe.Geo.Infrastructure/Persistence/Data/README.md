@@ -55,18 +55,47 @@ The job `geo.refresh_holidays` builds the calendar of this year and the next two
 - `officialTypes` maps each type of the official file to a category. The country's official file is configured under
   `Geo:Holidays:Official:Paths:<code>`; a country with none has its holidays from its rules only.
 - `rules` are the law: a key that never changes, a category, the date (`fixed`, `nth-weekday`, `easter`, `hebrew` or
-  `islamic`), `move` (`to-monday` for a holiday the law moves) and `matches`, the names the official file gives it.
+  `islamic`), `move` (for a holiday the law moves) and `matches`, the names the official file gives it.
   A `hebrew` or `islamic` date falls only in the years the platform's calendar tables cover (the islamic one, 1901
   to 2076); outside them the official file is the only source of that day.
   Where the official file is published, it replaces the rules of its categories; elsewhere the rules are provisional.
   Only the days of those categories are: a day no official file speaks of, such as a commercial date, is never
   provisional, even in a provisional year.
-- `reviewed` corrects a year by hand: a key with a date moves or adds it, a key with no date removes it. It has the
-  last word.
+- A rule with a `division` is a holiday of that province or local government only, and it keeps a calendar of its own.
+  No official file speaks for a division, so the rule is all there is: it names its `source`, the `law` and the `url`
+  of the text that was read. Its days are never provisional and its calendar is a `reviewed` one. A calendar of a
+  division holds what could be read in a law, and no more. A division can be a first-level one or a local
+  government. One that no rule and no correction names has no calendar, and an answer says so: it is never shown as
+  a place with no holidays. When its last rule leaves the file, the job announces each day as removed and closes its
+  calendars from this year on. A division with a day that is known and cannot be written as a rule keeps no calendar
+  either.
+- `move` is `to-monday` (Argentina, law 27,399), `to-monday-or-friday` (La Pampa, law 643) or `off-weekend` (Tierra
+  del Fuego, law 1082).
+- `reviewed` corrects a year by hand, of the country or of a `division`: a key with a date moves or adds it, a key
+  with no date removes it. It has the last word. A correction names the place its holiday is of, and a day it adds
+  to a division names its `source` too.
 - `accepted` lists the versions of an official file a person checked. The job refuses, and fails, a version that would
   change a day already past or take more than two future holidays away at once, until its version is added here. The
   failure names the version.
 - The same job fails when the official source has not answered for two days.
+
+## Holidays of provinces and capitals that are not in the file
+
+Read on 2026-12-17. Each one stays out until it can be written as a rule with the text of its law:
+
+| Place | Day | Why it is left out |
+| --- | --- | --- |
+| Chubut | 28 July, 30 April, 3 November, 13 December | Ley I N° 857 moves three of them by a decree of each year, so the province keeps no calendar |
+| Santa Cruz | 27 July, 16 August, 27 October, 7 December | A page cites each law; no law text could be read, and two numbers disagree |
+| Córdoba (city) | 30 September | Ley 6326 is cited by a municipal resolution; its text could not be read |
+| Neuquén (city) | 12 September | Ordenanza 8925 is cited by the municipal site; its text could not be read |
+| Corrientes (city) | 3 April | Ley 6494 is cited by a municipal page; its text could not be read |
+| Resistencia | 27 August | Decreto 1176/96 is cited by a page that is not official |
+| Neuquén, Río Negro | 27 June, public administration | Ley 1708 and Decreto 376/19 are cited; their texts were not read |
+| Santiago del Estero | 27 April | Ley 5.541 is cited; its text was not read |
+| Formosa | 8 April | The calendar of its courts lists it; the page could not be opened |
+| Buenos Aires, Ciudad Autónoma de Buenos Aires, Misiones, Córdoba, Santa Fe, Corrientes | | No standing law of a day of the whole province was found |
+| The capitals with no rule | | No standing ordinance was found: their days are decreed each year |
 
 ## Sources
 
@@ -75,6 +104,7 @@ The job `geo.refresh_holidays` builds the calendar of this year and the next two
 | Divisions and localities of Argentina | [Georef](https://apis.datos.gob.ar/georef), read on 2026-12-17, adapted as below | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), Instituto Geográfico Nacional and INDEC |
 | Time zone of each province | IANA tz database, `zone1970.tab` | Public domain |
 | Holidays of Argentina | Laws 27.399 and 27.711, and the feriados published by the Ministerio del Interior | Public law |
+| Holidays of provinces and capitals | The law, decree or ordinance each rule names in its `source` | Public law |
 
 How `divisions/AR.tsv` and `localities/AR.tsv` are adapted from Georef:
 

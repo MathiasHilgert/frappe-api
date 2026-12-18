@@ -12,4 +12,9 @@ internal sealed record CalendarEdition(
     string? SourceVersion,
     IReadOnlyList<HolidayDraft> Holidays,
     bool IsAccepted
-);
+)
+{
+    /// <summary>The calendar of a place that no rule and no correction names any more: nothing is kept.</summary>
+    public static CalendarEdition Retired { get; } =
+        new(CalendarStatus.Reviewed, CalendarComposer.Rules, null, [], false);
+}

@@ -10,5 +10,9 @@ internal sealed class MadeUpFiles(Dictionary<string, string> files) : ICatalogue
 
     public void Add(string name, string content) => files.Add(name, content);
 
+    public void Set(string name, string content) => files[name] = content;
+
+    public string Read(string name) => files[name];
+
     public Stream Open(string name) => new MemoryStream(Encoding.UTF8.GetBytes(files[name]));
 }
