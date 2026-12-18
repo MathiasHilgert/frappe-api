@@ -21,6 +21,8 @@ env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
 
+# Only the jobs that run the built tests wait for `build`. The others start at once: waiting for a build they do not
+# use would only make the answer later.
 jobs:
   build:
     name: build
@@ -124,7 +126,6 @@ jobs:
 
   repository-checks:
     name: repository checks
-    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -138,7 +139,6 @@ jobs:
 
   scaffold:
     name: scaffold
-    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -149,7 +149,6 @@ jobs:
 
   mutation:
     name: mutation
-    needs: build
     if: github.event_name != 'merge_group'
     runs-on: ubuntu-latest
     timeout-minutes: ${{ github.event_name == 'pull_request' && 15 || 60 }}
@@ -175,7 +174,6 @@ jobs:
 
   security:
     name: security
-    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -194,7 +192,6 @@ jobs:
 
   images:
     name: images and smoke run
-    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -209,14 +206,21 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
-      - name: Build the images of the four hosts
+      # The local secrets and the images of the services are what the smoke run waits for: they get ready while
+      # the images of the hosts build.
+      - name: Build the images of the four hosts, create the local secrets and pull the services
         run: |
           export REGISTRY="ghcr.io/${GITHUB_REPOSITORY,,}"
+          (
+            dotnet run --project src/Tools/Frappe.Cli -- local init &&
+              docker compose --file deploy/compose.yaml pull --quiet
+          ) > "$RUNNER_TEMP/services.log" 2>&1 &
+          services=$!
           docker buildx bake --file deploy/docker/docker-bake.hcl --load
+          wait "$services" || { cat "$RUNNER_TEMP/services.log"; exit 1; }
+          cat "$RUNNER_TEMP/services.log"
       - name: No image runs as root or has a fixable vulnerability
         run: eng/scripts/check-images.sh frappe-api frappe-worker frappe-jobs frappe-migrator
-      - name: Create the local secrets
-        run: dotnet run --project src/Tools/Frappe.Cli -- local init
       - name: Start everything
         run: docker compose --file deploy/compose.yaml --profile apps up --no-build --wait
       - name: Smoke test
