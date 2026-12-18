@@ -74,8 +74,8 @@ internal sealed class ConventionsOperationTransformer : IOpenApiOperationTransfo
     }
 
     /// <summary>
-    /// The tenant is in every route, but only the endpoints that use it bind it; the document declares it for
-    /// all of them.
+    /// The tenant is in every tenant route, but only the endpoints that use it bind it; the document declares it
+    /// for all of them. A global route has none.
     /// </summary>
     private static void DeclareTenant(OpenApiOperation operation, OpenApiOperationTransformerContext context)
     {

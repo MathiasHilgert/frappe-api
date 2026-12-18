@@ -48,6 +48,28 @@ public sealed class CacheKeysTests
     }
 
     [Test]
+    public async Task GlobalKey_IsTheSame_InEveryTenantAndInNone()
+    {
+        var key = In(tenant: null).Global("widgets.materials", "steel");
+
+        await Assert.That(key.Value).IsEqualTo("global:widgets.materials:steel");
+        await Assert.That(In(Tenant).Global("widgets.materials", "steel")).IsEqualTo(key);
+        await Assert.That(In(Tenant).For("widgets.materials", "steel")).IsNotEqualTo(key);
+    }
+
+    [Test]
+    public async Task GlobalLocalizedKey_AddsTheLanguage_AndSharesItsFamilyWithTheOthers()
+    {
+        var english = In(tenant: null).GlobalLocalized("widgets.materials");
+        var spanish = In(Tenant, "es-AR").GlobalLocalized("widgets.materials");
+
+        await Assert.That(spanish.Value).IsEqualTo("global:widgets.materials@es-AR");
+        await Assert.That(spanish.Family).IsEqualTo("global:widgets.materials");
+        await Assert.That(english.Value).IsNotEqualTo(spanish.Value);
+        await Assert.That(english.Family).IsEqualTo(spanish.Family);
+    }
+
+    [Test]
     [Arguments("label")]
     [Arguments("Widgets.Label")]
     [Arguments("widgets:label")]

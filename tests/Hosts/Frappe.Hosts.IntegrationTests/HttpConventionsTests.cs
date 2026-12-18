@@ -2,9 +2,12 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using Frappe.Hosting.Defaults.Internal.Http;
+using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Application.Abstractions.Webhooks;
 using Frappe.Platform.Modules;
+using Frappe.Platform.Primitives;
 using Frappe.Platform.Testing;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -171,11 +174,93 @@ public sealed class HttpConventionsTests
         var failure = await Assert
             .That(() =>
                 ApiEdge.StartAsync(services: services =>
-                    services.AddSingleton(new ModuleDescriptor("hosts", [typeof(BrokenEndpoint).Assembly]))
+                    services.AddSingleton(new ModuleDescriptor("hosts", [new OnlyTheseTypes(typeof(BrokenEndpoint))]))
                 )
             )
             .Throws<InvalidOperationException>();
 
         await Assert.That(failure!.Message).Contains(nameof(BrokenEndpoint));
+    }
+
+    [Test]
+    [Arguments(typeof(GuardedGlobalEndpoint), "[Public]")]
+    [Arguments(typeof(TenantInGlobalEndpoint), "businessId")]
+    [Arguments(typeof(KeyedGlobalEndpoint), "Idempotency-Key")]
+    [Arguments(typeof(UnnamedGlobalEndpoint), "name of its resource")]
+    [Arguments(typeof(BusinessesGlobalEndpoint), "'/businesses'")]
+    public async Task GlobalEndpoint_ThatNeedsATenant_FailsTheStart(Type endpoint, string named)
+    {
+        var module = new ModuleDescriptor(
+            "hosts",
+            [new OnlyTheseTypes(endpoint, typeof(ReadEverythingHandler), typeof(ReadGuardedHandler))]
+        );
+
+        var failure = await Assert
+            .That(() =>
+                ApiEdge.StartAsync(services: services =>
+                    services
+                        .AddSingleton(module)
+                        .AddScoped<IQueryHandler<ReadEverything, Result<string>>, ReadEverythingHandler>()
+                        .AddScoped<IQueryHandler<ReadGuarded, Result<string>>, ReadGuardedHandler>()
+                )
+            )
+            .Throws<InvalidOperationException>();
+
+        await Assert.That(failure!.Message).Contains(endpoint.Name);
+        await Assert.That(failure.Message).Contains(named);
+    }
+
+    [Test]
+    public async Task GlobalResource_WithSeveralRoutesInOneModule_Starts()
+    {
+        var module = new ModuleDescriptor(
+            "hosts",
+            [
+                new OnlyTheseTypes(
+                    typeof(EverythingEndpoint),
+                    typeof(EverythingDetailsEndpoint),
+                    typeof(ReadEverythingHandler)
+                ),
+            ]
+        );
+
+        await using var edge = await ApiEdge.StartAsync(services: services =>
+            services
+                .AddSingleton(module)
+                .AddScoped<IQueryHandler<ReadEverything, Result<string>>, ReadEverythingHandler>()
+        );
+
+        var mapped = edge
+            .Services.GetRequiredService<EndpointDataSource>()
+            .Endpoints.OfType<RouteEndpoint>()
+            .Select(route => route.RoutePattern.RawText ?? string.Empty)
+            .Where(route => route.StartsWith("/v1/everything", StringComparison.Ordinal))
+            .ToArray();
+        await Assert.That(mapped).IsEquivalentTo(["/v1/everything", "/v1/everything/details"]);
+    }
+
+    [Test]
+    public async Task GlobalResource_MappedByTwoModules_FailsTheStart()
+    {
+        var failure = await Assert
+            .That(() =>
+                ApiEdge.StartAsync(services: services =>
+                    services
+                        .AddSingleton(
+                            new ModuleDescriptor(
+                                "hosts",
+                                [new OnlyTheseTypes(typeof(EverythingEndpoint), typeof(ReadEverythingHandler))]
+                            )
+                        )
+                        .AddSingleton(
+                            new ModuleDescriptor("other", [new OnlyTheseTypes(typeof(CasedEverythingEndpoint))])
+                        )
+                        .AddScoped<IQueryHandler<ReadEverything, Result<string>>, ReadEverythingHandler>()
+                )
+            )
+            .Throws<InvalidOperationException>();
+
+        await Assert.That(failure!.Message).Contains("'Everything'");
+        await Assert.That(failure.Message).Contains("'hosts'");
     }
 }
