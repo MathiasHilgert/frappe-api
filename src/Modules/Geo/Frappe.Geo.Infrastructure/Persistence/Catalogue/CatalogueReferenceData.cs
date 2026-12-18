@@ -24,6 +24,7 @@ internal sealed class CatalogueReferenceData(CatalogueReader reader) : IReferenc
         await CountryRows.LoadAsync(context, content, cancellationToken);
         await DivisionsAsync(context, content, cancellationToken);
         await LocalitiesAsync(context, content, cancellationToken);
+        await HolidayCategoryRows.LoadAsync(context, content, cancellationToken);
     }
 
     private static LocalizedText Text(Dictionary<string, string> name) => LocalizedText.Create(name).Value;

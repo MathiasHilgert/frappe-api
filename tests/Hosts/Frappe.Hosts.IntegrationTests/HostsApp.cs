@@ -25,5 +25,6 @@ public sealed class HostsApp() : FrappeApp([new WidgetsModule()]), IAsyncInitial
         settings["Widgets:Acme:WebhookSecret"] = "acme-signing-secret";
         settings["Widgets:Calibrator:BaseAddress"] = "https://calibrator.test/";
         settings["Widgets:Calibrator:ApiKey"] = "calibrator-key";
+        settings["Geo:Holidays:Official:BaseAddress"] = "https://ministry.test/";
     }
 }

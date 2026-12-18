@@ -1711,6 +1711,104 @@
         }
       }
     },
+    "/v1/countries/{code}/holidays": {
+      "get": {
+        "tags": [
+          "geo"
+        ],
+        "operationId": "listHolidays",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "division",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "locality",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HolidayList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/countries/{code}/localities": {
       "get": {
         "tags": [
@@ -2139,6 +2237,51 @@
           }
         }
       },
+      "CalendarGap": {
+        "required": [
+          "place",
+          "year"
+        ],
+        "type": "object",
+        "properties": {
+          "place": {
+            "$ref": "#/components/schemas/HolidayPlace"
+          },
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CalendarItem": {
+        "required": [
+          "place",
+          "year",
+          "status",
+          "source",
+          "checkedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "place": {
+            "$ref": "#/components/schemas/HolidayPlace"
+          },
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "status": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "CountryDetails": {
         "required": [
           "code",
@@ -2409,6 +2552,115 @@
           }
         },
         "description": "One invalid field of a request."
+      },
+      "HolidayItem": {
+        "required": [
+          "key",
+          "place",
+          "date",
+          "originalDate",
+          "name",
+          "category",
+          "categoryName",
+          "isDayOff",
+          "community",
+          "communityName",
+          "isProvisional"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "place": {
+            "$ref": "#/components/schemas/HolidayPlace"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "originalDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "categoryName": {
+            "type": "string"
+          },
+          "isDayOff": {
+            "type": "boolean"
+          },
+          "community": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "communityName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isProvisional": {
+            "type": "boolean"
+          }
+        }
+      },
+      "HolidayList": {
+        "required": [
+          "holidays",
+          "calendars",
+          "missing"
+        ],
+        "type": "object",
+        "properties": {
+          "holidays": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HolidayItem"
+            }
+          },
+          "calendars": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalendarItem"
+            }
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalendarGap"
+            }
+          }
+        }
+      },
+      "HolidayPlace": {
+        "required": [
+          "code",
+          "name",
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          }
+        }
       },
       "LanguageSummary": {
         "required": [

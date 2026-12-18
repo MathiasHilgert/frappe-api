@@ -43,7 +43,7 @@ public sealed class HostRoleTests(HostsApp app)
         await Assert.That(ready.Status).IsEqualTo(HttpStatusCode.OK);
         await Assert
             .That(ready.Dependencies)
-            .IsEquivalentTo(["blob-store", "calibration-gateway", "postgresql", "valkey"]);
+            .IsEquivalentTo(["blob-store", "calibration-gateway", "official-holidays", "postgresql", "valkey"]);
         await Assert.That(Hosted(host.Services).Intersect(MessagingWork, StringComparer.Ordinal)).IsEmpty();
         await Assert.That(Hosted(host.Services).Intersect(ClockWork, StringComparer.Ordinal)).IsEmpty();
     }
@@ -60,7 +60,15 @@ public sealed class HostRoleTests(HostsApp app)
         await Assert.That(ready.Status).IsEqualTo(HttpStatusCode.OK);
         await Assert
             .That(ready.Dependencies.Order(StringComparer.Ordinal))
-            .IsEquivalentTo(["blob-store", "calibration-gateway", "email", "nats", "postgresql", "valkey"]);
+            .IsEquivalentTo([
+                "blob-store",
+                "calibration-gateway",
+                "email",
+                "nats",
+                "official-holidays",
+                "postgresql",
+                "valkey",
+            ]);
         await Assert
             .That(Hosted(host.Services).Intersect(MessagingWork, StringComparer.Ordinal).Count())
             .IsEqualTo(MessagingWork.Length);

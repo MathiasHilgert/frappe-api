@@ -6,5 +6,6 @@ internal sealed record CatalogueContent(
     IReadOnlyDictionary<string, LanguageFile> Languages,
     IReadOnlyDictionary<string, CountryFile> Countries,
     IReadOnlyDictionary<string, IReadOnlyList<DivisionLine>> Divisions,
-    IReadOnlyDictionary<string, IReadOnlyList<LocalityLine>> Localities
+    IReadOnlyDictionary<string, IReadOnlyList<LocalityLine>> Localities,
+    IReadOnlyDictionary<string, HolidaysFile> Holidays
 );
