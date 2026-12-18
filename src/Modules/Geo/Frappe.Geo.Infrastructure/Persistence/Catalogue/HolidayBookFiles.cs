@@ -1,5 +1,6 @@
 using Frappe.Geo.Application.Ports;
 using Frappe.Geo.Domain.Countries;
+using Frappe.Geo.Domain.Divisions;
 using Frappe.Geo.Domain.Holidays;
 using Frappe.Platform.Domain;
 
@@ -37,8 +38,9 @@ internal sealed class HolidayBookFiles(CatalogueReader reader) : IHolidayBooks
             rule.Community,
             rule.Community is { } community ? Text(file.Communities[community]) : null,
             Date(rule.Date),
-            string.Equals(rule.Move, "to-monday", StringComparison.Ordinal) ? MoveRule.ToMonday : MoveRule.None,
-            rule.Matches ?? []
+            rule.Move is null ? MoveRule.None : HolidayRules.Moves[rule.Move],
+            rule.Matches ?? [],
+            rule.Division is null ? null : new DivisionCode(rule.Division)
         );
 
     private static RuleDate Date(RuleDateFile date) =>
@@ -64,7 +66,8 @@ internal sealed class HolidayBookFiles(CatalogueReader reader) : IHolidayBooks
             correction.Key,
             correction.Date,
             correction.Name is null ? null : Text(correction.Name),
-            correction.Category
+            correction.Category,
+            correction.Division is null ? null : new DivisionCode(correction.Division)
         );
 
     private static LocalizedText Text(Dictionary<string, string> name) => LocalizedText.Create(name).Value;

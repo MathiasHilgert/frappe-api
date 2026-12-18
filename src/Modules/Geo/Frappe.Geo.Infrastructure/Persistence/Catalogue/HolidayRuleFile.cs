@@ -8,5 +8,7 @@ internal sealed record HolidayRuleFile(
     string? Community,
     RuleDateFile Date,
     string? Move,
-    IReadOnlyList<string>? Matches
+    IReadOnlyList<string>? Matches,
+    string? Division,
+    HolidaySourceFile? Source
 );
