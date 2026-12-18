@@ -17,6 +17,10 @@ title becomes the commit, so it is a Conventional Commit. Run `just check` befor
 project references. A change of the platform, the hosts or `eng/` reaches all of them. The merge queue and the nightly
 run always execute everything.
 
+A pull request into the branch of another one is a layer of a stack. Its `checks` build it and run its tests and its
+mutation, and leave the images, the scaffold and the checks of the scripts for the moment it goes into `main`. When its
+base becomes `main`, by a push or by changing the base, everything runs before it can be merged.
+
 ## Break a contract on purpose
 
 Sometimes nobody uses it any more. Ask the owner for the `status: breaking-approved` label: the findings are still listed, and

@@ -24,6 +24,35 @@ jobs:
           AUTHOR: ${{ github.event.pull_request.user.login }}
         run: gh pr edit "$PR_URL" --add-assignee "$AUTHOR"
 
+  # A layer of a stack leaves part of its checks for the moment it goes into the default branch (see ci.yml). This is
+  # that moment when it comes without a push: the run of its last commit starts again, and now does all of it.
+  whole-run:
+    name: whole run for a new base
+    if: >-
+      github.event.action == 'edited' && github.event.changes.base
+      && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Start the CI run of the last commit again
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ github.event.pull_request.head.sha }}
+        run: |
+          run="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --event pull_request --commit "$COMMIT" \
+            --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+          if [[ -z "$run" ]]; then
+            echo "error: no CI run of $COMMIT to start again; push a commit so everything runs." >&2
+            exit 1
+          fi
+          # A run that has not finished cannot start again, and what it already decided was for the old base.
+          gh run cancel "$run" --repo "$GITHUB_REPOSITORY" 2>/dev/null || true
+          gh run watch "$run" --repo "$GITHUB_REPOSITORY" --interval 5 >/dev/null 2>&1 || true
+          gh run rerun "$run" --repo "$GITHUB_REPOSITORY"
+
   path-labels:
     name: path labels
     if: github.event.pull_request.head.repo.full_name == github.repository
