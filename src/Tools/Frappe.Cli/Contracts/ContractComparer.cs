@@ -25,7 +25,17 @@ internal static class ContractComparer
                 continue;
             }
 
-            CompareSchema(subject, message![ContractDocument.Schema], current[ContractDocument.Schema], breaking);
+            var wasGlobal = IsGlobal(message);
+            if (wasGlobal != IsGlobal(current))
+            {
+                breaking.Add(
+                    wasGlobal
+                        ? $"{subject}: the event was global and now belongs to a tenant."
+                        : $"{subject}: the event belonged to a tenant and is now global."
+                );
+            }
+
+            CompareSchema(subject, message?[ContractDocument.Schema], current[ContractDocument.Schema], breaking);
         }
 
         return breaking;
@@ -101,4 +111,7 @@ internal static class ContractComparer
         new((schema[Required] as JsonArray ?? []).Select(name => name!.GetValue<string>()), StringComparer.Ordinal);
 
     private static string Text(JsonNode? node) => node?.ToJsonString() ?? "nothing";
+
+    private static bool IsGlobal(JsonNode? message) =>
+        message?[ContractDocument.Global] is JsonValue value && value.TryGetValue<bool>(out var global) && global;
 }

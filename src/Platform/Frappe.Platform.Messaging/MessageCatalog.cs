@@ -16,6 +16,7 @@ public sealed class MessageCatalog
 {
     private readonly ConcurrentDictionary<Type, MessageDescriptor> _messages = new();
     private readonly ILookup<Type, PublisherDescriptor> _publishers;
+    private readonly HashSet<string> _globalSubjects;
 
     public MessageCatalog(IEnumerable<ModuleDescriptor> modules, IEnumerable<ISubscriberSource>? sources = null)
         : this(Scan(modules), sources) { }
@@ -35,6 +36,10 @@ public sealed class MessageCatalog
                     .Select(contract => Publisher(found.Name, found.Type, contract))
             )
             .ToLookup(publisher => publisher.DomainEvent);
+        _globalSubjects = new(
+            Publishers.Where(publisher => publisher.Message.IsGlobal).Select(publisher => publisher.Message.Subject),
+            StringComparer.Ordinal
+        );
         Subscribers =
         [
             .. types.SelectMany(found =>
@@ -63,6 +68,9 @@ public sealed class MessageCatalog
         ArgumentNullException.ThrowIfNull(subscriber);
         return $"{module}-{subscriber.Name}";
     }
+
+    /// <summary>Whether the subject is one of the global events the loaded modules publish.</summary>
+    public bool IsGlobal(string subject) => _globalSubjects.Contains(subject);
 
     public MessageDescriptor Describe(Type message) => _messages.GetOrAdd(message, MessageDescriptor.Of);
 
@@ -182,6 +190,14 @@ public sealed class MessageCatalog
     /// </summary>
     private void ValidateSagas()
     {
+        var global = Subscribers.FirstOrDefault(subscriber =>
+            subscriber.Trigger.Kind == TriggerKind.Saga && subscriber.Message.IsGlobal
+        );
+        if (global is not null)
+            throw new InvalidOperationException(
+                $"{global.Subscriber.Name} handles the global event {global.Message.ClrType.Name}: a saga keeps its state inside a tenant."
+            );
+
         var shared = Subscribers
             .GroupBy(subscriber => (subscriber.Module, subscriber.Message.ClrType))
             .Where(group => group.Any(subscriber => subscriber.Trigger.Kind == TriggerKind.Saga))

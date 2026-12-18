@@ -78,6 +78,24 @@ public sealed class ContractComparerTests
     }
 
     [Test]
+    public async Task EventThatBecomesGlobal_OrStopsBeingGlobal_IsBreaking()
+    {
+        const string global = "frappe.widgets.material.repriced.v1";
+        var before = ContractDocument.Messages(AllModules.Descriptors);
+        var after = Copy(before);
+        after[Subject]!["global"] = true;
+        after[global]!.AsObject().Remove("global");
+
+        await Assert.That(before[global]!["global"]!.GetValue<bool>()).IsTrue();
+        await Assert
+            .That(ContractComparer.Compare(before, after))
+            .IsEquivalentTo([
+                $"{Subject}: the event belonged to a tenant and is now global.",
+                $"{global}: the event was global and now belongs to a tenant.",
+            ]);
+    }
+
+    [Test]
     public async Task RemovedMessage_IsBreaking()
     {
         var after = ContractDocument.Messages(AllModules.Descriptors);

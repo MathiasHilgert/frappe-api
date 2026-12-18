@@ -107,3 +107,19 @@ internal sealed class TwoKeysSaga : Saga<GadgetState>, IStartedBy<GadgetBuiltV1>
         by.Message<GadgetBuiltV2>(message => message.GadgetId).ToState(state => state.OtherId);
     }
 }
+
+internal sealed class CatalogueSaga : Saga<GadgetState>, IStartedBy<GadgetCatalogueChangedV1>
+{
+    public ValueTask<Result> Handle(
+        GadgetCatalogueChangedV1 message,
+        SagaContext context,
+        CancellationToken cancellationToken
+    )
+    {
+        context.Complete();
+        return ValueTask.FromResult(Result.Success);
+    }
+
+    protected override void Correlate(SagaCorrelation<GadgetState> by) =>
+        by.Message<GadgetCatalogueChangedV1>(message => message.GadgetId).ToState(state => state.GadgetId);
+}

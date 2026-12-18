@@ -37,7 +37,7 @@ internal static class OutboxWriter
                 """
             );
             insert.Parameters.Add(new NpgsqlParameter { Value = Guid.Parse(envelope.Id) });
-            insert.Parameters.Add(new NpgsqlParameter { Value = envelope.TenantId.Value });
+            insert.Parameters.Add(Sql.Tenant(envelope.TenantId));
             insert.Parameters.Add(new NpgsqlParameter { Value = envelope.Type });
             insert.Parameters.Add(new NpgsqlParameter { Value = envelope.Source });
             insert.Parameters.Add(new NpgsqlParameter { Value = entry.Payload });

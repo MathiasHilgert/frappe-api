@@ -50,6 +50,19 @@ public sealed class MessageCatalogTests
     }
 
     [Test]
+    public async Task Subject_IsGlobal_OnlyWhenAGlobalEventIsPublishedOnIt()
+    {
+        var catalog = Catalog(
+            ("gadgets", typeof(GadgetBuiltPublisher)),
+            ("gadgets", typeof(GadgetCatalogueChangedPublisher))
+        );
+
+        await Assert.That(catalog.IsGlobal("frappe.gadgets.catalogue.changed.v1")).IsTrue();
+        await Assert.That(catalog.IsGlobal("frappe.gadgets.gadget.built.v1")).IsFalse();
+        await Assert.That(catalog.IsGlobal("frappe.unknown.thing.done.v1")).IsFalse();
+    }
+
+    [Test]
     public async Task CommandWithTwoConsumers_IsRejected()
     {
         var act = () =>

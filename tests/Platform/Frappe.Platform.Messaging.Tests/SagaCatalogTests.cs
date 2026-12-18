@@ -21,6 +21,7 @@ public sealed class SagaCatalogTests
     [Arguments(typeof(TwiceStartedSaga), "started by exactly one message")]
     [Arguments(typeof(UncorrelatedSaga), nameof(GadgetBuiltV2))]
     [Arguments(typeof(TwoKeysSaga), "same key")]
+    [Arguments(typeof(CatalogueSaga), "inside a tenant")]
     public async Task SagaWiredWrong_IsRejected_AndToldWhy(Type saga, string says)
     {
         var failure = await Assert.That(() => Catalog(saga)).Throws<InvalidOperationException>();

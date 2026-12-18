@@ -164,6 +164,25 @@
       ]
     }
   },
+  "frappe.widgets.material.repriced.v1": {
+    "kind": "event",
+    "global": true,
+    "schema": {
+      "type": "object",
+      "properties": {
+        "material": {
+          "type": "string"
+        },
+        "perKilo": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "material",
+        "perKilo"
+      ]
+    }
+  },
   "frappe.widgets.widget.archive.v1": {
     "kind": "command",
     "schema": {

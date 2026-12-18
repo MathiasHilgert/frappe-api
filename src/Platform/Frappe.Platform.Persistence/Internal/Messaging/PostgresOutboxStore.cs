@@ -98,7 +98,8 @@ internal sealed class PostgresOutboxStore(NpgsqlDataSource dataSource, TimeProvi
         return batch;
     }
 
-    /// <summary>The row as headers. A column that is NULL leaves its header out, which is how the relay sees a gap.</summary>
+    /// <summary>The row as headers. A column that is NULL leaves its header out: the relay then sees a gap, or for
+    /// the tenant of a global event, what its contract asks for.</summary>
     private static OutgoingMessage Read(NpgsqlDataReader row)
     {
         var id = row.GetGuid(0).ToString("D");
