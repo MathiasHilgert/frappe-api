@@ -1,4 +1,5 @@
 using System.Reflection;
+using Frappe.Platform.Dependencies;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -65,7 +66,18 @@ internal static class TelemetrySetup
                     // What left the process; a value found in memory is not worth a span.
                     .AddSource($"{Cache}.Distributed")
                     .AddNpgsql()
-                    .AddHttpClientInstrumentation()
+                    // A call is named by the template of its path when its gateway gave it one: the path itself may
+                    // carry what nobody should find in a trace.
+                    .AddHttpClientInstrumentation(http =>
+                        http.EnrichWithHttpRequestMessage = (activity, request) =>
+                        {
+                            if (GatewayRequests.PathTemplate(request) is not { } template)
+                                return;
+
+                            activity.SetTag("url.full", GatewayRequests.RecordedAddress(request));
+                            activity.SetTag("url.template", template);
+                        }
+                    )
                     // A probe every few seconds is noise, not a request.
                     .AddAspNetCoreInstrumentation(options =>
                         options.Filter = context =>

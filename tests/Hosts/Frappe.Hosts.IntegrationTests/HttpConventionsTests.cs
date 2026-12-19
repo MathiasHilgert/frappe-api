@@ -230,13 +230,21 @@ public sealed class HttpConventionsTests
                 .AddScoped<IQueryHandler<ReadEverything, Result<string>>, ReadEverythingHandler>()
         );
 
-        var mapped = edge
+        var routes = edge
             .Services.GetRequiredService<EndpointDataSource>()
             .Endpoints.OfType<RouteEndpoint>()
-            .Select(route => route.RoutePattern.RawText ?? string.Empty)
-            .Where(route => route.StartsWith("/v1/everything", StringComparison.Ordinal))
+            .Where(route =>
+                (route.RoutePattern.RawText ?? string.Empty).StartsWith("/v1/everything", StringComparison.Ordinal)
+            )
             .ToArray();
-        await Assert.That(mapped).IsEquivalentTo(["/v1/everything", "/v1/everything/details"]);
+        await Assert
+            .That(routes.Select(route => route.RoutePattern.RawText ?? string.Empty))
+            .IsEquivalentTo(["/v1/everything", "/v1/everything/details"]);
+
+        // Each of them says whose it is: the strict window of a caller is counted per module.
+        await Assert
+            .That(routes.Select(route => route.Metadata.GetMetadata<ModuleRoutes>()?.Module ?? string.Empty))
+            .IsEquivalentTo(["hosts", "hosts"]);
     }
 
     [Test]

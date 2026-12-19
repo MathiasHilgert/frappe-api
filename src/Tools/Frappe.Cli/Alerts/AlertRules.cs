@@ -72,6 +72,14 @@ internal static class AlertRules
             Ticket,
             "{{ $labels.frappe_job_name }} failed."
         );
+        // Each call to an address provider past 80% of its daily cap counts once: at 100% the provider is skipped.
+        yield return new(
+            "FrappeGeoAddressCapNear",
+            Grew("frappe_geo_address_cap_near_total", "frappe_geo_address_operation", "1h"),
+            "0m",
+            Ticket,
+            "Address {{ $labels.frappe_geo_address_operation }} calls passed 80% of a provider's daily cap."
+        );
         // One tick that reaches its limit is a peak. The slowest purge runs every hour, so the window holds two of its ticks.
         yield return new(
             "FrappeRetentionBehind",

@@ -1,6 +1,9 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
 using Frappe.Hosting.Defaults;
+using Frappe.Platform.Dependencies;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -191,6 +194,64 @@ public sealed class ApiEdgeTests
         using var other = await api.Client.GetAsync(Path("/tenants/b/strict"));
 
         // One tenant's traffic never uses up another's window.
+        await Assert.That(second.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(third.StatusCode).IsEqualTo(HttpStatusCode.TooManyRequests);
+        await Assert.That(other.StatusCode).IsEqualTo(HttpStatusCode.OK);
+    }
+
+    [Test]
+    public async Task CallWhoseGatewayNamedItsPath_IsTracedByThatName_AndACallWithNoName_AsItWent()
+    {
+        await using var api = await ApiEdge.StartAsync();
+        ConcurrentBag<Activity> calls = [];
+        // It hears every call of the process, those of the tests at its side too: the path tells which are its own.
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = source => string.Equals(source.Name, "System.Net.Http", StringComparison.Ordinal),
+            Sample = (ref _) => ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = calls.Add,
+        };
+        ActivitySource.AddActivityListener(listener);
+        // A client of its own, with nothing that asks again: one call, one span.
+        using var handler = new SocketsHttpHandler();
+        using var client = new HttpMessageInvoker(handler);
+
+        // Nobody listens there: the call fails, and it is traced all the same.
+        using var named = new HttpRequestMessage(HttpMethod.Get, "http://127.0.0.1:1/traced/people/secret-person?of=x");
+        named.RecordedAs("traced/people/{person}");
+        using var plain = new HttpRequestMessage(HttpMethod.Get, "http://127.0.0.1:1/traced/open/thing");
+        await Assert.That(() => client.SendAsync(named, CancellationToken.None)).Throws<HttpRequestException>();
+        await Assert.That(() => client.SendAsync(plain, CancellationToken.None)).Throws<HttpRequestException>();
+
+        string[] traced =
+        [
+            .. calls
+                .Select(call => call.GetTagItem("url.full") as string ?? string.Empty)
+                .Where(address => address.StartsWith("http://127.0.0.1:1/traced/", StringComparison.Ordinal))
+                .Order(StringComparer.Ordinal),
+        ];
+        await Assert
+            .That(traced)
+            .IsEquivalentTo(["http://127.0.0.1:1/traced/open/thing", "http://127.0.0.1:1/traced/people/{person}"]);
+        await Assert
+            .That(calls.Select(call => call.GetTagItem("url.template") as string))
+            .Contains("traced/people/{person}");
+    }
+
+    [Test]
+    public async Task StrictWindow_IsOnePerModule_SoAModuleTakesNothingFromAnother()
+    {
+        await using var api = await ApiEdge.StartAsync(configure: settings =>
+            settings["Api:StrictRateLimit:PermitLimit"] = "2"
+        );
+
+        using var first = await api.Client.GetAsync(Path("/kitchen/a"));
+        using var second = await api.Client.GetAsync(Path("/kitchen/b"));
+        using var third = await api.Client.GetAsync(Path("/kitchen/a"));
+        using var other = await api.Client.GetAsync(Path("/orders/a"));
+
+        // The strict routes of a module share its window, and the same caller is still served by another module.
+        await Assert.That(first.StatusCode).IsEqualTo(HttpStatusCode.OK);
         await Assert.That(second.StatusCode).IsEqualTo(HttpStatusCode.OK);
         await Assert.That(third.StatusCode).IsEqualTo(HttpStatusCode.TooManyRequests);
         await Assert.That(other.StatusCode).IsEqualTo(HttpStatusCode.OK);

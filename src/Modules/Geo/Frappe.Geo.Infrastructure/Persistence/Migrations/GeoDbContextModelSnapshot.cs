@@ -16,7 +16,7 @@ partial class GeoDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218013024_Holidays";
+    public override string LastMigrationId => "20261218030004_AddressUsage";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,6 +27,34 @@ partial class GeoDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("Frappe.Geo.Domain.Addresses.AddressUsage", b =>
+            {
+                b.Property<DateOnly>("Day")
+                    .HasColumnType("date")
+                    .HasColumnName("day");
+
+                b.Property<string>("Operation")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("operation");
+
+                b.Property<string>("Provider")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("provider");
+
+                b.Property<int>("Count")
+                    .HasColumnType("integer")
+                    .HasColumnName("count");
+
+                b.HasKey("Day", "Operation", "Provider")
+                    .HasName("pk_address_usage");
+
+                b.ToTable("address_usage", "geo");
+
+                b.HasAnnotation("Frappe:GlobalAccess", "ReadWrite");
+            });
 
         modelBuilder.Entity("Frappe.Geo.Domain.Countries.Country", b =>
             {

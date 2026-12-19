@@ -1,4 +1,5 @@
 using Frappe.Geo.Application.Localities;
+using Frappe.Geo.Application.Localities.ListLocalities;
 using Frappe.Geo.Domain.Divisions;
 using Frappe.Geo.Domain.Localities;
 using Frappe.Geo.Infrastructure.Persistence.Divisions;
@@ -47,6 +48,43 @@ internal sealed class LocalityPlaces
                     .Where(locality => pieces.Contains(locality.Id))
                     .ToDictionaryAsync(locality => locality.Id, locality => locality.Name, cancellationToken);
         return new(divisions, wholes);
+    }
+
+    /// <summary>
+    /// Those localities, in their order, each with what it names by name: what a list of them shows.
+    /// </summary>
+    public static async Task<IReadOnlyList<LocalitySummary>> SummariesAsync(
+        GeoDbContext context,
+        IQueryable<Locality> localities,
+        CancellationToken cancellationToken
+    )
+    {
+        var rows = await localities
+            .Select(locality => new
+            {
+                locality.Id,
+                locality.Name,
+                locality.Division,
+                locality.Government,
+                locality.PartOf,
+            })
+            .ToListAsync(cancellationToken);
+        var places = await ReadAsync(
+            context,
+            [.. rows.Select(locality => new Named(locality.Division, locality.Government, locality.PartOf))],
+            cancellationToken
+        );
+        return
+        [
+            .. rows.Select(locality => new LocalitySummary(
+                locality.Id.Value,
+                locality.Name,
+                places.Divisions.Find(locality.Division)!,
+                places.Divisions.From(locality.Division),
+                places.Divisions.Find(locality.Government),
+                places.Whole(locality.PartOf)
+            )),
+        ];
     }
 
     /// <summary>The locality another one is a piece of, by name, when it is a piece.</summary>

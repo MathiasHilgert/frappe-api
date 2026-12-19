@@ -1,6 +1,8 @@
+using System.Diagnostics;
 using Frappe.Platform.Triggers;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Options;
 
 namespace Frappe.Platform.Dependencies.Tests;
 
@@ -45,6 +47,36 @@ public sealed class DependencyModelTests
         await Assert.That(entry.Status).IsEqualTo(HealthStatus.Unhealthy);
         await Assert.That(entry.Description).IsEqualTo("critical dependency unavailable");
         await Assert.That(entry.Exception).IsNull();
+    }
+
+    [Test]
+    [Arguments(Criticality.Critical, 5)]
+    [Arguments(Criticality.Degradable, 5)]
+    [Arguments(Criticality.Optional, 1)]
+    public async Task Dependency_IsWaitedFor_AsLongAsItsAnswerMatters(Criticality criticality, int seconds)
+    {
+        await using var provider = Provider(criticality);
+
+        var registration = provider
+            .GetRequiredService<IOptions<HealthCheckServiceOptions>>()
+            .Value.Registrations.Single();
+
+        // What an optional dependency answers changes nothing of readiness, so a probe does not wait long for it.
+        await Assert.That(registration.Timeout).IsEqualTo(TimeSpan.FromSeconds(seconds));
+    }
+
+    [Test]
+    public async Task OptionalDependencyThatHangs_IsGivenUpSoon_AndReadinessStaysHealthy()
+    {
+        await using var provider = Provider(Criticality.Optional);
+        provider.GetRequiredService<SwitchableCheck>().Hangs = true;
+        var started = Stopwatch.GetTimestamp();
+
+        var report = await provider.GetRequiredService<HealthCheckService>().CheckHealthAsync();
+
+        await Assert.That(report.Status).IsEqualTo(HealthStatus.Healthy);
+        await Assert.That(report.Entries["gateway"].Description).IsEqualTo("optional dependency unavailable");
+        await Assert.That(Stopwatch.GetElapsedTime(started)).IsLessThan(TimeSpan.FromSeconds(3));
     }
 
     [Test]
