@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Platform\Frappe.Platform.Modules\Frappe.Platform.Modules.csproj" />
+    <ProjectReference Include="..\..\..\Platform\Frappe.Platform.Persistence\Frappe.Platform.Persistence.csproj" />
+    <ProjectReference Include="..\Frappe.Geo.Application\Frappe.Geo.Application.csproj" />
+    <ProjectReference Include="..\Frappe.Geo.Domain\Frappe.Geo.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The reviewed files of the catalogue travel inside the assembly, named by their path below Data. -->
+    <EmbeddedResource
+      Include="Persistence\Data\**\*.json;Persistence\Data\**\*.tsv"
+      LogicalName="geo/%(RecursiveDir)%(Filename)%(Extension)"
+    />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,119 @@
+using Frappe.Geo.Application.Countries.GetCountry;
+using Frappe.Geo.Application.Divisions;
+using Frappe.Geo.Application.Divisions.GetDivision;
+using Frappe.Geo.Application.Languages.ListLanguages;
+using Frappe.Geo.Application.Localities.GetLocality;
+using Frappe.Geo.Contracts;
+using Frappe.Geo.Domain.Countries;
+using Frappe.Geo.Domain.Divisions;
+using Frappe.Geo.Domain.Localities;
+using Frappe.Platform.Application.Abstractions;
+using Frappe.Platform.Application.Abstractions.Paging;
+using Frappe.Platform.Primitives;
+
+namespace Frappe.Geo.Presentation;
+
+/// <summary>The answers of the module's own queries, as plain values: what was not found reaches the caller as it is.</summary>
+internal sealed class GeoFacade(
+    IQueryHandler<GetCountry, Result<CountryDetails>> countries,
+    IQueryHandler<GetDivision, Result<DivisionDetails>> divisions,
+    IQueryHandler<GetLocality, Result<LocalityDetails>> localities,
+    IQueryHandler<ListLanguages, Result<OffsetPage<LanguageSummary>>> languages
+) : IGeoFacade
+{
+    public async ValueTask<Result<GeoCountry>> GetCountryAsync(string code, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(code);
+        var found = await countries.Handle(new(CountryCode.From(code)), cancellationToken);
+        if (found.IsFailure)
+            return found.Error;
+
+        var country = found.Value;
+        return new GeoCountry(
+            country.Code,
+            country.Name,
+            country.TimeZones[0].Id,
+            country.Currencies[0].Code,
+            country.IsRetired
+        );
+    }
+
+    public async ValueTask<Result<IReadOnlyList<GeoCurrency>>> ListCurrenciesOfAsync(
+        string countryCode,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(countryCode);
+        var found = await countries.Handle(new(CountryCode.From(countryCode)), cancellationToken);
+        if (found.IsFailure)
+            return found.Error;
+
+        GeoCurrency[] accepted =
+        [
+            .. found.Value.Currencies.Select(one => new GeoCurrency(one.Code, one.Decimals, one.IsDefault)),
+        ];
+        return accepted;
+    }
+
+    public async ValueTask<Result<GeoDivision>> GetDivisionAsync(string code, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(code);
+        var found = await divisions.Handle(new(Country: null, DivisionCode.From(code)), cancellationToken);
+        if (found.IsFailure)
+            return found.Error;
+
+        var division = found.Value;
+        return new GeoDivision(
+            division.Code,
+            division.Country,
+            division.Kind,
+            division.Name,
+            division.Parent is { } parent ? Seen(parent) : null,
+            [.. division.Within.Select(Seen)],
+            division.TimeZone,
+            division.IsRetired
+        );
+    }
+
+    public async ValueTask<Result<GeoLocality>> GetLocalityAsync(string code, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(code);
+        var found = await localities.Handle(new(Country: null, LocalityCode.From(code)), cancellationToken);
+        if (found.IsFailure)
+            return found.Error;
+
+        var locality = found.Value;
+        return new GeoLocality(
+            locality.Code,
+            locality.Country,
+            locality.Name,
+            Seen(locality.Division),
+            [.. locality.Within.Select(Seen)],
+            locality.Government is { } government ? Seen(government) : null,
+            locality.PartOf is { } whole ? new(whole.Code, whole.Name) : null,
+            locality.TimeZone,
+            locality.IsRetired
+        );
+    }
+
+    public async ValueTask<Result<IReadOnlyList<GeoLanguage>>> ListLanguagesAsync(CancellationToken cancellationToken)
+    {
+        List<GeoLanguage> all = [];
+        for (var number = 1; ; number++)
+        {
+            var page = await languages.Handle(
+                new(OffsetRequest.Create(number, PageLimits.Max).Value),
+                cancellationToken
+            );
+            if (page.IsFailure)
+                return page.Error;
+
+            all.AddRange(page.Value.Items.Select(one => new GeoLanguage(one.Tag, one.OwnName, one.Direction)));
+            if (all.Count >= page.Value.Total || page.Value.Items.Count == 0)
+                return all;
+        }
+    }
+
+    private static GeoDivisionReference Seen(DivisionReference division) =>
+        new(division.Code, division.Name, division.Kind);
+}

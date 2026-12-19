@@ -2,3 +2,5 @@
 # `frappe new module` adds both lines.
 #
 # The repository-wide owner is not set yet: add `* @<owner>` here once the owning GitHub user or team is known.
+/src/Modules/Geo/ @MathiasHilgert
+/tests/Modules/Geo/ @MathiasHilgert

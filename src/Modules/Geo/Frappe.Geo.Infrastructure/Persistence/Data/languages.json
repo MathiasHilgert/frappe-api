@@ -1,0 +1,98 @@
+{
+  "de": {
+    "ownName": "Deutsch",
+    "direction": "ltr",
+    "name": {
+      "de": "Deutsch",
+      "en": "German",
+      "es": "Alemán",
+      "fr": "Allemand",
+      "it": "Tedesco",
+      "pt": "Alemão"
+    }
+  },
+  "en": {
+    "ownName": "English",
+    "direction": "ltr",
+    "name": {
+      "de": "Englisch",
+      "en": "English",
+      "es": "Inglés",
+      "fr": "Anglais",
+      "it": "Inglese",
+      "pt": "Inglês"
+    }
+  },
+  "es": {
+    "ownName": "Español",
+    "direction": "ltr",
+    "name": {
+      "de": "Spanisch",
+      "en": "Spanish",
+      "es": "Español",
+      "fr": "Espagnol",
+      "it": "Spagnolo",
+      "pt": "Espanhol"
+    }
+  },
+  "es-AR": {
+    "ownName": "Español (Argentina)",
+    "direction": "ltr",
+    "name": {
+      "de": "Spanisch (Argentinien)",
+      "en": "Spanish (Argentina)",
+      "es": "Español (Argentina)",
+      "fr": "Espagnol (Argentine)",
+      "it": "Spagnolo (Argentina)",
+      "pt": "Espanhol (Argentina)"
+    }
+  },
+  "fr": {
+    "ownName": "Français",
+    "direction": "ltr",
+    "name": {
+      "de": "Französisch",
+      "en": "French",
+      "es": "Francés",
+      "fr": "Français",
+      "it": "Francese",
+      "pt": "Francês"
+    }
+  },
+  "it": {
+    "ownName": "Italiano",
+    "direction": "ltr",
+    "name": {
+      "de": "Italienisch",
+      "en": "Italian",
+      "es": "Italiano",
+      "fr": "Italien",
+      "it": "Italiano",
+      "pt": "Italiano"
+    }
+  },
+  "pt": {
+    "ownName": "Português",
+    "direction": "ltr",
+    "name": {
+      "de": "Portugiesisch",
+      "en": "Portuguese",
+      "es": "Portugués",
+      "fr": "Portugais",
+      "it": "Portoghese",
+      "pt": "Português"
+    }
+  },
+  "pt-BR": {
+    "ownName": "Português (Brasil)",
+    "direction": "ltr",
+    "name": {
+      "de": "Portugiesisch (Brasilien)",
+      "en": "Portuguese (Brazil)",
+      "es": "Portugués (Brasil)",
+      "fr": "Portugais (Brésil)",
+      "it": "Portoghese (Brasile)",
+      "pt": "Português (Brasil)"
+    }
+  }
+}

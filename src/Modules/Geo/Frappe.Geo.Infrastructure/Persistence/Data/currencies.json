@@ -1,0 +1,46 @@
+{
+  "ARS": {
+    "decimals": 2,
+    "name": {
+      "de": "Argentinischer Peso",
+      "en": "Argentine peso",
+      "es": "Peso argentino",
+      "fr": "Peso argentin",
+      "it": "Peso argentino",
+      "pt": "Peso argentino"
+    }
+  },
+  "BRL": {
+    "decimals": 2,
+    "name": {
+      "de": "Brasilianischer Real",
+      "en": "Brazilian real",
+      "es": "Real brasileño",
+      "fr": "Réal brésilien",
+      "it": "Real brasiliano",
+      "pt": "Real brasileiro"
+    }
+  },
+  "EUR": {
+    "decimals": 2,
+    "name": {
+      "de": "Euro",
+      "en": "Euro",
+      "es": "Euro",
+      "fr": "Euro",
+      "it": "Euro",
+      "pt": "Euro"
+    }
+  },
+  "USD": {
+    "decimals": 2,
+    "name": {
+      "de": "US-Dollar",
+      "en": "US dollar",
+      "es": "Dólar estadounidense",
+      "fr": "Dollar américain",
+      "it": "Dollaro statunitense",
+      "pt": "Dólar americano"
+    }
+  }
+}

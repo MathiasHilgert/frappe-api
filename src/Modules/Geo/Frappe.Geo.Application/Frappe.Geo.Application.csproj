@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Frappe.Geo.Domain\Frappe.Geo.Domain.csproj" />
+    <ProjectReference Include="..\Frappe.Geo.Contracts\Frappe.Geo.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\Platform\Frappe.Platform.Application.Abstractions\Frappe.Platform.Application.Abstractions.csproj" />
+  </ItemGroup>
+</Project>
