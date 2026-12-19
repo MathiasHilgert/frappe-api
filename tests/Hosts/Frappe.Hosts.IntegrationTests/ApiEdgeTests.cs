@@ -155,6 +155,21 @@ public sealed class ApiEdgeTests
     }
 
     [Test]
+    public async Task Cors_LetsAListedOriginReadTheHeadersAClientActsOn()
+    {
+        await using var api = await ApiEdge.StartAsync(configure: settings =>
+            settings["Api:AllowedOrigins:0"] = Origin
+        );
+
+        using var response = await FromOriginAsync(api, Origin);
+
+        var exposed = response
+            .Headers.GetValues("Access-Control-Expose-Headers")
+            .SelectMany(value => value.Split(',', StringSplitOptions.TrimEntries));
+        await Assert.That(exposed).IsEquivalentTo(["ETag", "Location", "Retry-After"]);
+    }
+
+    [Test]
     public async Task Cors_WithNoOriginConfigured_AllowsNone()
     {
         await using var api = await ApiEdge.StartAsync();

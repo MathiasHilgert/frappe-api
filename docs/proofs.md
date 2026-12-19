@@ -109,7 +109,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | Encryption and lookup hashes give known answers, and a moved ciphertext does not decrypt | `PersonalDataProtectorTests.Protect_WithAKnownNonce_ProducesTheKnownCiphertext`, `PersonalDataProtectorTests.Unprotect_AtAnotherLocation_Fails`, `PersonalDataProtectorTests.Hash_OfAKnownValue_IsTheKnownHmac` |
 | Every personal value is stored only as ciphertext, and follows a key rotation | `PersistenceModelTests.EveryPersonalValueObject_IsStoredOnlyAsCiphertext`, `KeyRotationTests.ValuesOfARetiredKey_AreProtectedWithTheCurrentOne_InEveryTenant` |
 | Logs never show a personal value | `ContactLoggingTests`, `PersonalDataTests.PersonalValue_NeverShowsItself_AloneNorInsideARecord` |
-| Security headers on every response; CORS only for explicit origins | `ApiEdgeTests.EveryResponse_CarriesTheSecurityHeaders`, `ApiEdgeTests.OriginThatIsNotExplicit_FailsTheStart` |
+| Security headers on every response; CORS only for explicit origins, which can read `ETag`, `Location` and `Retry-After` | `ApiEdgeTests.EveryResponse_CarriesTheSecurityHeaders`, `ApiEdgeTests.OriginThatIsNotExplicit_FailsTheStart`, `ApiEdgeTests.Cors_LetsAListedOriginReadTheHeadersAClientActsOn` |
 | Local secrets are never versioned | `eng/scripts/check-env-ignored.sh` |
 
 ## Observability and resilience
