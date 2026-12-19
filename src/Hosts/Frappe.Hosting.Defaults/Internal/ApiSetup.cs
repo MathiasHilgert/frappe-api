@@ -18,6 +18,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using Microsoft.Net.Http.Headers;
 
 namespace Frappe.Hosting.Defaults.Internal;
 
@@ -49,7 +50,13 @@ internal static class ApiSetup
             .Configure<IOptions<ApiOptions>>(
                 (cors, api) =>
                     cors.AddDefaultPolicy(policy =>
-                        policy.WithOrigins([.. api.Value.AllowedOrigins]).AllowAnyHeader().AllowAnyMethod()
+                        // A browser hides from a page every header that is not named here, and a client acts on these:
+                        // the version it edits, where what it created is, and how long to wait.
+                        policy
+                            .WithOrigins([.. api.Value.AllowedOrigins])
+                            .AllowAnyHeader()
+                            .AllowAnyMethod()
+                            .WithExposedHeaders(HeaderNames.ETag, HeaderNames.Location, HeaderNames.RetryAfter)
                     )
             );
 
