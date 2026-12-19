@@ -41,13 +41,36 @@ public sealed class ZedlandApp : GeoApp
                   "name": { "en": "Sale" },
                   "category": "shop",
                   "date": { "kind": "nth-weekday", "month": 11, "week": -1, "weekday": "friday" }
+                },
+                {
+                  "key": "north-day",
+                  "name": { "en": "North Day" },
+                  "category": "rest",
+                  "division": "ZZ-1",
+                  "date": { "kind": "fixed", "month": 6, "day": 2 },
+                  "source": { "law": "Act 7 of the North", "url": "https://north.test/acts/7" }
                 }
               ],
-              "reviewed": [{ "year": 2031, "key": "pi-day", "date": "2031-03-15" }]
+              "reviewed": [
+                { "year": 2031, "key": "pi-day", "date": "2031-03-15" },
+                {
+                  "year": 2030,
+                  "key": "north-fair",
+                  "date": "2030-09-01",
+                  "name": { "en": "North Fair" },
+                  "category": "rest",
+                  "division": "ZZ-1",
+                  "source": { "law": "Decree 12 of the North", "url": "https://north.test/decrees/12" }
+                }
+              ]
             }
             """,
         }
     );
+
+    /// <summary>Rewrites the holidays file, as a later release of the catalogue would.</summary>
+    public static void RewriteHolidays(Func<string, string> change) =>
+        Files.Set("holidays/ZZ.json", change(Files.Read("holidays/ZZ.json")));
 
     public override async Task InitializeAsync()
     {

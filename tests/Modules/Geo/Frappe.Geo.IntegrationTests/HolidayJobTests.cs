@@ -85,6 +85,67 @@ public sealed class HolidayJobTests(GeoApp app)
     }
 
     [Test]
+    public async Task ProvinceAndCapital_HaveTheCalendarOfTheirOwnLaw_AndAPlaceWithNone_IsDeclared()
+    {
+        var outcome = await RunAsync(new DateTimeOffset(1946, 1, 1, 3, 0, 0, TimeSpan.Zero));
+
+        await Assert.That(outcome).IsEqualTo(JobOutcome.Completed);
+        var salta = await GetAsync("v1/countries/AR/holidays?from=1946-01-01&to=1946-12-31&division=AR-66");
+        var battle = Holiday(salta, "battle-of-salta");
+        await Assert.That(battle.GetProperty("place").GetProperty("code").GetString()).IsEqualTo("AR-66");
+        await Assert.That(battle.GetProperty("place").GetProperty("name").GetString()).IsEqualTo("Salta");
+        await Assert.That(battle.GetProperty("place").GetProperty("kind").GetString()).IsEqualTo("province");
+        await Assert.That(battle.GetProperty("date").GetString()).IsEqualTo("1946-02-20");
+        await Assert.That(battle.GetProperty("isDayOff").GetBoolean()).IsTrue();
+        await Assert.That(battle.GetProperty("isProvisional").GetBoolean()).IsFalse();
+        await Assert.That(Holiday(salta, "milagro-first-day").GetProperty("isDayOff").GetBoolean()).IsFalse();
+        await Assert.That(Strings(salta.GetProperty("holidays"), "key")).Contains("christmas");
+        await Assert.That(salta.GetProperty("missing").GetArrayLength()).IsEqualTo(0);
+
+        // 17 June 1948 is a Thursday: the national day moves to the Monday after, the provincial one stays.
+        var june = await GetAsync("v1/countries/AR/holidays?from=1948-06-01&to=1948-06-30&division=AR-66");
+        await Assert.That(Holiday(june, "guemes-salta").GetProperty("date").GetString()).IsEqualTo("1948-06-17");
+        await Assert.That(Holiday(june, "guemes").GetProperty("date").GetString()).IsEqualTo("1948-06-21");
+
+        // A locality of the city of Santa Fe: its city has a day by law, its province has none that could be sourced.
+        var santaFe = await GetAsync("v1/countries/AR/holidays?from=1946-01-01&to=1946-12-31&locality=AR-82063170");
+        var founding = Holiday(santaFe, "santa-fe-city-foundation");
+        await Assert.That(founding.GetProperty("place").GetProperty("code").GetString()).IsEqualTo("AR-820147");
+        await Assert.That(founding.GetProperty("place").GetProperty("kind").GetString()).IsEqualTo("municipality");
+        await Assert.That(founding.GetProperty("isDayOff").GetBoolean()).IsFalse();
+        await Assert
+            .That(Places(santaFe.GetProperty("missing")).Distinct(StringComparer.Ordinal))
+            .IsEquivalentTo(["AR-82"]);
+
+        // 27 June 1948 is a Sunday: the state workers of Tierra del Fuego keep it on the Monday.
+        var fuego = await GetAsync("v1/countries/AR/holidays?from=1948-06-01&to=1948-06-30&division=AR-94");
+        var workers = Holiday(fuego, "state-worker-day-tierra-del-fuego");
+        await Assert.That(workers.GetProperty("date").GetString()).IsEqualTo("1948-06-28");
+        await Assert.That(workers.GetProperty("originalDate").GetString()).IsEqualTo("1948-06-27");
+
+        var country = await GetAsync("v1/countries/AR/holidays?from=1946-01-01&to=1946-12-31");
+        await Assert.That(Strings(country.GetProperty("holidays"), "key")).DoesNotContain("battle-of-salta");
+        await Assert
+            .That(
+                await app.ScalarAsOwnerAsync<long>(
+                    $"SELECT count(*) FROM geo.outbox_messages WHERE subject = '{Added}' AND aggregate_id = 'AR-66/1946'"
+                )
+            )
+            .IsEqualTo(5);
+        await Assert
+            .That(Strings(salta.GetProperty("calendars"), "status"))
+            .IsEquivalentTo(["provisional", "reviewed"]);
+
+        // A division has no source that could go silent: a later run changes nothing, announces nothing and completes.
+        var announced = await app.ScalarAsOwnerAsync<long>("SELECT count(*) FROM geo.outbox_messages");
+        var later = await RunAsync(new DateTimeOffset(1946, 1, 9, 3, 0, 0, TimeSpan.Zero));
+        await Assert.That(later).IsEqualTo(JobOutcome.Completed);
+        await Assert
+            .That(await app.ScalarAsOwnerAsync<long>("SELECT count(*) FROM geo.outbox_messages"))
+            .IsEqualTo(announced);
+    }
+
+    [Test]
     public async Task RunThatChangesNothing_PublishesNothing_AndAnUnchangedFileIsNotDownloadedAgain()
     {
         app.Ministry.Publish(2036, Shifted(2036));

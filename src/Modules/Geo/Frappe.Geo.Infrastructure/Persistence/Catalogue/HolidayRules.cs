@@ -1,4 +1,5 @@
 using System.Globalization;
+using Frappe.Geo.Domain.Holidays;
 
 namespace Frappe.Geo.Infrastructure.Persistence.Catalogue;
 
@@ -6,7 +7,14 @@ namespace Frappe.Geo.Infrastructure.Persistence.Catalogue;
 internal static class HolidayRules
 {
     public static readonly string[] Kinds = ["fixed", "nth-weekday", "easter", "hebrew", "islamic"];
-    public static readonly string[] Moves = ["to-monday"];
+    public static readonly IReadOnlyDictionary<string, MoveRule> Moves = new Dictionary<string, MoveRule>(
+        StringComparer.Ordinal
+    )
+    {
+        ["to-monday"] = MoveRule.ToMonday,
+        ["to-monday-or-friday"] = MoveRule.ToMondayOrFriday,
+        ["off-weekend"] = MoveRule.OffWeekend,
+    };
 
     // The column of a holiday's key, less the suffix of a second day in the same year.
     private const int LongestKey = 78;
@@ -44,8 +52,20 @@ internal static class HolidayRules
                 );
 
             HashSet<string> keys = new(StringComparer.Ordinal);
+            var divisions = Governments(
+                content.Divisions.GetValueOrDefault(code) ?? [],
+                content.Localities.GetValueOrDefault(code) ?? []
+            );
+            Dictionary<string, string?> places = new(StringComparer.Ordinal);
             foreach (var rule in holidays.Rules)
+            {
                 Rule(file, holidays, keys, rule);
+                Place(file, divisions, rule);
+                places[rule.Key] = rule.Division;
+            }
+
+            foreach (var correction in holidays.Reviewed ?? [])
+                Place(file, divisions, places, correction);
 
             foreach (var rule in holidays.Rules)
                 CatalogueRules.Require(
@@ -109,6 +129,76 @@ internal static class HolidayRules
         );
     }
 
+    // A holiday of a province or a local government has no official file behind it: the rule is all there is, so it
+    // says where it is written. One with no source is left out of the file.
+    private static void Place(string file, HashSet<string> divisions, HolidayRuleFile rule)
+    {
+        if (rule.Division is null)
+            return;
+
+        CatalogueRules.Require(
+            divisions.Contains(rule.Division),
+            file,
+            $"{rule.Key} is of a division its country does not list at its first level or as a local government."
+        );
+        CatalogueRules.Require(
+            Sourced(rule.Source),
+            file,
+            $"{rule.Key} is of a division and does not say the law it is written in, or where to read it."
+        );
+    }
+
+    // A correction is of one place. It moves or removes a holiday of that place, or adds one: and a day added to a
+    // division says where it is written, as a rule does.
+    private static void Place(
+        string file,
+        HashSet<string> divisions,
+        Dictionary<string, string?> places,
+        ReviewedHolidayFile correction
+    )
+    {
+        var isOfARule = places.TryGetValue(correction.Key ?? string.Empty, out var place);
+        CatalogueRules.Require(
+            correction.Division is null || divisions.Contains(correction.Division),
+            file,
+            $"the correction of {correction.Key} is of no first-level division or local government."
+        );
+        CatalogueRules.Require(
+            !isOfARule || string.Equals(place, correction.Division, StringComparison.Ordinal),
+            file,
+            $"the correction of {correction.Key} does not name the place that holiday is of."
+        );
+        CatalogueRules.Require(
+            correction.Division is null || isOfARule || (correction.Date is not null && Sourced(correction.Source)),
+            file,
+            $"the correction of {correction.Key} adds a day to a division and does not say the law of it."
+        );
+    }
+
+    private static bool Sourced(HolidaySourceFile? source) =>
+        source is not null
+        && !string.IsNullOrWhiteSpace(source.Law)
+        && Uri.TryCreate(source.Url, UriKind.Absolute, out var address)
+        && string.Equals(address.Scheme, Uri.UriSchemeHttps, StringComparison.Ordinal);
+
+    // The divisions that can have holidays of their own, and that an answer looks up: the first level, and the level
+    // that localities name as their local government.
+    private static HashSet<string> Governments(IReadOnlyList<DivisionLine> lines, IReadOnlyList<LocalityLine> places)
+    {
+        var named = places
+            .Where(place => place.Government is not null)
+            .Select(place => place.Government!)
+            .ToHashSet(StringComparer.Ordinal);
+        var kinds = lines
+            .Where(line => named.Contains(line.Code))
+            .Select(line => line.Kind)
+            .ToHashSet(StringComparer.Ordinal);
+        return lines
+            .Where(line => line.Parent is null || kinds.Contains(line.Kind))
+            .Select(line => line.Code)
+            .ToHashSet(StringComparer.Ordinal);
+    }
+
     private static void Rule(string file, HolidaysFile holidays, HashSet<string> keys, HolidayRuleFile rule)
     {
         CatalogueRules.Require(
@@ -117,7 +207,8 @@ internal static class HolidayRules
             $"a rule has no key, or one longer than {LongestKey} characters."
         );
         CatalogueRules.Require(
-            !holidays.OfficialTypes.Values.Contains(rule.Category, StringComparer.Ordinal)
+            rule.Division is not null
+                || !holidays.OfficialTypes.Values.Contains(rule.Category, StringComparer.Ordinal)
                 || rule.Matches is { Count: > 0 },
             file,
             $"{rule.Key} is of a category the official file speaks for, and says no name the file gives it."
@@ -145,7 +236,7 @@ internal static class HolidayRules
             $"{rule.Key} has a date of a kind no rule knows."
         );
         CatalogueRules.Require(
-            rule.Move is null || Moves.Contains(rule.Move, StringComparer.Ordinal),
+            rule.Move is null || Moves.ContainsKey(rule.Move),
             file,
             $"{rule.Key} moves in a way no rule knows."
         );

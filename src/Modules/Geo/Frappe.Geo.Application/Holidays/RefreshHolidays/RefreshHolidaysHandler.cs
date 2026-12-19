@@ -28,9 +28,17 @@ internal sealed class RefreshHolidaysHandler(
         List<Error> failures = [];
         foreach (var book in await books.ReadAsync(cancellationToken))
         {
-            foreach (var year in Enumerable.Range(book.Today(command.At).Year, Years))
+            var first = book.Today(command.At).Year;
+            var kept = Enumerable
+                .Range(first, Years)
+                .SelectMany(year => book.PlacesIn(year).Select(place => (Place: place, Year: year)))
+                .ToList();
+            foreach (var (place, year) in kept)
             {
-                var fetch = await officialFiles.GetAsync(book.Country, year, cancellationToken);
+                // Only a country has an official file; a division's holidays are its rules.
+                var fetch = place is null
+                    ? await officialFiles.GetAsync(book.Country, year, cancellationToken)
+                    : OfficialFetch.NoSource;
                 if (fetch.Outcome == OfficialFetchOutcome.Unreadable)
                 {
                     failures.Add(OfficialReading.Unreadable(fetch.Source!, version: null, fetch.Problem!));
@@ -38,15 +46,22 @@ internal sealed class RefreshHolidaysHandler(
                 }
 
                 var saved = await unitOfWork.RunAsync(
-                    token => refresher.RefreshAsync(book, year, fetch, command.At, token),
+                    token => refresher.RefreshAsync(book, place, year, fetch, command.At, token),
                     writesInbox: false,
                     cancellationToken
                 );
                 if (saved.IsFailure)
                     failures.Add(saved.Error);
                 else if (saved.Value.SourceSilentSince is { } since)
-                    failures.Add(HolidayErrors.SourceSilent(HolidayCalendarId.Of(book.Country, null, year), since));
+                    failures.Add(HolidayErrors.SourceSilent(HolidayCalendarId.Of(book.Country, place, year), since));
             }
+
+            var retired = await RetireAsync(book, first, command.At, cancellationToken);
+            if (retired is { IsSuccess: true, Value: > 0 })
+                retired = await RetireAsync(book, first, command.At, cancellationToken);
+
+            if (retired.IsFailure)
+                failures.Add(retired.Error);
         }
 
         // Every calendar that was held is named: the message is what tells a person which version to accept.
@@ -57,4 +72,16 @@ internal sealed class RefreshHolidaysHandler(
             _ => Error.Conflict(SeveralHeldCode, string.Join(' ', failures.Select(failure => failure.Message))),
         };
     }
+
+    private ValueTask<Result<int>> RetireAsync(
+        HolidayBook book,
+        int year,
+        DateTimeOffset at,
+        CancellationToken cancellationToken
+    ) =>
+        unitOfWork.RunAsync(
+            token => refresher.RetireAsync(book, year, at, token),
+            writesInbox: false,
+            cancellationToken
+        );
 }
