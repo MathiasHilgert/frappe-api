@@ -10,6 +10,7 @@ internal sealed class CatalogueReader(IEnumerable<ICatalogueFiles> places)
     private const string LanguagesFile = "languages.json";
     private const string CountriesFolder = "countries/";
     private const string DivisionsFolder = "divisions/";
+    private const string HolidaysFolder = "holidays/";
     private const string LocalitiesFolder = "localities/";
     private const string DivisionHeader = "code\tkind\tname\tparent\ttimeZone";
     private const string LocalityHeader = "code\tname\tdivision\tgovernment\ttimeZone\tpartOf";
@@ -29,6 +30,7 @@ internal sealed class CatalogueReader(IEnumerable<ICatalogueFiles> places)
         Dictionary<string, CountryFile> countries = new(StringComparer.Ordinal);
         Dictionary<string, IReadOnlyList<DivisionLine>> divisions = new(StringComparer.Ordinal);
         Dictionary<string, IReadOnlyList<LocalityLine>> localities = new(StringComparer.Ordinal);
+        Dictionary<string, HolidaysFile> holidays = new(StringComparer.Ordinal);
 
         foreach (var (name, place) in files.OrderBy(file => file.Key, StringComparer.Ordinal))
         {
@@ -64,11 +66,17 @@ internal sealed class CatalogueReader(IEnumerable<ICatalogueFiles> places)
                         )
                     ),
                 ];
+            else if (name.StartsWith(HolidaysFolder, StringComparison.Ordinal))
+                holidays[Country(name, HolidaysFolder, ".json")] = await JsonAsync<HolidaysFile>(
+                    name,
+                    file,
+                    cancellationToken
+                );
             else
                 throw new CatalogueFileException(name, NoSuchFile);
         }
 
-        CatalogueContent content = new(currencies, languages, countries, divisions, localities);
+        CatalogueContent content = new(currencies, languages, countries, divisions, localities, holidays);
         CatalogueRules.Check(content);
         return content;
     }

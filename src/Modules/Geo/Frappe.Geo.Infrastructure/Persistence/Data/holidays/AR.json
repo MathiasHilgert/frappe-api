@@ -1,0 +1,595 @@
+{
+  "officialTypes": {
+    "inamovible": "holiday",
+    "trasladable": "holiday",
+    "turistico": "tourism",
+    "no_laborable": "non-working",
+    "especial": "special"
+  },
+  "categories": {
+    "holiday": {
+      "dayOff": true,
+      "name": {
+        "en": "Public holiday",
+        "es": "Feriado"
+      }
+    },
+    "non-working": {
+      "dayOff": false,
+      "name": {
+        "en": "Non-working day",
+        "es": "Día no laborable"
+      }
+    },
+    "tourism": {
+      "dayOff": false,
+      "name": {
+        "en": "Non-working day for tourism",
+        "es": "Día no laborable con fines turísticos"
+      }
+    },
+    "special": {
+      "dayOff": false,
+      "name": {
+        "en": "Special holiday",
+        "es": "Feriado especial"
+      }
+    },
+    "commercial": {
+      "dayOff": false,
+      "name": {
+        "en": "Commercial date",
+        "es": "Fecha comercial"
+      }
+    }
+  },
+  "communities": {
+    "jewish": {
+      "en": "Jewish community",
+      "es": "Comunidad judía"
+    },
+    "islamic": {
+      "en": "Islamic community",
+      "es": "Comunidad islámica"
+    },
+    "armenian": {
+      "en": "Armenian community",
+      "es": "Comunidad armenia"
+    }
+  },
+  "rules": [
+    {
+      "key": "new-year",
+      "name": {
+        "en": "New Year's Day",
+        "es": "Año Nuevo"
+      },
+      "category": "holiday",
+      "date": {
+        "kind": "fixed",
+        "month": 1,
+        "day": 1
+      },
+      "matches": [
+        "año nuevo"
+      ]
+    },
+    {
+      "key": "carnival-monday",
+      "name": {
+        "en": "Carnival Monday",
+        "es": "Lunes de Carnaval"
+      },
+      "category": "holiday",
+      "date": {
+        "kind": "easter",
+        "offset": -48
+      },
+      "matches": [
+        "carnaval"
+      ]
+    },
+    {
+      "key": "carnival-tuesday",
+      "name": {
+        "en": "Carnival Tuesday",
+        "es": "Martes de Carnaval"
+      },
+      "category": "holiday",
+      "date": {
+        "kind": "easter",
+        "offset": -47
+      },
+      "matches": [
+        "carnaval"
+      ]
+    },
+    {
+      "key": "remembrance",
+      "name": {
+        "en": "National Day of Remembrance for Truth and Justice",
+        "es": "Día Nacional de la Memoria por la Verdad y la Justicia"
+      },
+      "category": "holiday",
+      "date": {
+        "kind": "fixed",
+        "month": 3,
+        "day": 24
+      },
+      "matches": [
+        "día nacional de la memoria"
+      ]
+    },
+    {
+      "key": "malvinas",
+      "name": {
+        "en": "Malvinas Veterans' Day",
+        "es": "Día del Veterano y de los Caídos en la Guerra de Malvinas"
+      },
+      "category": "holiday",
+      "date": {
+        "kind": "fixed",
+        "month": 4,
+        "day": 2
+      },
+      "matches": [
+        "día del veterano"
+      ]
+    },
+    {
+      "key": "holy-thursday",
+      "name": {
+        "en": "Maundy Thursday",
+        "es": "Jueves Santo"
+      },
+      "category": "non-working",
+      "date": {
+        "kind": "easter",
+        "offset": -3
+      },
+      "matches": [
+        "jueves santo"
+      ]
+    },
+    {
+      "key": "good-friday",
+      "name": {
+        "en": "Good Friday",
+        "es": "Viernes Santo"
+      },
+      "category": "holiday",
+      "date": {
+        "kind": "easter",
+        "offset": -2
+      },
+      "matches": [
+        "viernes santo"
+      ]
+    },
+    {
+      "key": "labour-day",
+      "name": {
+        "en": "Labour Day",
+        "es": "Día del Trabajador"
+      },
+      "category": "holiday",
+      "date": {
+        "kind": "fixed",
+        "month": 5,
+        "day": 1
+      },
+      "matches": [
+        "día del trabajador"
+      ]
+    },
+    {
+      "key": "may-revolution",
+      "name": {
+        "en": "May Revolution Day",
+        "es": "Día de la Revolución de Mayo"
+      },
+      "category": "holiday",
+      "date": {
+        "kind": "fixed",
+        "month": 5,
+        "day": 25
+      },
+      "matches": [
+        "día de la revolución de mayo"
+      ]
+    },
+    {
+      "key": "guemes",
+      "name": {
+        "en": "Anniversary of the death of General Güemes",
+        "es": "Paso a la Inmortalidad del General Martín Miguel de Güemes"
+      },
+      "category": "holiday",
+      "date": {
+        "kind": "fixed",
+        "month": 6,
+        "day": 17
+      },
+      "move": "to-monday",
+      "matches": [
+        "paso a la inmortalidad del gral. don martín miguel de güemes",
+        "paso a la inmortalidad del general martín miguel de güemes"
+      ]
+    },
+    {
+      "key": "belgrano",
+      "name": {
+        "en": "Flag Day",
+        "es": "Paso a la Inmortalidad del General Manuel Belgrano"
+      },
+      "category": "holiday",
+      "date": {
+        "kind": "fixed",
+        "month": 6,
+        "day": 20
+      },
+      "matches": [
+        "paso a la inmortalidad del gral. manuel belgrano",
+        "paso a la inmortalidad del general manuel belgrano"
+      ]
+    },
+    {
+      "key": "independence",
+      "name": {
+        "en": "Independence Day",
+        "es": "Día de la Independencia"
+      },
+      "category": "holiday",
+      "date": {
+        "kind": "fixed",
+        "month": 7,
+        "day": 9
+      },
+      "matches": [
+        "día de la independencia"
+      ]
+    },
+    {
+      "key": "san-martin",
+      "name": {
+        "en": "Anniversary of the death of General San Martín",
+        "es": "Paso a la Inmortalidad del General José de San Martín"
+      },
+      "category": "holiday",
+      "date": {
+        "kind": "fixed",
+        "month": 8,
+        "day": 17
+      },
+      "move": "to-monday",
+      "matches": [
+        "paso a la inmortalidad del gral. josé de san martín",
+        "paso a la inmortalidad del general josé de san martín"
+      ]
+    },
+    {
+      "key": "cultural-diversity",
+      "name": {
+        "en": "Day of Respect for Cultural Diversity",
+        "es": "Día del Respeto a la Diversidad Cultural"
+      },
+      "category": "holiday",
+      "date": {
+        "kind": "fixed",
+        "month": 10,
+        "day": 12
+      },
+      "move": "to-monday",
+      "matches": [
+        "día de la raza",
+        "día del respeto a la diversidad cultural"
+      ]
+    },
+    {
+      "key": "sovereignty",
+      "name": {
+        "en": "National Sovereignty Day",
+        "es": "Día de la Soberanía Nacional"
+      },
+      "category": "holiday",
+      "date": {
+        "kind": "fixed",
+        "month": 11,
+        "day": 20
+      },
+      "move": "to-monday",
+      "matches": [
+        "día de la soberanía nacional"
+      ]
+    },
+    {
+      "key": "immaculate-conception",
+      "name": {
+        "en": "Immaculate Conception",
+        "es": "Inmaculada Concepción de María"
+      },
+      "category": "holiday",
+      "date": {
+        "kind": "fixed",
+        "month": 12,
+        "day": 8
+      },
+      "matches": [
+        "inmaculada concepción"
+      ]
+    },
+    {
+      "key": "christmas",
+      "name": {
+        "en": "Christmas Day",
+        "es": "Navidad"
+      },
+      "category": "holiday",
+      "date": {
+        "kind": "fixed",
+        "month": 12,
+        "day": 25
+      },
+      "matches": [
+        "navidad"
+      ]
+    },
+    {
+      "key": "armenian-remembrance",
+      "name": {
+        "en": "Day of Action for Tolerance and Respect between Peoples",
+        "es": "Día de Acción por la Tolerancia y el Respeto entre los Pueblos"
+      },
+      "category": "non-working",
+      "date": {
+        "kind": "fixed",
+        "month": 4,
+        "day": 24
+      },
+      "community": "armenian",
+      "matches": [
+        "día de acción por la tolerancia"
+      ]
+    },
+    {
+      "key": "passover-first-1",
+      "name": {
+        "en": "Passover, first day",
+        "es": "Pascua Judía, primer día"
+      },
+      "category": "non-working",
+      "date": {
+        "kind": "hebrew",
+        "month": 7,
+        "day": 15
+      },
+      "community": "jewish",
+      "matches": [
+        "primeros dos días de la pascua judía"
+      ]
+    },
+    {
+      "key": "passover-first-2",
+      "name": {
+        "en": "Passover, second day",
+        "es": "Pascua Judía, segundo día"
+      },
+      "category": "non-working",
+      "date": {
+        "kind": "hebrew",
+        "month": 7,
+        "day": 16
+      },
+      "community": "jewish",
+      "matches": [
+        "primeros dos días de la pascua judía"
+      ]
+    },
+    {
+      "key": "passover-last-1",
+      "name": {
+        "en": "Passover, seventh day",
+        "es": "Pascua Judía, séptimo día"
+      },
+      "category": "non-working",
+      "date": {
+        "kind": "hebrew",
+        "month": 7,
+        "day": 21
+      },
+      "community": "jewish",
+      "matches": [
+        "últimos dos días de la pascua judía"
+      ]
+    },
+    {
+      "key": "passover-last-2",
+      "name": {
+        "en": "Passover, eighth day",
+        "es": "Pascua Judía, octavo día"
+      },
+      "category": "non-working",
+      "date": {
+        "kind": "hebrew",
+        "month": 7,
+        "day": 22
+      },
+      "community": "jewish",
+      "matches": [
+        "últimos dos días de la pascua judía"
+      ]
+    },
+    {
+      "key": "rosh-hashanah-1",
+      "name": {
+        "en": "Rosh Hashanah, first day",
+        "es": "Año Nuevo Judío, primer día"
+      },
+      "category": "non-working",
+      "date": {
+        "kind": "hebrew",
+        "month": 1,
+        "day": 1
+      },
+      "community": "jewish",
+      "matches": [
+        "año nuevo judío"
+      ]
+    },
+    {
+      "key": "rosh-hashanah-2",
+      "name": {
+        "en": "Rosh Hashanah, second day",
+        "es": "Año Nuevo Judío, segundo día"
+      },
+      "category": "non-working",
+      "date": {
+        "kind": "hebrew",
+        "month": 1,
+        "day": 2
+      },
+      "community": "jewish",
+      "matches": [
+        "año nuevo judío"
+      ]
+    },
+    {
+      "key": "yom-kippur",
+      "name": {
+        "en": "Yom Kippur",
+        "es": "Día del Perdón"
+      },
+      "category": "non-working",
+      "date": {
+        "kind": "hebrew",
+        "month": 1,
+        "day": 10
+      },
+      "community": "jewish",
+      "matches": [
+        "día del perdón"
+      ]
+    },
+    {
+      "key": "islamic-new-year",
+      "name": {
+        "en": "Islamic New Year",
+        "es": "Año Nuevo Islámico"
+      },
+      "category": "non-working",
+      "date": {
+        "kind": "islamic",
+        "month": 1,
+        "day": 1
+      },
+      "community": "islamic",
+      "matches": [
+        "año nuevo islámico"
+      ]
+    },
+    {
+      "key": "eid-al-fitr",
+      "name": {
+        "en": "Eid al-Fitr",
+        "es": "Fiesta de la Ruptura del Ayuno del Mes de Ramadán"
+      },
+      "category": "non-working",
+      "date": {
+        "kind": "islamic",
+        "month": 10,
+        "day": 1
+      },
+      "community": "islamic",
+      "matches": [
+        "fiesta de la ruptura del ayuno"
+      ]
+    },
+    {
+      "key": "eid-al-adha",
+      "name": {
+        "en": "Eid al-Adha",
+        "es": "Fiesta del Sacrificio"
+      },
+      "category": "non-working",
+      "date": {
+        "kind": "islamic",
+        "month": 12,
+        "day": 10
+      },
+      "community": "islamic",
+      "matches": [
+        "fiesta del sacrificio"
+      ]
+    },
+    {
+      "key": "valentines-day",
+      "name": {
+        "en": "Valentine's Day",
+        "es": "San Valentín"
+      },
+      "category": "commercial",
+      "date": {
+        "kind": "fixed",
+        "month": 2,
+        "day": 14
+      }
+    },
+    {
+      "key": "friends-day",
+      "name": {
+        "en": "Friendship Day",
+        "es": "Día del Amigo"
+      },
+      "category": "commercial",
+      "date": {
+        "kind": "fixed",
+        "month": 7,
+        "day": 20
+      }
+    },
+    {
+      "key": "fathers-day",
+      "name": {
+        "en": "Father's Day",
+        "es": "Día del Padre"
+      },
+      "category": "commercial",
+      "date": {
+        "kind": "nth-weekday",
+        "month": 6,
+        "week": 3,
+        "weekday": "sunday"
+      }
+    },
+    {
+      "key": "childrens-day",
+      "name": {
+        "en": "Children's Day",
+        "es": "Día de las Infancias"
+      },
+      "category": "commercial",
+      "date": {
+        "kind": "nth-weekday",
+        "month": 8,
+        "week": 3,
+        "weekday": "sunday"
+      }
+    },
+    {
+      "key": "mothers-day",
+      "name": {
+        "en": "Mother's Day",
+        "es": "Día de la Madre"
+      },
+      "category": "commercial",
+      "date": {
+        "kind": "nth-weekday",
+        "month": 10,
+        "week": 3,
+        "weekday": "sunday"
+      }
+    }
+  ],
+  "reviewed": [],
+  "accepted": []
+}

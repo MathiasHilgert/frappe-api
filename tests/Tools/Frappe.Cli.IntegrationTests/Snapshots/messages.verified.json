@@ -1,4 +1,126 @@
 ﻿{
+  "frappe.geo.holiday.added.v1": {
+    "kind": "event",
+    "global": true,
+    "schema": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "country": {
+          "type": "string"
+        },
+        "division": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "date": {
+          "type": "string",
+          "format": "date"
+        },
+        "category": {
+          "type": "string"
+        },
+        "isOfficial": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "key",
+        "country",
+        "division",
+        "date",
+        "category",
+        "isOfficial"
+      ]
+    }
+  },
+  "frappe.geo.holiday.moved.v1": {
+    "kind": "event",
+    "global": true,
+    "schema": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "country": {
+          "type": "string"
+        },
+        "division": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "date": {
+          "type": "string",
+          "format": "date"
+        },
+        "previousDate": {
+          "type": "string",
+          "format": "date"
+        },
+        "category": {
+          "type": "string"
+        },
+        "isOfficial": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "key",
+        "country",
+        "division",
+        "date",
+        "previousDate",
+        "category",
+        "isOfficial"
+      ]
+    }
+  },
+  "frappe.geo.holiday.removed.v1": {
+    "kind": "event",
+    "global": true,
+    "schema": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "country": {
+          "type": "string"
+        },
+        "division": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "previousDate": {
+          "type": "string",
+          "format": "date"
+        },
+        "category": {
+          "type": "string"
+        },
+        "isOfficial": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "key",
+        "country",
+        "division",
+        "previousDate",
+        "category",
+        "isOfficial"
+      ]
+    }
+  },
   "frappe.widgets.calibration.cancel.v1": {
     "kind": "command",
     "schema": {

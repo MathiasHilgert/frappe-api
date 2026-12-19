@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Frappe.Geo.Domain.Holidays;
 using Frappe.Geo.Infrastructure.Persistence.Catalogue;
 using Npgsql;
 
@@ -136,6 +137,9 @@ public sealed class CatalogueLoadTests(GeoApp app)
     [Arguments("division_kinds (country, code, name, level) VALUES ('AR', 'x', '{}', 9)")]
     [Arguments("country_time_zones (country, zone, is_default) VALUES ('AR', 'Etc/UTC', false)")]
     [Arguments("country_currencies (country, currency, is_default) VALUES ('AR', 'ARS', false)")]
+    [Arguments(
+        "holiday_categories (country, code, name, is_day_off, is_retired) VALUES ('AR', 'x', '{}', true, false)"
+    )]
     [Arguments(
         "divisions (id, country, kind, name, search_name, time_zone, is_retired) VALUES ('AR-X', 'AR', 'province', 'x', 'x', 'Etc/UTC', false)"
     )]
@@ -311,6 +315,113 @@ public sealed class CatalogueLoadTests(GeoApp app)
     }
 
     [Test]
+    public async Task HolidaysOfACountryMadeOfFilesAlone_AreItsOwnCategoriesAndRules()
+    {
+        var files = Files(Header + "ZZ-1\tregion\tNorth\n");
+        files.Add("holidays/ZZ.json", Holidays(Rule("pi-day", "rest", """ "kind": "fixed", "month": 3, "day": 14 """)));
+
+        await MigrateWithAsync(files);
+
+        var categories = await app.ScalarAsRuntimeAsync<string>(
+            tenant: null,
+            "SELECT string_agg(code || '=' || is_day_off, ',' ORDER BY code) FROM geo.holiday_categories WHERE country = 'ZZ'"
+        );
+        var books = await new HolidayBookFiles(
+            new CatalogueReader([.. app.Services.GetServices<ICatalogueFiles>(), files])
+        ).ReadAsync(CancellationToken.None);
+        var year = CalendarComposer.Compose(
+            books.Single(book => string.Equals(book.Country.Value, "ZZ", StringComparison.Ordinal)),
+            2027,
+            official: null
+        );
+        await Assert.That(categories).IsEqualTo("rest=true,shop=false");
+        await Assert
+            .That(year.Holidays.Select(holiday => (holiday.Key, holiday.Date)))
+            .IsEquivalentTo([("pi-day", new DateOnly(2027, 3, 14))]);
+    }
+
+    [Test]
+    [Arguments(
+        "pi-day",
+        "party",
+        """ "kind": "fixed", "month": 3, "day": 14 """,
+        "of a category the file does not list"
+    )]
+    [Arguments("pi-day", "rest", """ "kind": "fixed", "month": 2, "day": 30 """, "a day its month never has")]
+    [Arguments("pi-day", "rest", """ "kind": "fixed", "month": 13, "day": 1 """, "out of range")]
+    [Arguments("pi-day", "rest", """ "kind": "lunar", "month": 3, "day": 1 """, "a kind no rule knows")]
+    [Arguments("pi-day", "rest", """ "kind": "hebrew", "month": 1, "day": 31 """, "a day its month never has")]
+    [Arguments("rest-03-14", "rest", """ "kind": "fixed", "month": 3, "day": 14 """, "the job could give another")]
+    [Arguments("", "rest", """ "kind": "fixed", "month": 3, "day": 14 """, "has no key")]
+    [Arguments(
+        "pi-day",
+        "rest",
+        """ "kind": "nth-weekday", "month": 3, "week": 1, "weekday": "3" """,
+        "names no weekday"
+    )]
+    [Arguments(
+        "pi-day",
+        "rest",
+        """ "kind": "nth-weekday", "month": 3, "week": 5, "weekday": "monday" """,
+        "a week every month does not have"
+    )]
+    [Arguments(
+        "pi-day",
+        "rest",
+        """ "kind": "nth-weekday", "month": 3, "week": 1, "weekday": "someday" """,
+        "names no weekday"
+    )]
+    public async Task HolidayFileThatContradictsItself_StopsTheMigrator(
+        string key,
+        string category,
+        string date,
+        string says
+    )
+    {
+        var files = Files(Header + "ZZ-1\tregion\tNorth\n");
+        files.Add("holidays/ZZ.json", Holidays(Rule(key, category, date)));
+
+        var act = async () => await MigrateWithAsync(files);
+
+        var exception = await Assert.That(act).Throws<CatalogueFileException>();
+        await Assert.That(exception!.Message).Contains(says);
+        await Assert.That(exception.Message).Contains("holidays/ZZ.json");
+    }
+
+    [Test]
+    [Arguments(""" "year": 2031, "key": "pi-day", "date": "2032-03-15" """, "a date out of its year")]
+    [Arguments(""" "year": 2031, "key": "census", "date": "2031-05-18" """, "without its name and its category")]
+    [Arguments(""" "year": 2031, "key": "pi-day", "date": "2031-03-15", "category": "party" """, "a category")]
+    [Arguments(""" "year": 2031, "key": "", "date": "2031-03-15" """, "has no key")]
+    public async Task HolidayCorrectionThatContradictsItsFile_StopsTheMigrator(string correction, string says)
+    {
+        var files = Files(Header + "ZZ-1\tregion\tNorth\n");
+        var rule = Rule("pi-day", "rest", """ "kind": "fixed", "month": 3, "day": 14 """);
+        files.Add("holidays/ZZ.json", Holidays(rule, correction));
+
+        var act = async () => await MigrateWithAsync(files);
+
+        var exception = await Assert.That(act).Throws<CatalogueFileException>();
+        await Assert.That(exception!.Message).Contains(says);
+    }
+
+    [Test]
+    public async Task RuleTheOfficialFileSpeaksFor_MustSayTheNameTheFileGivesIt()
+    {
+        var files = Files(Header + "ZZ-1\tregion\tNorth\n");
+        var rule = Rule("pi-day", "rest", """ "kind": "fixed", "month": 3, "day": 14 """);
+        files.Add(
+            "holidays/ZZ.json",
+            Holidays(rule.Replace(""", "matches": ["pi"]""", string.Empty, StringComparison.Ordinal))
+        );
+
+        var act = async () => await MigrateWithAsync(files);
+
+        var exception = await Assert.That(act).Throws<CatalogueFileException>();
+        await Assert.That(exception!.Message).Contains("says no name the file gives it");
+    }
+
+    [Test]
     public async Task MigratorThatRunsAgain_RewritesNoRow()
     {
         const string versions = """
@@ -357,6 +468,25 @@ public sealed class CatalogueLoadTests(GeoApp app)
         using var response = await client.GetAsync(new Uri("v1/countries/YY", UriKind.Relative));
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
     }
+
+    private static string Rule(string key, string category, string date) => $$"""
+        {
+          "key": "{{key}}", "name": { "en": "holiday" }, "category": "{{category}}", "date": { {{date}} }, "matches": ["pi"]
+        }
+        """;
+
+    private static string Holidays(string rule, string? correction = null) => $$"""
+        {
+          "officialTypes": { "national": "rest" },
+          "categories": {
+            "rest": { "dayOff": true, "name": { "en": "Rest day" } },
+            "shop": { "dayOff": false, "name": { "en": "Shopping day" } }
+          },
+          "communities": {},
+          "rules": [{{rule}}],
+          "reviewed": [{{(correction is null ? string.Empty : "{" + correction + "}")}}]
+        }
+        """;
 
     private static MadeUpFiles Files(string divisions, string country = Country) =>
         new(new(StringComparer.Ordinal) { ["countries/ZZ.json"] = country, ["divisions/ZZ.tsv"] = divisions });

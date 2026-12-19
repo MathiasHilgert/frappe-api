@@ -1,6 +1,7 @@
 using Frappe.Geo.Application.Countries.GetCountry;
 using Frappe.Geo.Application.Divisions;
 using Frappe.Geo.Application.Divisions.GetDivision;
+using Frappe.Geo.Application.Holidays.ListHolidays;
 using Frappe.Geo.Application.Languages.ListLanguages;
 using Frappe.Geo.Application.Localities.GetLocality;
 using Frappe.Geo.Contracts;
@@ -18,7 +19,8 @@ internal sealed class GeoFacade(
     IQueryHandler<GetCountry, Result<CountryDetails>> countries,
     IQueryHandler<GetDivision, Result<DivisionDetails>> divisions,
     IQueryHandler<GetLocality, Result<LocalityDetails>> localities,
-    IQueryHandler<ListLanguages, Result<OffsetPage<LanguageSummary>>> languages
+    IQueryHandler<ListLanguages, Result<OffsetPage<LanguageSummary>>> languages,
+    IQueryHandler<ListHolidays, Result<HolidayList>> holidays
 ) : IGeoFacade
 {
     public async ValueTask<Result<GeoCountry>> GetCountryAsync(string code, CancellationToken cancellationToken)
@@ -112,6 +114,48 @@ internal sealed class GeoFacade(
             if (all.Count >= page.Value.Total || page.Value.Items.Count == 0)
                 return all;
         }
+    }
+
+    public async ValueTask<Result<GeoHolidays>> ListHolidaysAsync(
+        string countryCode,
+        string? divisionCode,
+        string? localityCode,
+        DateOnly first,
+        DateOnly last,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(countryCode);
+        var query = ListHolidays.Create(
+            CountryCode.From(countryCode),
+            divisionCode is null ? null : DivisionCode.From(divisionCode),
+            localityCode is null ? null : LocalityCode.From(localityCode),
+            first,
+            last
+        );
+        if (query.IsFailure)
+            return query.Error;
+
+        var found = await holidays.Handle(query.Value, cancellationToken);
+        if (found.IsFailure)
+            return found.Error;
+
+        var list = found.Value;
+        return new GeoHolidays(
+            [
+                .. list.Holidays.Select(one => new GeoHoliday(
+                    one.Key,
+                    new GeoPlaceReference(one.Place.Code, one.Place.Name, one.Place.Kind),
+                    one.Date,
+                    one.Name,
+                    one.Category,
+                    one.IsDayOff,
+                    one.Community,
+                    one.IsProvisional
+                )),
+            ],
+            [.. list.Missing.Select(gap => $"{gap.Place.Code}/{gap.Year}")]
+        );
     }
 
     private static GeoDivisionReference Seen(DivisionReference division) =>
