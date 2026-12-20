@@ -6,11 +6,14 @@ using Frappe.Platform.Application.Abstractions.Tenancy;
 namespace Frappe.Platform.Application.Abstractions.Caching;
 
 /// <summary>
-/// Builds every cache key, always inside the tenant of the current work. Work that belongs to no tenant caches
-/// nothing.
+/// Builds every cache key, inside the tenant of the current work unless the key says it is global. Work that belongs
+/// to no tenant caches only global values.
 /// </summary>
 public sealed partial class CacheKeys(ICurrentPrincipal principal, ICurrentLocale locale)
 {
+    /// <summary>Owns the global keys. A tenant is a UUID, so none can be called this.</summary>
+    private const string EveryTenant = "global";
+
     /// <summary>The key of a value that reads the same in every language.</summary>
     /// <param name="name">What is cached, starting with its module: <c>widgets.label</c>.</param>
     /// <param name="parts">What tells one value from another: an id, a page, a filter.</param>
@@ -29,9 +32,35 @@ public sealed partial class CacheKeys(ICurrentPrincipal principal, ICurrentLocal
         return new($"{family}@{locale.Locale.Value}", family);
     }
 
+    /// <summary>
+    /// The key of a value that is the same for every tenant. Only what comes from global tables goes here: whatever
+    /// is cached under it is served to every tenant.
+    /// </summary>
+    /// <param name="name">What is cached, starting with its module: <c>widgets.materials</c>.</param>
+    /// <param name="parts">What tells one value from another: an id, a page, a filter.</param>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(
+        "Performance",
+        "CA1822:Mark members as static",
+        Justification = "Callers build every key through the injected instance."
+    )]
+    public CacheKey Global(string name, params IReadOnlyList<string> parts) =>
+        new(Build(EveryTenant, name, parts), family: null);
+
+    /// <summary>
+    /// The key of a value that is the same for every tenant, written in the language of the current work.
+    /// Invalidating it drops the value in every language.
+    /// </summary>
+    /// <param name="name">What is cached, starting with its module: <c>widgets.materials</c>.</param>
+    /// <param name="parts">What tells one value from another: an id, a page, a filter.</param>
+    public CacheKey GlobalLocalized(string name, params IReadOnlyList<string> parts)
+    {
+        var family = Build(EveryTenant, name, parts);
+        return new($"{family}@{locale.Locale.Value}", family);
+    }
+
     /// <summary>A key for platform code that is told the tenant instead of running in it.</summary>
     internal static CacheKey InTenant(TenantId tenant, string name, params IReadOnlyList<string> parts) =>
-        new(Build(tenant, name, parts), family: null);
+        new(Build(tenant.ToString(), name, parts), family: null);
 
     [GeneratedRegex(
         @"^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+\z",
@@ -40,7 +69,7 @@ public sealed partial class CacheKeys(ICurrentPrincipal principal, ICurrentLocal
     )]
     private static partial Regex Name();
 
-    private static string Build(TenantId tenant, string name, IReadOnlyList<string> parts)
+    private static string Build(string owner, string name, IReadOnlyList<string> parts)
     {
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(parts);
@@ -51,9 +80,10 @@ public sealed partial class CacheKeys(ICurrentPrincipal principal, ICurrentLocal
             );
 
         // Escaped, so no part can pass for the separator and reach another value's key.
-        return string.Join(':', [tenant.ToString(), name, .. parts.Select(Uri.EscapeDataString)]);
+        return string.Join(':', [owner, name, .. parts.Select(Uri.EscapeDataString)]);
     }
 
-    private TenantId Tenant() =>
-        principal.TenantId ?? throw new InvalidOperationException("Work that belongs to no tenant caches nothing.");
+    private string Tenant() =>
+        principal.TenantId?.ToString()
+        ?? throw new InvalidOperationException("Work that belongs to no tenant caches only global values.");
 }

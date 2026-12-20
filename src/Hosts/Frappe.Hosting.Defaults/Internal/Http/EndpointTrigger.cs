@@ -14,7 +14,7 @@ using SessionPrincipal = Frappe.Hosting.Defaults.Internal.Identity.SessionPrinci
 namespace Frappe.Hosting.Defaults.Internal.Http;
 
 /// <summary>
-/// The endpoint trigger: the filter the tenant route group puts on every endpoint. It resolves the tenant, runs
+/// The endpoint trigger: the filter the route group puts on every endpoint. It resolves the tenant, if any, runs
 /// the endpoint inside the pipeline as one unit of work, and only then lets the response out.
 /// </summary>
 internal static partial class EndpointTrigger
@@ -36,7 +36,7 @@ internal static partial class EndpointTrigger
     {
         var http = context.HttpContext;
         var services = http.RequestServices;
-        if (await PrincipalAsync(http) is not { } principal)
+        if ((plan.IsGlobal ? WithoutTenant(http) : await PrincipalAsync(http)) is not { } principal)
             return Problems.Of(StatusCodes.Status404NotFound);
 
         // Only a caller who may know the tenant is answered in the tenant's language.
@@ -142,6 +142,13 @@ internal static partial class EndpointTrigger
                 .ReleaseAsync(idempotency, CancellationToken.None);
             throw;
         }
+    }
+
+    /// <summary>The caller of a global route, who acts in no tenant even when the session is pinned to one.</summary>
+    private static SessionPrincipal WithoutTenant(HttpContext http)
+    {
+        var session = http.Features.Get<RequestSession>()?.Principal ?? SessionPrincipal.Anonymous;
+        return new SessionPrincipal(session.Kind, session.SubjectId, TenantId: null);
     }
 
     /// <summary>The caller acting in the tenant of the URL, or nothing when the caller may not know that tenant.</summary>

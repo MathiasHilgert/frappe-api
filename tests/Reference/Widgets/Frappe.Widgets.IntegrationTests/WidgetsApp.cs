@@ -1,7 +1,9 @@
 using Frappe.Platform.Application.Abstractions.Webhooks;
 using Frappe.Platform.Notifications;
+using Frappe.Widgets.Application.Materials.ListMaterials;
 using Frappe.Widgets.Infrastructure;
 using Frappe.Widgets.Infrastructure.Persistence.Ledger;
+using Frappe.Widgets.Infrastructure.Persistence.Materials;
 using Frappe.Widgets.Infrastructure.Persistence.Widgets;
 using Frappe.Widgets.IntegrationTests.Calibrator;
 using Frappe.Widgets.IntegrationTests.Notifications;
@@ -24,6 +26,9 @@ public class WidgetsApp() : FrappeApp([new WidgetsModule()]), IAsyncInitializer
     /// <summary>The provider that calibrates widgets.</summary>
     internal CalibratorServer Calibrator { get; } = new();
 
+    /// <summary>The tenant each read of the global catalogue ran in.</summary>
+    internal MaterialReads MaterialReads { get; } = new();
+
     internal GatewayCrashes GatewayCrashes { get; } = new();
 
     internal ChannelCrashes ChannelCrashes { get; } = new();
@@ -44,6 +49,9 @@ public class WidgetsApp() : FrappeApp([new WidgetsModule()]), IAsyncInitializer
         services.AddScoped<IWebhookTranslator, UnserializableTranslator>();
         services.AddScoped<WidgetRepository>();
         services.Replace(ServiceDescriptor.Scoped<IWidgetRepository, GatedWidgetRepository>());
+        services.AddSingleton(MaterialReads);
+        services.AddScoped<ListMaterialsQueryService>();
+        services.Replace(ServiceDescriptor.Scoped<IListMaterialsQueryService, WatchedMaterialsQueryService>());
         services.AddScoped<LedgerRepository>();
         services.Replace(ServiceDescriptor.Scoped<ILedgerRepository, FlakyLedgerRepository>());
         services
