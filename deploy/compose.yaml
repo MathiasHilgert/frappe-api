@@ -28,6 +28,8 @@ x-host-environment: &host-environment
   PersonalData__LookupKey: ${PersonalData__LookupKey:?run `just up` to create deploy/.env}
   Webhooks__Keys__k1: ${Webhooks__Keys__k1:?run `just up` to create deploy/.env}
   Webhooks__CurrentKeyId: ${Webhooks__CurrentKeyId:?run `just up` to create deploy/.env}
+  # Optional: with no key, Google is left out and the next address provider answers.
+  Geo__Addresses__Google__ApiKey: ${Geo__Addresses__Google__ApiKey:-}
   Cache__ConnectionString: valkey:6379,password=${VALKEY_PASSWORD:?run `just up` to create deploy/.env}
   Blobs__Endpoint: http://seaweedfs:8333/
   # Signed addresses are opened outside the network of the containers, so they name the port published below.

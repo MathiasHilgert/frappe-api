@@ -126,7 +126,8 @@ internal static class ApiSetup
 
     /// <summary>
     /// One limiter for every request. The endpoint chooses the policy by name; the caller is the partition, so
-    /// one caller exhausting its window never slows another.
+    /// one caller exhausting its window never slows another. The strict window is also one per module: a module
+    /// that marks a route as strict takes nothing from the strict routes of another.
     /// </summary>
     private static void Configure(RateLimiterOptions limiter, ApiOptions api)
     {
@@ -137,8 +138,11 @@ internal static class ApiSetup
             var policy = context.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName;
             var strict = string.Equals(policy, RateLimitPolicies.Strict, StringComparison.Ordinal);
             var limit = strict ? api.StrictRateLimit : api.DefaultRateLimit;
+            var window = strict
+                ? $"{RateLimitPolicies.Strict}:{context.GetEndpoint()?.Metadata.GetMetadata<ModuleRoutes>()?.Module}"
+                : RateLimitPolicies.Default;
             return RateLimitPartition.GetFixedWindowLimiter(
-                $"{(strict ? RateLimitPolicies.Strict : RateLimitPolicies.Default)}:{Caller(context)}",
+                $"{window}:{Caller(context)}",
                 _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = limit.PermitLimit,

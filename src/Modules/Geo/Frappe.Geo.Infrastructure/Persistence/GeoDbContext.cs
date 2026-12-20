@@ -1,3 +1,4 @@
+using Frappe.Geo.Domain.Addresses;
 using Frappe.Geo.Domain.Countries;
 using Frappe.Geo.Domain.Currencies;
 using Frappe.Geo.Domain.Divisions;
@@ -32,4 +33,6 @@ internal sealed class GeoDbContext(DbContextOptions<GeoDbContext> options) : Mod
     public DbSet<HolidayCalendar> HolidayCalendars => Set<HolidayCalendar>();
 
     public DbSet<Holiday> Holidays => Set<Holiday>();
+
+    public DbSet<AddressUsage> AddressUsage => Set<AddressUsage>();
 }

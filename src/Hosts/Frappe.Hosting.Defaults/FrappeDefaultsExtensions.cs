@@ -13,6 +13,7 @@ using Frappe.Platform.Triggers;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Http;
 using Microsoft.Extensions.Options;
 
 namespace Frappe.Hosting.Defaults;
@@ -44,6 +45,7 @@ public static class FrappeDefaultsExtensions
         builder.Services.AddHostedService<RequiredDependenciesCheck>();
         builder.AddFrappeTelemetry(role);
         builder.Services.ConfigureHttpClientDefaults(http => http.AddStandardResilienceHandler());
+        builder.Services.AddSingleton<IPostConfigureOptions<HttpClientFactoryOptions>, SingleAttemptClients>();
         builder.Services.AddFrappeTriggers();
         builder
             .Services.AddOptions<LocalizationOptions>()

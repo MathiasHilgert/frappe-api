@@ -13,6 +13,10 @@ public static class DependencyServiceCollectionExtensions
 
     private static readonly TimeSpan CheckTimeout = TimeSpan.FromSeconds(5);
 
+    // What an optional dependency answers changes nothing of readiness, so a probe does not wait long for it: a
+    // probe that gives up first would take a healthy host out of rotation.
+    private static readonly TimeSpan OptionalCheckTimeout = TimeSpan.FromSeconds(1);
+
     /// <summary>
     /// Declares a dependency of an adapter: a name, a health check and a criticality. Readiness reflects it, and
     /// a message that names <paramref name="port"/> with <c>[Requires&lt;T&gt;]</c> fails fast while it is down.
@@ -54,7 +58,7 @@ public static class DependencyServiceCollectionExtensions
                     tags: [ReadinessTag]
                 )
                 {
-                    Timeout = CheckTimeout,
+                    Timeout = criticality == Criticality.Optional ? OptionalCheckTimeout : CheckTimeout,
                 }
             );
         return services;
