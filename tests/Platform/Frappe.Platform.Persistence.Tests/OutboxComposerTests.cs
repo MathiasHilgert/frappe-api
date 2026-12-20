@@ -69,17 +69,67 @@ public sealed class OutboxComposerTests
         await Assert.That(failure!.Message).Contains("has no tenant");
     }
 
-    private static List<OutboxEntry> Compose(object aggregate, TenantId? tenant)
+    [Test]
+    public async Task DeletedAggregate_PublishesWhatItRaised_AtTheVersionAfterTheLastStored()
     {
+        var trip = new Trip(Guid.CreateVersion7());
         MessageCatalog catalog = new([new ModuleDescriptor("platform", [typeof(OutboxComposerTests).Assembly])]);
-        using var services = new ServiceCollection()
+        using var services = Services(catalog);
+        using var context = new FaresDbContext();
+        context.Attach(trip);
+        trip.Book();
+        context.Remove(trip);
+
+        var deleted = OutboxComposer.Deleted([context]);
+        // What saving does to a deleted aggregate: the change tracker forgets it.
+        context.Entry(trip).State = EntityState.Detached;
+        // A second module in the same unit of work: the event still leaves once, from the schema of its aggregate.
+        using var other = new FaresDbContext("other");
+        var entry = new OutboxComposer(catalog, TimeProvider.System)
+            .Compose(services, [other, context], deleted, Tenant)
+            .Single();
+
+        await Assert.That(entry.Schema).IsEqualTo("platform");
+
+        await Assert.That(entry.Envelope.Type).IsEqualTo("frappe.platform.trip.booked.v1");
+        await Assert.That(entry.Envelope.AggregateId).IsEqualTo(trip.Id.ToString("D"));
+        await Assert.That(entry.Envelope.AggregateVersion).IsEqualTo(trip.Version + 1);
+    }
+
+    [Test]
+    public async Task AggregateWithNoEvent_NotDeleted_OrNeverSaved_IsNotTakenBeforeTheSave()
+    {
+        var silent = new Trip(Guid.CreateVersion7());
+        var kept = new Trip(Guid.CreateVersion7());
+        var neverSaved = new Trip(Guid.CreateVersion7());
+        using var context = new FaresDbContext();
+        context.Attach(silent);
+        context.Attach(kept);
+        kept.Book();
+        context.Remove(silent);
+
+        // Added and removed in one unit of work: it never existed, so it announces nothing.
+        context.Add(neverSaved);
+        neverSaved.Book();
+        context.Remove(neverSaved);
+
+        await Assert.That(OutboxComposer.Deleted([context])).IsEmpty();
+    }
+
+    private static ServiceProvider Services(MessageCatalog catalog) =>
+        new ServiceCollection()
             .AddSingleton<ITriggerContext>(new Work())
             .AddSingleton(new PendingMessages(catalog))
             .BuildServiceProvider();
+
+    private static List<OutboxEntry> Compose(object aggregate, TenantId? tenant)
+    {
+        MessageCatalog catalog = new([new ModuleDescriptor("platform", [typeof(OutboxComposerTests).Assembly])]);
+        using var services = Services(catalog);
         using var context = new FaresDbContext();
         context.Attach(aggregate);
 
-        return new OutboxComposer(catalog, TimeProvider.System).Compose(services, [context], tenant);
+        return new OutboxComposer(catalog, TimeProvider.System).Compose(services, [context], [], tenant);
     }
 
     internal sealed class Fare(Guid id) : AggregateRoot<Guid>(id)
@@ -138,8 +188,8 @@ public sealed class OutboxComposerTests
         public TripAnnouncedV1 Map(TripAnnounced domainEvent) => new(domainEvent.TripId);
     }
 
-    private sealed class FaresDbContext()
-        : ModuleDbContext(new DbContextOptionsBuilder<FaresDbContext>().UseNpgsql("Host=unused").Options, "platform");
+    private sealed class FaresDbContext(string schema = "platform")
+        : ModuleDbContext(new DbContextOptionsBuilder<FaresDbContext>().UseNpgsql("Host=unused").Options, schema);
 
     private sealed class Work : ITriggerContext
     {

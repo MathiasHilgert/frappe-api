@@ -56,10 +56,11 @@ internal sealed class RefreshHolidaysHandler(
                     failures.Add(HolidayErrors.SourceSilent(HolidayCalendarId.Of(book.Country, place, year), since));
             }
 
-            var retired = await RetireAsync(book, first, command.At, cancellationToken);
-            if (retired is { IsSuccess: true, Value: > 0 })
-                retired = await RetireAsync(book, first, command.At, cancellationToken);
-
+            var retired = await unitOfWork.RunAsync(
+                token => refresher.RetireAsync(book, first, command.At, token),
+                writesInbox: false,
+                cancellationToken
+            );
             if (retired.IsFailure)
                 failures.Add(retired.Error);
         }
@@ -72,16 +73,4 @@ internal sealed class RefreshHolidaysHandler(
             _ => Error.Conflict(SeveralHeldCode, string.Join(' ', failures.Select(failure => failure.Message))),
         };
     }
-
-    private ValueTask<Result<int>> RetireAsync(
-        HolidayBook book,
-        int year,
-        DateTimeOffset at,
-        CancellationToken cancellationToken
-    ) =>
-        unitOfWork.RunAsync(
-            token => refresher.RetireAsync(book, year, at, token),
-            writesInbox: false,
-            cancellationToken
-        );
 }

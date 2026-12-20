@@ -62,6 +62,8 @@ internal sealed class EfUnitOfWorkFactory(ConstraintErrorMap constraints, Outbox
 
         public async ValueTask<Error?> FlushAsync(CancellationToken cancellationToken)
         {
+            // Before the save, which makes the change tracker forget a deleted aggregate and what it raised.
+            var deleted = OutboxComposer.Deleted(connection.Contexts);
             foreach (var context in connection.Contexts)
             {
                 try
@@ -84,13 +86,13 @@ internal sealed class EfUnitOfWorkFactory(ConstraintErrorMap constraints, Outbox
                 }
             }
 
-            // After the save, so every aggregate already carries the version that will commit.
-            var entries = outbox.Compose(scope, connection.Contexts, tenant);
+            // After the save, so every aggregate that stays already carries the version that will commit.
+            var entries = outbox.Compose(scope, connection.Contexts, deleted, tenant);
             await OutboxWriter.WriteAsync(connection.Connection, connection.Transaction!, entries, cancellationToken);
             foreach (
-                var aggregate in connection.Contexts.SelectMany(context =>
-                    context.ChangeTracker.Entries<IAggregateRoot>()
-                )
+                var aggregate in connection
+                    .Contexts.SelectMany(context => context.ChangeTracker.Entries<IAggregateRoot>())
+                    .Concat(deleted)
             )
             {
                 _counters.AddRange(aggregate.Entity.DomainEvents.Select(DomainEventMetrics.CounterOf).OfType<Action>());

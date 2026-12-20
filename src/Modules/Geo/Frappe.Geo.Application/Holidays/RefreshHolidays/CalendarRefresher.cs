@@ -64,12 +64,11 @@ internal sealed class CalendarRefresher(IHolidayCalendarRepository calendars)
     }
 
     /// <summary>
-    /// Closes the calendars, from a year on, of the places that no rule and no correction names any more, in two
-    /// steps: a calendar with holidays loses them, which announces each one as removed, and an empty one is deleted,
-    /// so the place answers as one with no calendar again. A deleted aggregate announces nothing, hence the two.
+    /// Closes the calendars, from a year on, of the places that no rule and no correction names any more: each one
+    /// loses its holidays, which announces each one as removed, and is deleted, so the place answers as one with no
+    /// calendar again.
     /// </summary>
-    /// <returns>How many calendars were emptied and still wait to be deleted.</returns>
-    public async ValueTask<Result<int>> RetireAsync(
+    public async ValueTask<Result> RetireAsync(
         HolidayBook book,
         int year,
         DateTimeOffset at,
@@ -77,26 +76,22 @@ internal sealed class CalendarRefresher(IHolidayCalendarRepository calendars)
     )
     {
         ArgumentNullException.ThrowIfNull(book);
-        var emptied = 0;
         foreach (var calendar in await calendars.ListFromAsync(book.Country, year, cancellationToken))
         {
             // The place decides, not the year: a year this run does not build is kept as it is.
             if (book.PlacesIn(calendar.Year).Contains(calendar.Division))
                 continue;
 
-            if (calendar.Holidays.Count == 0)
+            if (calendar.Holidays.Count > 0)
             {
-                calendars.Remove(calendar);
-                continue;
+                var taken = calendar.Refresh(CalendarEdition.Retired, book.Today(at), at);
+                if (taken.IsFailure)
+                    return taken.Error;
             }
 
-            var taken = calendar.Refresh(CalendarEdition.Retired, book.Today(at), at);
-            if (taken.IsFailure)
-                return taken.Error;
-
-            emptied++;
+            calendars.Remove(calendar);
         }
 
-        return emptied;
+        return Result.Success;
     }
 }
