@@ -21,16 +21,18 @@ internal static class ModuleEndpoints
         StatusCodes.Status404NotFound,
         StatusCodes.Status409Conflict,
         StatusCodes.Status429TooManyRequests,
+        StatusCodes.Status503ServiceUnavailable,
     ];
 
     /// <summary>
-    /// A global route is public and names no tenant: the platform refuses only a credential nobody accepts, and
-    /// limits it.
+    /// A global route is public and names no tenant: the platform refuses only a credential nobody accepts, limits
+    /// it, and says when something it needs is out of reach.
     /// </summary>
     private static readonly int[] GlobalStatuses =
     [
         StatusCodes.Status401Unauthorized,
         StatusCodes.Status429TooManyRequests,
+        StatusCodes.Status503ServiceUnavailable,
     ];
 
     public static void MapModuleEndpoints(this WebApplication app)

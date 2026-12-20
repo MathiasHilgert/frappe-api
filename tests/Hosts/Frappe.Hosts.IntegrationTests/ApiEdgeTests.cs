@@ -29,6 +29,7 @@ public sealed class ApiEdgeTests
             .IsEqualTo("urn:frappe:error:platform.request.not_found");
         await Assert.That(problem.RootElement.GetProperty("code").GetString()).IsEqualTo("platform.request.not_found");
         await Assert.That(problem.RootElement.GetProperty("traceId").GetString()).IsNotEmpty();
+        await Assert.That(problem.RootElement.GetProperty("detail").GetString()).IsNotEmpty();
     }
 
     [Test]
@@ -46,6 +47,7 @@ public sealed class ApiEdgeTests
         await Assert.That(response.Content.Headers.ContentType!.MediaType).IsEqualTo("application/problem+json");
         await Assert.That(problem.RootElement.GetProperty("code").GetString()).IsEqualTo("platform.unexpected");
         await Assert.That(problem.RootElement.GetProperty("traceId").GetString()).IsNotEmpty();
+        await Assert.That(problem.RootElement.GetProperty("detail").GetString()).Contains("traceId");
         await Assert.That(body).DoesNotContain(ApiEdge.SecretDetail);
         await Assert.That(body).DoesNotContain(nameof(InvalidOperationException));
     }
@@ -292,6 +294,7 @@ public sealed class ApiEdgeTests
         await Assert
             .That(problem.RootElement.GetProperty("code").GetString())
             .IsEqualTo("platform.request.rate_limited");
+        await Assert.That(problem.RootElement.GetProperty("detail").GetString()).Contains("Retry-After");
 
         // The strict window is its own: the same caller is still served everywhere else.
         await Assert.That(elsewhere.StatusCode).IsEqualTo(HttpStatusCode.OK);

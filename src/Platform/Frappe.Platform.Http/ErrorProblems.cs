@@ -69,6 +69,32 @@ public static class ErrorProblems
             _ => InvalidRequestCode,
         };
 
+    /// <summary>
+    /// What is wrong with a request that no handler answered, by its status. Every problem carries a detail: it is
+    /// in English and for a developer, never for a person, who reads the title.
+    /// </summary>
+    public static string DetailOf(int status) =>
+        status switch
+        {
+            StatusCodes.Status400BadRequest =>
+                "The request could not be read: its body, route or query is not what this endpoint takes.",
+            StatusCodes.Status401Unauthorized => "The request carries no session, or one that is no longer valid.",
+            StatusCodes.Status403Forbidden => "The caller may not do this.",
+            StatusCodes.Status404NotFound => "There is nothing at this address, or the caller may not know of it.",
+            StatusCodes.Status405MethodNotAllowed => "This address does not take this method.",
+            StatusCodes.Status412PreconditionFailed =>
+                "The resource is at another version than the one If-Match names.",
+            StatusCodes.Status413PayloadTooLarge => "The body is larger than this endpoint takes.",
+            StatusCodes.Status415UnsupportedMediaType => "The Content-Type of the body is not one this endpoint takes.",
+            StatusCodes.Status429TooManyRequests =>
+                "Too many requests: wait the seconds Retry-After says, then send it again.",
+            StatusCodes.Status503ServiceUnavailable =>
+                "Something this request needs is out of reach: wait the seconds Retry-After says, then send it again.",
+            >= StatusCodes.Status500InternalServerError =>
+                "Something failed that should not have: the traceId finds it in the logs.",
+            _ => "The request could not be answered.",
+        };
+
     /// <summary>The problem an expected failure is answered with. A validation error lists every field error.</summary>
     public static ProblemDetails ToProblem(this Error error)
     {
@@ -84,7 +110,10 @@ public static class ErrorProblems
         return problem;
     }
 
-    /// <summary>A problem the platform itself answers with, outside any handler: a 500, a 429.</summary>
+    /// <summary>
+    /// A problem the platform itself answers with, outside any handler: a 500, a 429. With no detail of its own it
+    /// carries the one of its status.
+    /// </summary>
     public static ProblemDetails Problem(int status, string code, string? detail)
     {
         var problem = new ProblemDetails
@@ -92,7 +121,7 @@ public static class ErrorProblems
             Type = TypePrefix + code,
             Title = ProblemTitles.Of(code, status, locale: null),
             Status = status,
-            Detail = detail,
+            Detail = detail ?? DetailOf(status),
         };
         problem.Extensions[CodeMember] = code;
         problem.Extensions[TraceIdMember] = TraceId();

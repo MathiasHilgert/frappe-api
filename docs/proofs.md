@@ -116,6 +116,9 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | Minimal APIs only | `HttpTests.Endpoints_AreMinimalApis_NeverControllersOrFastEndpoints` |
 | A missing registration fails the start | `RequiredDependenciesTests` |
 | Every invalid field is answered at once, with its path | `EndpointTests.Post_WithSeveralInvalidFields_Answers400_ListingEveryErrorWithItsPath` |
+| A body that cannot be read is answered in the platform's shape: one list of fields, the one that failed, and nothing of .NET | `UnreadableRequestTests.Body_ThatCannotBeRead_Answers400_RunsNothing_AndHoldsNoKey`, `AddressTests.FieldThatIsNotOneOfTheRequest_IsRefused_AndNamed_BeforeAnyProviderIsCalled` |
+| Every problem carries a detail, in English and for a developer | `ErrorProblemsTests.ProblemOfAStatus_AlwaysCarriesADetail_OfItsOwn`, `UnreadableRequestTests.MethodOrMediaType_TheEndpointDoesNotTake_IsAnsweredWithADetail`, `ApiEdgeTests.StrictPolicy_RejectsTheCallerBeyondItsLimit_With429AndRetryAfter` |
+| A dependency out of reach answers 503 with its detail and how long to wait, and the API description declares it on every route | `DependencyDownTests.RequestThatNeedsADependencyOutOfReach_Answers503_WithADetail_AndHowLongToWait`, `ApiContractTests.Document_MatchesTheCommittedSnapshot` |
 | The OpenAPI document is reviewed as a snapshot, limits included | `ApiContractTests.Document_MatchesTheCommittedSnapshot`, `OpenApiTests.Document_ShowsTheLimitsThatCreateEnforces_AndTypedIdsAsUuids` |
 | A reference is never flattened into an id and a name | `OpenApiTests.Lint_RejectsSiblingIdAndName_WhereverTheyAreNested`, `OpenApiTests.Document_NeverFlattensAReferenceIntoSiblingIdAndName` |
 | Lists return the platform's pages | `HttpTests.EveryEndpoint_ThatReturnsManyItems_ReturnsAPlatformPage` |

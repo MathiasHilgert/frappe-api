@@ -12,6 +12,8 @@ internal sealed class ConventionsOperationTransformer : IOpenApiOperationTransfo
 {
     private const string EndpointSuffix = "Endpoint";
 
+    private static readonly string[] WaitStatuses = ["429", "503"];
+
     public Task TransformAsync(
         OpenApiOperation operation,
         OpenApiOperationTransformerContext context,
@@ -57,6 +59,7 @@ internal sealed class ConventionsOperationTransformer : IOpenApiOperationTransfo
             );
         }
 
+        DeclareRetryAfter(operation);
         var versioned = context.Description.SupportedResponseTypes.Any(response =>
             response.Type is { } type && typeof(IVersioned).IsAssignableFrom(type)
         );
@@ -103,6 +106,23 @@ internal sealed class ConventionsOperationTransformer : IOpenApiOperationTransfo
                 Schema = new OpenApiSchema { Type = JsonSchemaType.String, Format = "uuid" },
             }
         );
+    }
+
+    /// <summary>The two answers that tell a client to wait say for how long.</summary>
+    private static void DeclareRetryAfter(OpenApiOperation operation)
+    {
+        foreach (var status in WaitStatuses)
+        {
+            if (operation.Responses?.TryGetValue(status, out var wait) != true || wait is not OpenApiResponse waiting)
+                continue;
+
+            waiting.Headers ??= new Dictionary<string, IOpenApiHeader>(StringComparer.Ordinal);
+            waiting.Headers["Retry-After"] = new OpenApiHeader
+            {
+                Description = "The seconds to wait before sending the request again.",
+                Schema = new OpenApiSchema { Type = JsonSchemaType.Integer, Format = "int32" },
+            };
+        }
     }
 
     private static void AddHeader(

@@ -42,6 +42,35 @@ public sealed class ErrorProblemsTests
     }
 
     [Test]
+    [Arguments(400)]
+    [Arguments(401)]
+    [Arguments(403)]
+    [Arguments(404)]
+    [Arguments(405)]
+    [Arguments(412)]
+    [Arguments(413)]
+    [Arguments(415)]
+    [Arguments(429)]
+    [Arguments(500)]
+    [Arguments(503)]
+    public async Task ProblemOfAStatus_AlwaysCarriesADetail_OfItsOwn(int status)
+    {
+        var problem = ErrorProblems.OfStatus(status);
+
+        await Assert.That(problem.Detail).IsNotEmpty();
+        await Assert.That(problem.Detail).IsEqualTo(ErrorProblems.DetailOf(status));
+        await Assert.That(problem.Detail).IsNotEqualTo(ErrorProblems.DetailOf(418));
+    }
+
+    [Test]
+    public async Task Problem_KeepsTheDetailItWasGiven()
+    {
+        var problem = ErrorProblems.Problem(429, ErrorProblems.RateLimitedCode, "Thirty a minute.");
+
+        await Assert.That(problem.Detail).IsEqualTo("Thirty a minute.");
+    }
+
+    [Test]
     public async Task Problem_CarriesTheCurrentTrace()
     {
         using var activity = new Activity("request");
