@@ -161,6 +161,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | Each criticality has its effect on readiness | `ReadinessTests` |
 | An optional dependency that does not answer is given up after a second, and readiness stays healthy | `DependencyModelTests.OptionalDependencyThatHangs_IsGivenUpSoon_AndReadinessStaysHealthy` |
 | Alert rules are reviewed, and fire only when they should | `ContractSnapshotTests.AlertRules_MatchTheCommittedSnapshot`, `AlertRuleTests` |
+| A module declares its own alerts, each named after it, and no two alerts of the platform or of a module share a name | `ModuleAlertTests`, `ModuleAlertTests.AlertNamedAsAnother_OfAModuleOrOfThePlatform_IsRefused` |
 | A trace crosses from the sender to the consumer | `HostRoleTests.Worker_ConsumesAMessage_InTheTraceOfWhateverSentIt` |
 
 ## Conventions of the code

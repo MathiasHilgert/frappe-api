@@ -23,7 +23,7 @@ public sealed class AlertRuleTests
             .. Objective.Of(AllModules.Descriptors),
             Objective.Of("widgets", "SlowWidget", new SloAttribute { LatencyP95Ms = 1000 }),
         ];
-        await CopyAsync(prometheus, "rules.yaml", AlertRules.Write(objectives));
+        await CopyAsync(prometheus, "rules.yaml", AlertRules.Write(objectives, ModuleAlert.Of(AllModules.Descriptors)));
         await CopyAsync(
             prometheus,
             "tests.yaml",

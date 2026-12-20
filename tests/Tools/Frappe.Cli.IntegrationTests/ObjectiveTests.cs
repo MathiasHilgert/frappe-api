@@ -27,9 +27,10 @@ public sealed class ObjectiveTests
     [Test]
     public async Task OnlyTheDeclaredObjective_GetsAlerts()
     {
-        var rules = AlertRules.Write([
-            Objective.Of("widgets", "AssembleWidget", new SloAttribute { Availability = 99 }),
-        ]);
+        var rules = AlertRules.Write(
+            [Objective.Of("widgets", "AssembleWidget", new SloAttribute { Availability = 99 })],
+            []
+        );
 
         await Assert.That(rules).Contains("FrappeAvailabilityBurn").And.DoesNotContain("FrappeLatencyBurn");
     }
