@@ -55,6 +55,10 @@ public sealed class CacheKeysTests
         await Assert.That(key.Value).IsEqualTo("global:widgets.materials:steel");
         await Assert.That(In(Tenant).Global("widgets.materials", "steel")).IsEqualTo(key);
         await Assert.That(In(Tenant).For("widgets.materials", "steel")).IsNotEqualTo(key);
+        await Assert.That(key.IsGlobal).IsTrue();
+        await Assert.That(In(Tenant).GlobalLocalized("widgets.materials").IsGlobal).IsTrue();
+        await Assert.That(In(Tenant).For("widgets.materials", "steel").IsGlobal).IsFalse();
+        await Assert.That(In(Tenant).Localized("widgets.materials").IsGlobal).IsFalse();
     }
 
     [Test]

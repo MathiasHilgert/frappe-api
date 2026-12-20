@@ -132,6 +132,199 @@ public sealed class GlobalTableTests(WidgetsApp app)
     }
 
     [Test]
+    public async Task GlobalRow_WrittenOnAUsersRequest_DoesNotSayWhoWroteIt()
+    {
+        var code = $"written-{Guid.NewGuid():N}";
+        var client = app.WidgetsClientFor(await app.NewTenantAsync());
+        var widget = await client.AssembleAsync();
+
+        var saved = await client.ChangeAsync(
+            (services, _) =>
+            {
+                services.GetRequiredService<WidgetsDbContext>().MaterialPrices.Add(MaterialPrice.Quote(new(code), 2));
+                return ValueTask.FromResult(Result.Success);
+            }
+        );
+        var changed = await client.ChangeAsync(
+            async (services, token) =>
+            {
+                var prices = services.GetRequiredService<WidgetsDbContext>().MaterialPrices;
+                (await prices.SingleAsync(price => price.Id == new MaterialCode(code), token)).Reprice(3);
+                return Result.Success;
+            }
+        );
+
+        await Assert.That(saved.Status).IsEqualTo(TriggerStatus.Succeeded);
+        await Assert.That(changed.Status).IsEqualTo(TriggerStatus.Succeeded);
+        var writers = await app.ScalarAsOwnerAsync<string>(
+            $"SELECT created_by || ',' || modified_by || ',' || version FROM widgets.material_prices WHERE id = '{code}'"
+        );
+        await Assert.That(writers).IsEqualTo("user,user,2");
+        // Who it was is kept where only the platform reads, with the business the person was working in.
+        await Assert
+            .That(
+                await app.ScalarAsOwnerAsync<string>(
+                    $"""
+                    SELECT string_agg(change || ':' || subject || ':' || table_schema || '.' || table_name, ',' ORDER BY change DESC)
+                    FROM platform.global_changes
+                    WHERE row_id = '{code}' AND tenant_id = '{client.Principal.TenantId}'
+                    """
+                )
+            )
+            .IsEqualTo("created:user-1:widgets.material_prices,changed:user-1:widgets.material_prices");
+        // The row of a business still says who: only the people of that business read it.
+        await Assert
+            .That(
+                await app.ScalarAsOwnerAsync<string>(
+                    $"SELECT created_by FROM widgets.widgets WHERE id = '{widget.Value}'"
+                )
+            )
+            .IsEqualTo(client.Principal.SubjectId);
+    }
+
+    [Test]
+    public async Task GlobalRow_WrittenByThePlatform_OrOfABusiness_LeavesNoRecordOfAPerson()
+    {
+        var code = $"sys-{Guid.NewGuid():N}";
+        var client = app.WidgetsClientFor(await app.NewTenantAsync());
+        var widget = await client.AssembleAsync();
+
+        var outcome = await app.SystemInNoTenant()
+            .ChangeAsync(
+                (services, _) =>
+                {
+                    services
+                        .GetRequiredService<WidgetsDbContext>()
+                        .MaterialPrices.Add(MaterialPrice.Quote(new(code), 2));
+                    return ValueTask.FromResult(Result.Success);
+                }
+            );
+
+        await Assert.That(outcome.Status).IsEqualTo(TriggerStatus.Succeeded);
+        await Assert
+            .That(
+                await app.ScalarAsOwnerAsync<long>(
+                    $"SELECT count(*) FROM platform.global_changes WHERE row_id IN ('{code}', '{widget.Value}')"
+                )
+            )
+            .IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task GlobalRow_DeletedByAPersonInNoBusiness_IsRecordedWithNoBusiness()
+    {
+        var code = $"gone-{Guid.NewGuid():N}";
+        var person = app.UserInNoTenant(WidgetsClient.Permissions);
+        var created = await person.ChangeAsync(
+            (services, _) =>
+            {
+                services.GetRequiredService<WidgetsDbContext>().MaterialPrices.Add(MaterialPrice.Quote(new(code), 2));
+                return ValueTask.FromResult(Result.Success);
+            }
+        );
+
+        var deleted = await person.ChangeAsync(
+            async (services, token) =>
+            {
+                var prices = services.GetRequiredService<WidgetsDbContext>().MaterialPrices;
+                prices.Remove(await prices.SingleAsync(price => price.Id == new MaterialCode(code), token));
+                return Result.Success;
+            }
+        );
+
+        await Assert.That(created.Status).IsEqualTo(TriggerStatus.Succeeded);
+        await Assert.That(deleted.Status).IsEqualTo(TriggerStatus.Succeeded);
+        await Assert
+            .That(
+                await app.ScalarAsOwnerAsync<string>(
+                    $"""
+                    SELECT string_agg(change || ':' || subject || ':' || coalesce(tenant_id::text, 'none'), ',' ORDER BY change)
+                    FROM platform.global_changes WHERE row_id = '{code}'
+                    """
+                )
+            )
+            .IsEqualTo("created:user-1:none,deleted:user-1:none");
+    }
+
+    [Test]
+    public async Task ChangeOfAGlobalRow_ThatFails_LeavesNoRecord()
+    {
+        var code = $"undone-{Guid.NewGuid():N}";
+        var client = app.WidgetsClientFor(await app.NewTenantAsync());
+
+        var outcome = await client.ChangeAsync(
+            (services, _) =>
+            {
+                services.GetRequiredService<WidgetsDbContext>().MaterialPrices.Add(MaterialPrice.Quote(new(code), 2));
+                return ValueTask.FromResult<Result>(Error.Conflict("widgets.sample.refused", "Refused."));
+            }
+        );
+
+        await Assert.That(outcome.Status).IsNotEqualTo(TriggerStatus.Succeeded);
+        await Assert
+            .That(
+                await app.ScalarAsOwnerAsync<long>(
+                    $"SELECT count(*) FROM platform.global_changes WHERE row_id = '{code}'"
+                )
+            )
+            .IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task WhoWroteAGlobalRow_ReadThroughAnotherRole_StopsTheMigrator()
+    {
+        await app.ExecuteAsOwnerAsync(
+            $"""
+            CREATE ROLE record_readers;
+            GRANT SELECT ON platform.global_changes TO record_readers;
+            GRANT record_readers TO {FrappeApp.RuntimeRole}
+            """
+        );
+        try
+        {
+            var act = async () => await app.MigrateAsync(FrappeApp.RuntimeRole);
+
+            var exception = await Assert.That(act).Throws<PolicyCoverageException>();
+            await Assert.That(exception!.Message).Contains("global_changes");
+        }
+        finally
+        {
+            await app.ExecuteAsOwnerAsync("DROP OWNED BY record_readers; DROP ROLE record_readers");
+        }
+    }
+
+    [Test]
+    public async Task WhoWroteAGlobalRow_ThatHadMoreRights_LosesThem_WhenTheMigratorRuns()
+    {
+        await app.ExecuteAsOwnerAsync(
+            $"GRANT ALL ON platform.global_changes TO {FrappeApp.RuntimeRole}; GRANT ALL ON platform.global_changes TO PUBLIC"
+        );
+
+        await app.MigrateAsync(FrappeApp.RuntimeRole);
+
+        var rights = await app.ScalarAsOwnerAsync<string>(
+            $"""
+            SELECT string_agg(privilege_type, ',' ORDER BY privilege_type) FROM information_schema.role_table_grants
+            WHERE table_schema = 'platform' AND table_name = 'global_changes'
+              AND grantee IN ('{FrappeApp.RuntimeRole}', 'PUBLIC')
+            """
+        );
+        await Assert.That(rights).IsEqualTo("INSERT");
+    }
+
+    [Test]
+    [Arguments("SELECT count(*) FROM platform.global_changes")]
+    [Arguments("UPDATE platform.global_changes SET subject = 'nobody' RETURNING 1")]
+    [Arguments("DELETE FROM platform.global_changes RETURNING 1")]
+    public async Task WhoWroteAGlobalRow_IsNeitherReadNorChangedByTheApplication(string statement)
+    {
+        var act = async () => await app.ScalarAsRuntimeAsync<long>(await app.NewTenantAsync(), statement);
+
+        var exception = await Assert.That(act).Throws<PostgresException>();
+        await Assert.That(exception!.SqlState).IsEqualTo(PostgresErrorCodes.InsufficientPrivilege);
+    }
+
+    [Test]
     public async Task GlobalTable_ThatKeptRowLevelSecurity_StopsTheMigrator()
     {
         await app.ExecuteAsOwnerAsync("ALTER TABLE widgets.material_prices ENABLE ROW LEVEL SECURITY");

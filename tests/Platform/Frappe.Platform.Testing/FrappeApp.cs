@@ -254,6 +254,19 @@ public abstract class FrappeApp(IEnumerable<IModule> modules) : IAsyncDisposable
         return client;
     }
 
+    /// <summary>An authenticated caller in no tenant, as the endpoint of a global route sees it.</summary>
+    public FrappeClient UserInNoTenant(params string[] permissions) =>
+        new(
+            this,
+            new TestPrincipal(
+                PrincipalKind.User,
+                "user-1",
+                TenantId: null,
+                permissions.ToHashSet(StringComparer.Ordinal)
+            ),
+            TriggerKind.Endpoint
+        );
+
     /// <summary>The platform itself working in one tenant, as a subscriber or a job runs: never over HTTP.</summary>
     public FrappeClient SystemFor(TenantId tenant) =>
         new(

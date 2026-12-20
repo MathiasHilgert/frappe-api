@@ -35,14 +35,17 @@ builder.IsGlobal(GlobalAccess.ReadOnly); // ReadWrite when the application itsel
 
 A global table holds no personal data, has no relationship to a tenant's entity and shares its table with none: the
 model does not build. An id kept as a plain value is not seen, so never keep a tenant's id in one. A tenant's row may
-point to a global one; deleting the global row is then refused, never cascaded. Copy `Material`, in
+point to a global one; deleting the global row is then refused, never cascaded. A global row a person wrote says
+that a person did, and never which one: every business reads it. Who it was is kept in `platform.global_changes`,
+which the application adds to and never reads: whoever runs the platform does. Copy `Material`, in
 `tests/Reference/Widgets`.
 
 ## Rules
 
 - A table that becomes read-only loses a right, so it is a removal: do it in a later release, when nothing writes it.
 - A Migrator older than a global table refuses the schema that holds it. To go back past the release that created
-  one, drop the table first.
+  one, drop the table first. The same holds for a table of the platform itself: going back past the release that
+  created `platform.global_changes` means dropping it, and losing what it recorded.
 - The old version of the code runs while the new one starts, so a release only adds. Remove a column in a later
   release, when nothing reads it. To rename one, add the new column, fill both, and remove the old one later.
 - CI reads the SQL of every new migration with Squawk, and refuses drops, renames, new required columns without a

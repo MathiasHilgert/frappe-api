@@ -7,7 +7,11 @@ namespace Frappe.Platform.Application.Abstractions.Caching;
 /// </summary>
 public interface ICache
 {
-    /// <summary>Returns the cached value, or creates and keeps it. Concurrent callers share one creation.</summary>
+    /// <summary>
+    /// Returns the cached value, or creates and keeps it. Concurrent callers share one creation. The work of
+    /// a tenant reads a global value and never keeps one: what it creates may be the tenant's, so it is for that
+    /// caller alone.
+    /// </summary>
     /// <typeparam name="T">An immutable type that survives JSON. Every caller may get the same instance.</typeparam>
     /// <param name="key">The key, from <see cref="CacheKeys"/>.</param>
     /// <param name="create">Reads the value from where it is true. Nothing is kept when it throws.</param>
