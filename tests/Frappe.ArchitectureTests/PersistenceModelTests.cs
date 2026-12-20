@@ -12,12 +12,22 @@ public sealed class PersistenceModelTests
     private const string TenantColumn = "tenant_id";
     private const string TenantProperty = "TenantId";
 
+    private const string Platform = "Frappe.Platform.";
+
     /// <summary>
     /// Every table that belongs to no tenant. A line here is a decision to show the same rows to every business:
     /// review it as one.
     /// </summary>
     private static readonly string[] GlobalTables =
     [
+        "geo.countries: ReadOnly",
+        "geo.country_currencies: ReadOnly",
+        "geo.country_time_zones: ReadOnly",
+        "geo.currencies: ReadOnly",
+        "geo.division_kinds: ReadOnly",
+        "geo.divisions: ReadOnly",
+        "geo.languages: ReadOnly",
+        "geo.localities: ReadOnly",
         "widgets.material_prices: ReadWrite",
         "widgets.materials: ReadOnly",
     ];
@@ -106,7 +116,15 @@ public sealed class PersistenceModelTests
             entity.FindProperty(nameof(IAggregateRoot.Version)) is not { IsConcurrencyToken: true }
         );
 
-        await Assert.That(aggregates).IsNotEmpty();
+        // A module made only of reviewed files, or of nothing yet, has nothing the application changes and so nothing
+        // to version. A module with anything the application writes must have its aggregates found here, or the scan
+        // would pass by finding nothing.
+        var changes = context
+            .Model.GetEntityTypes()
+            .Where(entity => !entity.ClrType.Assembly.GetName().Name!.StartsWith(Platform, StringComparison.Ordinal))
+            .Any(entity => entity.GetGlobalAccess() != GlobalAccess.ReadOnly);
+
+        await Assert.That(aggregates.Count > 0 || !changes).IsTrue();
         await Assert.That(unversioned.Select(entity => entity.Name).ToArray()).IsEmpty();
     }
 

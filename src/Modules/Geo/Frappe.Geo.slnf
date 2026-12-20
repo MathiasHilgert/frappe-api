@@ -1,0 +1,14 @@
+{
+  "solution": {
+    "path": "../../../Frappe.slnx",
+    "projects": [
+      "src/Modules/Geo/Frappe.Geo.Application/Frappe.Geo.Application.csproj",
+      "src/Modules/Geo/Frappe.Geo.Contracts/Frappe.Geo.Contracts.csproj",
+      "src/Modules/Geo/Frappe.Geo.Domain/Frappe.Geo.Domain.csproj",
+      "src/Modules/Geo/Frappe.Geo.Infrastructure/Frappe.Geo.Infrastructure.csproj",
+      "src/Modules/Geo/Frappe.Geo.Presentation/Frappe.Geo.Presentation.csproj",
+      "tests/Modules/Geo/Frappe.Geo.IntegrationTests/Frappe.Geo.IntegrationTests.csproj",
+      "tests/Modules/Geo/Frappe.Geo.UnitTests/Frappe.Geo.UnitTests.csproj"
+    ]
+  }
+}

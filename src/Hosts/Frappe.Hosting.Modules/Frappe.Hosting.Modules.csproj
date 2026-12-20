@@ -1,5 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="..\..\Platform\Frappe.Platform.Modules\Frappe.Platform.Modules.csproj" />
+    <ProjectReference Include="..\..\Modules\Geo\Frappe.Geo.Infrastructure\Frappe.Geo.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Geo\Frappe.Geo.Presentation\Frappe.Geo.Presentation.csproj" />
   </ItemGroup>
 </Project>

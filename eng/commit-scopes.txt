@@ -40,3 +40,4 @@ architecture-tests
 # Reference module
 widgets
 # Modules (added by `frappe new module`)
+geo

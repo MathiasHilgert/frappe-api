@@ -1,0 +1,109 @@
+using Frappe.Geo.Application.Countries.GetCountry;
+using Frappe.Geo.Contracts;
+using Frappe.Geo.Domain.Countries;
+using Frappe.Geo.Domain.Divisions;
+using Frappe.Geo.Domain.Localities;
+
+namespace Frappe.Geo.IntegrationTests;
+
+/// <summary>What another module gets when it asks about a place, from inside the work of one business.</summary>
+[ClassDataSource<GeoApp>(Shared = SharedType.PerTestSession)]
+public sealed class FacadeTests(GeoApp app)
+{
+    [Test]
+    public async Task Facade_AnswersACountry_WithItsDefaults_AndItsCurrencies()
+    {
+        var country = await AskAsync((geo, token) => geo.GetCountryAsync("ar", token));
+        var currencies = await AskAsync((geo, token) => geo.ListCurrenciesOfAsync("AR", token));
+
+        await Assert
+            .That(country.Value)
+            .IsEqualTo(new GeoCountry("AR", "Argentina", "America/Argentina/Buenos_Aires", "ARS", IsRetired: false));
+        await Assert.That(currencies.Value[0]).IsEqualTo(new GeoCurrency("ARS", 2, IsDefault: true));
+        await Assert
+            .That(currencies.Value.Select(currency => currency.Code))
+            .IsEquivalentTo(["ARS", "BRL", "EUR", "USD"]);
+    }
+
+    [Test]
+    public async Task Facade_AnswersADivision_WithTheTimeZoneItIsIn()
+    {
+        var division = await AskAsync((geo, token) => geo.GetDivisionAsync("ar-14014", token));
+
+        GeoDivisionReference province = new("AR-14", "Córdoba", "province");
+        var found = division.Value;
+        await Assert
+            .That((found.Code, found.Country, found.Kind, found.Name, found.TimeZone, found.IsRetired))
+            .IsEqualTo(("AR-14014", "AR", "department", "Capital", "America/Argentina/Cordoba", false));
+
+        // Another module shows where a place is from this one answer, as a client of the API does.
+        await Assert.That(found.Parent).IsEqualTo(province);
+        await Assert.That(found.Within).IsEquivalentTo([province], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task Facade_AnswersALocality_WithTheDivisionAndTheTimeZoneItIsIn()
+    {
+        var locality = await AskAsync((geo, token) => geo.GetLocalityAsync("ar-14014010", token));
+
+        GeoDivisionReference department = new("AR-14014", "Capital", "department");
+        var found = locality.Value;
+        await Assert
+            .That((found.Code, found.Country, found.Name, found.TimeZone, found.IsRetired))
+            .IsEqualTo(("AR-14014010", "AR", "Córdoba", "America/Argentina/Cordoba", false));
+        await Assert.That(found.Division).IsEqualTo(department);
+        await Assert
+            .That(found.Within)
+            .IsEquivalentTo([department, new("AR-14", "Córdoba", "province")], CollectionOrdering.Matching);
+        await Assert.That(found.Government).IsEqualTo(new GeoDivisionReference("AR-140077", "Córdoba", "municipality"));
+        await Assert.That(found.PartOf).IsNull();
+
+        var piece = await AskAsync((geo, token) => geo.GetLocalityAsync("AR-1401401003", token));
+        await Assert.That(piece.Value.PartOf).IsEqualTo(new GeoLocalityReference("AR-14014010", "Córdoba"));
+    }
+
+    [Test]
+    public async Task Facade_ListsEveryLanguage()
+    {
+        var languages = await AskAsync((geo, token) => geo.ListLanguagesAsync(token));
+
+        await Assert
+            .That(languages.Value.Select(language => language.Tag))
+            .IsEquivalentTo(["de", "en", "es", "es-AR", "fr", "it", "pt", "pt-BR"]);
+        await Assert.That(languages.Value).Contains(new GeoLanguage("pt-BR", "Português (Brasil)", "ltr"));
+    }
+
+    [Test]
+    public async Task Facade_PassesNotFoundThrough()
+    {
+        var country = await AskAsync((geo, token) => geo.GetCountryAsync("FR", token));
+        var currencies = await AskAsync((geo, token) => geo.ListCurrenciesOfAsync("FR", token));
+        var division = await AskAsync((geo, token) => geo.GetDivisionAsync("AR-00", token));
+
+        await Assert.That(country.Error.Code).IsEqualTo(CountryErrors.NotFoundCode);
+        await Assert.That(currencies.Error.Code).IsEqualTo(CountryErrors.NotFoundCode);
+        await Assert.That(division.Error.Code).IsEqualTo(DivisionErrors.NotFoundCode);
+        await Assert.That(division.Error.Kind).IsEqualTo(ErrorKind.NotFound);
+
+        // A code is of one of the two: the facade does not answer a locality as a division, nor the other way.
+        var mistaken = await AskAsync((geo, token) => geo.GetDivisionAsync("AR-14014010", token));
+        var locality = await AskAsync((geo, token) => geo.GetLocalityAsync("AR-14", token));
+        await Assert.That(mistaken.Error.Code).IsEqualTo(DivisionErrors.NotFoundCode);
+        await Assert.That(locality.Error.Code).IsEqualTo(LocalityErrors.NotFoundCode);
+    }
+
+    /// <summary>Asks the way another module does: with the facade of the scope a business is working in.</summary>
+    private async Task<T> AskAsync<T>(Func<IGeoFacade, CancellationToken, ValueTask<T>> ask)
+    {
+        var client = app.ClientFor(await app.NewTenantAsync());
+        T? answer = default;
+        await client.RunAsync<GetCountry, IQueryHandler<GetCountry, Result<CountryDetails>>, Result>(
+            async (services, token) =>
+            {
+                answer = await ask(services.GetRequiredService<IGeoFacade>(), token);
+                return Result.Success;
+            }
+        );
+        return answer!;
+    }
+}
