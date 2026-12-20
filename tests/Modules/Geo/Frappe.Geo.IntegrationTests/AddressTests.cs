@@ -488,8 +488,15 @@ public sealed class AddressTests(GeoApp app)
         // The country is the one of the path. A field nobody reads would let a client believe it asked for
         // something else, so the answer says which field it is.
         var answer = await response.Content.ReadAsStringAsync();
+        using var problem = JsonDocument.Parse(answer);
+        var error = problem.RootElement.GetProperty("errors").EnumerateArray().Single();
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
-        await Assert.That(answer).Contains($"$.{field}");
+        await Assert.That(error.GetProperty("field").GetString()).IsEqualTo(field);
+        await Assert.That(error.GetProperty("code").GetString()).IsEqualTo("platform.request.field_unreadable");
+
+        // Nothing of how the request is written inside: no type, no namespace.
+        await Assert.That(answer).DoesNotContain("Request");
+        await Assert.That(answer).DoesNotContain("Frappe.");
         await Assert.That(app.AddressProviders.Calls.Count).IsEqualTo(0);
     }
 

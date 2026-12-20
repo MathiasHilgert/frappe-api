@@ -54,7 +54,7 @@ internal static partial class EndpointTrigger
         {
             return Problems.Invalid(
                 ErrorProblems.CodeOf(StatusCodes.Status400BadRequest),
-                "The request could not be read: its body, route or query is not what this endpoint takes."
+                ErrorProblems.DetailOf(StatusCodes.Status400BadRequest)
             );
         }
 
