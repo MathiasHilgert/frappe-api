@@ -1,5 +1,6 @@
 using Frappe.Geo.Application.Divisions;
 using Frappe.Geo.Domain.Divisions;
+using Frappe.Geo.Infrastructure.Persistence.Catalogue;
 using Microsoft.EntityFrameworkCore;
 
 namespace Frappe.Geo.Infrastructure.Persistence.Divisions;
@@ -10,8 +11,7 @@ namespace Frappe.Geo.Infrastructure.Persistence.Divisions;
 /// </summary>
 internal sealed class DivisionChains
 {
-    /// <summary>No country has this many levels: a climb that goes further is a loop in the data.</summary>
-    private const int DeepestLevel = 16;
+    private const int DeepestLevel = CatalogueRules.DeepestLevel;
 
     private readonly Dictionary<DivisionCode, Link> _known;
 

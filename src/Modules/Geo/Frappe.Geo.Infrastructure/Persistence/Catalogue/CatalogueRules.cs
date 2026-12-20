@@ -7,6 +7,9 @@ namespace Frappe.Geo.Infrastructure.Persistence.Catalogue;
 internal static class CatalogueRules
 {
     /// <summary>The longest code and name the tables hold: a longer one is a fault of the file, said as one.</summary>
+    /// <summary>No country has this many levels of divisions: a climb that goes further is a loop in the data.</summary>
+    public const int DeepestLevel = 16;
+
     private const int LongestCode = 40;
     private const int LongestName = 200;
 
@@ -28,7 +31,12 @@ internal static class CatalogueRules
         foreach (var (tag, language) in content.Languages)
         {
             Name("languages.json", tag, language.Name);
-            Require(Locale.TryCreate(tag, out _), "languages.json", $"{tag} is not a BCP-47 tag.");
+            // One language has one spelling: a tag in any other case would be listed as a second language.
+            Require(
+                Locale.TryCreate(tag, out var locale) && string.Equals(locale.Value, tag, StringComparison.Ordinal),
+                "languages.json",
+                $"{tag} is not a BCP-47 tag in its usual case, such as 'es' or 'es-AR'."
+            );
             Require(
                 Directions.Contains(language.Direction, StringComparer.Ordinal),
                 "languages.json",
@@ -106,6 +114,21 @@ internal static class CatalogueRules
         foreach (var line in lines)
             Require(line.Parent is null || codes.Contains(line.Parent), name, $"{line.Code} has an unknown parent.");
 
+        // What is read back climbs as far as this and no further: a deeper chain would lose its top.
+        var parents = lines.ToDictionary(line => line.Code, line => line.Parent, StringComparer.Ordinal);
+        foreach (var line in lines)
+        {
+            var above = line.Parent;
+            for (var level = 1; above is not null && level < DeepestLevel; level++)
+                above = parents[above];
+
+            Require(
+                above is null,
+                name,
+                $"{line.Code} is more than {DeepestLevel} levels deep, or its parents go round in a circle."
+            );
+        }
+
         return codes;
     }
 
@@ -165,6 +188,8 @@ internal static class CatalogueRules
             name,
             $"{code} does not start with its country, or has lower-case letters."
         );
+        // A code is asked for trimmed: one stored with a blank would be listed and never found.
+        Require(!code.Any(char.IsWhiteSpace), name, $"'{code}' has a blank in it.");
         Require(code.Length <= LongestCode, name, $"{code} is longer than {LongestCode} characters.");
         Require(!string.IsNullOrWhiteSpace(title), name, $"{code} has no name.");
         Require(title.Length <= LongestName, name, $"the name of {code} is longer than {LongestName} characters.");

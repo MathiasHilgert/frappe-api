@@ -140,6 +140,18 @@ public sealed class CatalogueReaderTests
         """{ "name": { "en": "Z" }, "currencies": ["USD"], "timeZones": ["Etc/UTC"], "divisionKinds": [] }""",
         "two capital letters"
     )]
+    [Arguments("divisions/ZZ.tsv", Head + "ZZ-1 \tregion\tNorth\n", "has a blank in it")]
+    [Arguments("localities/ZZ.tsv", Places + "ZZ-P \tPort\tZZ-1\n", "has a blank in it")]
+    [Arguments(
+        "divisions/ZZ.tsv",
+        Head + "ZZ-1\tregion\tNorth\tZZ-2\nZZ-2\tregion\tSouth\tZZ-1\n",
+        "go round in a circle"
+    )]
+    [Arguments(
+        "languages.json",
+        """{ "EN": { "ownName": "English", "direction": "ltr", "name": { "en": "English" } } }""",
+        "BCP-47"
+    )]
     [Arguments("notes.txt", "hello", "no such file")]
     [Arguments("countries/more/ZZ.json", Country, "no such file")]
     [Arguments("divisions/ZZ.txt", Head, "no such file")]
