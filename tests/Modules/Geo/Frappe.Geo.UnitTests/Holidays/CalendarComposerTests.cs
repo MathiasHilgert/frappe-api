@@ -141,6 +141,26 @@ public sealed class CalendarComposerTests
     }
 
     [Test]
+    public async Task ReviewedDay_OfAHolidayTheOfficialFileLeftOut_IsKept_WithWhatItsRuleSays()
+    {
+        var book = Book(reviewed: [new(2026, "independence", new DateOnly(2026, 7, 10), null, null)]);
+
+        var edition = CalendarComposer.Compose(
+            book,
+            2026,
+            Official(2026, new OfficialEntry(new(2026, 1, 1), "Año nuevo", "holiday"))
+        );
+
+        // The file speaks for the category and does not list it; the correction names only a key and a day.
+        var independence = Holiday(edition, "independence");
+        await Assert.That(independence.Date).IsEqualTo(new DateOnly(2026, 7, 10));
+        await Assert.That(independence.OriginalDate).IsEqualTo(new DateOnly(2026, 7, 9));
+        await Assert.That(independence.Name).IsEqualTo(Text("independence"));
+        await Assert.That(independence.Category).IsEqualTo("holiday");
+        await Assert.That(independence.IsProvisional).IsFalse();
+    }
+
+    [Test]
     public async Task ReviewedMove_OfAHolidayOnItsOwnDay_HasNoOtherDayToRemember()
     {
         var book = Book(reviewed: [new(2027, "christmas", new DateOnly(2027, 12, 25), Text("Xmas"), "special")]);

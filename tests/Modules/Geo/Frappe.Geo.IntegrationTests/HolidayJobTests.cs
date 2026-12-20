@@ -224,6 +224,27 @@ public sealed class HolidayJobTests(GeoApp app)
     }
 
     [Test]
+    [Timeout(60_000)]
+    public async Task MinistryThatOpensAFileAndNeverSendsIt_IsGivenUp_AndTheRunGoesOn(
+        CancellationToken cancellationToken
+    )
+    {
+        app.Ministry.Stall(1926);
+
+        var outcome = await RunAsync(new DateTimeOffset(1925, 6, 1, 3, 0, 0, TimeSpan.Zero))
+            .WaitAsync(cancellationToken);
+
+        // The headers arrived in time; without a limit on the whole download the job would wait on the body for ever.
+        await Assert.That(outcome).IsEqualTo(JobOutcome.Completed);
+        var stalled = await GetAsync("v1/countries/AR/holidays?from=1926-01-01&to=1926-12-31");
+        await Assert.That(Status(stalled, 1926)).IsEqualTo("provisional");
+        await Assert.That(stalled.GetProperty("calendars")[0].GetProperty("source").GetString()).IsEqualTo("rules");
+        await Assert
+            .That(Status(await GetAsync("v1/countries/AR/holidays?from=1927-01-01&to=1927-12-31"), 1927))
+            .IsEqualTo("provisional");
+    }
+
+    [Test]
     [Arguments(1996, "shape")]
     [Arguments(1966, "list")]
     [Arguments(1956, "size")]

@@ -107,7 +107,12 @@ internal sealed class HolidayCalendar : AggregateRoot<HolidayCalendarId>
             removed.Any(holiday => holiday.Date < today)
             || next.Values.Any(draft =>
                 stored.TryGetValue(draft.Key, out var holiday)
-                    ? holiday.Date != draft.Date && (holiday.Date < today || draft.Date < today)
+                    ? (holiday.Date != draft.Date && (holiday.Date < today || draft.Date < today))
+                        // The category says whether the day was off: one already past keeps the one it had.
+                        || (
+                            holiday.Date < today
+                            && !string.Equals(holiday.Category, draft.Category, StringComparison.Ordinal)
+                        )
                     : draft.Date < today
             );
         if (touchesThePast)

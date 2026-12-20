@@ -33,7 +33,18 @@ internal static class CalendarComposer
 
         var reviewed = book.Reviewed.Where(correction => correction.Year == year).ToList();
         foreach (var correction in reviewed)
+        {
+            // A correction of a holiday the official file left out names only its key and its day: the rule of
+            // that key says the rest, so the correction is not lost.
+            if (
+                correction.Date is not null
+                && !holidays.ContainsKey(correction.Key)
+                && Ruled(book, year, correction.Key) is { } ruled
+            )
+                holidays[ruled.Key] = ruled;
+
             Correct(holidays, correction);
+        }
 
         var status = Status(reviewed.Count > 0, official is not null);
         var isAccepted =
@@ -112,6 +123,11 @@ internal static class CalendarComposer
             .Select(start => start.Length)
             .DefaultIfEmpty(0)
             .Max();
+
+    private static HolidayDraft? Ruled(HolidayBook book, int year, string key) =>
+        book
+            .Rules.SelectMany(rule => rule.In(year, isProvisional: false))
+            .FirstOrDefault(draft => string.Equals(draft.Key, key, StringComparison.Ordinal));
 
     private static CalendarStatus Status(bool isReviewed, bool isOfficial)
     {

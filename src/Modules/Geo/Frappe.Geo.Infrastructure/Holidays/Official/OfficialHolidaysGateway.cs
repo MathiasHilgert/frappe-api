@@ -32,9 +32,13 @@ internal sealed partial class OfficialHolidaysGateway(
         var path = template.Replace("{year}", year.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
         var source = new Uri(client.BaseAddress!, path);
         byte[]? content;
+
+        // One limit for the whole download: the client's own ends when the headers arrive, not the body.
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        limit.CancelAfter(options.Value.Timeout);
         try
         {
-            content = await DownloadAsync(path, cancellationToken);
+            content = await DownloadAsync(path, limit.Token);
         }
         catch (InvalidDataException)
         {

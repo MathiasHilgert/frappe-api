@@ -118,6 +118,34 @@ public sealed class HolidayCalendarTests
     }
 
     [Test]
+    public async Task HolidayAlreadyPast_ThatWouldBeOfAnotherCategory_ChangesNothing_ButOneStillToComeIsTaken()
+    {
+        var past = Loaded(Draft("a", 3, month: 1), Draft("b", 9, month: 6));
+        var coming = Loaded(Draft("a", 3, month: 1), Draft("b", 9, month: 6));
+        var today = new DateOnly(2027, 2, 1);
+
+        // The category says whether the day was off: a day people already worked, or did not, is not rewritten.
+        var refused = past.Refresh(
+            Edition(Draft("a", 3, month: 1) with { Category = "no_laborable" }, Draft("b", 9, month: 6)),
+            today,
+            Checked
+        );
+        var taken = coming.Refresh(
+            Edition(Draft("a", 3, month: 1), Draft("b", 9, month: 6) with { Category = "no_laborable" }),
+            today,
+            Checked
+        );
+
+        await Assert.That(refused.Error.Code).IsEqualTo(HolidayErrors.SuspiciousChangeCode);
+        await Assert.That(refused.Error.Message).Contains("a day already past");
+        await Assert.That(past.Holidays.Select(holiday => holiday.Category)).IsEquivalentTo(["holiday", "holiday"]);
+        await Assert.That(taken.IsSuccess).IsTrue();
+        await Assert
+            .That(coming.Holidays.Select(holiday => holiday.Category))
+            .IsEquivalentTo(["holiday", "no_laborable"]);
+    }
+
+    [Test]
     public async Task NewHolidayOnADayAlreadyPast_ChangesNothing()
     {
         var calendar = Loaded(Draft("a", 3, month: 6));

@@ -21,6 +21,7 @@ public class GeoApp() : FrappeApp([new GeoModule()]), IAsyncInitializer
     {
         settings["Geo:Holidays:Official:BaseAddress"] = MinistryServer.Address;
         settings["Geo:Holidays:Official:Paths:AR"] = MinistryServer.Path;
+        settings["Geo:Holidays:Official:Timeout"] = "00:00:02";
     }
 
     protected override void Configure(IServiceCollection services)
