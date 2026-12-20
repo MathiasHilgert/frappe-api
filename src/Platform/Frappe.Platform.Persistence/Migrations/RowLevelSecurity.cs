@@ -19,7 +19,8 @@ public static class RowLevelSecurity
 
     /// <summary>
     /// Tables of a module schema that are read across tenants and carry no tenant policy: the migrations history
-    /// and the platform's outbox and inbox, which hold the tenant as data. Nothing else is exempt.
+    /// and the platform's outbox and inbox, which hold the tenant as data. Besides
+    /// them, only a table its configuration declares global is exempt.
     /// </summary>
     public static IReadOnlySet<string> ExemptTables { get; } =
         new HashSet<string>([ModuleDbContextFactory.HistoryTable, .. MessagingTables.All], StringComparer.Ordinal);

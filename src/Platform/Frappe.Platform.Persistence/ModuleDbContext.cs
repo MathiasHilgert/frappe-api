@@ -10,7 +10,8 @@ namespace Frappe.Platform.Persistence;
 /// <summary>
 /// The base of every module's DbContext. It owns one schema and applies the platform's conventions to every
 /// entity: the tenant column, filter and unique-index prefix, the aggregate version, audit columns, value object
-/// converters and the encryption of personal data.
+/// converters and the encryption of personal data. An entity declared with
+/// <see cref="GlobalTableExtensions.IsGlobal{TEntity}"/> belongs to no tenant and gets none of what depends on it.
 /// </summary>
 public abstract class ModuleDbContext : DbContext
 {
@@ -31,7 +32,7 @@ public abstract class ModuleDbContext : DbContext
 
     internal ICurrentPrincipal? Principal => Services?.GetService<ICurrentPrincipal>();
 
-    /// <summary>The scope the context was resolved from; <see langword="null"/> at design time.</summary>
+    /// <summary>The scope the context was resolved from; <see langword="null"/> at design time and in the Migrator, which creates the context itself.</summary>
     internal IServiceProvider? Services =>
         _services ??= this.GetService<IDbContextOptions>()
             .FindExtension<CoreOptionsExtension>()

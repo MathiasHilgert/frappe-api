@@ -307,7 +307,8 @@ if [[ "${1:-}" == "--with-network" ]]; then
   mkdir -p "$base"
   cp "$root/$folder"/*.cs "$base/"
   expect pass "" "$migrations" "$scratch/base"
-  rm "$base"/*_WidgetPhoto.*
+  newest="$(find "$base" -name '[0-9]*_*.Designer.cs' -printf '%f\n' | sort | tail -n 1)"
+  rm "$base/${newest%.Designer.cs}".*
   expect pass "" "$migrations" "$scratch/base"
   touch "$base/20260101000000_Gone.cs"
   expect fail "never renamed or deleted: 20260101000000_Gone" "$migrations" "$scratch/base"
