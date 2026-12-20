@@ -33,4 +33,39 @@ public sealed class HolidayRuleTests
         await Assert.That(drafts.Select(draft => draft.Key)).IsEquivalentTo(["new-year", "new-year-2"]);
         await Assert.That(drafts.All(draft => draft.OriginalDate is null)).IsTrue();
     }
+
+    [Test]
+    [Arguments(2028, 28, 27, "Tuesday back to Monday")]
+    [Arguments(2029, 28, 30, "Wednesday on to Friday")]
+    [Arguments(2030, 28, 29, "Thursday on to Friday")]
+    [Arguments(2031, 28, 28, "Friday stays")]
+    [Arguments(2027, 28, 28, "Sunday stays")]
+    public async Task ToMondayOrFriday_MovesOnlyTheMiddleOfTheWeek(int year, int day, int kept, string why)
+    {
+        var rule = HolidayFixtures.Christmas with
+        {
+            Date = HolidayFixtures.Fixed(11, day),
+            Move = MoveRule.ToMondayOrFriday,
+        };
+
+        var holiday = rule.In(year, isProvisional: false).Single();
+
+        await Assert.That(holiday.Date).IsEqualTo(new DateOnly(year, 11, kept)).Because(why);
+        await Assert.That(holiday.OriginalDate is null).IsEqualTo(day == kept);
+    }
+
+    [Test]
+    [Arguments(2026, 26, "Saturday back to Friday")]
+    [Arguments(2027, 28, "Sunday on to Monday")]
+    [Arguments(2028, 27, "Tuesday stays")]
+    [Arguments(2025, 27, "Friday stays")]
+    [Arguments(2022, 27, "Monday stays")]
+    public async Task OffWeekend_MovesOnlyASaturdayOrASunday(int year, int kept, string why)
+    {
+        var rule = HolidayFixtures.Christmas with { Date = HolidayFixtures.Fixed(6, 27), Move = MoveRule.OffWeekend };
+
+        var holiday = rule.In(year, isProvisional: false).Single();
+
+        await Assert.That(holiday.Date).IsEqualTo(new DateOnly(year, 6, kept)).Because(why);
+    }
 }

@@ -1,4 +1,6 @@
+using Frappe.Geo.Domain.Divisions;
 using Frappe.Geo.Domain.Holidays;
+using Frappe.Platform.Domain;
 using static Frappe.Geo.UnitTests.Holidays.HolidayFixtures;
 
 namespace Frappe.Geo.UnitTests.Holidays;
@@ -86,6 +88,83 @@ public sealed class CalendarComposerTests
 
         await Assert.That(book.Today(new(2027, 1, 1, 2, 59, 0, TimeSpan.Zero))).IsEqualTo(new DateOnly(2026, 12, 31));
         await Assert.That(book.Today(new(2027, 1, 1, 3, 0, 0, TimeSpan.Zero))).IsEqualTo(new DateOnly(2027, 1, 1));
+    }
+
+    [Test]
+    public async Task Division_HasTheHolidaysOfItsOwnLaw_FinalAndApartFromTheCountrys()
+    {
+        var north = new DivisionCode("ZZ-1");
+        var book = Book(reviewed: [new(2027, "founding", new DateOnly(2027, 4, 5), null, null, north)]) with
+        {
+            Rules =
+            [
+                .. Book().Rules,
+                Christmas with
+                {
+                    Key = "founding",
+                    Date = Fixed(4, 3),
+                    Division = north,
+                },
+                Christmas with
+                {
+                    Key = "patron",
+                    Date = Fixed(8, 30),
+                    Division = new DivisionCode("ZZ-2"),
+                },
+            ],
+        };
+
+        var country = CalendarComposer.Compose(book, 2027, official: null);
+        var division = CalendarComposer.Compose(book, 2027, official: null, north);
+        var untouched = CalendarComposer.Compose(book, 2028, official: null, north);
+
+        await Assert.That(book.PlacesIn(2027).SequenceEqual([null, north, new DivisionCode("ZZ-2")])).IsTrue();
+        await Assert.That(untouched.Status).IsEqualTo(CalendarStatus.Reviewed);
+        await Assert.That(country.Holidays.Count).IsEqualTo(6);
+        await Assert.That(country.Status).IsEqualTo(CalendarStatus.Provisional);
+        await Assert.That(division.Holidays.Select(holiday => holiday.Key)).IsEquivalentTo(["founding"]);
+        await Assert.That(division.Status).IsEqualTo(CalendarStatus.Reviewed);
+        await Assert.That(Holiday(division, "founding").Date).IsEqualTo(new DateOnly(2027, 4, 5));
+        await Assert.That(Holiday(untouched, "founding").Date).IsEqualTo(new DateOnly(2028, 4, 3));
+
+        // No official file speaks for a division: what its law says is final.
+        await Assert.That(Holiday(untouched, "founding").IsProvisional).IsFalse();
+        await Assert.That(Holiday(country, "christmas").IsProvisional).IsTrue();
+    }
+
+    [Test]
+    public async Task OfficialFile_NeverNamesTheHolidayOfADivision()
+    {
+        var book = Book() with
+        {
+            Rules = [Christmas with { Key = "local-christmas", Division = new DivisionCode("ZZ-1") }, .. Book().Rules],
+        };
+        var official = Official(2026, new OfficialEntry(new(2026, 12, 25), "Navidad", "holiday"));
+
+        var country = CalendarComposer.Compose(book, 2026, official);
+        var division = CalendarComposer.Compose(book, 2026, official, new DivisionCode("ZZ-1"));
+
+        // The rule of the division comes first and has the same name: the line is still the country's.
+        await Assert.That(country.Holidays.Select(holiday => holiday.Key)).Contains("christmas");
+        await Assert.That(country.Holidays.Select(holiday => holiday.Key)).DoesNotContain("local-christmas");
+        await Assert.That(division.Holidays.Select(holiday => holiday.Key)).IsEquivalentTo(["local-christmas"]);
+    }
+
+    [Test]
+    public async Task DivisionThatOnlyACorrectionNames_KeepsACalendarThatYearAlone()
+    {
+        var south = new DivisionCode("ZZ-3");
+        var fair = LocalizedText
+            .Create(new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = "Fair" })
+            .Value;
+        var book = Book(reviewed: [new(2027, "fair", new DateOnly(2027, 9, 1), fair, "holiday", south)]);
+
+        var edition = CalendarComposer.Compose(book, 2027, official: null, south);
+
+        await Assert.That(book.PlacesIn(2027).SequenceEqual([null, south])).IsTrue();
+        await Assert.That(book.PlacesIn(2028).SequenceEqual([null])).IsTrue();
+        await Assert.That(Holiday(edition, "fair").Date).IsEqualTo(new DateOnly(2027, 9, 1));
+        await Assert.That(CalendarEdition.Retired.Holidays.Count).IsEqualTo(0);
     }
 
     [Test]

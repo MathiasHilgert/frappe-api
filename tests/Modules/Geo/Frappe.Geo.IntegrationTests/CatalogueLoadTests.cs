@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Frappe.Geo.Application.Ports;
 using Frappe.Geo.Domain.Holidays;
 using Frappe.Geo.Infrastructure.Persistence.Catalogue;
 using Npgsql;
@@ -403,6 +404,99 @@ public sealed class CatalogueLoadTests(GeoApp app)
 
         var exception = await Assert.That(act).Throws<CatalogueFileException>();
         await Assert.That(exception!.Message).Contains(says);
+    }
+
+    [Test]
+    [Arguments("no source", "does not say the law it is written in")]
+    [Arguments("no law", "does not say the law it is written in")]
+    [Arguments("not https", "does not say the law it is written in")]
+    [Arguments("no division", "of a division its country does not list")]
+    public async Task HolidayOfADivision_MustNameADivisionOfItsCountry_AndTheLawItIsWrittenIn(string gap, string says)
+    {
+        var place = gap switch
+        {
+            "no source" => """ "division": "ZZ-1" """,
+            "no law" => """ "division": "ZZ-1", "source": { "law": "", "url": "https://north.test/7" } """,
+            "not https" => """ "division": "ZZ-1", "source": { "law": "Act 7", "url": "http://north.test/7" } """,
+            _ => """ "division": "ZZ-9", "source": { "law": "Act 7", "url": "https://north.test/7" } """,
+        };
+        var rule = Rule("north-day", "rest", """ "kind": "fixed", "month": 6, "day": 2 """);
+        var files = Files(Header + "ZZ-1\tregion\tNorth\n");
+        files.Add(
+            "holidays/ZZ.json",
+            Holidays(rule.Replace(""", "matches": ["pi"]""", "," + place, StringComparison.Ordinal))
+        );
+
+        var act = async () => await MigrateWithAsync(files);
+
+        var exception = await Assert.That(act).Throws<CatalogueFileException>();
+        await Assert.That(exception!.Message).Contains(says);
+    }
+
+    [Test]
+    [Arguments("moves it with no place", "does not name the place that holiday is of")]
+    [Arguments("removes it with no place", "does not name the place that holiday is of")]
+    [Arguments("adds a day with no source", "adds a day to a division and does not say the law")]
+    [Arguments("adds a day with a blank law", "adds a day to a division and does not say the law")]
+    [Arguments("removes a day it never had", "adds a day to a division and does not say the law")]
+    [Arguments("is of a town", "is of no first-level division or local government")]
+    public async Task CorrectionOfADivision_MustNameThePlaceOfItsHoliday_AndTheLawOfADayItAdds(string gap, string says)
+    {
+        const string fair =
+            """ "year": 2031, "key": "fair", "date": "2031-09-01", "name": { "en": "Fair" }, "category": "rest" """;
+        var correction = gap switch
+        {
+            "moves it with no place" => """ "year": 2031, "key": "north-day", "date": "2031-06-03" """,
+            "removes it with no place" => """ "year": 2031, "key": "north-day" """,
+            "adds a day with no source" => fair + """, "division": "ZZ-1" """,
+            "adds a day with a blank law" => fair
+                + """, "division": "ZZ-1", "source": { "law": " ", "url": "https://north.test/7" } """,
+            "removes a day it never had" => """ "year": 2031, "key": "fair", "division": "ZZ-1" """,
+            _ => fair + """, "division": "ZZ-1-A", "source": { "law": "Act 7", "url": "https://north.test/7" } """,
+        };
+        const string place = """, "division": "ZZ-1", "source": { "law": "Act 7", "url": "https://north.test/7" } """;
+        var rule = Rule("north-day", "rest", """ "kind": "fixed", "month": 6, "day": 2 """);
+        var files = Files(Header + "ZZ-1\tregion\tNorth\nZZ-1-A\ttown\tAlfa\tZZ-1\n", CountryWithVillages);
+        files.Add(
+            "holidays/ZZ.json",
+            Holidays(rule.Replace(""", "matches": ["pi"]""", place, StringComparison.Ordinal), correction)
+        );
+
+        var act = async () => await MigrateWithAsync(files);
+
+        var exception = await Assert.That(act).Throws<CatalogueFileException>();
+        await Assert.That(exception!.Message).Contains(says);
+    }
+
+    [Test]
+    public async Task ArgentineDivisions_KeepOnlyTheHolidaysThatCouldBeSourced()
+    {
+        await using var scope = app.Services.CreateAsyncScope();
+        var books = await scope.ServiceProvider.GetRequiredService<IHolidayBooks>().ReadAsync(CancellationToken.None);
+        var argentina = books.Single(book => string.Equals(book.Country.Value, "AR", StringComparison.Ordinal));
+
+        // What could not be sourced is not in the file: twelve provinces and three capitals keep a calendar.
+        await Assert.That(argentina.Rules.Count(rule => rule.Division is not null)).IsEqualTo(35);
+        await Assert
+            .That(argentina.PlacesIn(2027).Select(place => place?.Value))
+            .IsEquivalentTo([
+                null,
+                "AR-10",
+                "AR-22",
+                "AR-30",
+                "AR-300336",
+                "AR-38",
+                "AR-42",
+                "AR-46",
+                "AR-50",
+                "AR-620014",
+                "AR-66",
+                "AR-70",
+                "AR-74",
+                "AR-820147",
+                "AR-90",
+                "AR-94",
+            ]);
     }
 
     [Test]

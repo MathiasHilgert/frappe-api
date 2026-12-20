@@ -13,13 +13,23 @@ internal static class CalendarComposer
     public const string Rules = "rules";
     public const string ReviewedFile = "reviewed file";
 
-    public static CalendarEdition Compose(HolidayBook book, int year, OfficialEdition? official)
+    /// <summary>
+    /// The calendar of a year: the country's, or a division's. An official file speaks for the country only; a
+    /// division's holidays are its rules, fixed by its own law, so none of them is provisional and its calendar is
+    /// a reviewed one.
+    /// </summary>
+    public static CalendarEdition Compose(
+        HolidayBook book,
+        int year,
+        OfficialEdition? official,
+        DivisionCode? division = null
+    )
     {
         ArgumentNullException.ThrowIfNull(book);
         Dictionary<string, HolidayDraft> holidays = new(StringComparer.Ordinal);
-        foreach (var rule in book.Rules)
+        foreach (var rule in book.Rules.Where(rule => rule.Division == division))
         {
-            var covered = book.IsOfficial(rule.Category);
+            var covered = division is null && book.IsOfficial(rule.Category);
             if (official is not null && covered)
                 continue;
 
@@ -27,11 +37,13 @@ internal static class CalendarComposer
                 holidays[draft.Key] = draft;
         }
 
-        if (official is not null)
+        if (official is not null && division is null)
             foreach (var draft in FromOfficial(book, year, official))
                 holidays[draft.Key] = draft;
 
-        var reviewed = book.Reviewed.Where(correction => correction.Year == year).ToList();
+        var reviewed = book
+            .Reviewed.Where(correction => correction.Year == year && correction.Division == division)
+            .ToList();
         foreach (var correction in reviewed)
         {
             // A correction of a holiday the official file left out names only its key and its day: the rule of
@@ -46,7 +58,8 @@ internal static class CalendarComposer
             Correct(holidays, correction);
         }
 
-        var status = Status(reviewed.Count > 0, official is not null);
+        // The days of a division were read in its law and written in the reviewed file: no decree is awaited.
+        var status = Status(reviewed.Count > 0 || division is not null, official is not null);
         var isAccepted =
             official is not null
             && book.Accepted.Any(accepted =>
@@ -69,7 +82,7 @@ internal static class CalendarComposer
     private static List<HolidayDraft> FromOfficial(HolidayBook book, int year, OfficialEdition official)
     {
         var candidates = book
-            .Rules.Where(rule => book.IsOfficial(rule.Category))
+            .Rules.Where(rule => rule.Division is null && book.IsOfficial(rule.Category))
             .SelectMany(rule => rule.In(year, isProvisional: false).Select(draft => (Rule: rule, Draft: draft)))
             .ToList();
         List<HolidayDraft> drafts = [];

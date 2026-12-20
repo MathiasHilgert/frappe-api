@@ -6,5 +6,7 @@ internal sealed record ReviewedHolidayFile(
     string Key,
     DateOnly? Date,
     Dictionary<string, string>? Name,
-    string? Category
+    string? Category,
+    string? Division,
+    HolidaySourceFile? Source
 );

@@ -1,4 +1,5 @@
 using Frappe.Geo.Domain.Countries;
+using Frappe.Geo.Domain.Divisions;
 
 namespace Frappe.Geo.Domain.Holidays;
 
@@ -21,6 +22,22 @@ internal sealed record HolidayBook(
     IReadOnlyList<AcceptedVersion> Accepted
 )
 {
+    /// <summary>
+    /// The places that keep a calendar of a year: the country, as none, and then each division a rule is a holiday
+    /// of or a correction of that year names. A division none of them names has no calendar, and is told apart from
+    /// one with no holidays.
+    /// </summary>
+    public IReadOnlyList<DivisionCode?> PlacesIn(int year) =>
+        [
+            null,
+            .. Rules
+                .Select(rule => rule.Division)
+                .Concat(Reviewed.Where(correction => correction.Year == year).Select(correction => correction.Division))
+                .Where(division => division is not null)
+                .Distinct()
+                .OrderBy(division => division!.Value.Value, StringComparer.Ordinal),
+        ];
+
     /// <summary>The day it is in the country at that instant: a holiday is past when its day ended there.</summary>
     public DateOnly Today(DateTimeOffset at) =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(at, TimeZoneInfo.FindSystemTimeZoneById(TimeZone)).DateTime);

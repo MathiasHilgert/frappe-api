@@ -41,6 +41,13 @@
         "en": "Commercial date",
         "es": "Fecha comercial"
       }
+    },
+    "public-administration": {
+      "dayOff": false,
+      "name": {
+        "en": "Day off for the public administration",
+        "es": "Asueto de la administración pública"
+      }
     }
   },
   "communities": {
@@ -587,6 +594,638 @@
         "month": 10,
         "week": 3,
         "weekday": "sunday"
+      }
+    },
+    {
+      "key": "battle-of-salta",
+      "name": {
+        "en": "Anniversary of the Battle of Salta",
+        "es": "Aniversario de la Batalla de Salta"
+      },
+      "category": "holiday",
+      "division": "AR-66",
+      "date": {
+        "kind": "fixed",
+        "month": 2,
+        "day": 20
+      },
+      "source": {
+        "law": "Ley 5032 (Salta), art. 1 inc. b",
+        "url": "https://boletinoficialsalta.gob.ar/instrumento.php?cXdlcnR5dGFibGE9THw1MDMyJmRhdGE9MTAwNjhxd2VydHk="
+      }
+    },
+    {
+      "key": "milagro-first-day",
+      "name": {
+        "en": "Festivities of the Lord and the Virgin of the Miracle",
+        "es": "Festividades del Señor y de la Virgen del Milagro"
+      },
+      "category": "non-working",
+      "division": "AR-66",
+      "date": {
+        "kind": "fixed",
+        "month": 9,
+        "day": 13
+      },
+      "source": {
+        "law": "Ley 5032 (Salta), art. 1 inc. a; Ley 5036",
+        "url": "https://boletinoficialsalta.gob.ar/instrumento.php?cXdlcnR5dGFibGE9THw1MDMyJmRhdGE9MTAwNjhxd2VydHk="
+      }
+    },
+    {
+      "key": "milagro-second-day",
+      "name": {
+        "en": "Festivities of the Lord and the Virgin of the Miracle",
+        "es": "Festividades del Señor y de la Virgen del Milagro"
+      },
+      "category": "non-working",
+      "division": "AR-66",
+      "date": {
+        "kind": "fixed",
+        "month": 9,
+        "day": 14
+      },
+      "source": {
+        "law": "Ley 5032 (Salta), art. 1 inc. a; Ley 5036",
+        "url": "https://boletinoficialsalta.gob.ar/instrumento.php?cXdlcnR5dGFibGE9THw1MDMyJmRhdGE9MTAwNjhxd2VydHk="
+      }
+    },
+    {
+      "key": "milagro",
+      "name": {
+        "en": "Lord and Virgin of the Miracle",
+        "es": "Señor y Virgen del Milagro"
+      },
+      "category": "holiday",
+      "division": "AR-66",
+      "date": {
+        "kind": "fixed",
+        "month": 9,
+        "day": 15
+      },
+      "source": {
+        "law": "Ley 5032 (Salta), art. 1 inc. b",
+        "url": "https://boletinoficialsalta.gob.ar/instrumento.php?cXdlcnR5dGFibGE9THw1MDMyJmRhdGE9MTAwNjhxd2VydHk="
+      }
+    },
+    {
+      "key": "guemes-salta",
+      "name": {
+        "en": "Death of General Martín Miguel de Güemes (provincial holiday)",
+        "es": "Paso a la Inmortalidad del General Martín Miguel de Güemes (feriado provincial)"
+      },
+      "category": "holiday",
+      "division": "AR-66",
+      "date": {
+        "kind": "fixed",
+        "month": 6,
+        "day": 17
+      },
+      "source": {
+        "law": "Ley 5032 (Salta), art. 1 inc. b",
+        "url": "https://boletinoficialsalta.gob.ar/instrumento.php?cXdlcnR5dGFibGE9THw1MDMyJmRhdGE9MTAwNjhxd2VydHk="
+      }
+    },
+    {
+      "key": "public-agent-day-la-pampa",
+      "name": {
+        "en": "Provincial Public Administration Agent's Day",
+        "es": "Día del Agente de la Administración Pública Provincial"
+      },
+      "category": "public-administration",
+      "division": "AR-42",
+      "date": {
+        "kind": "fixed",
+        "month": 11,
+        "day": 28
+      },
+      "move": "to-monday-or-friday",
+      "source": {
+        "law": "Ley 643 (La Pampa), arts. 287 y 288",
+        "url": "https://www.argentina.gob.ar/normativa/provincial/ley-643-123456789-0abc-defg-697-0000lvorpyel/actualizacion"
+      }
+    },
+    {
+      "key": "state-worker-day-tierra-del-fuego",
+      "name": {
+        "en": "State Worker's Day",
+        "es": "Día del Trabajador del Estado"
+      },
+      "category": "public-administration",
+      "division": "AR-94",
+      "date": {
+        "kind": "fixed",
+        "month": 6,
+        "day": 27
+      },
+      "move": "off-weekend",
+      "source": {
+        "law": "Ley provincial 1082 (2016), adhesión a la Ley nacional 26.876",
+        "url": "https://www.legistdf.gob.ar/lp/leyes/Provinciales/LEYP1082.pdf"
+      }
+    },
+    {
+      "key": "holy-cross-san-luis",
+      "name": {
+        "en": "Exaltation of the Holy Cross",
+        "es": "Exaltación de la Santa Cruz"
+      },
+      "category": "holiday",
+      "division": "AR-74",
+      "date": {
+        "kind": "fixed",
+        "month": 5,
+        "day": 3
+      },
+      "source": {
+        "law": "Ley II-0046-2004 (5496) San Luis, art. 2",
+        "url": "https://www.argentina.gob.ar/sites/default/files/ley_6037_3596_0.pdf"
+      }
+    },
+    {
+      "key": "saint-louis-king",
+      "name": {
+        "en": "Saint Louis, King of France",
+        "es": "San Luis Rey de Francia"
+      },
+      "category": "holiday",
+      "division": "AR-74",
+      "date": {
+        "kind": "fixed",
+        "month": 8,
+        "day": 25
+      },
+      "source": {
+        "law": "Ley II-0046-2004 (5496) San Luis, art. 1",
+        "url": "https://www.argentina.gob.ar/sites/default/files/ley_6037_3596_0.pdf"
+      }
+    },
+    {
+      "key": "battle-of-caseros",
+      "name": {
+        "en": "Battle of Caseros",
+        "es": "Batalla de Caseros"
+      },
+      "category": "holiday",
+      "division": "AR-30",
+      "date": {
+        "kind": "fixed",
+        "month": 2,
+        "day": 3
+      },
+      "source": {
+        "law": "Ley 7285 (Entre Ríos), art. 1",
+        "url": "https://www.entrerios.gov.ar/dgrrhh/normativas/7285%20-%20Feriado%203%20de%20febrero.pdf"
+      }
+    },
+    {
+      "key": "state-worker-day-entre-rios",
+      "name": {
+        "en": "State Worker's Day",
+        "es": "Día del Trabajador Estatal"
+      },
+      "category": "public-administration",
+      "division": "AR-30",
+      "date": {
+        "kind": "fixed",
+        "month": 6,
+        "day": 27
+      },
+      "source": {
+        "law": "Decreto 216/03 GOB (Entre Ríos), arts. 1-2",
+        "url": "https://www.entrerios.gov.ar/dgrrhh/normativas/2003%20-%20216%20GOB%20(Dia%20del%20Empleado%20Publico).pdf"
+      }
+    },
+    {
+      "key": "saint-michael-entre-rios",
+      "name": {
+        "en": "Saint Michael the Archangel, patron saint of Entre Ríos",
+        "es": "San Miguel Arcángel, Santo Patrono de Entre Ríos"
+      },
+      "category": "non-working",
+      "division": "AR-30",
+      "date": {
+        "kind": "fixed",
+        "month": 9,
+        "day": 29
+      },
+      "source": {
+        "law": "Decreto 4359/93 MGJE (Entre Ríos), art. 1",
+        "url": "https://www.entrerios.gov.ar/dgrrhh/normativas/1993%20-%204359%20MGJE%20(San%20Miguel%20Arcangel).pdf"
+      }
+    },
+    {
+      "key": "our-lady-of-the-rosary-parana",
+      "name": {
+        "en": "Our Lady of the Rosary, patron saint of Paraná",
+        "es": "Nuestra Señora del Rosario, Santa Patrona de Paraná"
+      },
+      "category": "non-working",
+      "division": "AR-300336",
+      "date": {
+        "kind": "fixed",
+        "month": 10,
+        "day": 7
+      },
+      "source": {
+        "law": "Decreto 624/1979 MGJE (Entre Ríos), art. 1",
+        "url": "https://www.entrerios.gov.ar/dgrrhh/normativas/DECRETO-624-1979-MGJE.pdf"
+      }
+    },
+    {
+      "key": "quiroga-remembrance",
+      "name": {
+        "en": "Death of Juan Facundo Quiroga",
+        "es": "Fallecimiento de Juan Facundo Quiroga"
+      },
+      "category": "holiday",
+      "division": "AR-46",
+      "date": {
+        "kind": "fixed",
+        "month": 2,
+        "day": 16
+      },
+      "source": {
+        "law": "Ley 10.351 (La Rioja), art. 1 (incorporates into Ley 10.298)",
+        "url": "https://legislaturalarioja.gob.ar/consulta-de-leyes/wp-content/uploads/2026/06/L10351.pdf"
+      }
+    },
+    {
+      "key": "la-rioja-autonomy",
+      "name": {
+        "en": "Provincial Autonomy Day",
+        "es": "Día de la Autonomía Provincial"
+      },
+      "category": "holiday",
+      "division": "AR-46",
+      "date": {
+        "kind": "fixed",
+        "month": 3,
+        "day": 1
+      },
+      "source": {
+        "law": "Ley 10.242 (La Rioja), art. 1",
+        "url": "https://legislaturalarioja.gob.ar/consulta-de-leyes/wp-content/uploads/2026/05/L10242.pdf"
+      }
+    },
+    {
+      "key": "la-rioja-foundation",
+      "name": {
+        "en": "Foundation of La Rioja",
+        "es": "Día de la Fundación de La Rioja"
+      },
+      "category": "holiday",
+      "division": "AR-46",
+      "date": {
+        "kind": "fixed",
+        "month": 5,
+        "day": 20
+      },
+      "source": {
+        "law": "Ley 10.298 (La Rioja), art. 1 (text of art. 1 Ley 9.955 / art. 5 Ley 6.886)",
+        "url": "https://legislaturalarioja.gob.ar/consulta-de-leyes/wp-content/uploads/2026/05/L10298.pdf"
+      }
+    },
+    {
+      "key": "angelelli-remembrance",
+      "name": {
+        "en": "Death of Bishop Enrique Angelelli",
+        "es": "Fallecimiento de Monseñor Enrique Angelelli"
+      },
+      "category": "holiday",
+      "division": "AR-46",
+      "date": {
+        "kind": "fixed",
+        "month": 8,
+        "day": 4
+      },
+      "source": {
+        "law": "Ley 10.298 (La Rioja), art. 1 (text of art. 1 Ley 9.955 / art. 5 Ley 6.886)",
+        "url": "https://legislaturalarioja.gob.ar/consulta-de-leyes/wp-content/uploads/2026/05/L10298.pdf"
+      }
+    },
+    {
+      "key": "public-employee-day-la-rioja",
+      "name": {
+        "en": "Provincial Public Employee's Day",
+        "es": "Día del Empleado Público Provincial"
+      },
+      "category": "public-administration",
+      "division": "AR-46",
+      "date": {
+        "kind": "fixed",
+        "month": 9,
+        "day": 29
+      },
+      "source": {
+        "law": "Ley 8.933 (La Rioja), arts. 1-2",
+        "url": "https://legislaturalarioja.gob.ar/consulta-de-leyes/wp-content/uploads/2026/08/L8933.pdf"
+      }
+    },
+    {
+      "key": "penaloza-remembrance",
+      "name": {
+        "en": "Death of Ángel Vicente Peñaloza",
+        "es": "Fallecimiento de Ángel Vicente Peñaloza"
+      },
+      "category": "holiday",
+      "division": "AR-46",
+      "date": {
+        "kind": "fixed",
+        "month": 11,
+        "day": 12
+      },
+      "source": {
+        "law": "Ley 10.298 (La Rioja), art. 1 (text of art. 1 Ley 9.955 / art. 5 Ley 6.886)",
+        "url": "https://legislaturalarioja.gob.ar/consulta-de-leyes/wp-content/uploads/2026/05/L10298.pdf"
+      }
+    },
+    {
+      "key": "tinkunaco",
+      "name": {
+        "en": "Tinkunaco Day",
+        "es": "Día del Tinkunaco Riojano"
+      },
+      "category": "holiday",
+      "division": "AR-46",
+      "date": {
+        "kind": "fixed",
+        "month": 12,
+        "day": 31
+      },
+      "source": {
+        "law": "Ley 10.298 (La Rioja), art. 1 (text of art. 1 Ley 9.955 / art. 5 Ley 6.886)",
+        "url": "https://legislaturalarioja.gob.ar/consulta-de-leyes/wp-content/uploads/2026/05/L10298.pdf"
+      }
+    },
+    {
+      "key": "public-employee-day-chaco",
+      "name": {
+        "en": "Provincial Public Employee's Day",
+        "es": "Día del Empleado Público Provincial"
+      },
+      "category": "public-administration",
+      "division": "AR-22",
+      "date": {
+        "kind": "fixed",
+        "month": 10,
+        "day": 31
+      },
+      "source": {
+        "law": "Ley 3521 (Chaco), art. 55",
+        "url": "https://www.argentina.gob.ar/normativa/provincial/ley-3521-123456789-0abc-defg-125-3000hvorpyel/actualizacion"
+      }
+    },
+    {
+      "key": "san-juan-foundation",
+      "name": {
+        "en": "Foundation of San Juan de la Frontera",
+        "es": "Fundación de San Juan de la Frontera"
+      },
+      "category": "holiday",
+      "division": "AR-70",
+      "date": {
+        "kind": "fixed",
+        "month": 6,
+        "day": 13
+      },
+      "source": {
+        "law": "Ley 14-P (San Juan), art. 83",
+        "url": "https://e-legis-ar.msal.gov.ar/htdocs/legisalud/migration/pdf/27799.pdf"
+      }
+    },
+    {
+      "key": "san-juan-september-eleventh",
+      "name": {
+        "en": "Provincial holiday of September 11",
+        "es": "Feriado provincial del 11 de septiembre"
+      },
+      "category": "holiday",
+      "division": "AR-70",
+      "date": {
+        "kind": "fixed",
+        "month": 9,
+        "day": 11
+      },
+      "source": {
+        "law": "Ley 14-P (San Juan), arts. 81 y 82",
+        "url": "https://e-legis-ar.msal.gov.ar/htdocs/legisalud/migration/pdf/27799.pdf"
+      }
+    },
+    {
+      "key": "esquiu-birth",
+      "name": {
+        "en": "Birth of Friar Mamerto Esquiú",
+        "es": "Natalicio de Fray Mamerto Esquiú"
+      },
+      "category": "holiday",
+      "division": "AR-10",
+      "date": {
+        "kind": "fixed",
+        "month": 5,
+        "day": 11
+      },
+      "source": {
+        "law": "Ley 4553 (Catamarca), art. 2, texto según Ley 5525",
+        "url": "https://digesto.catamarca.gob.ar/digesto/crearpdf/ley/560"
+      }
+    },
+    {
+      "key": "catamarca-autonomy",
+      "name": {
+        "en": "Autonomy of Catamarca",
+        "es": "Autonomía de Catamarca"
+      },
+      "category": "holiday",
+      "division": "AR-10",
+      "date": {
+        "kind": "fixed",
+        "month": 8,
+        "day": 25
+      },
+      "source": {
+        "law": "Ley 4553 (Catamarca), art. 2, texto según Ley 5525",
+        "url": "https://digesto.catamarca.gob.ar/digesto/crearpdf/ley/560"
+      }
+    },
+    {
+      "key": "catamarca-miracle-day",
+      "name": {
+        "en": "Day of the Miracle",
+        "es": "Día del Milagro"
+      },
+      "category": "holiday",
+      "division": "AR-10",
+      "date": {
+        "kind": "fixed",
+        "month": 9,
+        "day": 7
+      },
+      "source": {
+        "law": "Ley 4553 (Catamarca), art. 2, texto según Ley 5525",
+        "url": "https://digesto.catamarca.gob.ar/digesto/crearpdf/ley/560"
+      }
+    },
+    {
+      "key": "saint-james-mendoza",
+      "name": {
+        "en": "Saint James the Apostle, patron saint of Mendoza",
+        "es": "Día del Apóstol Santiago, Santo Patrono de Mendoza"
+      },
+      "category": "holiday",
+      "division": "AR-50",
+      "date": {
+        "kind": "fixed",
+        "month": 7,
+        "day": 25
+      },
+      "source": {
+        "law": "Ley 4081 (Mendoza), art. 1",
+        "url": "https://www.argentina.gob.ar/normativa/provincial/ley-4081-123456789-0abc-defg-534-0000mvorpyel/actualizacion"
+      }
+    },
+    {
+      "key": "viedma-march-seventh",
+      "name": {
+        "en": "Feat of March 7, 1827",
+        "es": "Gesta del 7 de Marzo de 1827"
+      },
+      "category": "public-administration",
+      "division": "AR-620014",
+      "date": {
+        "kind": "fixed",
+        "month": 3,
+        "day": 7
+      },
+      "source": {
+        "law": "Ley 4965 (Río Negro), art. 3",
+        "url": "https://www.web.legisrn.gov.ar/legislativa/legislacion/documento?id=9115"
+      }
+    },
+    {
+      "key": "santa-fe-city-foundation",
+      "name": {
+        "en": "Anniversary of the foundation of the city of Santa Fe",
+        "es": "Aniversario de la fundación de la ciudad de Santa Fe"
+      },
+      "category": "non-working",
+      "division": "AR-820147",
+      "date": {
+        "kind": "fixed",
+        "month": 11,
+        "day": 15
+      },
+      "source": {
+        "law": "Ley 13155 (Santa Fe), art. 1, texto según Ley 14359",
+        "url": "https://www.santafe.gob.ar/boletinoficial/ver.php?seccion=2024/2024-12-12ley14359-2024.html"
+      }
+    },
+    {
+      "key": "battle-of-tucuman",
+      "name": {
+        "en": "Anniversary of the Battle of Tucumán",
+        "es": "Aniversario de la Batalla de Tucumán"
+      },
+      "category": "holiday",
+      "division": "AR-90",
+      "date": {
+        "kind": "fixed",
+        "month": 9,
+        "day": 24
+      },
+      "source": {
+        "law": "Ley 1965 (Tucumán, 1946)",
+        "url": "https://www.argentina.gob.ar/sites/default/files/l-1965-feriado_pvcial.pdf"
+      }
+    },
+    {
+      "key": "tierra-del-fuego-day",
+      "name": {
+        "en": "Day of the Province of Tierra del Fuego",
+        "es": "Día de la Provincia de Tierra del Fuego"
+      },
+      "category": "holiday",
+      "division": "AR-94",
+      "date": {
+        "kind": "fixed",
+        "month": 6,
+        "day": 1
+      },
+      "source": {
+        "law": "Ley provincial 7 (1992)",
+        "url": "https://www.justierradelfuego.gov.ar/wp-content/uploads/2022/10/LEYP007.pdf"
+      }
+    },
+    {
+      "key": "selknam-genocide-day",
+      "name": {
+        "en": "Selk'nam Genocide Day",
+        "es": "Día del Genocidio Selk'nam"
+      },
+      "category": "holiday",
+      "division": "AR-94",
+      "date": {
+        "kind": "fixed",
+        "month": 11,
+        "day": 25
+      },
+      "source": {
+        "law": "Ley provincial 29, texto según Ley provincial 1389 (2021)",
+        "url": "https://www.legistdf.gob.ar/lp/leyes/Provinciales/LEYP1389.pdf"
+      }
+    },
+    {
+      "key": "jujuy-exodus",
+      "name": {
+        "en": "Jujuy Exodus",
+        "es": "Éxodo Jujeño"
+      },
+      "category": "holiday",
+      "division": "AR-38",
+      "date": {
+        "kind": "fixed",
+        "month": 8,
+        "day": 23
+      },
+      "source": {
+        "law": "Ley provincial 4059 (1984), arts. 1 y 3",
+        "url": "https://boletinoficial.jujuy.gob.ar/?p=44711"
+      }
+    },
+    {
+      "key": "rio-blanco-virgin",
+      "name": {
+        "en": "Day of the Virgin of Río Blanco and Paypaya",
+        "es": "Día de la Virgen de Río Blanco y Paypaya"
+      },
+      "category": "non-working",
+      "division": "AR-38",
+      "date": {
+        "kind": "fixed",
+        "month": 10,
+        "day": 7
+      },
+      "source": {
+        "law": "Ley provincial 4059, art. 2 (texto según Ley 5005 de 1997) y art. 3",
+        "url": "https://boletinoficial.jujuy.gob.ar/?p=51196"
+      }
+    },
+    {
+      "key": "jujuy-autonomy",
+      "name": {
+        "en": "Political Autonomy of Jujuy",
+        "es": "Autonomía Política de Jujuy"
+      },
+      "category": "non-working",
+      "division": "AR-38",
+      "date": {
+        "kind": "fixed",
+        "month": 11,
+        "day": 18
+      },
+      "source": {
+        "law": "Ley provincial 4059, art. 2 (texto según Ley 5005 de 1997) y art. 3",
+        "url": "https://boletinoficial.jujuy.gob.ar/?p=51196"
       }
     }
   ],
