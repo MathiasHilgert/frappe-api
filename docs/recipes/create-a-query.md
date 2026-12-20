@@ -3,18 +3,34 @@
 ```sh
 just new query Orders GetOrder --aggregate Order     # one, by its id
 just new query Orders ListOrders --aggregate Order   # a page, with a cursor
+just new query Orders ListOrders --aggregate Order --paging offset   # a numbered page, with the total
 ```
 
 Each comes with its own query service, its response, the endpoint and the tests.
 
+## Which page
+
+| | Cursor, the default | Offset |
+| --- | --- | --- |
+| Use it when | The list grows without end, or is scrolled | A person jumps between pages or needs the total, and the list stays small |
+| The client sends | `limit`, `cursor`, `sort` | `page`, `pageSize`, `sort` |
+| It answers | `items`, `nextCursor` | `items`, `page`, `pageSize`, `total` |
+| Order | Creation only | Any field the endpoint allows |
+| While rows are added or removed | A row already there is never repeated or skipped | It can be |
+| Cost of a far page | The same as the first | Every row before it is read |
+| Copy | `ListWidgets` | `ListWidgetsInventory` |
+
+Both hold 25 items by default and 100 at most. A list whose ids are not UUIDs uses offset.
+
 ## Then
 
 1. Choose what the response shows. Change the record, the projection in the query service and the tests together.
-2. For a list, add its filters as `ListWidgets` does in `tests/Reference/Widgets`, and the index they need.
+2. For a list, add its filters as the example in `tests/Reference/Widgets` does, and the index they need.
 3. Run the tests, then `just accept-snapshots`, then `just check`.
 
 ## Rules
 
 - A query reads through its query service. It never loads an aggregate and never changes anything.
+- A numbered list filters in one place, for its page and its total, and breaks ties by id.
 - The response is plain values. `Version` is what the caller sends back as `If-Match`.
 - Both queries ask for the same permission, `orders.order.view`. Split it only when some people may see less.
