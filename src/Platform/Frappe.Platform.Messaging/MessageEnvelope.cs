@@ -51,7 +51,7 @@ public sealed record MessageEnvelope
     /// <param name="headers">The headers of the message.</param>
     /// <param name="isGlobal">
     /// Whether the contract of the message is global. A global message must carry no tenant, and any other must
-    /// carry one: the contract decides, never the message.
+    /// carry one: the contract decides, never the message. The language of a global message is left out.
     /// </param>
     /// <param name="envelope">The envelope, when the headers hold one.</param>
     /// <param name="missing">The attribute that is missing, malformed or, for the tenant of a global message, present.</param>
@@ -102,9 +102,11 @@ public sealed record MessageEnvelope
                 DeliverAt = TryTime(headers.GetValueOrDefault(MessageHeaders.DeliverAt), out var deliverAt)
                     ? deliverAt
                     : null,
-                Locale = Locale.TryCreate(headers.GetValueOrDefault(MessageHeaders.Locale), out var locale)
-                    ? locale
-                    : null,
+                // A global message is in nobody's language: one that names a language is read without it.
+                Locale =
+                    !isGlobal && Locale.TryCreate(headers.GetValueOrDefault(MessageHeaders.Locale), out var locale)
+                        ? locale
+                        : null,
             };
         }
 

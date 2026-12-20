@@ -103,13 +103,26 @@ public sealed class MessageEnvelopeTests
     [Test]
     public async Task GlobalEnvelope_CarriesNoTenant_AndReadsBackEqual()
     {
-        var global = Full with { TenantId = null };
+        var global = Full with { TenantId = null, Locale = null };
 
         var read = MessageEnvelope.TryRead(global.ToHeaders(), isGlobal: true, out var envelope, out _);
 
         await Assert.That(global.ToHeaders().ContainsKey(MessageHeaders.TenantId)).IsFalse();
         await Assert.That(read).IsTrue();
         await Assert.That(envelope).IsEqualTo(global);
+    }
+
+    [Test]
+    public async Task GlobalMessage_ThatNamesALanguage_IsReadWithoutIt()
+    {
+        var spoken = Full with { TenantId = null };
+
+        var read = MessageEnvelope.TryRead(spoken.ToHeaders(), isGlobal: true, out var envelope, out _);
+
+        // The language is of the one who caused it, and a global message is nobody's: its subscriber speaks none.
+        await Assert.That(spoken.ToHeaders().ContainsKey(MessageHeaders.Locale)).IsTrue();
+        await Assert.That(read).IsTrue();
+        await Assert.That(envelope!.Locale).IsNull();
     }
 
     [Test]
