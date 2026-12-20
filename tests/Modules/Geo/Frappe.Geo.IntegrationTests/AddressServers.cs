@@ -43,6 +43,12 @@ internal sealed class AddressServers
     /// <summary>Whether Google never answers: the request waits until it is given up.</summary>
     public bool GoogleHangs { get; set; }
 
+    /// <summary>What Google answers a text with, under a 200, in place of its suggestions.</summary>
+    public string? GoogleSays { get; set; }
+
+    /// <summary>What Georef answers with, under a 200, in place of its addresses.</summary>
+    public string? GeorefSays { get; set; }
+
     public IReadOnlyList<Call> Calls => [.. _calls];
 
     public void Reset()
@@ -53,6 +59,8 @@ internal sealed class AddressServers
         GoogleResolvesIn = Rosario;
         GoogleRefuses = false;
         GoogleIsHuge = false;
+        GoogleSays = null;
+        GeorefSays = null;
         _calls.Clear();
     }
 
@@ -169,6 +177,28 @@ internal sealed class AddressServers
         return Json($$"""{ "resultados": [{ "cantidad": 3, "direcciones": [{{found}}], "inicio": 0, "total": 3 }] }""");
     }
 
+    /// <summary>The 400 Google gives a key it does not take.</summary>
+    private static HttpResponseMessage Refusal() =>
+        Json(
+            """
+            {
+              "error": {
+                "code": 400,
+                "message": "API key not valid. Please pass a valid API key.",
+                "status": "INVALID_ARGUMENT",
+                "details": [
+                  {
+                    "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+                    "reason": "API_KEY_INVALID",
+                    "domain": "googleapis.com"
+                  }
+                ]
+              }
+            }
+            """,
+            HttpStatusCode.BadRequest
+        );
+
     /// <summary>A request that left the platform.</summary>
     /// <param name="Method">Its method.</param>
     /// <param name="Host">The host it went to.</param>
@@ -216,28 +246,13 @@ internal sealed class AddressServers
                 return new(HttpStatusCode.ServiceUnavailable);
 
             if (isGoogle && servers.GoogleRefuses)
-                return Json(
-                    """
-                    {
-                      "error": {
-                        "code": 400,
-                        "message": "API key not valid. Please pass a valid API key.",
-                        "status": "INVALID_ARGUMENT",
-                        "details": [
-                          {
-                            "@type": "type.googleapis.com/google.rpc.ErrorInfo",
-                            "reason": "API_KEY_INVALID",
-                            "domain": "googleapis.com"
-                          }
-                        ]
-                      }
-                    }
-                    """,
-                    HttpStatusCode.BadRequest
-                );
+                return Refusal();
 
             if (isGoogle && servers.GoogleIsHuge)
                 return Json($$"""{ "suggestions": [], "padding": "{{new string('x', 600 * 1024)}}" }""");
+
+            if ((isGoogle ? servers.GoogleSays : servers.GeorefSays) is { } said)
+                return Json(said);
 
             return call.Host switch
             {

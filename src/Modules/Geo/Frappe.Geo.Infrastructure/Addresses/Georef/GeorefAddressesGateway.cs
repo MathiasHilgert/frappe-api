@@ -155,7 +155,16 @@ internal sealed class GeorefAddressesGateway(
         if (answer is not { Status: HttpStatusCode.OK } || document is null)
             return null;
 
+        // One query was sent, so one result with its list is the answer; anything else is Georef answering something
+        // else, which is not the same as finding nothing.
         var result = ProviderCall.Items(document.RootElement, "resultados").FirstOrDefault();
-        return [.. ProviderCall.Items(result, "direcciones").Select(Read).OfType<ProviderAddress>()];
+        if (
+            result.ValueKind != JsonValueKind.Object
+            || !result.TryGetProperty("direcciones", out var addresses)
+            || addresses.ValueKind != JsonValueKind.Array
+        )
+            return null;
+
+        return [.. addresses.EnumerateArray().Select(Read).OfType<ProviderAddress>()];
     }
 }

@@ -16,11 +16,20 @@ internal sealed record GeorefReference(string Address, string Locality)
     private const int LongestCode = 20;
 
     /// <summary>
+    /// The longest text that is still asked for again: a suggestion's id is the provider's name and this, and an id
+    /// has a longest length of its own. Accents weigh several characters each once written, so a text may pass it.
+    /// </summary>
+    private const int LongestText = 900;
+
+    /// <summary>
     /// The reference a text holds; none when it is not one this class writes. The caller holds the text, so what it
     /// decodes to is held to the same rules as a text that is typed.
     /// </summary>
     public static GeorefReference? Parse(string text)
     {
+        if (text is not { Length: <= LongestText })
+            return null;
+
         try
         {
             var parts = JsonSerializer.Deserialize<string[]>(Base64Url.DecodeFromChars(text));

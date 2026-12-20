@@ -1,3 +1,4 @@
+using Frappe.Geo.Domain.Addresses;
 using Frappe.Geo.Infrastructure.Addresses;
 using Frappe.Geo.Infrastructure.Addresses.Georef;
 using Frappe.Geo.Infrastructure.Addresses.Google;
@@ -48,6 +49,7 @@ public sealed class AddressOptionsTests
     [Arguments("ARG", "google", false)]
     [Arguments("AR", "Google", false)]
     [Arguments("AR", "", false)]
+    [Arguments("AR", "georef", false)]
     public async Task ProvidersOfACountry_AreWrittenAsTheCatalogueWritesIt_OrTheHostDoesNotStart(
         string country,
         string provider,
@@ -59,5 +61,20 @@ public sealed class AddressOptionsTests
         var result = new AddressOptionsValidator().Validate(null, options);
 
         await Assert.That(result.Succeeded).IsEqualTo(isValid);
+    }
+
+    [Test]
+    public async Task ReferenceOfGeoref_ComesBackAsItWent_AndOneTooLongToBeAskedForAgain_IsNotGiven()
+    {
+        var accented = new GeorefReference("AV. ÑANDÚ Y GÜEMES 1234", "82084270").ToString();
+        var longest = new GeorefReference(new string('Ñ', 200), "82084270").ToString();
+
+        await Assert
+            .That(GeorefReference.Parse(accented))
+            .IsEqualTo(new GeorefReference("AV. ÑANDÚ Y GÜEMES 1234", "82084270"));
+
+        // What is given is asked for again as "georef:" and the reference: one that would not fit is never given.
+        await Assert.That(SuggestionId.Create($"georef:{longest}").IsFailure).IsTrue();
+        await Assert.That(GeorefReference.Parse(longest)).IsNull();
     }
 }

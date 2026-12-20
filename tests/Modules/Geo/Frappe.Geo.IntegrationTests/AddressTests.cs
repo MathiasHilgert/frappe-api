@@ -400,6 +400,37 @@ public sealed class AddressTests(GeoApp app)
     }
 
     [Test]
+    [Arguments("")]
+    [Arguments("[]")]
+    [Arguments("""{ "suggestions": 3 }""")]
+    [Arguments("""{ "suggestions": { "placePrediction": {} } }""")]
+    public async Task AnswerThatIsNotAListOfSuggestions_IsNotTakenForNone_AndTheNextProviderIsAsked(string said)
+    {
+        app.AddressProviders.GoogleSays = said;
+
+        var suggested = await PostAsync("v1/countries/AR/address-suggestions", new { text = Typed });
+
+        // A 200 that is not what the provider answers is the provider failing, not a text nothing matches.
+        await Assert.That(suggested.GetProperty("suggestions")[0].GetProperty("id").GetString()!).StartsWith("georef:");
+    }
+
+    [Test]
+    [Arguments("{}")]
+    [Arguments("""{ "resultados": [] }""")]
+    [Arguments("""{ "resultados": [{ "cantidad": 0 }] }""")]
+    [Arguments("""{ "resultados": [{ "direcciones": "none" }] }""")]
+    public async Task AnswerOfTheLastProviderThatIsNotAListOfAddresses_SaysTheProviderIsOutOfReach(string said)
+    {
+        app.AddressProviders.GoogleIsDown = true;
+        app.AddressProviders.GeorefSays = said;
+
+        var suggested = await PostAsync("v1/countries/AR/address-suggestions", new { text = Typed });
+
+        await Assert.That(suggested.GetProperty("suggestions").GetArrayLength()).IsEqualTo(0);
+        await Assert.That(suggested.GetProperty("reason").GetString()).IsEqualTo("provider_unavailable");
+    }
+
+    [Test]
     public async Task TextNothingMatches_AnswersNoSuggestions_AndNoReason()
     {
         var nothing = await PostAsync("v1/countries/AR/address-suggestions", new { text = "zzz nowhere 1" });

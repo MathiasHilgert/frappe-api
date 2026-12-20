@@ -73,9 +73,20 @@ internal sealed class GoogleAddressesGateway(
             return ProviderAnswer<IReadOnlyList<ProviderSuggestion>>.Unavailable;
         }
 
+        // Google answers a text nothing matches with an empty object. Anything that is not an object, or whose
+        // suggestions are not a list, is Google answering something else: the next provider is asked.
         using var document = ok.Body;
+        if (
+            document is not { RootElement.ValueKind: JsonValueKind.Object }
+            || (
+                document.RootElement.TryGetProperty("suggestions", out var listed)
+                && listed.ValueKind != JsonValueKind.Array
+            )
+        )
+            return ProviderAnswer<IReadOnlyList<ProviderSuggestion>>.Unavailable;
+
         List<ProviderSuggestion> suggestions = [];
-        foreach (var item in ProviderCall.Items(document?.RootElement ?? default, "suggestions"))
+        foreach (var item in ProviderCall.Items(document.RootElement, "suggestions"))
         {
             var place = ProviderCall.Object(item, "placePrediction");
             var format = ProviderCall.Object(place, "structuredFormat");
