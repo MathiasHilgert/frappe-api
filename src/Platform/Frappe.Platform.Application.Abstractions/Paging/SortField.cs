@@ -49,4 +49,22 @@ public sealed record SortField
 
         return errors.Count == 0 ? Result.Of<IReadOnlyList<SortField>>(fields) : Error.Validation(errors);
     }
+
+    /// <summary>
+    /// Reads the <c>sort</c> query parameter of a list that sorts by one field at a time. A second field is
+    /// refused: taking the first in silence would answer in an order the client did not ask for.
+    /// </summary>
+    public static Result<SortField> ParseOne(string? sort, IReadOnlyList<string> allowed)
+    {
+        var fields = Parse(sort, allowed);
+        if (fields.IsFailure)
+            return fields.Error;
+
+        if (fields.Value.Count == 1)
+            return fields.Value[0];
+
+        return Error.Validation([
+            new FieldError("sort", PagingErrors.SeveralSortFieldsCode, "This list sorts by one field at a time."),
+        ]);
+    }
 }

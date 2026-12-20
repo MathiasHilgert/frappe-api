@@ -150,9 +150,9 @@ internal static class NumberedListQueryGenerator
                             ) =>
                             {
                                 var v = new RequestValidator();
-                                var order = v.Query(SortField.Parse(sort, SortableBy));
+                                var order = v.Query(SortField.ParseOne(sort, SortableBy));
                                 var number = v.Query(OffsetRequest.Create(page, pageSize));
-                                var query = v.Build(() => new Query(number, order[0]));
+                                var query = v.Build(() => new Query(number, order));
                                 if (query.IsFailure)
                                     return query.ToValidationProblem();
 
@@ -205,7 +205,7 @@ internal static class NumberedListQueryGenerator
                     {
                         {{summary}}[] stored = [New("A"), New("B"), New("C")];
                         var handler = new {{name}}Handler(new Fake{{name}}QueryService(stored));
-                        var order = SortField.Parse(null, ["name"]).Value[0];
+                        var order = SortField.ParseOne(null, ["name"]).Value;
 
                         var second = await handler.Handle(new(OffsetRequest.Create(2, 2).Value, order), CancellationToken.None);
 

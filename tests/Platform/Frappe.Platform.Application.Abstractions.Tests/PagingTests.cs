@@ -196,4 +196,27 @@ public sealed class PagingTests
         await Assert.That(order.Error.FieldErrors[0].Field).IsEqualTo("sort");
         await Assert.That(order.Error.FieldErrors[0].Code).IsEqualTo(PagingErrors.UnknownSortFieldCode);
     }
+
+    [Test]
+    [Arguments("name,-createdAt")]
+    [Arguments("name,name")]
+    public async Task Sort_OfAListThatSortsByOneField_RefusesASecond(string sort)
+    {
+        var order = SortField.ParseOne(sort, Sortable);
+
+        await Assert.That(order.IsFailure).IsTrue();
+        await Assert.That(order.Error.FieldErrors[0].Field).IsEqualTo("sort");
+        await Assert.That(order.Error.FieldErrors[0].Code).IsEqualTo(PagingErrors.SeveralSortFieldsCode);
+    }
+
+    [Test]
+    public async Task Sort_OfAListThatSortsByOneField_ReadsIt_AndDefaultsToTheFirstAllowed()
+    {
+        var named = SortField.ParseOne("-name", Sortable).Value;
+        var silent = SortField.ParseOne(null, Sortable).Value;
+
+        await Assert.That(named.Name).IsEqualTo("name");
+        await Assert.That(named.Descending).IsTrue();
+        await Assert.That(silent.Name).IsEqualTo("createdAt");
+    }
 }

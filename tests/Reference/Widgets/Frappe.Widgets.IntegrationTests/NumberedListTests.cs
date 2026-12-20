@@ -80,6 +80,7 @@ public sealed class NumberedListTests(WidgetsApp app)
     [Arguments("page=2147483647", "page", "platform.request.page_out_of_range")]
     [Arguments("pageSize=101", "pageSize", "platform.request.limit_out_of_range")]
     [Arguments("sort=createdAt", "sort", "platform.request.unknown_sort_field")]
+    [Arguments("sort=name,-name", "sort", "platform.request.several_sort_fields")]
     public async Task List_WithAnInvalidParameter_Answers400_NamingIt(string query, string field, string code)
     {
         using var client = app.HttpFor(await app.NewTenantAsync(), WidgetsClient.Permissions);

@@ -69,6 +69,7 @@ public sealed class ListTests(WidgetsApp app)
     [Test]
     [Arguments("sort=name", "sort", "platform.request.unknown_sort_field")]
     [Arguments("sort=-createdAt,price", "sort", "platform.request.unknown_sort_field")]
+    [Arguments("sort=-createdAt,createdAt", "sort", "platform.request.several_sort_fields")]
     [Arguments("limit=0", "limit", "platform.request.limit_out_of_range")]
     [Arguments("limit=101", "limit", "platform.request.limit_out_of_range")]
     [Arguments("cursor=nope", "cursor", "platform.request.invalid_cursor")]

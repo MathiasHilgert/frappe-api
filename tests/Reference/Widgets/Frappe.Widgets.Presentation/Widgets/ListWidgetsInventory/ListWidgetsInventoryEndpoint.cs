@@ -30,9 +30,9 @@ internal sealed class ListWidgetsInventoryEndpoint : IEndpoint
             {
                 var v = new RequestValidator();
                 var state = v.Choice<WidgetStatus>("status", status);
-                var order = v.Query(SortField.Parse(sort, SortableBy));
+                var order = v.Query(SortField.ParseOne(sort, SortableBy));
                 var number = v.Query(OffsetRequest.Create(page, pageSize));
-                var query = v.Build(() => new Query(state, number, order[0]));
+                var query = v.Build(() => new Query(state, number, order));
                 if (query.IsFailure)
                     return query.ToValidationProblem();
 
