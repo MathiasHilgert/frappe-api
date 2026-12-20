@@ -1,15 +1,14 @@
-using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using System.Threading.RateLimiting;
 using Frappe.Hosting.Defaults.Internal.Http;
 using Frappe.Hosting.Defaults.Internal.Http.OpenApi;
 using Frappe.Hosting.Defaults.Internal.Identity;
+using Frappe.Hosting.Defaults.Internal.RateLimiting;
 using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Http;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Cors.Infrastructure;
-using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
@@ -63,11 +62,16 @@ internal static class ApiSetup
         services.AddRateLimiter(_ => { });
         services
             .AddOptions<RateLimiterOptions>()
-            .Configure<IOptions<ApiOptions>>((limiter, api) => Configure(limiter, api.Value));
+            .Configure<IOptions<ApiOptions>>((limiter, api) => RateLimitSetup.Configure(limiter, api.Value));
+        services
+            .AddOptions<ForwardedHeadersOptions>()
+            .Configure<IOptions<ApiOptions>>((forwarded, api) => Trust(forwarded, api.Value));
     }
 
     public static void UseFrappeApi(this WebApplication app)
     {
+        // First, so everything after it sees where the request really comes from.
+        app.UseForwardedHeaders();
         app.Use(LocaleNegotiation.RunAsync);
         app.UseExceptionHandler();
         app.UseStatusCodePages();
@@ -125,64 +129,27 @@ internal static class ApiSetup
     }
 
     /// <summary>
-    /// One limiter for every request. The endpoint chooses the policy by name; the caller is the partition, so
-    /// one caller exhausting its window never slows another. The strict window is also one per module: a module
-    /// that marks a route as strict takes nothing from the strict routes of another.
+    /// Where a request comes from, and whether it came over TLS, is what the last proxy says only when that proxy is
+    /// one of ours. The header of anyone else is ignored: a caller that could name its own address would have a
+    /// rate limit of its own for each address it made up. The chain is read from the nearest proxy outwards and
+    /// stops at the first address nobody vouches for, which is the caller.
     /// </summary>
-    private static void Configure(RateLimiterOptions limiter, ApiOptions api)
+    private static void Trust(ForwardedHeadersOptions forwarded, ApiOptions api)
     {
-        limiter.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-        limiter.OnRejected = RejectAsync;
-        limiter.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+        // The framework trusts the machine itself by default; here only what the setting names is trusted.
+        forwarded.KnownProxies.Clear();
+        forwarded.KnownIPNetworks.Clear();
+        foreach (var proxy in api.TrustedProxies)
         {
-            var policy = context.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName;
-            var strict = string.Equals(policy, RateLimitPolicies.Strict, StringComparison.Ordinal);
-            var limit = strict ? api.StrictRateLimit : api.DefaultRateLimit;
-            var window = strict
-                ? $"{RateLimitPolicies.Strict}:{context.GetEndpoint()?.Metadata.GetMetadata<ModuleRoutes>()?.Module}"
-                : RateLimitPolicies.Default;
-            return RateLimitPartition.GetFixedWindowLimiter(
-                $"{window}:{Caller(context)}",
-                _ => new FixedWindowRateLimiterOptions
-                {
-                    PermitLimit = limit.PermitLimit,
-                    Window = limit.Window,
-                    QueueLimit = 0,
-                }
-            );
-        });
-
-        // The names exist as policies so an endpoint can ask for one; the global limiter is what enforces them.
-        limiter.AddPolicy(RateLimitPolicies.Default, _ => RateLimitPartition.GetNoLimiter(string.Empty));
-        limiter.AddPolicy(RateLimitPolicies.Strict, _ => RateLimitPartition.GetNoLimiter(string.Empty));
-    }
-
-    /// <summary>The tenant and the user of the request, or its address when it has no session.</summary>
-    private static string Caller(HttpContext context)
-    {
-        var tenant = context.GetRouteValue(TenantRoutes.Parameter) as string;
-        return context.User.FindFirst(Authentication.SubjectClaim)?.Value is { Length: > 0 } subject
-            ? $"tenant:{tenant}:user:{subject}"
-            : $"tenant:{tenant}:address:{context.Connection.RemoteIpAddress}";
-    }
-
-    private static async ValueTask RejectAsync(OnRejectedContext context, CancellationToken cancellationToken)
-    {
-        var response = context.HttpContext.Response;
-        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
-        {
-            response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(
-                CultureInfo.InvariantCulture
-            );
+            if (TrustedProxy.TryParse(proxy, out var network))
+                forwarded.KnownIPNetworks.Add(network);
         }
 
-        var problem = ErrorProblems.Problem(
-            StatusCodes.Status429TooManyRequests,
-            ErrorProblems.RateLimitedCode,
-            detail: null
-        );
-        await context
-            .HttpContext.RequestServices.GetRequiredService<IProblemDetailsService>()
-            .TryWriteAsync(new ProblemDetailsContext { HttpContext = context.HttpContext, ProblemDetails = problem });
+        // With nobody named the framework would believe everybody, so the headers are not read at all.
+        forwarded.ForwardedHeaders =
+            forwarded.KnownIPNetworks.Count == 0
+                ? ForwardedHeaders.None
+                : ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        forwarded.ForwardLimit = null;
     }
 }

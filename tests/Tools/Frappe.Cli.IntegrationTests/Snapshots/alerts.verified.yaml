@@ -69,6 +69,14 @@ groups:
           severity: ticket
         annotations:
           summary: "Denied requests are far above the usual of the last day: a broken client or someone probing."
+      - alert: FrappeRateLimitNotShared
+        expr: |-
+          sum by () ((frappe_platform_rate_limit_fallbacks_total unless frappe_platform_rate_limit_fallbacks_total offset 15m) or increase(frappe_platform_rate_limit_fallbacks_total[15m])) > 0
+        for: 0m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "The store of the rate limit did not answer: each replica counts on its own, and nobody counts the day."
   - name: frappe-slo
     rules:
       - alert: FrappeAvailabilityBurn

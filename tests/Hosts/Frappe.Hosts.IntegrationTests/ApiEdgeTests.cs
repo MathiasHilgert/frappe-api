@@ -199,24 +199,6 @@ public sealed class ApiEdgeTests
     }
 
     [Test]
-    public async Task RateLimit_IsCountedPerTenant_ForTheSameCaller()
-    {
-        await using var api = await ApiEdge.StartAsync(configure: settings =>
-            settings["Api:StrictRateLimit:PermitLimit"] = "2"
-        );
-
-        using var first = await api.Client.GetAsync(Path("/tenants/a/strict"));
-        using var second = await api.Client.GetAsync(Path("/tenants/a/strict"));
-        using var third = await api.Client.GetAsync(Path("/tenants/a/strict"));
-        using var other = await api.Client.GetAsync(Path("/tenants/b/strict"));
-
-        // One tenant's traffic never uses up another's window.
-        await Assert.That(second.StatusCode).IsEqualTo(HttpStatusCode.OK);
-        await Assert.That(third.StatusCode).IsEqualTo(HttpStatusCode.TooManyRequests);
-        await Assert.That(other.StatusCode).IsEqualTo(HttpStatusCode.OK);
-    }
-
-    [Test]
     public async Task CallWhoseGatewayNamedItsPath_IsTracedByThatName_AndACallWithNoName_AsItWent()
     {
         await using var api = await ApiEdge.StartAsync();

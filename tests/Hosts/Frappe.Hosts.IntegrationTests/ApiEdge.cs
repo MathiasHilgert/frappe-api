@@ -5,6 +5,7 @@ using Frappe.Platform.Http;
 using Frappe.Platform.Modules;
 using Frappe.Platform.Primitives;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
@@ -61,11 +62,13 @@ internal sealed class ApiEdge : IAsyncDisposable
         builder.WebHost.UseTestServer();
         builder.AddFrappeDefaults(HostRole.Api);
         builder.AddModules([]);
+        builder.Services.AddSingleton<IStartupFilter, ConnectsFrom>();
         services?.Invoke(builder.Services);
 
         var app = builder.Build();
         app.MapFrappe();
         app.MapGet("/ok", () => "ok");
+        app.MapGet("/scheme", (HttpContext context) => context.Request.Scheme);
         app.MapGet("/whoami", (HttpContext context) => context.User.FindFirst("sub")?.Value ?? "anonymous");
         app.MapGet("/strict", () => "ok").RequireRateLimiting(RateLimitPolicies.Strict);
         app.MapGet("/tenants/{businessId}/strict", () => "ok").RequireRateLimiting(RateLimitPolicies.Strict);

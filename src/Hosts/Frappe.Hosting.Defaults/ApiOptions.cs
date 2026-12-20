@@ -16,6 +16,14 @@ public sealed class ApiOptions
     [ExplicitOrigins]
     public IList<string> AllowedOrigins { get; } = [];
 
+    /// <summary>
+    /// The proxies in front of the Api, as addresses or networks: <c>10.0.0.7</c>, <c>10.0.0.0/8</c>. Only what one
+    /// of them forwards is believed about where a request comes from. Empty means nothing is in front: the caller
+    /// is whoever connects.
+    /// </summary>
+    [TrustedProxies]
+    public IList<string> TrustedProxies { get; } = [];
+
     /// <summary>The largest request body accepted, in bytes. Files never pass through the Api.</summary>
     [Range(1, 104_857_600)]
     public long MaxRequestBodyBytes { get; set; } = 1_048_576;
