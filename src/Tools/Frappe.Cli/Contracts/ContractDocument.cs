@@ -17,6 +17,9 @@ internal static class ContractDocument
 {
     public const string Schema = "schema";
 
+    /// <summary>Marks an event that belongs to no tenant.</summary>
+    public const string Global = "global";
+
     private static readonly JsonSerializerOptions Indented = new()
     {
         WriteIndented = true,
@@ -38,11 +41,16 @@ internal static class ContractDocument
         JsonSchemaExporterOptions options = new() { TreatNullObliviousAsNonNullable = true };
         JsonObject messages = [];
         foreach (var message in Described(modules).Where(message => message.Kind != MessageKind.Internal))
-            messages[message.Subject] = new JsonObject
-            {
-                ["kind"] = message.Kind == MessageKind.Event ? "event" : "command",
-                [Schema] = Written.GetJsonSchemaAsNode(message.ClrType, options),
-            };
+        {
+            var contract = new JsonObject { ["kind"] = message.Kind == MessageKind.Event ? "event" : "command" };
+
+            // Written only when true, so the contracts that exist read as they did.
+            if (message.IsGlobal)
+                contract[Global] = true;
+
+            contract[Schema] = Written.GetJsonSchemaAsNode(message.ClrType, options);
+            messages[message.Subject] = contract;
+        }
 
         return messages;
     }

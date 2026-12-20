@@ -84,6 +84,9 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | A unit of work that failed leaves no message for the next one | `ExternalEffectTests.MessageOfAUnitOfWorkThatFailed_IsNotSentByTheNextOne` |
 | One failing tenant does not stop the others | `JobTests.OneFailingTenant_DoesNotStopTheOthers_AndItsRunIsDeadLettered` |
 | Jobs refuses to start with no directory of tenants | `HostRoleTests.Jobs_OutsideDevelopment_WithoutATenantDirectory_RefusesToStart_AndSaysWhy` |
+| An event travels with no tenant only when its contract says it is global, and then it never names one | `GlobalMessageTests.GlobalEvent_LeavesWithNoTenant_AndItsSubscriberRunsInNone_Once`, `GlobalMessageTests.GlobalEvent_RaisedInsideATenant_NeverCarriesThatTenant`, `MessageEnvelopeTests.GlobalEnvelope_CarriesNoTenant_AndReadsBackEqual`, `MessageDescriptorTests.Event_IsGlobal_OnlyWhenItsContractSaysSo` |
+| A message of a tenant that lost it is refused when it is written, when it is relayed and when it arrives; a global one that names a tenant is refused when it is relayed and when it arrives, and a tenant's aggregate cannot publish one | `GlobalMessageTests.MessageOfATenant_SentByWorkWithNoTenant_IsStillRefused`, `GlobalMessageTests.Relay_RefusesARowWhoseTenantIsNotWhatItsContractSays`, `GlobalMessageTests.Consumer_RefusesAMessageOfATenantThatNamesNone`, `GlobalMessageTests.Consumer_RefusesAGlobalEventThatNamesATenant_HoweverTheHeaderIsWritten`, `MessageEnvelopeTests.GlobalMessage_ThatNamesATenant_IsRefused`, `OutboxComposerTests` |
+| A global event delivered twice has one effect, no saga handles one, and changing whether an event is global is a breaking change | `GlobalMessageTests.SameGlobalEventDeliveredTwice_HasOneEffect`, `SagaCatalogTests.SagaWiredWrong_IsRejected_AndToldWhy`, `ContractComparerTests.EventThatBecomesGlobal_OrStopsBeingGlobal_IsBreaking` |
 
 ## HTTP
 

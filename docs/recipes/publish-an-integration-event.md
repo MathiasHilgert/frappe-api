@@ -22,3 +22,19 @@ the commit, at least once.
 - Once released, a version changes only by adding an optional property. Anything else is `OrderPlacedV2`, published
   beside the first until nobody reads it.
 - The name in `[Event("...")]` is permanent, whatever happens to the class.
+
+## An event of no business
+
+A change to data that belongs to no tenant, such as a new holiday, has no business to travel in. Say so in the contract:
+
+```csharp
+[Event("widgets.material.repriced", IsGlobal = true)]
+public sealed record MaterialRepricedV1(string Material, decimal PerKilo) : IIntegrationEvent;
+```
+
+- Only an aggregate of a global table publishes one.
+- A global event never names a tenant or a language, even when a business caused it. Any other message with no tenant is refused,
+  as before.
+- Becoming global, or stopping, is a breaking change: it is a new version.
+- Its subscriber runs in no tenant, so it reaches global tables only. A saga cannot handle it.
+- Copy `MaterialRepriced` in `tests/Reference/Widgets`.

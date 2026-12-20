@@ -14,5 +14,6 @@ internal sealed class MaterialPriceConfiguration : IEntityTypeConfiguration<Mate
         builder.HasKey(price => price.Id);
         builder.Property(price => price.Id).HasMaxLength(40);
         builder.Property(price => price.PerKilo).HasPrecision(12, 2);
+        builder.Property(price => price.AnnouncedPerKilo).HasPrecision(12, 2);
     }
 }

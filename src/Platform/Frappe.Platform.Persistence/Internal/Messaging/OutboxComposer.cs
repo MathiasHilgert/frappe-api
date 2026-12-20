@@ -33,14 +33,18 @@ internal sealed class OutboxComposer(MessageCatalog catalog, TimeProvider time)
                 Source = $"{MessageDescriptor.SubjectPrefix}.{module}",
                 Type = message.Subject,
                 Time = now,
-                TenantId = tenant
-                    ?? throw new InvalidOperationException(
-                        $"{message.ClrType.Name} was produced by a unit of work that has no tenant. Every message belongs to a tenant."
-                    ),
+                // The contract decides: a global event never carries the tenant of whoever caused it.
+                TenantId = message.IsGlobal
+                    ? null
+                    : tenant
+                        ?? throw new InvalidOperationException(
+                            $"{message.ClrType.Name} was produced by a unit of work that has no tenant. Every message belongs to a tenant unless its contract is a global event."
+                        ),
                 CorrelationId = correlation,
                 CausationId = trigger.MessageId,
                 TraceParent = Activity.Current?.Id,
-                Locale = trigger.Locale,
+                // Nor the language of whoever caused it: what a global subscriber writes is read by everyone.
+                Locale = message.IsGlobal ? null : trigger.Locale,
             };
 
         foreach (var context in contexts)
@@ -52,6 +56,7 @@ internal sealed class OutboxComposer(MessageCatalog catalog, TimeProvider time)
                     Activity.Current?.AddEvent(new ActivityEvent(domainEvent.GetType().Name));
                     foreach (var publisher in catalog.PublishersOf(domainEvent.GetType()))
                     {
+                        RefuseAGlobalEventOfATenant(publisher.Message, aggregate);
                         var envelope = Envelope(publisher.Message, context.Schema) with
                         {
                             AggregateId = KeyOf(aggregate),
@@ -67,6 +72,17 @@ internal sealed class OutboxComposer(MessageCatalog catalog, TimeProvider time)
 
         entries.AddRange(pending.Messages.Select(sent => Sent(sent, trigger.ModuleName, now, Envelope)));
         return entries;
+    }
+
+    /// <summary>Without a tenant, the payload of a tenant's row would reach every subscriber.</summary>
+    private static void RefuseAGlobalEventOfATenant(MessageDescriptor message, EntityEntry aggregate)
+    {
+        if (message.IsGlobal && aggregate.Metadata.GetGlobalAccess() is null)
+        {
+            throw new InvalidOperationException(
+                $"{message.ClrType.Name} is a global event, and {aggregate.Metadata.ClrType.Name} belongs to a tenant: only a global aggregate publishes one."
+            );
+        }
     }
 
     private static OutboxEntry Sent(

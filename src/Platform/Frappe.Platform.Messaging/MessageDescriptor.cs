@@ -21,6 +21,9 @@ public sealed partial record MessageDescriptor(Type ClrType, MessageKind Kind, s
     /// <summary>Where a stream holds the messages of its module that are not due yet.</summary>
     public const string SchedulesSegment = "_schedules";
 
+    /// <summary>Whether the message belongs to no tenant. Only an integration event can declare it.</summary>
+    public bool IsGlobal { get; init; }
+
     /// <summary>The event that says a command expired before it started; only a command that names one has a deadline.</summary>
     public Type? ExpiryEvent { get; } =
         ClrType
@@ -35,7 +38,7 @@ public sealed partial record MessageDescriptor(Type ClrType, MessageKind Kind, s
     {
         ArgumentNullException.ThrowIfNull(type);
         if (type.GetCustomAttribute<EventAttribute>() is { } @event && typeof(IIntegrationEvent).IsAssignableFrom(type))
-            return Versioned(type, MessageKind.Event, @event.Name);
+            return Versioned(type, MessageKind.Event, @event.Name) with { IsGlobal = @event.IsGlobal };
 
         if (
             type.GetCustomAttribute<CommandAttribute>() is { } command

@@ -16,7 +16,7 @@ partial class WidgetsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217221717_Materials";
+    public override string LastMigrationId => "20261217225752_MaterialPriceAnnounced";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -414,6 +414,11 @@ partial class WidgetsDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(40)
                     .HasColumnType("character varying(40)")
                     .HasColumnName("id");
+
+                b.Property<decimal?>("AnnouncedPerKilo")
+                    .HasPrecision(12, 2)
+                    .HasColumnType("numeric(12,2)")
+                    .HasColumnName("announced_per_kilo");
 
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone")
