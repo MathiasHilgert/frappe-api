@@ -14,6 +14,8 @@ internal static class PlatformSchema
 
     public const string DataProtectionKeys = "data_protection_keys";
 
+    public const string GlobalChanges = "global_changes";
+
     /// <summary>Tenant-owned tables: each gets the tenant policy, enabled and forced, like a module's table.</summary>
     public static IReadOnlyList<string> TenantTables { get; } = [IdempotencyKeys, FeatureFlags];
 
@@ -37,8 +39,14 @@ internal static class PlatformSchema
         "qrtz_triggers",
     ];
 
-    /// <summary>Every table that carries no tenant policy, by exact name.</summary>
+    /// <summary>Every table the application reads and writes that carries no tenant policy, by exact name.</summary>
     public static IReadOnlyList<string> ExemptTables { get; } = [.. SchedulerTables, DataProtectionKeys];
+
+    /// <summary>
+    /// Tables the application adds rows to and never reads, changes or deletes: what they say is for whoever runs
+    /// the platform. They carry no tenant policy either: nothing is read through the application's role.
+    /// </summary>
+    public static IReadOnlyList<string> AppendOnlyTables { get; } = [GlobalChanges];
 
     public static IReadOnlyList<string> Statements { get; } =
     [
@@ -77,6 +85,24 @@ internal static class PlatformSchema
             xml text NULL,
             CONSTRAINT pk_data_protection_keys PRIMARY KEY (id)
         )
+        """,
+        // Who changed a row every business reads. The row itself never says: see ModuleSaveInterceptor.
+        $"""
+        CREATE TABLE IF NOT EXISTS {Name}.{GlobalChanges} (
+            id uuid NOT NULL,
+            changed_at timestamptz NOT NULL,
+            table_schema text NOT NULL,
+            table_name text NOT NULL,
+            row_id text NOT NULL,
+            change text NOT NULL,
+            subject text NOT NULL,
+            tenant_id uuid NULL,
+            CONSTRAINT pk_global_changes PRIMARY KEY (id)
+        )
+        """,
+        $"""
+        CREATE INDEX IF NOT EXISTS ix_global_changes_row
+        ON {Name}.{GlobalChanges} (table_schema, table_name, row_id, changed_at)
         """,
         SchedulerStatements(),
     ];

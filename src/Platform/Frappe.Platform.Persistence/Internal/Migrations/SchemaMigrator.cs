@@ -143,6 +143,11 @@ internal sealed partial class SchemaMigrator(
         foreach (var table in PlatformSchema.ExemptTables)
             await GrantAsync(connection, PlatformSchema.Name, table, runtimeRole, cancellationToken);
 
+        foreach (var table in PlatformSchema.AppendOnlyTables)
+            await GrantOnlyAppendAsync(connection, PlatformSchema.Name, table, runtimeRole, cancellationToken);
+
+        await EnsureAppendOnlyTablesAreOnlyAddedToAsync(connection, runtimeRole, cancellationToken);
+
         await ExecuteAsync(
             connection,
             $"GRANT USAGE ON SCHEMA {Quote(PlatformSchema.Name)} TO {Quote(runtimeRole)}",
@@ -151,7 +156,7 @@ internal sealed partial class SchemaMigrator(
         await EnsureEveryTableIsProtectedAsync(
             connection,
             PlatformSchema.Name,
-            PlatformSchema.ExemptTables,
+            [.. PlatformSchema.ExemptTables, .. PlatformSchema.AppendOnlyTables],
             cancellationToken
         );
     }
@@ -184,6 +189,24 @@ internal sealed partial class SchemaMigrator(
             connection,
             // One command, so one transaction: no reader ever finds the right to read missing.
             $"REVOKE ALL ON {name} FROM {role}, PUBLIC; GRANT SELECT ON {name} TO {role}",
+            cancellationToken
+        );
+    }
+
+    /// <summary>Takes back every right an earlier version of the table allowed, and leaves the right to add a row.</summary>
+    private static Task GrantOnlyAppendAsync(
+        NpgsqlConnection connection,
+        string schema,
+        string table,
+        string runtimeRole,
+        CancellationToken cancellationToken
+    )
+    {
+        var name = $"{Quote(schema)}.{Quote(table)}";
+        var role = Quote(runtimeRole);
+        return ExecuteAsync(
+            connection,
+            $"REVOKE ALL ON {name} FROM {role}, PUBLIC; GRANT INSERT ON {name} TO {role}",
             cancellationToken
         );
     }
@@ -376,6 +399,42 @@ internal sealed partial class SchemaMigrator(
             throw new PolicyCoverageException(
                 $"Schema '{schema}': the runtime role '{runtimeRole}' can still change these read-only tables, through a role it belongs to: "
                     + string.Join(", ", written)
+                    + "."
+            );
+        }
+    }
+
+    /// <summary>
+    /// What an append-only table says is for whoever runs the platform, so the runtime role must not read it back
+    /// through any right, whoever gave it: a group it belongs to, a predefined role, a right on one column.
+    /// </summary>
+    private static async Task EnsureAppendOnlyTablesAreOnlyAddedToAsync(
+        NpgsqlConnection connection,
+        string runtimeRole,
+        CancellationToken cancellationToken
+    )
+    {
+        List<string> open = [];
+        foreach (var table in PlatformSchema.AppendOnlyTables)
+        {
+            await using var command = new NpgsqlCommand(
+                """
+                SELECT has_table_privilege($1, $2, 'SELECT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN')
+                    OR has_any_column_privilege($1, $2, 'SELECT, UPDATE, REFERENCES')
+                """,
+                connection
+            );
+            command.Parameters.Add(new NpgsqlParameter { Value = runtimeRole });
+            command.Parameters.Add(new NpgsqlParameter { Value = $"{Quote(PlatformSchema.Name)}.{Quote(table)}" });
+            if ((bool)(await command.ExecuteScalarAsync(cancellationToken))!)
+                open.Add(table);
+        }
+
+        if (open.Count > 0)
+        {
+            throw new PolicyCoverageException(
+                $"Schema '{PlatformSchema.Name}': the runtime role '{runtimeRole}' can still read or change these append-only tables, through a role it belongs to: "
+                    + string.Join(", ", open)
                     + "."
             );
         }

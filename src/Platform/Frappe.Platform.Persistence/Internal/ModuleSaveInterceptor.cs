@@ -11,30 +11,38 @@ namespace Frappe.Platform.Persistence.Internal;
 
 /// <summary>
 /// Completes every save: stamps the tenant on new rows, encrypts personal values, increments the version of
-/// each changed aggregate once and fills the audit columns.
+/// each changed aggregate once, fills the audit columns and records who changed a global row.
 /// </summary>
 internal sealed class ModuleSaveInterceptor : SaveChangesInterceptor
 {
     private const string SystemActor = "system";
     private const string AnonymousActor = "anonymous";
 
+    /// <summary>What a global row says of a person who wrote it: that one did, and not which one.</summary>
+    private const string UserActor = "user";
+
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
     {
-        Prepare((ModuleDbContext)eventData.Context!);
+        var context = (ModuleDbContext)eventData.Context!;
+        var (changes, now) = Prepare(context);
+        GlobalChangeLog.Save(context, changes, now);
         return result;
     }
 
-    public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+    public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
         DbContextEventData eventData,
         InterceptionResult<int> result,
         CancellationToken cancellationToken = default
     )
     {
-        Prepare((ModuleDbContext)eventData.Context!);
-        return ValueTask.FromResult(result);
+        var context = (ModuleDbContext)eventData.Context!;
+        var (changes, now) = Prepare(context);
+        await GlobalChangeLog.SaveAsync(context, changes, now, cancellationToken);
+        return result;
     }
 
-    private static void Prepare(ModuleDbContext context)
+    /// <summary>Completes the entries, and tells which global rows a person is about to change.</summary>
+    private static (List<GlobalChange> Changes, DateTimeOffset Now) Prepare(ModuleDbContext context)
     {
         context.ChangeTracker.DetectChanges();
         var entries = context.ChangeTracker.Entries().ToList();
@@ -43,10 +51,11 @@ internal sealed class ModuleSaveInterceptor : SaveChangesInterceptor
         ProtectPersonalData(context, entries);
 
         var now = (context.Services?.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow();
-        // With no scope there is no caller: the Migrator, which creates the context itself, is loading reference data.
-        var actor = context.Services is null ? SystemActor : ActorOf(context.Principal);
+        var principal = context.Services is null ? null : context.Principal;
         var expected = context.Services?.GetService<ITriggerContext>()?.ExpectedVersion;
-        foreach (var root in ChangedRoots(entries))
+        var roots = ChangedRoots(entries);
+        var changes = GlobalChangeLog.Of(entries, roots, principal);
+        foreach (var root in roots)
         {
             // The caller named the version it means to change: an aggregate at another version is left alone.
             if (
@@ -57,8 +66,13 @@ internal sealed class ModuleSaveInterceptor : SaveChangesInterceptor
                 throw new VersionMismatchException();
 
             IncrementVersion(root);
+            // With no scope there is no caller: the Migrator, which creates the context itself, is loading
+            // reference data.
+            var actor = context.Services is null ? SystemActor : ActorOf(principal, root);
             Audit(root, now, actor);
         }
+
+        return (changes, now);
     }
 
     private static void StampTenant(ModuleDbContext context, List<EntityEntry> entries)
@@ -196,9 +210,15 @@ internal sealed class ModuleSaveInterceptor : SaveChangesInterceptor
         root.Property(ShadowProperties.ModifiedBy).CurrentValue = actor;
     }
 
-    private static string ActorOf(ICurrentPrincipal? principal) =>
+    /// <summary>
+    /// Who a row says wrote it. Every business reads a global row, so it never names a person: it says that one
+    /// wrote it, and <see cref="GlobalChangeLog"/> keeps which one.
+    /// </summary>
+    private static string ActorOf(ICurrentPrincipal? principal, EntityEntry root) =>
         principal switch
         {
+            { Kind: PrincipalKind.User, SubjectId: not null } when root.Metadata.GetGlobalAccess() is not null =>
+                UserActor,
             { Kind: PrincipalKind.User, SubjectId: { } subject } => subject,
             { Kind: PrincipalKind.System } => SystemActor,
             _ => AnonymousActor,

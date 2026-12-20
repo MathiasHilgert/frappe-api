@@ -67,6 +67,94 @@ public sealed class CacheWithoutValkeyTests
     }
 
     [Test]
+    public async Task WorkOfATenant_ReadsAGlobalValue_KeepsNone_AndStillDropsOne()
+    {
+        var nobody = new Someone(TenantId: null);
+        var tenant = new Someone(new TenantId(Guid.CreateVersion7()));
+        var current = nobody;
+        await using var provider = Build("127.0.0.1:1", () => current);
+        async Task<string> ReadAsync(CacheKey key, Someone who, string creates)
+        {
+            current = who;
+            await using var scope = provider.CreateAsyncScope();
+            var cache = scope.ServiceProvider.GetRequiredService<ICache>();
+            return await cache.GetOrCreateAsync(
+                key,
+                _ => ValueTask.FromResult(creates),
+                TimeSpan.FromMinutes(5),
+                CancellationToken.None
+            );
+        }
+
+        foreach (var key in new[] { Keys.Global("samples.name", "9"), Keys.GlobalLocalized("samples.name", "9") })
+        {
+            // Nothing is there: the tenant is answered with what it creates, and nobody else is.
+            await Assert.That(await ReadAsync(key, tenant, "the tenant's")).IsEqualTo("the tenant's");
+            await Assert.That(await ReadAsync(key, tenant, "another")).IsEqualTo("another");
+            await Assert.That(await ReadAsync(key, nobody, "everyone's")).IsEqualTo("everyone's");
+
+            // Now it is there, and the tenant is served it.
+            await Assert.That(await ReadAsync(key, tenant, "the tenant's")).IsEqualTo("everyone's");
+
+            current = tenant;
+            await using (var scope = provider.CreateAsyncScope())
+                await scope.ServiceProvider.GetRequiredService<ICache>().InvalidateAsync(key, CancellationToken.None);
+
+            await Assert.That(await ReadAsync(key, nobody, "the new one")).IsEqualTo("the new one");
+        }
+    }
+
+    [Test]
+    public async Task WhatATenantCreatesForAGlobalKey_ReachesNoOtherCallerAtTheSameTime()
+    {
+        var tenant = new Someone(new TenantId(Guid.CreateVersion7()));
+        await using var provider = Build("127.0.0.1:1", () => tenant);
+        var key = Keys.Global("samples.name", "11");
+        var bothAreCreating = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var creating = 0;
+        async Task<string> ReadAsync(string creates)
+        {
+            await using var scope = provider.CreateAsyncScope();
+            var cache = scope.ServiceProvider.GetRequiredService<ICache>();
+            return await cache.GetOrCreateAsync(
+                key,
+                async token =>
+                {
+                    if (Interlocked.Increment(ref creating) == 2)
+                        bothAreCreating.SetResult();
+
+                    await bothAreCreating.Task.WaitAsync(TimeSpan.FromSeconds(10), token);
+                    return creates;
+                },
+                TimeSpan.FromMinutes(5),
+                CancellationToken.None
+            );
+        }
+
+        var answers = await Task.WhenAll(ReadAsync("one"), ReadAsync("two"));
+
+        await Assert.That(answers).IsEquivalentTo(["one", "two"]);
+    }
+
+    [Test]
+    public async Task WorkWithNoTenant_CreatesAGlobalValue()
+    {
+        await using var provider = Build("127.0.0.1:1", () => new Someone(TenantId: null));
+        var scope = provider.CreateAsyncScope();
+        await using var disposing = scope;
+        var cache = scope.ServiceProvider.GetRequiredService<ICache>();
+
+        var value = await cache.GetOrCreateAsync(
+            Keys.Global("samples.number", "10"),
+            _ => ValueTask.FromResult(10),
+            TimeSpan.FromMinutes(5),
+            CancellationToken.None
+        );
+
+        await Assert.That(value).IsEqualTo(10);
+    }
+
+    [Test]
     [Arguments("")]
     [Arguments("password=secret")]
     [Arguments("valkey:6379,nonsense=yes")]
@@ -80,15 +168,16 @@ public sealed class CacheWithoutValkeyTests
         await Assert.That(refusal!.Message).DoesNotContain("secret");
     }
 
-    private static ServiceProvider Build(string connectionString)
+    private static ServiceProvider Build(string connectionString, Func<ICurrentPrincipal>? principal = null)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection([new($"{CacheOptions.Section}:ConnectionString", connectionString)])
             .Build();
-        return new ServiceCollection()
-            .AddFrappeTriggers()
-            .AddFrappeCaching(configuration)
-            .BuildServiceProvider(validateScopes: true);
+        var services = new ServiceCollection().AddFrappeTriggers().AddFrappeCaching(configuration);
+        if (principal is not null)
+            services.AddScoped(_ => principal());
+
+        return services.BuildServiceProvider(validateScopes: true);
     }
 
     private sealed record Someone(TenantId? TenantId) : ICurrentPrincipal

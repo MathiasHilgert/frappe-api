@@ -18,7 +18,7 @@ public sealed partial class CacheKeys(ICurrentPrincipal principal, ICurrentLocal
     /// <param name="name">What is cached, starting with its module: <c>widgets.label</c>.</param>
     /// <param name="parts">What tells one value from another: an id, a page, a filter.</param>
     public CacheKey For(string name, params IReadOnlyList<string> parts) =>
-        new(Build(Tenant(), name, parts), family: null);
+        new(Build(Tenant(), name, parts), family: null, isGlobal: false);
 
     /// <summary>
     /// The key of a value written in the language of the current work. Invalidating it drops the value in every
@@ -29,12 +29,13 @@ public sealed partial class CacheKeys(ICurrentPrincipal principal, ICurrentLocal
     public CacheKey Localized(string name, params IReadOnlyList<string> parts)
     {
         var family = Build(Tenant(), name, parts);
-        return new($"{family}@{locale.Locale.Value}", family);
+        return new($"{family}@{locale.Locale.Value}", family, isGlobal: false);
     }
 
     /// <summary>
     /// The key of a value that is the same for every tenant. Only what comes from global tables goes here: whatever
-    /// is cached under it is served to every tenant.
+    /// is cached under it is served to every tenant. So only work that belongs to no tenant creates the value; the
+    /// work of a tenant that changed what it copies drops it.
     /// </summary>
     /// <param name="name">What is cached, starting with its module: <c>widgets.materials</c>.</param>
     /// <param name="parts">What tells one value from another: an id, a page, a filter.</param>
@@ -44,7 +45,7 @@ public sealed partial class CacheKeys(ICurrentPrincipal principal, ICurrentLocal
         Justification = "Callers build every key through the injected instance."
     )]
     public CacheKey Global(string name, params IReadOnlyList<string> parts) =>
-        new(Build(EveryTenant, name, parts), family: null);
+        new(Build(EveryTenant, name, parts), family: null, isGlobal: true);
 
     /// <summary>
     /// The key of a value that is the same for every tenant, written in the language of the current work.
@@ -55,12 +56,12 @@ public sealed partial class CacheKeys(ICurrentPrincipal principal, ICurrentLocal
     public CacheKey GlobalLocalized(string name, params IReadOnlyList<string> parts)
     {
         var family = Build(EveryTenant, name, parts);
-        return new($"{family}@{locale.Locale.Value}", family);
+        return new($"{family}@{locale.Locale.Value}", family, isGlobal: true);
     }
 
     /// <summary>A key for platform code that is told the tenant instead of running in it.</summary>
     internal static CacheKey InTenant(TenantId tenant, string name, params IReadOnlyList<string> parts) =>
-        new(Build(tenant.ToString(), name, parts), family: null);
+        new(Build(tenant.ToString(), name, parts), family: null, isGlobal: false);
 
     [GeneratedRegex(
         @"^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+\z",
