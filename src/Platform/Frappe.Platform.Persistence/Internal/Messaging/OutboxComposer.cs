@@ -4,6 +4,7 @@ using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Domain;
 using Frappe.Platform.Messaging;
 using Frappe.Platform.Triggers;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -12,11 +13,29 @@ namespace Frappe.Platform.Persistence.Internal.Messaging;
 /// <summary>
 /// Turns what a unit of work produced into outbox entries: the integration events its publishers map from the
 /// pending domain events, and the messages its handlers sent. Runs after the changes are saved, so an aggregate's
-/// version is already the one that will commit.
+/// version is already the one that will commit. A deleted aggregate is the exception: it is taken before the save,
+/// and its events carry the version after the last committed one.
 /// </summary>
 internal sealed class OutboxComposer(MessageCatalog catalog, TimeProvider time)
 {
-    public List<OutboxEntry> Compose(IServiceProvider scope, IReadOnlyList<ModuleDbContext> contexts, TenantId? tenant)
+    /// <summary>
+    /// The aggregates that raised an event and are about to be deleted. The change tracker forgets them once they
+    /// are saved, so they are taken before the save and handed to <see cref="Compose"/> after it. An aggregate
+    /// added and removed in one unit of work is not among them: it never existed, and announces nothing.
+    /// </summary>
+    public static List<EntityEntry<IAggregateRoot>> Deleted(IReadOnlyList<ModuleDbContext> contexts) =>
+        [
+            .. contexts
+                .SelectMany(context => context.ChangeTracker.Entries<IAggregateRoot>())
+                .Where(aggregate => aggregate is { State: EntityState.Deleted, Entity.DomainEvents.Count: > 0 }),
+        ];
+
+    public List<OutboxEntry> Compose(
+        IServiceProvider scope,
+        IReadOnlyList<ModuleDbContext> contexts,
+        IReadOnlyList<EntityEntry<IAggregateRoot>> deleted,
+        TenantId? tenant
+    )
     {
         var trigger = scope.GetRequiredService<ITriggerContext>();
         var pending = scope.GetRequiredService<PendingMessages>();
@@ -50,24 +69,15 @@ internal sealed class OutboxComposer(MessageCatalog catalog, TimeProvider time)
         foreach (var context in contexts)
         {
             foreach (var aggregate in context.ChangeTracker.Entries<IAggregateRoot>())
-            {
-                foreach (var domainEvent in aggregate.Entity.DomainEvents)
-                {
-                    Activity.Current?.AddEvent(new ActivityEvent(domainEvent.GetType().Name));
-                    foreach (var publisher in catalog.PublishersOf(domainEvent.GetType()))
-                    {
-                        RefuseAGlobalEventOfATenant(publisher.Message, aggregate);
-                        var envelope = Envelope(publisher.Message, context.Schema) with
-                        {
-                            AggregateId = KeyOf(aggregate),
-                            AggregateVersion = aggregate.Entity.Version,
-                        };
-                        entries.Add(
-                            new(context.Schema, envelope, MessageJson.Serialize(publisher.Map(scope, domainEvent)))
-                        );
-                    }
-                }
-            }
+                entries.AddRange(Raised(scope, context, aggregate, aggregate.Entity.Version, Envelope));
+        }
+
+        // The deletion is the last change of an aggregate and no version is stored for it: its events carry the
+        // one after the last stored, so a consumer that keeps the latest state never takes them for old.
+        foreach (var aggregate in deleted)
+        {
+            var context = (ModuleDbContext)aggregate.Context;
+            entries.AddRange(Raised(scope, context, aggregate, aggregate.Entity.Version + 1, Envelope));
         }
 
         entries.AddRange(pending.Messages.Select(sent => Sent(sent, trigger.ModuleName, now, Envelope)));
@@ -124,5 +134,29 @@ internal sealed class OutboxComposer(MessageCatalog catalog, TimeProvider time)
         var value = aggregate.Property(key.Name).CurrentValue;
         var stored = key.GetTypeMapping().Converter is { } converter ? converter.ConvertToProvider(value) : value;
         return Convert.ToString(stored, CultureInfo.InvariantCulture);
+    }
+
+    private IEnumerable<OutboxEntry> Raised(
+        IServiceProvider scope,
+        ModuleDbContext context,
+        EntityEntry<IAggregateRoot> aggregate,
+        long version,
+        Func<MessageDescriptor, string, MessageEnvelope> envelope
+    )
+    {
+        foreach (var domainEvent in aggregate.Entity.DomainEvents)
+        {
+            Activity.Current?.AddEvent(new ActivityEvent(domainEvent.GetType().Name));
+            foreach (var publisher in catalog.PublishersOf(domainEvent.GetType()))
+            {
+                RefuseAGlobalEventOfATenant(publisher.Message, aggregate);
+                var stamped = envelope(publisher.Message, context.Schema) with
+                {
+                    AggregateId = KeyOf(aggregate),
+                    AggregateVersion = version,
+                };
+                yield return new(context.Schema, stamped, MessageJson.Serialize(publisher.Map(scope, domainEvent)));
+            }
+        }
     }
 }

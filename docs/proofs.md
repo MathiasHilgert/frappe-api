@@ -101,6 +101,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | A kill between the call and the commit records one effect | `CalibrationTests.KilledBetweenTheProvidersAnswerAndTheCommit_AsksBeforeItRepeats_AndHasOneEffect` |
 | A message older than the provider's memory goes to the dead letters | `CalibrationTests.MessageOlderThanTheProvidersMemory_GoesToTheDeadLetters_WithoutACall` |
 | External effects never run inside a unit of work | `FRAPPE1006` |
+| An aggregate deleted in the unit of work that changed it still publishes what it raised | `MessagingTests.AggregateDeletedInTheUnitOfWorkThatChangedIt_StillPublishesWhatItRaised`, `OutboxComposerTests.DeletedAggregate_PublishesWhatItRaised_AtTheVersionAfterTheLastStored` |
 | A unit of work that failed leaves no message for the next one | `ExternalEffectTests.MessageOfAUnitOfWorkThatFailed_IsNotSentByTheNextOne` |
 | One failing tenant does not stop the others | `JobTests.OneFailingTenant_DoesNotStopTheOthers_AndItsRunIsDeadLettered` |
 | Jobs refuses to start with no directory of tenants | `HostRoleTests.Jobs_OutsideDevelopment_WithoutATenantDirectory_RefusesToStart_AndSaysWhy` |

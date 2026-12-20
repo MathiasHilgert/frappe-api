@@ -17,6 +17,9 @@ public sealed record IncomingMessage<T>(T Payload, MessageEnvelope Envelope, boo
 
     public DateTimeOffset OccurredAt => Envelope.Time;
 
-    /// <summary>The committed version of the aggregate that raised the message, when there is one.</summary>
+    /// <summary>
+    /// The committed version of the aggregate that raised the message, when there is one. What an aggregate raised
+    /// as it was deleted carries the version after its last committed one.
+    /// </summary>
     public long? AggregateVersion => Envelope.AggregateVersion;
 }

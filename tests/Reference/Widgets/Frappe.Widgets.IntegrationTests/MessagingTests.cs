@@ -5,6 +5,8 @@ using Frappe.Widgets.Application.Ledger.RequestInspection;
 using Frappe.Widgets.Application.Widgets.ArchiveWidget;
 using Frappe.Widgets.Contracts.Commands;
 using Frappe.Widgets.Contracts.Events;
+using Frappe.Widgets.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 using TUnit.Assertions.Enums;
 
 namespace Frappe.Widgets.IntegrationTests;
@@ -106,6 +108,41 @@ public sealed class MessagingTests(WidgetsApp app)
         await Assert.That(await OutboxAsync<string>(tenant, "max(source)", assembled)).IsEqualTo("frappe.widgets");
         await Assert.That(await OutboxAsync<long>(tenant, "count(*)", archived)).IsEqualTo(1);
         await Assert.That(await OutboxAsync<string>(tenant, "max(payload)", assembled)).DoesNotContain("version");
+    }
+
+    [Test]
+    public async Task AggregateDeletedInTheUnitOfWorkThatChangedIt_StillPublishesWhatItRaised()
+    {
+        var tenant = await app.NewTenantAsync();
+        var client = app.WidgetsClientFor(tenant);
+        var id = await client.AssembleAsync();
+        using MetricRecorder counted = new("frappe.widgets.widget.archived");
+
+        var outcome = await client.ChangeAsync(
+            async (services, token) =>
+            {
+                var widgets = services.GetRequiredService<WidgetsDbContext>().Widgets;
+                var widget = await widgets.SingleAsync(one => one.Id == id, token);
+                var archived = widget.Archive(TimeProvider.System.GetUtcNow());
+                widgets.Remove(widget);
+                return archived;
+            }
+        );
+
+        await Assert.That(outcome.Status).IsEqualTo(TriggerStatus.Succeeded);
+        await Assert
+            .That(await app.ScalarAsOwnerAsync<long>($"SELECT count(*) FROM widgets.widgets WHERE id = '{id.Value}'"))
+            .IsEqualTo(0);
+
+        // The deletion is the last change of the aggregate: its events carry the version after the stored one.
+        var archivedEvent = $"subject = '{StatusChanged}' AND aggregate_id = '{id.Value}' AND aggregate_version = 2";
+        await Assert.That(await OutboxAsync<long>(tenant, "count(*)", archivedEvent)).IsEqualTo(1);
+        await Assert
+            .That(await OutboxAsync<string>(tenant, "max(payload)", archivedEvent))
+            .Contains(WidgetArchivedPublisher.Status);
+
+        // And it is counted, like any event of a change that committed.
+        await Assert.That(counted.Measurements.Count).IsEqualTo(1);
     }
 
     [Test]
