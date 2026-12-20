@@ -8,5 +8,7 @@ internal sealed class MadeUpFiles(Dictionary<string, string> files) : ICatalogue
 {
     public IReadOnlyCollection<string> Names => files.Keys;
 
+    public void Add(string name, string content) => files.Add(name, content);
+
     public Stream Open(string name) => new MemoryStream(Encoding.UTF8.GetBytes(files[name]));
 }

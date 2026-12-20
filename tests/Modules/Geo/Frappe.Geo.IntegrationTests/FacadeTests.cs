@@ -92,8 +92,25 @@ public sealed class FacadeTests(GeoApp app)
         await Assert.That(locality.Error.Code).IsEqualTo(LocalityErrors.NotFoundCode);
     }
 
+    [Test]
+    public async Task Facade_ListsTheHolidaysOfAPlace_AndTheYearsItHasNoCalendarFor()
+    {
+        var holidays = await AskAsync(
+            (geo, token) => geo.ListHolidaysAsync("ar", null, "ar-14014010", new(2093, 1, 1), new(2093, 3, 31), token)
+        );
+        var refused = await AskAsync(
+            (geo, token) => geo.ListHolidaysAsync("AR", null, null, new(2093, 3, 31), new(2093, 1, 1), token)
+        );
+
+        await Assert.That(holidays.Value.Holidays).IsEmpty();
+        await Assert
+            .That(holidays.Value.Missing)
+            .IsEquivalentTo(["AR/2093", "AR-14/2093", "AR-140077/2093"], CollectionOrdering.Matching);
+        await Assert.That(refused.Error.Kind).IsEqualTo(ErrorKind.Validation);
+    }
+
     /// <summary>Asks the way another module does: with the facade of the scope a business is working in.</summary>
-    private async Task<T> AskAsync<T>(Func<IGeoFacade, CancellationToken, ValueTask<T>> ask)
+    internal static async Task<T> AskAsync<T>(GeoApp app, Func<IGeoFacade, CancellationToken, ValueTask<T>> ask)
     {
         var client = app.ClientFor(await app.NewTenantAsync());
         T? answer = default;
@@ -106,4 +123,6 @@ public sealed class FacadeTests(GeoApp app)
         );
         return answer!;
     }
+
+    private Task<T> AskAsync<T>(Func<IGeoFacade, CancellationToken, ValueTask<T>> ask) => AskAsync(app, ask);
 }

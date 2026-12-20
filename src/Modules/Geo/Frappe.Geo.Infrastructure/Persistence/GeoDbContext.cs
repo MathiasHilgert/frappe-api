@@ -1,6 +1,7 @@
 using Frappe.Geo.Domain.Countries;
 using Frappe.Geo.Domain.Currencies;
 using Frappe.Geo.Domain.Divisions;
+using Frappe.Geo.Domain.Holidays;
 using Frappe.Geo.Domain.Languages;
 using Frappe.Geo.Domain.Localities;
 using Frappe.Platform.Persistence;
@@ -25,4 +26,10 @@ internal sealed class GeoDbContext(DbContextOptions<GeoDbContext> options) : Mod
     public DbSet<Division> Divisions => Set<Division>();
 
     public DbSet<Locality> Localities => Set<Locality>();
+
+    public DbSet<HolidayCategory> HolidayCategories => Set<HolidayCategory>();
+
+    public DbSet<HolidayCalendar> HolidayCalendars => Set<HolidayCalendar>();
+
+    public DbSet<Holiday> Holidays => Set<Holiday>();
 }

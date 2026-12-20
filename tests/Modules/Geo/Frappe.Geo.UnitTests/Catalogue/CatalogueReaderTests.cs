@@ -155,6 +155,22 @@ public sealed class CatalogueReaderTests
     [Arguments("notes.txt", "hello", "no such file")]
     [Arguments("countries/more/ZZ.json", Country, "no such file")]
     [Arguments("divisions/ZZ.txt", Head, "no such file")]
+    [Arguments("holidays/ZZ.json", "{}", "are all needed")]
+    [Arguments(
+        "holidays/ZZ.json",
+        """{ "officialTypes": {}, "categories": { "rest": null }, "communities": {}, "rules": [] }""",
+        "rest has no content"
+    )]
+    [Arguments(
+        "holidays/ZZ.json",
+        """{ "officialTypes": {}, "categories": {}, "communities": {}, "rules": [{ "key": "x", "name": { "en": "X" }, "date": { "kind": "easter" } }] }""",
+        "x has no category or no date"
+    )]
+    [Arguments(
+        "holidays/ZZ.json",
+        """{ "officialTypes": {}, "categories": {}, "communities": {}, "rules": [{ "key": "x", "name": { "en": "X" }, "category": "rest" }] }""",
+        "x has no category or no date"
+    )]
     public async Task FileThatCannotBeHeld_IsRefused_AndNamed(string file, string text, string says)
     {
         var failure = await Assert.That(async () => await ReadAsync(Good(file, text))).Throws<CatalogueFileException>();
