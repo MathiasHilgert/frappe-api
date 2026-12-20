@@ -115,7 +115,7 @@ check-images:
 smoke:
     eng/scripts/smoke-test.py
 
-# Print the Prometheus alert rules: the baseline, and one set per declared [Slo].
+# Print the Prometheus alert rules: the baseline, one set per declared [Slo], and each module's [Alert].
 alerts:
     @dotnet run --project src/Tools/Frappe.Cli -- alerts
 

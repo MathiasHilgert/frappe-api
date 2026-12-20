@@ -84,6 +84,8 @@ tests:
         values: "0+10x40"
       - series: 'frappe_platform_trigger_runs_total{frappe_trigger_outcome="Forbidden"}'
         values: "0x30 0+50x10"
+      - series: 'frappe_widgets_heartbeats_total'
+        values: "0+1x40"
     promql_expr_test:
       - expr: count(ALERTS{alertstate="firing"})
         eval_time: 39m
@@ -119,3 +121,40 @@ tests:
       - expr: count by (frappe_geo_address_operation) (ALERTS{alertname="FrappeGeoAddressCapNear",alertstate="firing"})
         eval_time: 39m
         exp_samples: [{ labels: '{frappe_geo_address_operation="Suggest"}', value: 1 }]
+
+  - name: a calibration nobody confirmed as undone, counted for the first time
+    interval: 1m
+    input_series:
+      - series: 'frappe_widgets_calibration_cancellation_unconfirmed_total'
+        values: "_x20 1x20"
+      - series: 'frappe_widgets_heartbeats_total'
+        values: "0+1x40"
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FrappeWidgetsCancellationUnconfirmed",alertstate="firing"})
+        eval_time: 10m
+        exp_samples: []
+      - expr: count(ALERTS{alertname="FrappeWidgetsCancellationUnconfirmed",alertstate="firing"})
+        eval_time: 25m
+        exp_samples: [{ value: 1 }]
+      - expr: count(ALERTS{alertname="FrappeWidgetsCancellationUnconfirmed",alertstate="firing"})
+        eval_time: 39m
+        exp_samples: []
+      - expr: count(ALERTS{alertname="FrappeWidgetsHeartbeatStopped",alertstate="firing"})
+        eval_time: 25m
+        exp_samples: []
+
+  - name: the housekeeping clock of widgets stops
+    interval: 1m
+    input_series:
+      - series: 'frappe_widgets_heartbeats_total{instance="one"}'
+        values: "0+1x20 20x40"
+      # Only one replica runs each tick: the one that never ran any says nothing about the clock.
+      - series: 'frappe_widgets_heartbeats_total{instance="other"}'
+        values: "0x60"
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FrappeWidgetsHeartbeatStopped",alertstate="firing"})
+        eval_time: 15m
+        exp_samples: []
+      - expr: count(ALERTS{alertname="FrappeWidgetsHeartbeatStopped",alertstate="firing"})
+        eval_time: 50m
+        exp_samples: [{ value: 1 }]

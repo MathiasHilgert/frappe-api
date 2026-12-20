@@ -36,7 +36,11 @@ public sealed class ContractSnapshotTests
 
     [Test]
     public Task AlertRules_MatchTheCommittedSnapshot() =>
-        VerifyAsync(AlertRules.Write(Objective.Of(AllModules.Descriptors)), "alerts", "yaml");
+        VerifyAsync(
+            AlertRules.Write(Objective.Of(AllModules.Descriptors), ModuleAlert.Of(AllModules.Descriptors)),
+            "alerts",
+            "yaml"
+        );
 
     private static string Lines(IEnumerable<string> lines) => string.Join('\n', lines) + "\n";
 
