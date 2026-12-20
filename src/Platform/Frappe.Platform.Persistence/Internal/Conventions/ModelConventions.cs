@@ -29,7 +29,10 @@ internal static class ModelConventions
             if (entity.GetGlobalAccess() is null)
                 MapTenant(modelBuilder, entity, context);
             else
+            {
                 EnsureNothingInItBelongsToATenant(entity);
+                KeepCascadesOffWhatIsOnlyRead(entity);
+            }
 
             foreach (var property in entity.GetProperties().ToList())
                 MapProperty(property);
@@ -75,6 +78,23 @@ internal static class ModelConventions
         // A referential action runs without row-level security: a cascade from a global row would delete the rows
         // of every tenant at once.
         foreach (var key in entity.GetForeignKeys().Where(key => key.PrincipalEntityType.GetGlobalAccess() is not null))
+            key.DeleteBehavior = DeleteBehavior.Restrict;
+    }
+
+    /// <summary>
+    /// A referential action writes without asking for the right to: deleting a row the application may write would
+    /// delete, or empty the key of, rows in a table it may only read.
+    /// </summary>
+    private static void KeepCascadesOffWhatIsOnlyRead(IMutableEntityType entity)
+    {
+        if (entity.GetGlobalAccess() != GlobalAccess.ReadOnly)
+            return;
+
+        foreach (
+            var key in entity
+                .GetForeignKeys()
+                .Where(key => key.PrincipalEntityType.GetGlobalAccess() == GlobalAccess.ReadWrite)
+        )
             key.DeleteBehavior = DeleteBehavior.Restrict;
     }
 

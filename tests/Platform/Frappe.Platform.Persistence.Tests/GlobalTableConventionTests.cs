@@ -67,6 +67,51 @@ public sealed class GlobalTableConventionTests
     }
 
     [Test]
+    public async Task ReadOnlyGlobalEntity_ThatPointsToAWritableOne_IsNeverDeletedWithIt()
+    {
+        var entities = Model(model =>
+        {
+            model.Entity<Place>().IsGlobal(GlobalAccess.ReadWrite).Ignore(place => place.Aliases);
+            model
+                .Entity<Visit>()
+                .IsGlobal(GlobalAccess.ReadOnly)
+                .HasOne<Place>()
+                .WithMany()
+                .HasForeignKey(visit => visit.PlaceId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // The application may delete the writable row, and a cascade would then write the table it may only read.
+        var visit = entities.Single(entity => entity.ClrType == typeof(Visit));
+        await Assert.That(visit.GetForeignKeys().Single().DeleteBehavior).IsEqualTo(DeleteBehavior.Restrict);
+    }
+
+    [Test]
+    [Arguments(GlobalAccess.ReadOnly, GlobalAccess.ReadOnly)]
+    [Arguments(GlobalAccess.ReadWrite, GlobalAccess.ReadWrite)]
+    [Arguments(GlobalAccess.ReadWrite, GlobalAccess.ReadOnly)]
+    public async Task GlobalEntity_ThatNoCascadeCouldWriteAgainstItsRights_KeepsItsDeleteBehavior(
+        GlobalAccess dependent,
+        GlobalAccess principal
+    )
+    {
+        var entities = Model(model =>
+        {
+            model.Entity<Place>().IsGlobal(principal).Ignore(place => place.Aliases);
+            model
+                .Entity<Visit>()
+                .IsGlobal(dependent)
+                .HasOne<Place>()
+                .WithMany()
+                .HasForeignKey(visit => visit.PlaceId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        var visit = entities.Single(entity => entity.ClrType == typeof(Visit));
+        await Assert.That(visit.GetForeignKeys().Single().DeleteBehavior).IsEqualTo(DeleteBehavior.Cascade);
+    }
+
+    [Test]
     public async Task GlobalEntity_ThatSharesATableWithATenant_IsRefused()
     {
         var act = () =>
