@@ -22,9 +22,12 @@ public static class PlatformErrors
         "The resource is not at the version named in If-Match."
     );
 
-    public static Error DependencyUnavailable(Type port)
-    {
-        ArgumentNullException.ThrowIfNull(port);
-        return Error.Unavailable(DependencyUnavailableCode, $"The required dependency {port.Name} is unavailable.");
-    }
+    /// <summary>
+    /// Something the trigger needs does not answer. It reaches whoever sent the request, so it does not say what: that
+    /// is in the logs.
+    /// </summary>
+    public static readonly Error DependencyUnavailable = Error.Unavailable(
+        DependencyUnavailableCode,
+        "Something this request needs is out of reach: wait the seconds Retry-After says, then send it again."
+    );
 }

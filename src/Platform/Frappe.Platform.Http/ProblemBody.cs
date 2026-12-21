@@ -9,7 +9,7 @@ namespace Frappe.Platform.Http;
 /// <param name="Code">The stable code of the error; clients localize by it.</param>
 /// <param name="Detail">What is wrong, always in English, for a developer. Never show it to a person: translate by the code.</param>
 /// <param name="TraceId">The trace of the request.</param>
-public sealed record ProblemBody(string Type, string Title, int Status, string Code, string Detail, string? TraceId)
+public sealed record ProblemBody(string Type, string Title, int Status, string Code, string Detail, string TraceId)
 {
     /// <summary>Declares that an endpoint may answer a status with a problem.</summary>
     public static ProducesResponseTypeMetadata Response(int status) =>

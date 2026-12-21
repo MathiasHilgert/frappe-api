@@ -8,6 +8,7 @@ using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Http;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Cors.Infrastructure;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Routing;
@@ -30,6 +31,9 @@ internal static class ApiSetup
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<ApiOptions>, ApiOptionsValidator>());
 
         services.AddProblemDetails(problems => problems.CustomizeProblemDetails = Problems.Complete);
+
+        // After the framework's own, which is asked first.
+        services.AddSingleton<IProblemDetailsWriter, ProblemWriter>();
 
         services
             .AddOptions<KestrelServerOptions>()

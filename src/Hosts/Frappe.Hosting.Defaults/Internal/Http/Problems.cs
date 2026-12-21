@@ -2,6 +2,7 @@ using Frappe.Platform.Http;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Frappe.Hosting.Defaults.Internal.Http;
@@ -62,7 +63,9 @@ internal static class Problems
         // The title is for people and follows the request's language; the code is what a client reads, and the
         // detail stays in English for developers.
         var locale = http.Features.Get<RequestLocale>()?.Current.Value;
-        problem.Title = ProblemTitles.Of(code as string, status, locale) ?? problem.Title;
+        problem.Title = ProblemTitles.Of(code as string, status, locale)
+            ?? problem.Title
+            ?? ReasonPhrases.GetReasonPhrase(status);
 
         // Every 400 has the shape of an invalid request: one that names no field (a route, a query, a body that
         // is not JSON at all) carries the list of invalid fields, empty.

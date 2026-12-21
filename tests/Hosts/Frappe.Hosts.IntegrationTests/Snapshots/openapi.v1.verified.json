@@ -4110,10 +4110,7 @@
             "description": "What is wrong, always in English, for a developer. Never show it to a person: translate by the code."
           },
           "traceId": {
-            "type": [
-              "null",
-              "string"
-            ],
+            "type": "string",
             "description": "The trace of the request."
           }
         },
@@ -4273,10 +4270,7 @@
             "description": "What is wrong, always in English, for a developer. Never show it to a person: translate by the code."
           },
           "traceId": {
-            "type": [
-              "null",
-              "string"
-            ],
+            "type": "string",
             "description": "The trace of the request."
           },
           "errors": {
