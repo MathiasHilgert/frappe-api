@@ -8,7 +8,8 @@ namespace Frappe.Hosting.Defaults.Internal.Http;
 
 /// <summary>
 /// The authentication step of every request: the <c>Authorization</c> header selects an authenticator by scheme.
-/// No header is an anonymous request; a credential nobody accepts is a 401, even on a public endpoint.
+/// No header is an anonymous request; a credential nobody accepts is a 401, even on a public endpoint. That answer
+/// waits for the rate limiter, so whoever tries credentials is counted like any caller with no session.
 /// </summary>
 internal static class Authentication
 {
@@ -25,7 +26,8 @@ internal static class Authentication
             var principal = await AuthenticateAsync(context, header);
             if (principal is null)
             {
-                await Problems.WriteAsync(context, StatusCodes.Status401Unauthorized);
+                context.Features.Set(RejectedCredential.Instance);
+                await next(context);
                 return;
             }
 
@@ -39,6 +41,12 @@ internal static class Authentication
 
         await next(context);
     }
+
+    /// <summary>Answers a credential nobody accepted, before anything runs for it.</summary>
+    public static Task RefuseAsync(HttpContext context, RequestDelegate next) =>
+        context.Features.Get<RejectedCredential>() is null
+            ? next(context)
+            : Problems.WriteAsync(context, StatusCodes.Status401Unauthorized);
 
     private static async ValueTask<ICurrentPrincipal?> AuthenticateAsync(HttpContext context, string header)
     {
