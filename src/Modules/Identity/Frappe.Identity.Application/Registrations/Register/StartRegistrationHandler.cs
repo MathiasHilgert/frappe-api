@@ -31,6 +31,17 @@ internal sealed class StartRegistrationHandler(
         )
             return LegalErrors.Outdated;
 
+        // The commit may land and its answer be lost: the registration is there, and running again must not make
+        // another
+        // with another code.
+        var id = await once.RunAsync(
+            nameof(RegistrationId),
+            _ => ValueTask.FromResult(RegistrationId.New()),
+            cancellationToken
+        );
+        if (await registrations.GetAsync(id, cancellationToken) is { } landed)
+            return RegistrationResponse.Of(landed);
+
         // Last, so whoever has to correct something does not have to wait to send it again.
         var refused = await once.RunAsync(
             nameof(ICodeAllowance),
@@ -40,7 +51,7 @@ internal sealed class StartRegistrationHandler(
         if (refused is { } wait)
             return CodeErrors.TooSoon(wait);
 
-        var registration = Registration.Start(registrant, command.PasswordHash, time.GetUtcNow());
+        var registration = Registration.Start(id, registrant, command.PasswordHash, time.GetUtcNow());
         registrations.Add(registration);
         afterCommit.Run(() => IdentityTelemetry.Code(CodePurpose.Registration, CodeOutcome.Asked));
         return RegistrationResponse.Of(registration);

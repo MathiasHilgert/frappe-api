@@ -51,17 +51,15 @@ internal sealed class Registration : AggregateRoot<RegistrationId>
 
     public EmailCode Code { get; private set; } = null!;
 
-    public static Registration Start(Registrant registrant, PasswordHash passwordHash, DateTimeOffset now)
+    public static Registration Start(
+        RegistrationId id,
+        Registrant registrant,
+        PasswordHash passwordHash,
+        DateTimeOffset now
+    )
     {
         ArgumentNullException.ThrowIfNull(registrant);
-        Registration registration = new(
-            RegistrationId.New(),
-            passwordHash,
-            registrant.Locale,
-            registrant.Terms,
-            registrant.Privacy,
-            now
-        )
+        Registration registration = new(id, passwordHash, registrant.Locale, registrant.Terms, registrant.Privacy, now)
         {
             GivenName = registrant.GivenName,
             FamilyName = registrant.FamilyName,

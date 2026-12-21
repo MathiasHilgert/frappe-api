@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using Frappe.Platform.Domain;
 using Frappe.Platform.Primitives;
 
@@ -21,7 +22,7 @@ internal sealed record PersonName : IValueObject<string>
     public static Result<PersonName> Create(string? value)
     {
         var name = value?.Trim() ?? string.Empty;
-        return name.Length is > 0 and <= MaxLength && !name.Any(IsOfNoName) && !HoldsAnAddress(name)
+        return name.Length is > 0 and <= MaxLength && IsOfAPerson(name)
             ? new PersonName(name)
             : Error.Validation(InvalidCode, "A name has 1 to 80 characters, with no digits and nothing of an address.");
     }
@@ -30,6 +31,17 @@ internal sealed record PersonName : IValueObject<string>
 
     // A personal value never appears in a log or a debugger string.
     public override string ToString() => "***";
+
+    // Many characters look like a digit or a dot and are another one. They are judged as what they look like, and the
+    // name is kept as it was written.
+    private static bool IsOfAPerson(string name)
+    {
+        if (name.EnumerateRunes().Contains(Rune.ReplacementChar))
+            return false;
+
+        var plain = name.Normalize(NormalizationForm.FormKC);
+        return !name.Any(IsOfNoName) && !plain.Any(IsOfNoName) && !HoldsAnAddress(plain);
+    }
 
     // Digits make a phone number. The marks that join letters are of some alphabets; the other characters nobody sees
     // are only good to hide an address.

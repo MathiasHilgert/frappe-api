@@ -165,7 +165,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | Whoever registers the address of somebody else first gets nothing: the password is the one of the registration whose code was given | `RegistrationTests.PasswordThatCounts_IsTheOneOfTheRegistrationWhoseCodeWasGiven`, `RegistrationTests.Mail_IsInTheLanguageTheyRegisteredIn_WithTheCodeAndTheButton` |
 | A code of a mail has five tries, however many come at once, and opens one session | `RegistrationTests.ManyWrongCodesAtOnce_GetNoMoreThanFiveTries`, `RegistrationTests.FiveWrongCodes_SpendIt_AndTheRightOneNoLongerWorks`, `RegistrationTests.Code_IsUsedOnce` |
 | An address is sent one code a minute and five an hour | `RegistrationTests.AskingWithinTheMinute_IsTold_HowLongToWait`, `CodeAllowanceTests.Address_HasOneCodeAMinute_AndFiveAnHour_WithoutTheStoreLearningIt` |
-| What is counted outside the database is counted once, however many attempts a request takes | `LostConnectionTests` |
+| What is counted outside the database is counted once, however many attempts a request takes | `LostConnectionTests`, `RetriedRegistrationTests` |
 | The database shows no name, no address, no password and no token of a person | `RegistrationTests.NothingThatIdentifiesAPerson_NorOpensTheirAccount_IsReadableInTheDatabase` |
 | A leaked password is refused, the service that lists them learns five characters of a hash, and its silence stops nobody | `RegistrationTests.LeakedPassword_IsRefused_AndDoesNotMakeThemWait`, `LeakedPasswordsGatewayTests` |
 | Logs never show a personal value | `ContactLoggingTests`, `PersonalDataTests.PersonalValue_NeverShowsItself_AloneNorInsideARecord` |

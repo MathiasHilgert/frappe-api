@@ -19,5 +19,10 @@ internal static class Fixtures
     );
 
     public static Registration Registration() =>
-        Domain.Registrations.Registration.Start(Martina, new PasswordHash("$argon2id$hash"), Noon);
+        Domain.Registrations.Registration.Start(
+            RegistrationId.New(),
+            Martina,
+            new PasswordHash("$argon2id$hash"),
+            Noon
+        );
 }
