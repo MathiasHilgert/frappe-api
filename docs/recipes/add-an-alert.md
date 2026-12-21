@@ -30,7 +30,8 @@ internal static class OrdersTelemetry
 - `Grows` and `By` take the counter and its labels as the code names them, with dots, for a counter with no unit. The
   summary and an `Expression` take the names Prometheus gives them: `frappe_orders_kitchen`,
   `frappe_orders_late_total`.
-- Nothing checks that the metric exists: the case in `alerts.tests.yaml` and a look at the running stack do.
+- A test checks that the code makes the metric, and not that it has the labels the alert names: the case in
+  `alerts.tests.yaml` and a look at the running stack do.
 - An alert tells a person to do something. What nobody would act on is a metric, and not an alert.
 - `Page` wakes someone up. Use it when waiting until the morning costs data or money; everything else is a `Ticket`.
 - An objective of a command is not an alert of the module: declare it with `[Slo]`.

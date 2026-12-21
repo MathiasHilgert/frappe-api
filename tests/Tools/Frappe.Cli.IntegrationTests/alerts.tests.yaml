@@ -122,6 +122,19 @@ tests:
         eval_time: 39m
         exp_samples: [{ labels: '{frappe_geo_address_operation="Suggest"}', value: 1 }]
 
+  - name: the first address call past 80% of a cap, on a counter that did not exist
+    interval: 1m
+    input_series:
+      - series: 'frappe_geo_address_cap_near_total{frappe_geo_address_operation="Resolve"}'
+        values: "_x20 1x100"
+    promql_expr_test:
+      - expr: count by (frappe_geo_address_operation) (ALERTS{alertname="FrappeGeoAddressCapNear",alertstate="firing"})
+        eval_time: 25m
+        exp_samples: [{ labels: '{frappe_geo_address_operation="Resolve"}', value: 1 }]
+      - expr: count by (frappe_geo_address_operation) (ALERTS{alertname="FrappeGeoAddressCapNear",alertstate="firing"})
+        eval_time: 1h30m
+        exp_samples: []
+
   - name: a calibration nobody confirmed as undone, counted for the first time
     interval: 1m
     input_series:

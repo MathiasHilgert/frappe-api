@@ -10,6 +10,7 @@
     <None Include="alerts.tests.yaml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Hosts\Frappe.Hosting.Defaults\Frappe.Hosting.Defaults.csproj" />
     <ProjectReference Include="..\..\..\src\Hosts\Frappe.Hosting.Modules\Frappe.Hosting.Modules.csproj" />
     <ProjectReference Include="..\..\..\src\Tools\Frappe.Cli\Frappe.Cli.csproj" />
     <ProjectReference Include="..\..\Reference\Widgets\Frappe.Widgets.Infrastructure\Frappe.Widgets.Infrastructure.csproj" />
