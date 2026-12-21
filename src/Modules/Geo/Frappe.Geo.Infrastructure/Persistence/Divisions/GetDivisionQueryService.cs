@@ -14,34 +14,36 @@ internal sealed class GetDivisionQueryService(GeoDbContext context, ICurrentLoca
         CancellationToken cancellationToken
     )
     {
-        var division = await context
-            .Divisions.AsNoTracking()
-            .Where(division => division.Id == code && (country == null || division.Country == country))
-            .Select(division => new
+        var division = await (
+            from one in context.Divisions.AsNoTracking()
+            join kind in context.DivisionKinds.AsNoTracking()
+                on new { one.Country, Code = one.Kind } equals new { kind.Country, kind.Code }
+            where one.Id == code && (country == null || one.Country == country)
+            select new
             {
-                division.Id,
-                division.Country,
-                division.Kind,
-                division.Name,
-                division.Parent,
-                division.TimeZone,
-                division.IsRetired,
-            })
-            .FirstOrDefaultAsync(cancellationToken);
+                one.Id,
+                one.Country,
+                one.Kind,
+                KindName = kind.Name,
+                one.Name,
+                one.Parent,
+                one.TimeZone,
+                one.IsRetired,
+            }
+        ).FirstOrDefaultAsync(cancellationToken);
         if (division is null)
             return null;
 
-        var kinds = await KindNames.ReadAsync(context, current, division.Country, cancellationToken);
         var above = await DivisionChains.ReadAsync(
             context,
-            kinds,
+            current.Locale,
             division.Parent is { } parent ? [parent] : [],
             cancellationToken
         );
         return new(
             division.Id.Value,
             division.Country.Value,
-            kinds.Of(division.Kind),
+            new(division.Kind, division.KindName.For(current.Locale)),
             division.Name,
             above.Find(division.Parent),
             above.From(division.Parent),

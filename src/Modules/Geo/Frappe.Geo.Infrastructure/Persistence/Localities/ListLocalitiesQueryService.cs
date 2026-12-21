@@ -2,7 +2,6 @@ using Frappe.Geo.Application.Localities.ListLocalities;
 using Frappe.Geo.Domain.Countries;
 using Frappe.Geo.Domain.Divisions;
 using Frappe.Geo.Domain.Localities;
-using Frappe.Geo.Infrastructure.Persistence.Divisions;
 using Frappe.Platform.Application.Abstractions.Localization;
 using Microsoft.EntityFrameworkCore;
 
@@ -37,7 +36,7 @@ internal sealed class ListLocalitiesQueryService(GeoDbContext context, ICurrentL
     ) =>
         await LocalityPlaces.SummariesAsync(
             context,
-            await KindNames.ReadAsync(context, current, filter.Country, cancellationToken),
+            current.Locale,
             Matching(filter, await HeldAsync(filter, cancellationToken))
                 .OrderBy(locality => locality.Name)
                 .ThenBy(locality => locality.Id)

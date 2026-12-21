@@ -74,7 +74,7 @@ public sealed class HolidayJobTests(GeoApp app)
         await RunAsync(new DateTimeOffset(2085, 1, 1, 3, 0, 0, TimeSpan.Zero));
 
         var found = await FacadeTests.AskAsync(app, (geo, token) =>
-            geo.ListHolidaysAsync("AR", null, null, new(2085, 12, 25), new(2085, 12, 25), token)
+            geo.ListHolidaysAsync("AR", null, null, new(2085, 1, 1), new(2085, 12, 31), token)
         );
 
         var christmas = found.Value.Holidays.Single(holiday =>
@@ -83,7 +83,14 @@ public sealed class HolidayJobTests(GeoApp app)
         await Assert.That(christmas.Place).IsEqualTo(new GeoPlaceReference("AR", "Argentina", "country"));
         await Assert.That(christmas.Date).IsEqualTo(new DateOnly(2085, 12, 25));
         await Assert.That(christmas.IsDayOff).IsTrue();
+        await Assert.That((christmas.Category, christmas.Community)).IsEqualTo(("holiday", (string?)null));
         await Assert.That(found.Value.Missing).IsEmpty();
+
+        // Another module gets the codes, and not the names a person reads.
+        var kippur = found.Value.Holidays.Single(holiday =>
+            string.Equals(holiday.Key, "yom-kippur", StringComparison.Ordinal)
+        );
+        await Assert.That((kippur.Category, kippur.Community)).IsEqualTo(("non-working", "jewish"));
     }
 
     [Test]

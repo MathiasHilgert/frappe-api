@@ -26,7 +26,7 @@ internal sealed class ListHolidaysHandler(IListHolidaysQueryService holidays, IC
         var locale = current.Locale;
 
         // Every place is named once, here: a holiday, a calendar and a gap each come with the place to show.
-        var named = (await holidays.DivisionsAsync(query.Country, places, cancellationToken)).ToDictionary(
+        var named = (await holidays.DivisionsAsync(places, cancellationToken)).ToDictionary(
             division => division.Code,
             StringComparer.Ordinal
         );

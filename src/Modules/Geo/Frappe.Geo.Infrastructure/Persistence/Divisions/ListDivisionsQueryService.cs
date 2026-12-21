@@ -37,25 +37,28 @@ internal sealed class ListDivisionsQueryService(GeoDbContext context, ICurrentLo
         CancellationToken cancellationToken
     )
     {
-        var page = await Matching(filter)
-            .OrderBy(division => division.Name)
-            .ThenBy(division => division.Id)
-            .Skip(skip)
-            .Take(take)
-            .Select(division => new
+        var page = await (
+            from division in Matching(filter)
+            join kind in context.DivisionKinds.AsNoTracking()
+                on new { division.Country, Code = division.Kind } equals new { kind.Country, kind.Code }
+            orderby division.Name, division.Id
+            select new
             {
                 division.Id,
                 division.Name,
                 division.Kind,
+                KindName = kind.Name,
                 division.Parent,
-            })
+            }
+        )
+            .Skip(skip)
+            .Take(take)
             .ToListAsync(cancellationToken);
 
         // What holds each one comes with it, read for the whole page at once.
-        var kinds = await KindNames.ReadAsync(context, current, filter.Country, cancellationToken);
         var above = await DivisionChains.ReadAsync(
             context,
-            kinds,
+            current.Locale,
             page.Where(division => division.Parent is not null).Select(division => division.Parent!.Value),
             cancellationToken
         );
@@ -64,7 +67,7 @@ internal sealed class ListDivisionsQueryService(GeoDbContext context, ICurrentLo
             .. page.Select(division => new DivisionSummary(
                 division.Id.Value,
                 division.Name,
-                kinds.Of(division.Kind),
+                new(division.Kind, division.KindName.For(current.Locale)),
                 above.Find(division.Parent),
                 above.From(division.Parent)
             )),

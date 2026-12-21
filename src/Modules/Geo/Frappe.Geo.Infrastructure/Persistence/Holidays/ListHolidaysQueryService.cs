@@ -3,7 +3,6 @@ using Frappe.Geo.Application.Places;
 using Frappe.Geo.Domain.Countries;
 using Frappe.Geo.Domain.Divisions;
 using Frappe.Geo.Domain.Localities;
-using Frappe.Geo.Infrastructure.Persistence.Divisions;
 using Frappe.Platform.Application.Abstractions.Localization;
 using Frappe.Platform.Domain;
 using Microsoft.EntityFrameworkCore;
@@ -23,30 +22,32 @@ internal sealed class ListHolidaysQueryService(GeoDbContext context, ICurrentLoc
             .FirstOrDefaultAsync(cancellationToken);
 
     public async Task<IReadOnlyList<PlaceReference>> DivisionsAsync(
-        CountryCode country,
         IReadOnlyList<string> places,
         CancellationToken cancellationToken
     )
     {
         // A place that is no division, as the country, is just not among them.
         DivisionCode[] codes = [.. places.Select(DivisionCode.From)];
-        var found = await context
-            .Divisions.AsNoTracking()
-            .Where(division => codes.Contains(division.Id))
-            .Select(division => new
+        var found = await (
+            from division in context.Divisions.AsNoTracking()
+            join kind in context.DivisionKinds.AsNoTracking()
+                on new { division.Country, Code = division.Kind } equals new { kind.Country, kind.Code }
+            where codes.Contains(division.Id)
+            select new
             {
                 division.Id,
                 division.Name,
                 division.Kind,
-            })
-            .ToListAsync(cancellationToken);
-        if (found.Count == 0)
-            return [];
-
-        var kinds = await KindNames.ReadAsync(context, current, country, cancellationToken);
+                KindName = kind.Name,
+            }
+        ).ToListAsync(cancellationToken);
         return
         [
-            .. found.Select(division => new PlaceReference(division.Id.Value, division.Name, kinds.Of(division.Kind))),
+            .. found.Select(division => new PlaceReference(
+                division.Id.Value,
+                division.Name,
+                new(division.Kind, division.KindName.For(current.Locale))
+            )),
         ];
     }
 

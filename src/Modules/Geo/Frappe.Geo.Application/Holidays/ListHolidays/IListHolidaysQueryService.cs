@@ -11,9 +11,8 @@ internal interface IListHolidaysQueryService
     /// <summary>The name of a country, or nothing when the catalogue does not have it.</summary>
     Task<LocalizedText?> CountryNameAsync(CountryCode country, CancellationToken cancellationToken);
 
-    /// <summary>The divisions among these places of a country, each as a place to show.</summary>
+    /// <summary>The divisions among these places, each as a place to show.</summary>
     Task<IReadOnlyList<PlaceReference>> DivisionsAsync(
-        CountryCode country,
         IReadOnlyList<string> places,
         CancellationToken cancellationToken
     );
