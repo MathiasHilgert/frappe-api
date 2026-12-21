@@ -8,13 +8,13 @@ A module is five projects. Put the code in the first row that fits; the build fa
 | Application | One folder per use case: the command or query, its handler, its publishers; ports; sagas | Its own Domain, any module's Contracts |
 | Contracts | Integration events, asynchronous commands, the facade: public, plain values only | Nothing of the module |
 | Infrastructure | The module class, the DbContext, repositories, query services, gateways | Its own layers, any module's Contracts, libraries |
-| Presentation | One folder per use case: endpoints, request records, subscribers, jobs | Its own layers, any module's Contracts; never EF Core |
+| Presentation | One folder per use case: endpoints, request records, subscribers, jobs, operator commands | Its own layers, any module's Contracts; never EF Core |
 
 The matrix itself is `eng/Directory.Build.targets`. Do not change it without asking.
 
 ## How a request travels
 
-1. A trigger (endpoint, subscriber, job or facade) builds the command. It holds no rule.
+1. A trigger (endpoint, subscriber, job, operator command or facade) builds the command. It holds no rule.
 2. The pipeline opens the unit of work, sets the tenant and authorizes.
 3. The handler loads the aggregate through its port and calls one method of it.
 4. The aggregate decides, and raises a domain event.

@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using Frappe.Identity.Application.Codes;
 using Frappe.Identity.Application.Ports;
 using Frappe.Identity.Domain.Codes;
+using Frappe.Identity.Domain.EmailChanges;
 using Frappe.Identity.Domain.PasswordResets;
 using Frappe.Identity.Domain.Registrations;
 using Microsoft.Extensions.Options;
@@ -21,6 +22,8 @@ internal sealed class KeyedCodes(IOptions<IdentityOptions> options) : ICodes
         Of(CodePurpose.Registration, registration.Value, number);
 
     public OneTimeCode Of(PasswordResetId reset, int number) => Of(CodePurpose.PasswordReset, reset.Value, number);
+
+    public OneTimeCode Of(EmailChangeId change, int number) => Of(CodePurpose.EmailChange, change.Value, number);
 
     private OneTimeCode Of(CodePurpose purpose, Guid requestId, int number)
     {

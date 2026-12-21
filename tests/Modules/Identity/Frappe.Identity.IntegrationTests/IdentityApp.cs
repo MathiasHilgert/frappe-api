@@ -5,6 +5,7 @@ using Frappe.Identity.Infrastructure;
 using Frappe.Identity.Infrastructure.Codes;
 using Frappe.Identity.Infrastructure.Passwords;
 using Frappe.Identity.IntegrationTests.Sessions;
+using Frappe.Platform.Scheduling;
 using Frappe.Platform.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -23,6 +24,8 @@ public class IdentityApp() : FrappeApp([new IdentityModule()]), IAsyncInitialize
     /// </summary>
     public ConcurrentDictionary<string, Func<Task>> WhileChecking { get; } = new(StringComparer.Ordinal);
 
+    internal JobLauncher Launcher => Services.GetRequiredService<JobLauncher>();
+
     public Task InitializeAsync() => StartAsync();
 
     protected override void ConfigureSettings(IDictionary<string, string?> settings)
@@ -36,6 +39,7 @@ public class IdentityApp() : FrappeApp([new IdentityModule()]), IAsyncInitialize
     protected override void Configure(IServiceCollection services)
     {
         services.AddHttpClient(nameof(ILeakedPasswords)).ConfigurePrimaryHttpMessageHandler(() => new LeaksServer());
+        services.AddFrappeJobLauncher();
         services.Replace(
             ServiceDescriptor.Singleton<IPasswordHasher>(new WatchedHasher(new Argon2PasswordHasher(), WhileChecking))
         );

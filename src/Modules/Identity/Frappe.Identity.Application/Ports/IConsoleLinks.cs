@@ -1,4 +1,5 @@
 using Frappe.Identity.Domain.Codes;
+using Frappe.Identity.Domain.EmailChanges;
 using Frappe.Identity.Domain.PasswordResets;
 
 namespace Frappe.Identity.Application.Ports;
@@ -26,4 +27,10 @@ internal interface IConsoleLinks
     /// works on any device: whoever reads the mail chooses the password, whoever asked for it.
     /// </summary>
     Uri ChoosePassword(PasswordResetId reset, OneTimeCode code);
+
+    /// <summary>
+    /// The page that confirms another address, with the code already written. It says which change it is of; only
+    /// whoever asked for it, signed in, can confirm it.
+    /// </summary>
+    Uri ConfirmEmail(EmailChangeId change, OneTimeCode code);
 }

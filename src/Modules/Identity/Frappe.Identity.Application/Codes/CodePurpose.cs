@@ -5,4 +5,5 @@ internal enum CodePurpose
 {
     Registration = 0,
     PasswordReset = 1,
+    EmailChange = 2,
 }

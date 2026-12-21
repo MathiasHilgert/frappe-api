@@ -1,5 +1,6 @@
 using Frappe.Identity.Application.Ports;
 using Frappe.Identity.Domain.Codes;
+using Frappe.Identity.Domain.EmailChanges;
 using Frappe.Identity.Domain.PasswordResets;
 using Microsoft.Extensions.Options;
 
@@ -15,6 +16,12 @@ internal sealed class ConsoleLinks(IOptions<IdentityOptions> options) : IConsole
     {
         ArgumentNullException.ThrowIfNull(code);
         return At($"choose-password#reset={reset.Value:D}&code={code.Value}");
+    }
+
+    public Uri ConfirmEmail(EmailChangeId change, OneTimeCode code)
+    {
+        ArgumentNullException.ThrowIfNull(code);
+        return At($"confirm-email#change={change.Value:D}&code={code.Value}");
     }
 
     public Uri Activate(OneTimeCode code)

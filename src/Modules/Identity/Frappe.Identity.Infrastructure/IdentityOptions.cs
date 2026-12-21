@@ -16,4 +16,7 @@ internal sealed class IdentityOptions
     /// is HTTPS everywhere but in the machine of a developer.
     /// </summary>
     public Uri? Console { get; init; }
+
+    /// <summary>Where somebody writes when the address of their account changed and it was not them.</summary>
+    public string Support { get; init; } = "soporte@frappe.la";
 }

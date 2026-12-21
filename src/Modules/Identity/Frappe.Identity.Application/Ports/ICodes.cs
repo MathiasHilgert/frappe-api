@@ -1,4 +1,5 @@
 using Frappe.Identity.Domain.Codes;
+using Frappe.Identity.Domain.EmailChanges;
 using Frappe.Identity.Domain.PasswordResets;
 using Frappe.Identity.Domain.Registrations;
 
@@ -19,4 +20,9 @@ internal interface ICodes
     /// <param name="reset">What the code is for.</param>
     /// <param name="number">Which code of that reset.</param>
     OneTimeCode Of(PasswordResetId reset, int number);
+
+    /// <summary>The same change and number always give the same code.</summary>
+    /// <param name="change">What the code is for.</param>
+    /// <param name="number">Which code of that change.</param>
+    OneTimeCode Of(EmailChangeId change, int number);
 }

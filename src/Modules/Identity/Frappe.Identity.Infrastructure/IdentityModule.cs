@@ -36,6 +36,8 @@ public sealed class IdentityModule : IModule
         module.Services.TryAddScoped<ISignInFailures, SignInFailures>();
         module.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IAuthenticator, SessionAuthenticator>());
         module.Services.TryAddSingleton<IConsoleLinks, ConsoleLinks>();
+        module.Services.TryAddSingleton<ISupport, Support>();
+        module.Services.TryAddScoped<IOldRequests, OldRequests>();
         module.Services.TryAddSingleton<IPasswordHasher, Argon2PasswordHasher>();
 
         // People register without it, so it holds nothing back. It is asked once: whoever is registering waits for the

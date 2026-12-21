@@ -1,7 +1,13 @@
 using System.Net;
+using Frappe.Identity.Application.Recoveries.GiveAccountBack;
+using Frappe.Identity.Domain.Recoveries;
+using Frappe.Identity.Domain.Subjects;
+using Frappe.Identity.IntegrationTests.EmailChanges;
 using Frappe.Identity.IntegrationTests.Passwords;
 using Frappe.Identity.IntegrationTests.Sessions;
+using Frappe.Platform.Primitives;
 using Frappe.Platform.Testing;
+using Frappe.Platform.Triggers;
 
 namespace Frappe.Identity.IntegrationTests.Registrations;
 
@@ -162,6 +168,47 @@ public sealed class LostConnectionTests(LostConnectionApp app)
         await Assert.That(changed.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
         await Assert.That(asked).IsEqualTo(1);
         await Assert.That(await person.Client.IsSignedInAsync()).IsTrue();
+    }
+
+    [Test]
+    public async Task AddressWhoseAnswerIsLost_IsChanged_AndTheOldOneToldOnce()
+    {
+        var person = await app.SignedUpAsync();
+        var email = RegistrationSteps.NewAddress();
+        var change = await person.Client.AskedForAsync(email);
+        var code = await app.CodeAsync(email);
+
+        // The first commit is the one of the try; the second one moves the account.
+        app.LoseTheAnswerOf(commit: 2);
+        using var confirmed = await person.Client.ConfirmEmailAsync(change, code);
+        using var again = await person.Client.ConfirmEmailAsync(change, code);
+
+        await Assert.That(confirmed.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await Assert.That(again.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await Assert.That((await app.MailsAsync(person.Email, count: 2)).Count).IsEqualTo(2);
+    }
+
+    [Test]
+    public async Task AccountGivenBack_WhoseAnswerIsLost_IsTold_AsDone()
+    {
+        var person = await app.SignedUpAsync();
+        await app.MovedAsync(person, RegistrationSteps.NewAddress());
+
+        app.LoseTheAnswerOf(commit: 1);
+        var outcome = await app.SystemInNoTenant()
+            .SendAsync<GiveAccountBack, Result>(
+                new(
+                    Email.Create(person.Email).Value,
+                    OperatorNote.Create("Called").Value,
+                    OperatorNote.Create("Eva").Value
+                )
+            );
+
+        await Assert.That(outcome.Status).IsEqualTo(TriggerStatus.Succeeded);
+        var recorded = await app.ScalarAsOwnerAsync<long>(
+            $"SELECT count(*) FROM identity.account_recoveries WHERE subject_id = '{person.Id}'"
+        );
+        await Assert.That(recorded).IsEqualTo(1);
     }
 
     [Test]

@@ -23,7 +23,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 
 | Guarantee | Proof |
 | --- | --- |
-| The pipeline has one order, and only the four triggers run it | `TriggerPipelineTests`, `UnitOfWorkTests.TriggerWithEveryOptionalStep_RunsExactlyTheDeclaredOrder`, `HandlerTests.OnlyTheTriggers_RunThePipeline` |
+| The pipeline has one order, and only the five triggers run it | `TriggerPipelineTests`, `UnitOfWorkTests.TriggerWithEveryOptionalStep_RunsExactlyTheDeclaredOrder`, `HandlerTests.OnlyTheTriggers_RunThePipeline` |
 | No mediator | `ForbiddenPackageTests.ForbiddenPackage_IsInNoLockFileOfWhatShips` |
 | One handler per command and query, and no decorators | `HandlerTests.EveryCommandAndQuery_HasExactlyOneHandler`, `HandlerTests.NoHandler_DecoratesAnother` |
 | Consecutive reads outside a command see only the caller's tenant | `PoolerTests.ConsecutiveReads_WithNoCommandAround_SeeOnlyTheCallersTenant` |
@@ -177,6 +177,11 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | A password that changes ends every session but the one that changed it, and a reset is used once | `PasswordChangeTests.Change_ClosesEveryOtherSession_AndTheOneThatAsksGoesOn`, `PasswordResetTests.PersonWhoGivesTheCode_HasAnotherPassword_AndOnlyTheNewSession`, `PasswordResetTests.Reset_IsUsedOnce_AndTheOlderOnesWithIt`, `PasswordResetTests.TwoResetsOfAnAddress_GivenAtOnce_ChangeThePasswordOnce` |
 | A session that ended does not come back, and nobody who holds one keeps the owner from recovering the account | `PasswordChangeTests.SessionThatEndsDuringTheChange_DoesNotComeBack_NorTakesTheAccount`, `PasswordChangeTests.ResetSheAskedFor_SurvivesAChangeMadeFromASession` |
 | A session left open changes no password, and is no way to try them | `PasswordChangeTests.SessionLeftOpen_IsNotEnough_UntilTheyProveItIsThem`, `PasswordChangeTests.ProvingAndSigningIn_ShareTheirFailures` |
+| Another address counts only after its code, whoever had the previous one is told, and only who asked can confirm it | `EmailChangeTests.NewAddress_CountsOnlyAfterItsCode`, `EmailChangeTests.NewAddressGetsTheCode_AndTheOldOneIsTold`, `EmailChangeTests.ChangeOfSomebodyElse_IsNotFound_EvenWithItsCode` |
+| An account whose address was changed is given back for 30 days, by hand and on the server only, and it is written down | `GiveAccountBackTests`, `OperatorCommandHostTests` |
+| A change of address asked for before the password changed, or the account was given back, no longer counts | `EmailChangeTests.ChangeAskedForBeforeThePasswordChanged_NoLongerWorks`, `GiveAccountBackTests.ChangeWhoeverTookItLeftPending_DoesNotTakeItAgain` |
+| A new version of the terms or the privacy policy is pending until it is accepted, and blocks nothing | `ProfileTests.NewVersion_IsPendingUntilTheyAcceptIt_AndBlocksNothing` |
+| What nobody confirmed is deleted after a day, and what identifies people when it stops being of use | `DeleteOldRequestsTests` |
 | The database shows no name, no address, no password and no token of a person | `RegistrationTests.NothingThatIdentifiesAPerson_NorOpensTheirAccount_IsReadableInTheDatabase` |
 | A leaked password is refused, the service that lists them learns five characters of a hash, and its silence stops nobody | `RegistrationTests.LeakedPassword_IsRefused_AndDoesNotMakeThemWait`, `LeakedPasswordsGatewayTests` |
 | Logs never show a personal value | `ContactLoggingTests`, `PersonalDataTests.PersonalValue_NeverShowsItself_AloneNorInsideARecord` |

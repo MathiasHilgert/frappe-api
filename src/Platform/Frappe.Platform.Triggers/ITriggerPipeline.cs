@@ -2,7 +2,7 @@ namespace Frappe.Platform.Triggers;
 
 /// <summary>
 /// Runs a trigger as exactly one unit of work: opened, authorized and committed by the platform.
-/// Only the four triggers call it.
+/// Only the five triggers call it.
 /// </summary>
 public interface ITriggerPipeline
 {

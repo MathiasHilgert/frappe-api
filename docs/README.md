@@ -14,6 +14,7 @@ Each recipe starts with the command that creates the code; the rest is what only
 | Tell other modules that something happened | [Publish an integration event](recipes/publish-an-integration-event.md) |
 | React to something that happened | [React to an event](recipes/react-to-an-event.md) |
 | Do something on a schedule | [Add a job](recipes/add-a-job.md) |
+| Do something by hand, on the server | [Add an operator command](recipes/add-an-operator-command.md) |
 | Follow a process that takes minutes or days | [Add a saga](recipes/add-a-saga.md) |
 | Give a use case an HTTP endpoint | [Add an endpoint](recipes/add-an-endpoint.md) |
 | Change a table | [Change the schema](recipes/change-the-schema.md) |
