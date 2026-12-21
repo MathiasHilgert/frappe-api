@@ -1,5 +1,7 @@
 using System.Diagnostics.Metrics;
 using Frappe.Identity.Application.Codes;
+using Frappe.Identity.Application.Sessions;
+using Frappe.Identity.Domain.Sessions;
 using Frappe.Platform.Application.Abstractions;
 
 namespace Frappe.Identity.Application;
@@ -29,6 +31,16 @@ namespace Frappe.Identity.Application;
         ) > 0
         """
 )]
+// One person who forgets is a few. Three wrong for each right one, and many, is somebody trying lists of passwords.
+[Alert(
+    "FrappeIdentitySignInFailuresRise",
+    "Most sign-ins fail: somebody may be trying passwords.",
+    Expression = """
+        sum(increase(frappe_identity_sign_ins_total{frappe_identity_sign_in_outcome!="Opened"}[15m])) > 100
+        and sum(increase(frappe_identity_sign_ins_total{frappe_identity_sign_in_outcome!="Opened"}[15m]))
+          > 3 * (sum(increase(frappe_identity_sign_ins_total{frappe_identity_sign_in_outcome="Opened"}[15m])) or vector(0))
+        """
+)]
 internal static class IdentityTelemetry
 {
     public const string MeterName = "Frappe.Identity";
@@ -44,6 +56,18 @@ internal static class IdentityTelemetry
         "frappe.identity.leak_checks",
         description: "Passwords looked up in the known leaks, by whether the service answered."
     );
+
+    private static readonly Counter<long> SignIns = Meter.CreateCounter<long>(
+        "frappe.identity.sign_ins",
+        description: "Sign-ins, by method and by how they ended."
+    );
+
+    public static void SignedIn(SignInMethod method, SignInOutcome outcome) =>
+        SignIns.Add(
+            1,
+            new("frappe.identity.sign_in.method", method.ToString()),
+            new("frappe.identity.sign_in.outcome", outcome.ToString())
+        );
 
     public static void Code(CodePurpose purpose, CodeOutcome outcome) =>
         CodeCount.Add(

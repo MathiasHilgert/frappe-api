@@ -167,7 +167,12 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | An address is sent one code a minute and five an hour | `RegistrationTests.AskingWithinTheMinute_IsTold_HowLongToWait`, `CodeAllowanceTests.Address_HasOneCodeAMinute_AndFiveAnHour_WithoutTheStoreLearningIt` |
 | The Migrator starts with every module, whatever the modules need in the other hosts | `MigratorHostTests` |
 | Each unit of work of a run reads what the database holds by then | `ExternalEffectTests.EachUnitOfWork_ReadsWhatTheDatabaseHoldsByThen` |
-| What is counted outside the database is counted once, however many attempts a request takes | `LostConnectionTests`, `RetriedRegistrationTests` |
+| What is counted outside the database is counted once, however many attempts a request takes | `SignInWithPasswordTests.RequestThatRunsAgain_CountsOnce_AndGivesTheSameSession`, `LostConnectionTests`, `RetriedRegistrationTests` |
+| Signing in tells nobody whether an address has an account, and what fails is answered the same | `SignInTests.WrongPassword_AndAddressWithNoAccount_AreAnsweredTheSame`, `SignInWithPasswordTests.AddressWithNoAccount_IsCheckedToo_AndCountsAsAFailure` |
+| Ten failures make that place wait for that address, and never lock the account | `SignInTests.AfterTenFailures_ThatPlaceWaits_EvenWithTheRightPassword`, `SignInTests.GettingItRight_ForgetsTheFailures`, `SignInFailuresTests.Failures_AreCountedByPlace_SoNobodyKeepsSomebodyElseOut` |
+| A session that is closed or over stops working on its next request | `SessionTests.SessionThatIsClosed_StopsWorkingOnItsNextRequest`, `SessionTests.SessionThatIsOver_NoLongerWorks_NorIsListed`, `SessionTests.SessionOpenedBeforeTheyAllClosed_NoLongerWorks` |
+| A person sees and closes only their own sessions | `SessionTests.SessionOfSomebodyElse_IsNotFound_AndGoesOn`, `SessionTests.ClosingTheOthers_LeavesTheOneThatAsks_AndThoseOfOtherPeople` |
+| A password that changes while it is being checked opens no session | `SignInTests.PasswordThatChangesWhileItIsChecked_OpensNothing`, `SignInTests.ChangeThatIsAboutToCommit_IsWaitedFor` |
 | The database shows no name, no address, no password and no token of a person | `RegistrationTests.NothingThatIdentifiesAPerson_NorOpensTheirAccount_IsReadableInTheDatabase` |
 | A leaked password is refused, the service that lists them learns five characters of a hash, and its silence stops nobody | `RegistrationTests.LeakedPassword_IsRefused_AndDoesNotMakeThemWait`, `LeakedPasswordsGatewayTests` |
 | Logs never show a personal value | `ContactLoggingTests`, `PersonalDataTests.PersonalValue_NeverShowsItself_AloneNorInsideARecord` |

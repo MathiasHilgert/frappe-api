@@ -60,6 +60,7 @@ internal sealed class ConfirmRegistrationHandler(
             token => create.Handle(new(command.RegistrationId), token),
             SignInMethod.EmailCode,
             command.Device,
+            provenAt: null,
             cancellationToken
         );
 

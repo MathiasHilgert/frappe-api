@@ -18,6 +18,12 @@ internal sealed record SessionToken
 
     public static SessionToken New() => new(Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(Bytes)));
 
+    /// <summary>
+    /// The token somebody sends; none when it does not look like one, and there is nothing to look for.
+    /// </summary>
+    public static SessionToken? Read(string value) =>
+        Base64Url.IsValid(value, out var bytes) && bytes == Bytes ? new(value) : null;
+
     public byte[] Hash() => SHA256.HashData(Encoding.UTF8.GetBytes(Value));
 
     // It opens a session: it never appears in a log or a debugger string.

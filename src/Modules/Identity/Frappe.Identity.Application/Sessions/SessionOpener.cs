@@ -20,12 +20,18 @@ internal sealed class SessionOpener(
     /// <param name="earn">What gives whoever asks a session, and says whose it is.</param>
     /// <param name="method">How they proved who they are.</param>
     /// <param name="device">What they are on.</param>
+    /// <param name="provenAt">
+    /// When what they proved it with was read; <see langword="null"/> for now. A password that changes while it is
+    /// being
+    /// checked ends every session proven before, this one too.
+    /// </param>
     /// <param name="cancellationToken">Cancels the work.</param>
     /// <summary>Runs what earns the session, and opens it.</summary>
     public async ValueTask<Result<SessionResponse>> OpenAsync(
         Func<CancellationToken, ValueTask<Result<SubjectId>>> earn,
         SignInMethod method,
         DeviceName? device,
+        DateTimeOffset? provenAt,
         CancellationToken cancellationToken
     )
     {
@@ -46,7 +52,7 @@ internal sealed class SessionOpener(
                 if (subject.IsFailure)
                     return subject.Error;
 
-                var session = Session.Open(id, subject.Value, method, token, device, time.GetUtcNow());
+                var session = Session.Open(id, subject.Value, method, token, device, provenAt ?? time.GetUtcNow());
                 sessions.Add(session);
                 return SessionResponse.Of(session, token);
             },
