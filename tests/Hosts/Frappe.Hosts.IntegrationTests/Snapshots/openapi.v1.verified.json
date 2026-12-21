@@ -4249,6 +4249,13 @@
           }
         }
       },
+      "LegalDocumentKind": {
+        "enum": [
+          "terms",
+          "privacy"
+        ],
+        "type": "string"
+      },
       "LegalDocumentResponse": {
         "required": [
           "document",
@@ -4260,7 +4267,7 @@
         "type": "object",
         "properties": {
           "document": {
-            "type": "string"
+            "$ref": "#/components/schemas/LegalDocumentKind"
           },
           "version": {
             "type": "string"
@@ -4286,7 +4293,7 @@
         "type": "object",
         "properties": {
           "document": {
-            "type": "string"
+            "$ref": "#/components/schemas/LegalDocumentKind"
           },
           "version": {
             "type": "string"

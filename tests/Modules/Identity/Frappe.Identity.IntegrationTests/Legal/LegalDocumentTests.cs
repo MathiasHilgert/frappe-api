@@ -100,8 +100,10 @@ public sealed class LegalDocumentTests(LegalApp app)
     [Test]
     [Arguments("cookies", "1", "en", "Text")]
     [Arguments("terms", "a b", "en", "Text")]
-    [Arguments("terms", "1", "es", "Texto")]
+    [Arguments("terms", "..", "en", "Text")]
     [Arguments("terms", "1", "en", "")]
+    [Arguments("terms", "1", "en", " ")]
+    [Arguments("terms", "1", "es_AR", "Texto")]
     public async Task RowTheApplicationCouldNotRead_IsRefusedByTheDatabase(
         string kind,
         string version,
@@ -116,6 +118,37 @@ public sealed class LegalDocumentTests(LegalApp app)
 
         var refusal = await Assert.That(act).Throws<PostgresException>();
         await Assert.That(refusal!.SqlState).IsEqualTo(PostgresErrorCodes.CheckViolation);
+    }
+
+    [Test]
+    [Arguments("5")]
+    [Arguments("null")]
+    [Arguments("""["One line", "Another"]""")]
+    public async Task LanguageThatHoldsSomethingElseThanAText_IsRefusedByTheDatabase(string spanish)
+    {
+        var json = $$"""{"en": "Text", "es": {{spanish}}}""";
+        var act = async () => await PublishAsync("terms", "1", "now()", json);
+
+        var refusal = await Assert.That(act).Throws<PostgresException>();
+        await Assert.That(refusal!.SqlState).IsEqualTo(PostgresErrorCodes.CheckViolation);
+    }
+
+    [Test]
+    public async Task VersionInOneLanguageOnly_IsReadInIt_ByEverybody()
+    {
+        await app.ExecuteAsOwnerAsync(
+            """
+            INSERT INTO identity.legal_documents (kind, version, text, published_at)
+            VALUES ('privacy', '1999', jsonb_build_object('es', $md$# Privacidad
+
+            Sólo en español.$md$), '1999-01-01T00:00:00Z')
+            """
+        );
+
+        var english = await GetAsync("v1/legal-documents/privacy/versions/1999", "en");
+
+        await Assert.That(english.GetProperty("locale").GetString()).IsEqualTo("es");
+        await Assert.That(english.GetProperty("text").GetString()).Contains("Sólo en español.");
     }
 
     private static Uri Uri(string route) => new(route, UriKind.Relative);

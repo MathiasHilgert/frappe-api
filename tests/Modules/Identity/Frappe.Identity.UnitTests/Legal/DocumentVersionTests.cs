@@ -18,6 +18,9 @@ public sealed class DocumentVersionTests
     [Arguments(null)]
     [Arguments("")]
     [Arguments("a b")]
+    [Arguments(".")]
+    [Arguments("..")]
+    [Arguments("-1")]
     [Arguments("ñ")]
     [Arguments("abcdefghijabcdefghijabcdefghij123")]
     public async Task AnythingElse_IsNotAVersion(string? value)

@@ -1,5 +1,4 @@
 using Frappe.Identity.Domain.Legal;
-using Microsoft.EntityFrameworkCore;
 
 namespace Frappe.Identity.Infrastructure.Persistence.Legal;
 
@@ -11,7 +10,6 @@ internal static class PublishedDocuments
     /// </summary>
     public static IQueryable<LegalDocument> PublishedAt(this IQueryable<LegalDocument> documents, DateTimeOffset now) =>
         documents
-            .AsNoTracking()
             .Where(document => document.PublishedAt <= now)
             .OrderByDescending(document => document.PublishedAt)
             .ThenByDescending(document => document.Version);

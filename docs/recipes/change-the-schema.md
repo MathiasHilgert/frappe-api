@@ -31,6 +31,8 @@ builder.IsGlobal(GlobalAccess.ReadOnly); // ReadWrite when the application itsel
    shown to every business.
 2. Ship the rows of a read-only table in a reviewed file, with an `IReferenceData<TContext>` that brings the table to
    what the file says. The Migrator runs it every time, after the migrations, and saves all of it or nothing.
+   Rows that whoever runs the platform writes are the exception: a migration inserts the first ones, once, and no
+   `IReferenceData` touches them. Copy `LegalDocuments`, in Identity.
 3. Retire a row that leaves the file; never delete it. Other modules keep its code.
 
 A global table every business reads holds no personal data. No global table has a relationship to a tenant's entity or

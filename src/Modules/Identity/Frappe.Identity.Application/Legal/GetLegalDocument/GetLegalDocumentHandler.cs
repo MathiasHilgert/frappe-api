@@ -24,13 +24,7 @@ internal sealed class GetLegalDocumentHandler(
             return LegalErrors.NotFound;
 
         var locale = Closest(found.Text, current.Locale) ?? Closest(found.Text, English) ?? First(found.Text);
-        return new LegalDocumentResponse(
-            LegalDocumentNames.Of(query.Kind),
-            found.Version,
-            found.PublishedAt,
-            locale,
-            found.Text.In(locale)!
-        );
+        return new LegalDocumentResponse(query.Kind, found.Version, found.PublishedAt, locale, found.Text.In(locale)!);
     }
 
     /// <summary>The language the text has: the one asked for, or the closest more general one.</summary>

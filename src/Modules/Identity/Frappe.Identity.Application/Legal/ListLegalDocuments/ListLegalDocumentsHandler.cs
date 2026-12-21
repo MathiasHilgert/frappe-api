@@ -15,12 +15,8 @@ internal sealed class ListLegalDocumentsHandler(ICurrentLegalDocuments documents
         LegalDocumentSummary[] all =
         [
             .. (await documents.ListAsync(time.GetUtcNow(), cancellationToken))
-                .Select(one => new LegalDocumentSummary(
-                    LegalDocumentNames.Of(one.Kind),
-                    one.Version.Value,
-                    one.PublishedAt
-                ))
-                .OrderBy(one => one.Document, StringComparer.Ordinal),
+                .Select(one => new LegalDocumentSummary(one.Kind, one.Version.Value, one.PublishedAt))
+                .OrderBy(one => one.Document),
         ];
         return OffsetPage.From([.. all.Skip(query.Page.Skip).Take(query.Page.PageSize)], query.Page, all.Length);
     }

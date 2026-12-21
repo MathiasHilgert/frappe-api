@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Frappe.Identity.Infrastructure.Persistence.Migrations;
 
 /// <inheritdoc />
-internal sealed partial class _20261221221437_LegalDocuments : Migration
+internal sealed partial class _20261221223211_LegalDocuments : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -26,8 +26,8 @@ internal sealed partial class _20261221221437_LegalDocuments : Migration
             {
                 table.PrimaryKey("pk_legal_documents", x => new { x.kind, x.version });
                 table.CheckConstraint("ck_legal_documents_kind", "kind IN ('terms', 'privacy')");
-                table.CheckConstraint("ck_legal_documents_text", "jsonb_typeof(text) = 'object' AND length(coalesce(text ->> 'en', '')) > 0");
-                table.CheckConstraint("ck_legal_documents_version", "version ~ '^[0-9A-Za-z.-]+$'");
+                table.CheckConstraint("ck_legal_documents_text", "jsonb_typeof(text) = 'object' AND text <> '{}' AND NOT jsonb_path_exists(text, 'strict $.keyvalue() ? (@.value.type() != \"string\" || !(@.value like_regex \"\\\\S\") || !(@.key like_regex \"^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$\"))')");
+                table.CheckConstraint("ck_legal_documents_version", "version ~ '^[0-9A-Za-z][0-9A-Za-z.-]*$'");
             });
 
         // Something to show and to accept until the real texts are written. It is written once: whoever runs the
