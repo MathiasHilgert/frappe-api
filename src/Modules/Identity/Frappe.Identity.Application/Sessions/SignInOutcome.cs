@@ -6,4 +6,7 @@ internal enum SignInOutcome
     Opened = 0,
     Rejected = 1,
     Limited = 2,
+
+    /// <summary>Somebody who was in proved again who they are.</summary>
+    Proven = 3,
 }

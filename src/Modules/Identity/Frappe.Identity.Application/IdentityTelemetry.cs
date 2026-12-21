@@ -36,8 +36,8 @@ namespace Frappe.Identity.Application;
     "FrappeIdentitySignInFailuresRise",
     "Most sign-ins fail: somebody may be trying passwords.",
     Expression = """
-        sum(increase(frappe_identity_sign_ins_total{frappe_identity_sign_in_outcome!="Opened"}[15m])) > 100
-        and sum(increase(frappe_identity_sign_ins_total{frappe_identity_sign_in_outcome!="Opened"}[15m]))
+        sum(increase(frappe_identity_sign_ins_total{frappe_identity_sign_in_outcome=~"Rejected|Limited"}[15m])) > 100
+        and sum(increase(frappe_identity_sign_ins_total{frappe_identity_sign_in_outcome=~"Rejected|Limited"}[15m]))
           > 3 * (sum(increase(frappe_identity_sign_ins_total{frappe_identity_sign_in_outcome="Opened"}[15m])) or vector(0))
         """
 )]

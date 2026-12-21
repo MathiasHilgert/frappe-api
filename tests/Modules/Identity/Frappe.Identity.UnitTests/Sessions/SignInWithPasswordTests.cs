@@ -193,6 +193,15 @@ public sealed class SignInWithPasswordTests
         public Task<PasswordHash> HashAsync(NewPassword password, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
+        public Task<Subject?> GetAsync(SubjectId id, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<Subject?> FindHeldByEmailAsync(Email email, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<Session?> GetAsync(SubjectId subject, SessionId id, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public Task<Subject?> FindByEmailAsync(Email email, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 

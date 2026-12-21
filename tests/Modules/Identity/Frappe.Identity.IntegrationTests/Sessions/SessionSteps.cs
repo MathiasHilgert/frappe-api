@@ -8,10 +8,11 @@ namespace Frappe.Identity.IntegrationTests.Sessions;
 internal static class SessionSteps
 {
     /// <summary>A person with an account, and the client that holds their first session.</summary>
-    public static async Task<Person> SignedUpAsync(this IdentityApp app, string prefix = "")
+    public static async Task<Person> SignedUpAsync(this IdentityApp app, string prefix = "", string language = "en")
     {
         var email = RegistrationSteps.NewAddress(prefix);
         using var client = app.Http();
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd(language);
         var registration = await client.RegisteredAsync(email);
         using var confirmed = await client.ConfirmAsync(registration, await app.CodeAsync(email));
         confirmed.EnsureSuccessStatusCode();

@@ -5,6 +5,6 @@
     <ProjectReference Include="..\..\..\Platform\Frappe.Platform.Application.Abstractions\Frappe.Platform.Application.Abstractions.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="Registrations\MailRegistrationCode\*\logo.png" />
+    <EmbeddedResource Include="**\logo.png" Exclude="bin\**;obj\**" />
   </ItemGroup>
 </Project>

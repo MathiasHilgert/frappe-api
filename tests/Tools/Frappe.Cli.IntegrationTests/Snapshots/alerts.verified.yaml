@@ -211,8 +211,8 @@ groups:
           summary: "The service of leaked passwords has not answered for an hour: passwords are accepted unchecked."
       - alert: FrappeIdentitySignInFailuresRise
         expr: |-
-          sum(increase(frappe_identity_sign_ins_total{frappe_identity_sign_in_outcome!="Opened"}[15m])) > 100
-          and sum(increase(frappe_identity_sign_ins_total{frappe_identity_sign_in_outcome!="Opened"}[15m]))
+          sum(increase(frappe_identity_sign_ins_total{frappe_identity_sign_in_outcome=~"Rejected|Limited"}[15m])) > 100
+          and sum(increase(frappe_identity_sign_ins_total{frappe_identity_sign_in_outcome=~"Rejected|Limited"}[15m]))
             > 3 * (sum(increase(frappe_identity_sign_ins_total{frappe_identity_sign_in_outcome="Opened"}[15m])) or vector(0))
         for: 0m
         labels:

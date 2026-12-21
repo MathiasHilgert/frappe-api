@@ -16,7 +16,7 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222003301_Registrations";
+    public override string LastMigrationId => "20261221232858_PasswordResets";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -62,6 +62,51 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     });
 
                 b.HasAnnotation("Frappe:GlobalAccess", "ReadOnly");
+            });
+
+        modelBuilder.Entity("Frappe.Identity.Domain.PasswordResets.PasswordReset", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("CreatedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("created_by");
+
+                b.Property<string>("EmailProtected")
+                    .HasColumnType("text")
+                    .HasColumnName("email");
+
+                b.Property<DateTimeOffset>("ModifiedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("modified_at");
+
+                b.Property<string>("ModifiedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("modified_by");
+
+                b.Property<DateTimeOffset>("RequestedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("requested_at");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_password_resets");
+
+                b.ToTable("password_resets", "identity");
+
+                b.HasAnnotation("Frappe:GlobalAccess", "Private");
             });
 
         modelBuilder.Entity("Frappe.Identity.Domain.Registrations.Registration", b =>
@@ -448,6 +493,39 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("webhook_inbox", "identity");
             });
 
+        modelBuilder.Entity("Frappe.Identity.Domain.PasswordResets.PasswordReset", b =>
+            {
+                b.OwnsOne("Frappe.Identity.Domain.Codes.EmailCode", "Code", b1 =>
+                    {
+                        b1.Property<Guid>("PasswordResetId")
+                            .HasColumnType("uuid")
+                            .HasColumnName("id");
+
+                        b1.Property<int>("Number")
+                            .HasColumnType("integer")
+                            .HasColumnName("code_number");
+
+                        b1.Property<DateTimeOffset>("SentAt")
+                            .HasColumnType("timestamp with time zone")
+                            .HasColumnName("code_sent_at");
+
+                        b1.Property<int>("Tries")
+                            .HasColumnType("integer")
+                            .HasColumnName("code_tries");
+
+                        b1.HasKey("PasswordResetId");
+
+                        b1.ToTable("password_resets", "identity");
+
+                        b1.WithOwner()
+                            .HasForeignKey("PasswordResetId")
+                            .HasConstraintName("fk_password_resets_password_resets_id");
+                    });
+
+                b.Navigation("Code")
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("Frappe.Identity.Domain.Registrations.Registration", b =>
             {
                 b.OwnsOne("Frappe.Identity.Domain.Codes.EmailCode", "Code", b1 =>
@@ -470,9 +548,6 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                             .HasColumnName("code_tries");
 
                         b1.HasKey("RegistrationId");
-
-                        b1.HasIndex("SentAt")
-                            .HasDatabaseName("ix_registrations_code_sent_at");
 
                         b1.ToTable("registrations", "identity");
 

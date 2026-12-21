@@ -1,5 +1,9 @@
+using Frappe.Identity.Domain.Codes;
+using Frappe.Identity.Domain.PasswordResets;
 using Frappe.Identity.Domain.Registrations;
+using Frappe.Identity.Domain.Subjects.Events;
 using Frappe.Platform.Domain;
+using Frappe.Platform.Primitives;
 
 namespace Frappe.Identity.Domain.Subjects;
 
@@ -49,4 +53,38 @@ internal sealed class Subject : AggregateRoot<SubjectId>
     /// it in the meantime. The same password kept in another way is the same one.
     /// </summary>
     public bool StillHasPasswordOf(DateTimeOffset changedAt) => Password?.ChangedAt == changedAt;
+
+    /// <summary>
+    /// Another password, by somebody who is signed in. No session counts any more, in this same change: the one they
+    /// use goes on because they prove who they are at that moment.
+    /// </summary>
+    public void ChangePassword(PasswordHash hash, DateTimeOffset now)
+    {
+        SetPassword(hash, now);
+        Raise(new PasswordChanged(Id));
+    }
+
+    /// <summary>
+    /// Another password, by somebody who gave the code sent to the address. A reset asked for before the password last
+    /// changed was used already, or is of somebody who no longer needs it.
+    /// </summary>
+    public Result ResetPassword(PasswordReset reset, PasswordHash hash, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(reset);
+        if (Password is { } current && reset.RequestedAt <= current.ChangedAt)
+            return CodeErrors.Rejected;
+
+        SetPassword(hash, now);
+        return Result.Success;
+    }
+
+    private void SetPassword(PasswordHash hash, DateTimeOffset now)
+    {
+        if (Password is null)
+            Password = Password.Set(hash, now);
+        else
+            Password.Change(hash, now);
+
+        SessionsValidFrom = now;
+    }
 }

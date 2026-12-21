@@ -76,4 +76,7 @@ internal sealed class Session : AggregateRoot<SessionId>
         ArgumentNullException.ThrowIfNull(token);
         return new(id, subjectId, method, token.Hash(), now, now, now) { Device = device };
     }
+
+    /// <summary>Whoever holds it proved again who they are.</summary>
+    public void Prove(DateTimeOffset at) => ProvenAt = at > ProvenAt ? at : ProvenAt;
 }

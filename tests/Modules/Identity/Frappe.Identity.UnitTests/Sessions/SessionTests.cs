@@ -23,6 +23,25 @@ public sealed class SessionTests
     }
 
     [Test]
+    public async Task Proof_OnlyMovesForward()
+    {
+        var session = Session.Open(
+            SessionId.New(),
+            SubjectId.New(),
+            SignInMethod.Password,
+            SessionToken.New(),
+            device: null,
+            Fixtures.Noon
+        );
+
+        session.Prove(Fixtures.Noon.AddMinutes(10));
+        session.Prove(Fixtures.Noon.AddMinutes(5));
+
+        await Assert.That(session.ProvenAt).IsEqualTo(Fixtures.Noon.AddMinutes(10));
+        await Assert.That(session.OpenedAt).IsEqualTo(Fixtures.Noon);
+    }
+
+    [Test]
     public async Task Token_IsLongAndNew_AndOnlyItsHashIsKept()
     {
         var token = SessionToken.New();

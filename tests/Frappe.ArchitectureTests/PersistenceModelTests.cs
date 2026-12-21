@@ -35,6 +35,7 @@ public sealed class PersistenceModelTests
         "identity.accounts: Private",
         "identity.legal_acceptances: Private",
         "identity.legal_documents: ReadOnly",
+        "identity.password_resets: Private",
         "identity.passwords: Private",
         "identity.registrations: Private",
         "identity.sessions: Private",
@@ -169,7 +170,9 @@ public sealed class PersistenceModelTests
         await Assert.That(inTheClear.Select(property => property.Name).ToArray()).IsEmpty();
     }
 
-    /// <summary>A module's schema is its name in lower case: <c>Frappe.Widgets.Infrastructure</c> maps <c>widgets</c>.</summary>
+    /// <summary>
+    /// A module's schema is its name in lower case: <c>Frappe.Widgets.Infrastructure</c> maps <c>widgets</c>.
+    /// </summary>
     private static string SchemaOf(System.Reflection.Assembly infrastructure) =>
         string.Concat(infrastructure.GetName().Name!.Split('.')[1].Select(char.ToLowerInvariant));
 
