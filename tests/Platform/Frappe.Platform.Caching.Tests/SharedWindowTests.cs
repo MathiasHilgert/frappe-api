@@ -45,6 +45,22 @@ public sealed class SharedWindowTests(Valkey valkey)
     }
 
     [Test]
+    public async Task WindowThatIsForgotten_StartsAgain_AndTheOthersDoNot()
+    {
+        await using var replica = Replica(new Clock(Noon));
+        var (window, other) = (Window(limit: 1), Window(limit: 1) with { Name = Name() });
+        await TakeAsync(replica, window);
+        await TakeAsync(replica, other);
+
+        await replica
+            .GetRequiredService<ISharedWindows>()
+            .ForgetAsync(window.Name, [window.Window], CancellationToken.None);
+
+        await Assert.That((await TakeAsync(replica, window))!.Value.IsTaken).IsTrue();
+        await Assert.That((await TakeAsync(replica, other))!.Value.IsTaken).IsFalse();
+    }
+
+    [Test]
     [Arguments(true, false)]
     [Arguments(false, true)]
     public async Task WindowThatSlides_LetsNoBurstThroughAtItsEdge(bool slides, bool isTakenAfterTheEdge)

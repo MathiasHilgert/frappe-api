@@ -86,18 +86,48 @@ internal sealed partial class ValkeySharedWindows(
         ArgumentException.ThrowIfNullOrEmpty(name);
         ArgumentNullException.ThrowIfNull(windows);
         cancellationToken.ThrowIfCancellationRequested();
+        var (keys, values) = Arguments(name, windows);
+        var wait = await AskAsync(
+            async database => (long)await database.ScriptEvaluateAsync(Take, keys, values),
+            cancellationToken
+        );
+        return wait is { } left ? new WindowAnswer(IsTaken: left == 0, TimeSpan.FromMilliseconds(left)) : null;
+    }
+
+    public async ValueTask ForgetAsync(
+        string name,
+        IReadOnlyList<SharedWindow> windows,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentException.ThrowIfNullOrEmpty(name);
+        ArgumentNullException.ThrowIfNull(windows);
+        cancellationToken.ThrowIfCancellationRequested();
+        var (keys, _) = Arguments(name, windows);
+        await AskAsync(database => database.KeyDeleteAsync(keys), cancellationToken);
+    }
+
+    /// <summary>
+    /// The name may be an address or a person, so the store does not show it. That is no secret from whoever is set on
+    /// finding it: the addresses of IPv4 are few enough to try them all. A window is gone soon after it ends.
+    /// </summary>
+    private static string Hash(string name) =>
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(name)).AsSpan(0, 16));
+
+    /// <summary>What the store answers, or <see langword="null"/> while it is out of reach.</summary>
+    private async ValueTask<long?> AskAsync(Func<IDatabase, Task<long>> ask, CancellationToken cancellationToken)
+    {
         if (Volatile.Read(ref _isOutOfReach) == 1 && time.GetElapsedTime(Volatile.Read(ref _failedAt)) < Pause)
             return null;
 
-        var (keys, values) = Arguments(name, windows);
         try
         {
             var database = await valkey.DatabaseAsync();
-            var wait = (long)await database.ScriptEvaluateAsync(Take, keys, values).WaitAsync(cancellationToken);
+            var answer = await ask(database).WaitAsync(cancellationToken);
             if (Interlocked.Exchange(ref _isOutOfReach, 0) == 1)
                 Log.Reached(logger);
 
-            return new WindowAnswer(IsTaken: wait == 0, TimeSpan.FromMilliseconds(wait));
+            return answer;
         }
         catch (Exception exception) when (exception is RedisException or TimeoutException)
         {
@@ -110,13 +140,6 @@ internal sealed partial class ValkeySharedWindows(
             return null;
         }
     }
-
-    /// <summary>
-    /// The name may be an address or a person, so the store does not show it. That is no secret from whoever is set on
-    /// finding it: the addresses of IPv4 are few enough to try them all. A window is gone soon after it ends.
-    /// </summary>
-    private static string Hash(string name) =>
-        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(name)).AsSpan(0, 16));
 
     private (RedisKey[] Keys, RedisValue[] Values) Arguments(string name, IReadOnlyList<SharedWindow> windows)
     {

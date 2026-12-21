@@ -1,6 +1,4 @@
 using System.Globalization;
-using System.Net;
-using System.Net.Sockets;
 using System.Threading.RateLimiting;
 using Frappe.Hosting.Defaults.Internal.Http;
 using Frappe.Platform.Caching;
@@ -76,28 +74,7 @@ internal static class RateLimitSetup
     private static string Caller(HttpContext context) =>
         context.User.FindFirst(Authentication.SubjectClaim)?.Value is { Length: > 0 } subject
             ? $"user:{subject}"
-            : $"address:{Origin(context.Connection.RemoteIpAddress)}";
-
-    /// <summary>
-    /// Where a request comes from. A network hands a subscriber a whole /64 of IPv6 addresses, so the /64 is the
-    /// origin: a caller that took a new address for each request would get a window for each.
-    /// </summary>
-    private static string Origin(IPAddress? address)
-    {
-        if (address is null)
-            return string.Empty;
-
-        if (address.IsIPv4MappedToIPv6)
-            return address.MapToIPv4().ToString();
-
-        if (address.AddressFamily != AddressFamily.InterNetworkV6)
-            return address.ToString();
-
-        Span<byte> bytes = stackalloc byte[16];
-        address.TryWriteBytes(bytes, out _);
-        bytes[8..].Clear();
-        return $"{new IPAddress(bytes)}/64";
-    }
+            : $"address:{RequestOrigin.Of(context)}";
 
     private static async ValueTask RejectAsync(OnRejectedContext context, CancellationToken cancellationToken)
     {
