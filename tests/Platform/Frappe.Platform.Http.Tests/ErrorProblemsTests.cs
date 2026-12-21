@@ -13,6 +13,7 @@ public sealed class ErrorProblemsTests
     [Arguments(ErrorKind.Conflict, 409)]
     [Arguments(ErrorKind.BusinessRule, 422)]
     [Arguments(ErrorKind.Unavailable, 503)]
+    [Arguments(ErrorKind.TooSoon, 429)]
     public async Task EveryErrorKind_HasOneStatus(ErrorKind kind, int status)
     {
         await Assert.That(ErrorProblems.StatusOf(kind)).IsEqualTo(status);

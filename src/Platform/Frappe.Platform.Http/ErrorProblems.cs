@@ -53,6 +53,7 @@ public static class ErrorProblems
             ErrorKind.Conflict => StatusCodes.Status409Conflict,
             ErrorKind.BusinessRule => StatusCodes.Status422UnprocessableEntity,
             ErrorKind.Unavailable => StatusCodes.Status503ServiceUnavailable,
+            ErrorKind.TooSoon => StatusCodes.Status429TooManyRequests,
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown error kind."),
         };
 
@@ -102,7 +103,12 @@ public static class ErrorProblems
     public static ProblemDetails ToProblem(this Error error)
     {
         ArgumentNullException.ThrowIfNull(error);
-        var problem = Problem(StatusOf(error.Kind), error.Code, error.Message);
+        var problem = Fill(
+            error.RetryAfter is { } wait ? new WaitProblem(wait) : new ProblemDetails(),
+            StatusOf(error.Kind),
+            error.Code,
+            error.Message
+        );
         if (error.FieldErrors.Count > 0)
         {
             problem.Extensions[ErrorsMember] = error
@@ -117,23 +123,23 @@ public static class ErrorProblems
     /// A problem the platform itself answers with, outside any handler: a 500, a 429. With no detail of its own it
     /// carries the one of its status.
     /// </summary>
-    public static ProblemDetails Problem(int status, string code, string? detail)
-    {
-        var problem = new ProblemDetails
-        {
-            Type = TypePrefix + code,
-            Title = ProblemTitles.Of(code, status, locale: null),
-            Status = status,
-            Detail = detail ?? DetailOf(status),
-        };
-        problem.Extensions[CodeMember] = code;
-        problem.Extensions[TraceIdMember] = TraceId();
-        return problem;
-    }
+    public static ProblemDetails Problem(int status, string code, string? detail) =>
+        Fill(new ProblemDetails(), status, code, detail);
 
     /// <summary>A problem the platform itself answers with, which carries no detail beyond its status.</summary>
     public static ProblemDetails OfStatus(int status) => Problem(status, CodeOf(status), detail: null);
 
     /// <summary>The id of the current trace, which is what an operator searches for.</summary>
     public static string? TraceId() => Activity.Current?.TraceId.ToHexString();
+
+    private static ProblemDetails Fill(ProblemDetails problem, int status, string code, string? detail)
+    {
+        problem.Type = TypePrefix + code;
+        problem.Title = ProblemTitles.Of(code, status, locale: null);
+        problem.Status = status;
+        problem.Detail = detail ?? DetailOf(status);
+        problem.Extensions[CodeMember] = code;
+        problem.Extensions[TraceIdMember] = TraceId();
+        return problem;
+    }
 }

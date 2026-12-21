@@ -17,7 +17,13 @@ public sealed record Error
 
     private static readonly IReadOnlyList<FieldError> NoFieldErrors = [];
 
-    private Error(string code, string message, ErrorKind kind, IReadOnlyList<FieldError> fieldErrors)
+    private Error(
+        string code,
+        string message,
+        ErrorKind kind,
+        IReadOnlyList<FieldError> fieldErrors,
+        TimeSpan? retryAfter = null
+    )
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(code);
         ArgumentException.ThrowIfNullOrWhiteSpace(message);
@@ -26,6 +32,7 @@ public sealed record Error
         Message = message;
         Kind = kind;
         FieldErrors = fieldErrors;
+        RetryAfter = retryAfter;
     }
 
     public string Code { get; }
@@ -36,6 +43,9 @@ public sealed record Error
 
     /// <summary>The invalid fields of a request; empty for every other error.</summary>
     public IReadOnlyList<FieldError> FieldErrors { get; }
+
+    /// <summary>How long to wait, for an error that says it is too soon; <see langword="null"/> for every other one.</summary>
+    public TimeSpan? RetryAfter { get; }
 
     public static Error Validation(string code, string message) =>
         new(code, message, ErrorKind.Validation, NoFieldErrors);
@@ -59,4 +69,8 @@ public sealed record Error
 
     public static Error Unavailable(string code, string message) =>
         new(code, message, ErrorKind.Unavailable, NoFieldErrors);
+
+    /// <summary>What the caller asks for may be done, once <paramref name="retryAfter"/> has passed.</summary>
+    public static Error TooSoon(string code, string message, TimeSpan retryAfter) =>
+        new(code, message, ErrorKind.TooSoon, NoFieldErrors, retryAfter);
 }

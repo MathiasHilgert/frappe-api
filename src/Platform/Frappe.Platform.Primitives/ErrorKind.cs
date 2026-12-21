@@ -17,4 +17,7 @@ public enum ErrorKind
 
     /// <summary>A required dependency is down (503).</summary>
     Unavailable = 4,
+
+    /// <summary>It is too soon to do it again (429). The error says how long to wait.</summary>
+    TooSoon = 5,
 }

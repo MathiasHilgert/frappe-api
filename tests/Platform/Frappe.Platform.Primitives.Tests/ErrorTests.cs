@@ -10,6 +10,7 @@ public sealed class ErrorTests
     [Arguments(ErrorKind.Conflict)]
     [Arguments(ErrorKind.BusinessRule)]
     [Arguments(ErrorKind.Unavailable)]
+    [Arguments(ErrorKind.TooSoon)]
     public async Task Factory_ForEachKind_CarriesCodeMessageAndKind(ErrorKind kind)
     {
         const string Code = "platform.sample.sample";
@@ -22,6 +23,7 @@ public sealed class ErrorTests
             ErrorKind.Conflict => Error.Conflict(Code, Message),
             ErrorKind.BusinessRule => Error.BusinessRule(Code, Message),
             ErrorKind.Unavailable => Error.Unavailable(Code, Message),
+            ErrorKind.TooSoon => Error.TooSoon(Code, Message, TimeSpan.FromSeconds(30)),
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
 
@@ -29,17 +31,20 @@ public sealed class ErrorTests
         await Assert.That(error.Message).IsEqualTo(Message);
         await Assert.That(error.Kind).IsEqualTo(kind);
         await Assert.That(error.FieldErrors).IsEmpty();
+        await Assert
+            .That(error.RetryAfter)
+            .IsEqualTo(kind == ErrorKind.TooSoon ? TimeSpan.FromSeconds(30) : (TimeSpan?)null);
     }
 
     [Test]
-    public async Task ErrorKind_Always_IsTheClosedSetOfFive()
+    public async Task ErrorKind_Always_IsTheClosedSetOfSix()
     {
         var kinds = Enum.GetNames<ErrorKind>();
 
         await Assert
             .That(kinds)
             .IsEquivalentTo(
-                ["Validation", "NotFound", "Conflict", "BusinessRule", "Unavailable"],
+                ["Validation", "NotFound", "Conflict", "BusinessRule", "Unavailable", "TooSoon"],
                 CollectionOrdering.Matching
             );
     }

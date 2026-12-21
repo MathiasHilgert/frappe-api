@@ -38,5 +38,7 @@ again from the command as it is now: [add an endpoint](add-an-endpoint.md).
   `Create` that validates it.
 - The handler never saves and never opens a transaction.
 - Time comes from `TimeProvider`.
+- What may be done a while later is refused with `Error.TooSoon` and how long to wait: the caller gets a 429 with
+  `Retry-After`.
 
 A critical command also declares its objective: `[Slo(...)]`, as `AssembleWidget` does in `tests/Reference/Widgets`.

@@ -5,6 +5,7 @@ using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Http;
 using Frappe.Platform.Triggers;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -298,6 +299,12 @@ internal static partial class EndpointTrigger
     {
         if (result is IStatusCodeHttpResult { StatusCode: StatusCodes.Status503ServiceUnavailable })
             http.Response.Headers.RetryAfter = RetryAfterSeconds;
+        else if (result is ProblemHttpResult { ProblemDetails: WaitProblem problem })
+        {
+            // Rounded up: whoever waits what it says is never too soon again.
+            var seconds = Math.Max(1, (int)Math.Ceiling(problem.RetryAfter.TotalSeconds));
+            http.Response.Headers.RetryAfter = seconds.ToString(CultureInfo.InvariantCulture);
+        }
 
         return result;
     }
