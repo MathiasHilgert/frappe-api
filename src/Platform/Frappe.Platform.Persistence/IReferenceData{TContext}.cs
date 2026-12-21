@@ -2,8 +2,8 @@ namespace Frappe.Platform.Persistence;
 
 /// <summary>
 /// Rows a module ships with its code. The Migrator loads them on every run, after the migrations and before any host
-/// starts, as the owner of the tables. It is not for a table whose rows somebody writes by hand: it would undo them. The
-/// platform finds the implementations in the module's assemblies.
+/// starts, as the owner of the tables. It is not for a table whose rows somebody writes by hand: it would undo them.
+/// The platform finds the implementations in the module's assemblies.
 /// </summary>
 /// <typeparam name="TContext">The module's DbContext.</typeparam>
 public interface IReferenceData<in TContext>

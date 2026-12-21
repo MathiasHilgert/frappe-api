@@ -16,7 +16,8 @@ The text, in Markdown.$md$
 ```
 
 - `kind` is `terms` or `privacy`. Each one has versions of its own.
-- `version` is any name of letters, digits, dots and hyphens. It goes in the address of that version.
+- `version` starts with a letter or a digit, and goes on with letters, digits, dots and hyphens, up to 32. It goes in
+  the address of that version.
 - The version in force is the last one published. With two at the same instant, it is the last one by name.
 - `published_at` says its offset, `-03:00`. Without one it is read in the time zone of the session. Until that moment
   nobody sees the version.
