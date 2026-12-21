@@ -8,6 +8,7 @@ public interface ICurrentPrincipal
     PrincipalKind Kind { get; }
 
     /// <summary>The caller's id as the identity module knows it; <see langword="null"/> unless <see cref="Kind"/> is User.</summary>
+    /// <remarks>It is a UUID for whoever signed up; only the development stand-in accepts any name.</remarks>
     string? SubjectId { get; }
 
     /// <summary>The session the caller presented; <see langword="null"/> when nobody signed in to cause this work.</summary>

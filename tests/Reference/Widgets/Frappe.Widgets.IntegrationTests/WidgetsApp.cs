@@ -47,6 +47,7 @@ public class WidgetsApp() : FrappeApp([new WidgetsModule()]), IAsyncInitializer
         services.AddSingleton(LedgerFaults);
         services.AddSingleton(Gate);
         services.AddScoped<IWebhookTranslator, UnserializableTranslator>();
+        services.AddScoped<IWebhookTranslator, GlobalTranslator>();
         services.AddScoped<WidgetRepository>();
         services.Replace(ServiceDescriptor.Scoped<IWidgetRepository, GatedWidgetRepository>());
         services.AddSingleton(MaterialReads);

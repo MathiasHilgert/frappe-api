@@ -24,7 +24,7 @@ public sealed record MessageEnvelope
 
     public required DateTimeOffset Time { get; init; }
 
-    /// <summary>The tenant the message belongs to; none only for an event whose contract is global.</summary>
+    /// <summary>The tenant the message belongs to; none only for a message whose contract is global.</summary>
     public TenantId? TenantId { get; init; }
 
     public required string CorrelationId { get; init; }

@@ -14,6 +14,6 @@ internal sealed class GetOwnTechnicianQueryService(WidgetsDbContext context) : I
             .FirstOrDefaultAsync(technician => technician.Id == id, cancellationToken);
         return technician is null
             ? null
-            : new(technician.Id.Value, technician.Email?.Value, technician.Backup?.Email?.Value);
+            : new(technician.Id.Value, technician.Email?.Value, technician.Backup?.Email?.Value, technician.Version);
     }
 }

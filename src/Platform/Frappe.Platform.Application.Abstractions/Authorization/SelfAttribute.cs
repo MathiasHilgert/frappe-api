@@ -2,6 +2,7 @@ namespace Frappe.Platform.Application.Abstractions.Authorization;
 
 /// <summary>
 /// Anybody who signed in, on what is their own. The message names nobody: its handler takes the person from
-/// <see cref="ICurrentPrincipal"/>, so a request has no way to ask for somebody else's.
+/// <see cref="ICurrentPrincipal"/>. One that names a thing, such as a session to close, looks for it by its id and
+/// the person's together, so somebody else's is not found.
 /// </summary>
 public sealed class SelfAttribute : PolicyAttribute;

@@ -183,6 +183,9 @@ internal sealed partial class PostgresWebhookStore(
                 );
             }
 
+            if (described.IsGlobal)
+                return Outcome.Refused($"{message.GetType().Name} belongs to no tenant, and a webhook is of one.");
+
             var envelope = Envelope(notification.Module, described, tenant);
             return new(tenant, new(notification.Module, envelope, MessageJson.Serialize(message)), Refusal: null);
         }

@@ -54,6 +54,25 @@ public sealed class PolicyAnalyzerTests
     }
 
     [Test]
+    public async Task StepUp_AnywhereButOnTheMessage_IsReported()
+    {
+        const string Source = """
+            [StepUp]
+            internal abstract record Delicate : ICommand<Result>;
+
+            [Public]
+            internal sealed record RenameSample(string Name) : Delicate;
+
+            [StepUp]
+            internal sealed class RenameSampleEndpoint;
+            """;
+
+        var diagnostics = await AnalyzerRunner.RunAsync<PolicyAnalyzer>(Source);
+
+        await Assert.That(diagnostics).IsEquivalentTo(["FRAPPE1018", "FRAPPE1018"], CollectionOrdering.Matching);
+    }
+
+    [Test]
     public async Task TypeThatIsNotAMessage_WithoutPolicy_ReportsNothing()
     {
         const string Source = "internal sealed record SampleResponse(string Name);";

@@ -3153,6 +3153,14 @@
         "responses": {
           "200": {
             "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The version of the resource, to send back as If-Match.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -3238,6 +3246,16 @@
           "widgets"
         ],
         "operationId": "nameBackup",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -3294,6 +3312,16 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -4571,7 +4599,8 @@
         "required": [
           "id",
           "email",
-          "backup"
+          "backup",
+          "version"
         ],
         "type": "object",
         "properties": {
@@ -4590,6 +4619,10 @@
               "null",
               "string"
             ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },

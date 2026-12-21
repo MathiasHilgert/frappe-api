@@ -34,6 +34,17 @@ public sealed class IdempotencySettlementTests
     }
 
     [Test]
+    public async Task AnswerThatAsksForAProof_ReleasesTheKey_SoTheSameRequestGoesThroughAfterIt()
+    {
+        var store = new RecordingStore();
+
+        await SettleAsync(store, StatusCodes.Status403Forbidden, TriggerStatus.ReauthenticationRequired);
+
+        await Assert.That(store.Released).IsEqualTo(1);
+        await Assert.That(store.Stored).IsNull();
+    }
+
+    [Test]
     [Arguments(StatusCodes.Status400BadRequest)]
     [Arguments(StatusCodes.Status404NotFound)]
     [Arguments(StatusCodes.Status409Conflict)]
@@ -49,7 +60,7 @@ public sealed class IdempotencySettlementTests
         await Assert.That(store.Stored.Body.Length).IsGreaterThan(0);
     }
 
-    private static async Task SettleAsync(RecordingStore store, int status)
+    private static async Task SettleAsync(RecordingStore store, int status, TriggerStatus run = TriggerStatus.Failed)
     {
         await using var services = new ServiceCollection()
             .AddLogging()
@@ -57,7 +68,7 @@ public sealed class IdempotencySettlementTests
             .AddSingleton<IIdempotencyStore>(store)
             .BuildServiceProvider();
         var http = new DefaultHttpContext { RequestServices = services };
-        TriggerOutcome<object?> outcome = new(TriggerStatus.Failed, Value: null, Error: null, Steps: []);
+        TriggerOutcome<object?> outcome = new(run, Value: null, Error: null, Steps: []);
 
         await Idempotency.SettleAsync(http, Request, outcome, Problems.Of(status));
     }

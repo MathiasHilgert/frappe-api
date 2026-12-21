@@ -7,7 +7,7 @@ internal static class EndpointGenerator
     {
         if (message.Permission is null)
             throw new InvalidOperationException(
-                $"Only the platform runs {message.Name}. Give it a [Permission] before anybody can call it over HTTP."
+                $"{message.Name} asks for no [Permission], and this creates the endpoint of one that does. A [Public] or [Self] one is written by hand: copy ListMaterials or GetOwnTechnician. A [System] one has none."
             );
 
         if (message.Body.Count > 0 && !message.IsQuery)

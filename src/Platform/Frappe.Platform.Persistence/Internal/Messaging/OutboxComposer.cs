@@ -80,7 +80,19 @@ internal sealed class OutboxComposer(MessageCatalog catalog, TimeProvider time)
             entries.AddRange(Raised(scope, context, aggregate, aggregate.Entity.Version + 1, Envelope));
         }
 
-        entries.AddRange(pending.Messages.Select(sent => Sent(sent, trigger.ModuleName, now, Envelope)));
+        foreach (var sent in pending.Messages)
+        {
+            // Its subscriber runs in no tenant: what a tenant put in it would end up outside.
+            if (sent.Descriptor.IsGlobal && tenant is not null)
+            {
+                throw new InvalidOperationException(
+                    $"{sent.Descriptor.ClrType.Name} is a global message and was sent by work of a tenant: only work of no tenant sends one."
+                );
+            }
+
+            entries.Add(Sent(sent, trigger.ModuleName, now, Envelope));
+        }
+
         return entries;
     }
 

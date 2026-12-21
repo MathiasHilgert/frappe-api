@@ -6,6 +6,7 @@ internal static class KnownTypes
     public const string Command = "Frappe.Platform.Application.Abstractions.ICommand`1";
     public const string Query = "Frappe.Platform.Application.Abstractions.IQuery`1";
     public const string Policy = "Frappe.Platform.Application.Abstractions.Authorization.PolicyAttribute";
+    public const string StepUp = "Frappe.Platform.Application.Abstractions.Authorization.StepUpAttribute";
     public const string Permission = "Frappe.Platform.Application.Abstractions.Authorization.PermissionAttribute";
     public const string SideEffect = "Frappe.Platform.Application.Abstractions.SideEffectAttribute";
     public const string ExternalEffect = "Frappe.Platform.Application.Abstractions.ExternalEffectAttribute";

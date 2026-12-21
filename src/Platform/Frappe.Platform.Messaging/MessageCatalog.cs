@@ -205,7 +205,7 @@ public sealed class MessageCatalog
         );
         if (global is not null)
             throw new InvalidOperationException(
-                $"{global.Subscriber.Name} handles the global event {global.Message.ClrType.Name}: a saga keeps its state inside a tenant."
+                $"{global.Subscriber.Name} handles the global message {global.Message.ClrType.Name}: a saga keeps its state inside a tenant."
             );
 
         var shared = Subscribers

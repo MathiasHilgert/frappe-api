@@ -9,7 +9,7 @@ public sealed class EventAttribute(string name) : Attribute
 
     /// <summary>
     /// The event is about data that belongs to no tenant, such as a catalogue every business reads: it travels with
-    /// no tenant and its subscribers run in none. Every other message belongs to one tenant.
+    /// no tenant and its subscribers run in none. An event that does not say it belongs to one tenant.
     /// </summary>
     public bool IsGlobal { get; init; }
 }

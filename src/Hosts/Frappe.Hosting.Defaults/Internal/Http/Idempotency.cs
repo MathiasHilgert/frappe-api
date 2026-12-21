@@ -138,10 +138,14 @@ internal static class Idempotency
             return new StoredResult(committed.Response, isReplay: false);
 
         // The run was rolled back. A 4xx says something about the request, so a retry gets the same answer; a
-        // 5xx says nothing about it, so the key is given back and a retry runs.
+        // 5xx says nothing about it, so the key is given back and a retry runs. So does being sent to prove who they
+        // are: once done, the same request is meant to go through.
         var store = http.RequestServices.GetRequiredService<IIdempotencyStore>();
         var response = await CaptureAsync(http, result);
-        if (response.StatusCode >= StatusCodes.Status500InternalServerError)
+        if (
+            response.StatusCode >= StatusCodes.Status500InternalServerError
+            || outcome.Status == TriggerStatus.ReauthenticationRequired
+        )
             await store.ReleaseAsync(request, CancellationToken.None);
         else
             await store.CompleteSeparatelyAsync(request, response, CancellationToken.None);

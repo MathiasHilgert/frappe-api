@@ -136,6 +136,8 @@ public sealed class AuthorizationTests
     [Arguments(5 * 60, TriggerStatus.ReauthenticationRequired)]
     [Arguments((5 * 60) - 1, TriggerStatus.Succeeded)]
     [Arguments(0, TriggerStatus.Succeeded)]
+    [Arguments(-60, TriggerStatus.Succeeded)]
+    [Arguments(-5 * 60, TriggerStatus.ReauthenticationRequired)]
     public async Task DelicateMessage_NeedsAProofOfTheLastFiveMinutes(int? secondsAgo, TriggerStatus expected)
     {
         await using var harness = new PipelineHarness();

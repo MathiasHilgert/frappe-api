@@ -19,7 +19,7 @@ delete the old ones first.
 
 - A command that runs over HTTP needs a `[Permission]`, or is `[Public]` or `[Self]` on a route of no business. A
   `[System]` one is refused.
-- A delicate change adds `[StepUp]`: the person must have proven who they are in the last five minutes. Otherwise the
+- A delicate change adds `[StepUp]` to the message: the person must have proven who they are in the last five minutes. Otherwise the
   platform answers 403 with `platform.request.reauthentication_required`, and changes nothing.
 - What creates requires an `Idempotency-Key`; what changes one aggregate takes an `If-Match`.
 - The request reports every invalid field at once, through `RequestValidator`.
@@ -45,8 +45,11 @@ Copy `ListMaterials`, in `tests/Reference/Widgets`.
 ### What is the caller's own
 
 `/v1/technicians/me` answers each person with their own. The message is `[Self]` and names nobody: its handler takes the
-person from `ICurrentPrincipal`, so there is no id in the request to change for somebody else's. Nobody without a session
-gets there, and no permission is asked.
+person from `ICurrentPrincipal`. Nobody without a session gets there, and no permission is asked, so below a business it
+is refused: what is done there asks for one.
+
+A message that has to name a thing, such as one of the caller's sessions, looks for it by its id and the person's
+together. Somebody else's answers 404, and a test with two people proves it: nothing in the platform can check it.
 
 The route declares the 403, 404 and 409 it can answer, with `ProblemBody.Response`. Copy `NameBackup`, in
 `tests/Reference/Widgets`.

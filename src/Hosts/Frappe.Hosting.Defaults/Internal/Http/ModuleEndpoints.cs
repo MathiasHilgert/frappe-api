@@ -25,8 +25,9 @@ internal static class ModuleEndpoints
     ];
 
     /// <summary>
-    /// A global route is public and names no tenant: the platform refuses only a credential nobody accepts, limits
-    /// it, and says when something it needs is out of reach.
+    /// A global route names no tenant: the platform refuses a credential nobody accepts, and no credential at all when
+    /// the route is of the caller's own; it limits it, and says when something it needs is out of reach. The 403 of a
+    /// delicate change is declared by its endpoint.
     /// </summary>
     private static readonly int[] GlobalStatuses =
     [

@@ -1,7 +1,9 @@
 using System.Net;
 using System.Text.Json;
 using Frappe.Platform.Application.Abstractions.Authorization;
+using Frappe.Platform.Application.Abstractions.Messaging;
 using Frappe.Platform.Http;
+using Frappe.Widgets.Application.Technicians.NameBackup;
 using Frappe.Widgets.Domain.Technicians;
 
 namespace Frappe.Widgets.IntegrationTests;
@@ -87,6 +89,18 @@ public sealed class OwnRouteTests(WidgetsApp app)
     }
 
     [Test]
+    public async Task GlobalMessage_SentByWorkOfATenant_IsRefused_AndLeavesFromWorkOfNone()
+    {
+        var ofATenant = app.WidgetsClientFor(await app.NewTenantAsync());
+
+        var refused = async () => await SendAsync(ofATenant);
+
+        var failure = await Assert.That(refused).Throws<InvalidOperationException>();
+        await Assert.That(failure!.Message).Contains("work of a tenant");
+        await Assert.That((await SendAsync(app.SystemInNoTenant())).Status).IsEqualTo(TriggerStatus.Succeeded);
+    }
+
+    [Test]
     public async Task SecondEnrolment_OfOnePerson_IsRefused()
     {
         var (client, _) = await EnrollAsync();
@@ -98,6 +112,41 @@ public sealed class OwnRouteTests(WidgetsApp app)
             await Assert.That(problem.GetProperty("code").GetString()).IsEqualTo(TechnicianErrors.AlreadyEnrolledCode);
         }
     }
+
+    [Test]
+    public async Task EnrolmentsOfOnePerson_AtTheSameTime_LeaveOne_AndTheRestAreTold()
+    {
+        for (var round = 0; round < 10; round++)
+        {
+            var session = new TestSession { Subject = Guid.CreateVersion7().ToString("D") };
+            using var client = app.Http(session);
+            using var gate = new SemaphoreSlim(0);
+            var attempts = Enumerable
+                .Range(0, 4)
+                .Select(async _ =>
+                {
+                    await gate.WaitAsync();
+                    using var response = await client.PostAsJsonAsync(Technicians, new { email = NewEmail() });
+                    return response.StatusCode;
+                })
+                .ToList();
+            gate.Release(attempts.Count);
+
+            var answers = await Task.WhenAll(attempts);
+
+            await Assert.That(answers.Count(status => status == HttpStatusCode.NoContent)).IsEqualTo(1);
+            await Assert.That(answers.Count(status => status == HttpStatusCode.Conflict)).IsEqualTo(3);
+        }
+    }
+
+    private static ValueTask<TriggerOutcome<Result>> SendAsync(FrappeClient client) =>
+        client.ChangeAsync(
+            (services, _) =>
+            {
+                services.GetRequiredService<IMessageSender>().Send(new BackupNamedNotification(Guid.CreateVersion7()));
+                return ValueTask.FromResult(Result.Success);
+            }
+        );
 
     private static string NewEmail() => $"{Guid.NewGuid():N}@frappe.test";
 

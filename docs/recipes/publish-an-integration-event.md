@@ -37,7 +37,7 @@ public sealed record MaterialRepricedV1(string Material, decimal PerKilo) : IInt
   as before.
 - Becoming global, or stopping, is a breaking change: it is a new version.
 - A message private to the module says it the same way, `[InternalMessage("...", IsGlobal = true)]`, and a private aggregate
-  may send that one: a mail to somebody with no business. Its composer reads the language from the row. Copy
-  `BackupNamedNotification`.
+  may send that one: a mail to somebody with no business. Work of a tenant never sends one. It carries no
+  language either: the module keeps the one of the person. Copy how `BackupNamedNotification` is declared and published.
 - Its subscriber runs in no tenant, so it reaches global tables only. A saga cannot handle it.
 - Copy `MaterialRepriced` in `tests/Reference/Widgets`.

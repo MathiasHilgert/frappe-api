@@ -28,6 +28,7 @@ internal sealed class NameBackupEndpoint : IGlobalEndpoint
                     return result.ToNoContent();
                 }
             )
+            .WithIfMatch()
             .WithMetadata(
                 ProblemBody.Response(StatusCodes.Status403Forbidden),
                 ProblemBody.Response(StatusCodes.Status404NotFound),

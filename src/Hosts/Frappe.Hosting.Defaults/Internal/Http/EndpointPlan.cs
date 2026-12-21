@@ -60,6 +60,13 @@ internal sealed record EndpointPlan(
             );
         }
 
+        if (!isGlobal && descriptor.Policy is SelfAttribute)
+        {
+            throw new InvalidOperationException(
+                $"{endpoint.Name} is below a business, so {descriptor.Message.Name} cannot be [Self]: what is done in a business asks for a permission. What is the caller's own goes on a global endpoint."
+            );
+        }
+
         var isService = services.GetRequiredService<IServiceProviderIsService>();
         return new EndpointPlan(
             descriptor,

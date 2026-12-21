@@ -390,8 +390,9 @@ internal sealed class TriggerPipeline(
         }
     }
 
+    /// <summary>Another replica's clock may run a little ahead, so a proof of the near future counts, and no other.</summary>
     private bool IsProven(ICurrentPrincipal principal) =>
-        principal.ProvenAt is { } provenAt && time.GetUtcNow() - provenAt < StepUpAttribute.Window;
+        principal.ProvenAt is { } provenAt && (time.GetUtcNow() - provenAt).Duration() < StepUpAttribute.Window;
 
     /// <summary>The idempotency reservation of one run, shared by its attempts.</summary>
     private sealed class Reservation
