@@ -13,6 +13,7 @@ public sealed class AdapterTests
     [Arguments("OpenFeature", "Frappe.Platform.FeatureFlags")]
     [Arguments("AWSSDK", "Frappe.Platform.Blobs")]
     [Arguments("Resend", "Frappe.Platform.Notifications")]
+    [Arguments("PreMailer.Net", "Frappe.Platform.Notifications")]
     public async Task Library_IsReferencedOnlyByItsAdapter(string library, string adapter)
     {
         var users = FrappeAssemblies

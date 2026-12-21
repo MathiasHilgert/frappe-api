@@ -1,3 +1,4 @@
+using Frappe.Platform.Domain;
 using Frappe.Platform.Persistence;
 using Frappe.Platform.Persistence.Migrations;
 using Frappe.Widgets.Domain.Ledger;
@@ -15,6 +16,8 @@ namespace Frappe.Widgets.IntegrationTests;
 public sealed class GlobalTableTests(WidgetsApp app)
 {
     private const string Codes = "SELECT string_agg(id, ',' ORDER BY id) FROM widgets.materials WHERE NOT is_retired";
+
+    private static readonly Locale Speaks = Locale.Create("en").Value;
 
     [Test]
     public async Task GlobalTable_IsReadTheSame_ByEveryTenantAndByNone()
@@ -490,7 +493,7 @@ public sealed class GlobalTableTests(WidgetsApp app)
         public Task LoadAsync(WidgetsDbContext context, CancellationToken cancellationToken)
         {
             context.Technicians.Add(
-                Technician.Enroll(TechnicianId.New(), ContactEmail.Create("shipped@example.com").Value)
+                Technician.Enroll(TechnicianId.New(), ContactEmail.Create("shipped@example.com").Value, Speaks)
             );
             return Task.CompletedTask;
         }

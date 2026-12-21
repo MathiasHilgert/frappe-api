@@ -6,9 +6,14 @@ using System.Text.Unicode;
 namespace Frappe.Platform.Application.Abstractions.Notifications;
 
 /// <summary>
-/// The design of a mail, written in the class that composes it. Whatever is put in a hole of the text is encoded, so a
-/// name somebody typed is only ever read as text: <c>Html.Of($$"""&lt;h1&gt;{{title}}&lt;/h1&gt;""")</c>.
+/// The design of a mail, written in the class that composes it: <c>Html.Of($$"""&lt;h1&gt;{{title}}&lt;/h1&gt;""")</c>.
+/// Whatever is put in a hole is encoded, so what somebody typed is read as text where text goes: between tags, or in an
+/// attribute with quotes.
 /// </summary>
+/// <remarks>
+/// Encoding is no help anywhere else. A value in an address goes through <see cref="Uri.EscapeDataString(string)"/>
+/// first, and never makes its beginning. Nothing somebody typed goes in CSS, nor in an attribute with no quotes.
+/// </remarks>
 public sealed class Html
 {
     private readonly string _markup;
@@ -21,15 +26,11 @@ public sealed class Html
 
     /// <summary>What the compiler turns the text into: its fixed parts as they are, and every hole encoded.</summary>
     [InterpolatedStringHandler]
-    public readonly struct Builder(int literalLength, int formattedCount) : IEquatable<Builder>
+    public readonly ref struct Builder(int literalLength, int formattedCount)
     {
         private static readonly HtmlEncoder Encoder = HtmlEncoder.Create(UnicodeRanges.All);
 
         private readonly StringBuilder _markup = new(literalLength + (formattedCount * 16));
-
-        public static bool operator ==(Builder left, Builder right) => left.Equals(right);
-
-        public static bool operator !=(Builder left, Builder right) => !left.Equals(right);
 
         public void AppendLiteral(string text) => _markup.Append(text);
 
@@ -41,12 +42,6 @@ public sealed class Html
             ArgumentNullException.ThrowIfNull(piece);
             _markup.Append(piece._markup);
         }
-
-        public bool Equals(Builder other) => ReferenceEquals(_markup, other._markup);
-
-        public override bool Equals(object? obj) => obj is Builder other && Equals(other);
-
-        public override int GetHashCode() => _markup.GetHashCode();
 
         public override string ToString() => _markup.ToString();
     }

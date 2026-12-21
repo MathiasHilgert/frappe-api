@@ -24,7 +24,7 @@ public sealed class Texts
     }
 
     /// <summary>
-    /// The text in that language, with its <c>{0}</c> filled in when it has any. What the language lacks comes from the
+    /// The text in that language, with its <c>{0}</c> filled in: one that is left without its value throws. What the language lacks comes from the
     /// more general one, <c>es</c> for <c>es-MX</c>, and at last from English.
     /// </summary>
     public string Get(string name, params object?[] values)
@@ -32,6 +32,6 @@ public sealed class Texts
         ArgumentNullException.ThrowIfNull(values);
         var text = _resources.GetString(name, _culture)
             ?? throw new KeyNotFoundException($"There is no text '{name}' in {_resources.BaseName}.");
-        return values.Length == 0 ? text : string.Format(_culture, text, values);
+        return string.Format(_culture, text, values);
     }
 }

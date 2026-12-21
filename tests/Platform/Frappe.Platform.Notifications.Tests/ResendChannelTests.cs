@@ -31,6 +31,7 @@ public sealed class ResendChannelTests
         await Assert.That(body.RootElement.GetProperty("to")[0].GetString()).IsEqualTo("ana@example.test");
         await Assert.That(body.RootElement.GetProperty("subject").GetString()).IsEqualTo("Ready");
         await Assert.That(body.RootElement.GetProperty("text").GetString()).IsEqualTo("It is ready.");
+        await Assert.That(body.RootElement.TryGetProperty("attachments", out _)).IsFalse();
     }
 
     [Test]

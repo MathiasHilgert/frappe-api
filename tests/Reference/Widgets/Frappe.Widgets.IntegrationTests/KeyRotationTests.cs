@@ -1,3 +1,4 @@
+using Frappe.Platform.Domain;
 using Frappe.Platform.Scheduling;
 using Frappe.Widgets.Domain.Technicians;
 
@@ -10,6 +11,8 @@ public sealed class KeyRotationTests(RetentionApp app)
 {
     private const string Job = "platform.reencrypt_personal_data";
     private const string Address = "ada@example.com";
+
+    private static readonly Locale Speaks = Locale.Create("en").Value;
 
     private static readonly DateTimeOffset Tick = new(2026, 12, 16, 3, 30, 0, TimeSpan.Zero);
 
@@ -43,7 +46,8 @@ public sealed class KeyRotationTests(RetentionApp app)
     {
         var technician = Technician.Enroll(
             TechnicianId.New(),
-            ContactEmail.Create($"{Guid.NewGuid():N}@example.com").Value
+            ContactEmail.Create($"{Guid.NewGuid():N}@example.com").Value,
+            Speaks
         );
         await app.SystemInNoTenant()
             .ChangeAsync(

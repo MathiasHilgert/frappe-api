@@ -32,7 +32,11 @@ internal sealed class ResendChannel(HttpClient client, IOptions<EmailOptions> op
             Subject = notification.Subject,
             TextBody = notification.Text,
             HtmlBody = EmailDesign.Render(notification),
-            Attachments =
+        };
+        email.To.Add(((EmailRecipient)notification.To).Address);
+        if (notification.Images.Count > 0)
+        {
+            email.Attachments =
             [
                 .. notification.Images.Select(image => new EmailAttachment
                 {
@@ -41,9 +45,9 @@ internal sealed class ResendChannel(HttpClient client, IOptions<EmailOptions> op
                     ContentType = InlineImage.ContentType,
                     ContentId = image.Id,
                 }),
-            ],
-        };
-        email.To.Add(((EmailRecipient)notification.To).Address);
+            ];
+        }
+
         try
         {
             await resend.EmailSendAsync(idempotencyKey, email, cancellationToken);

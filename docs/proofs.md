@@ -157,7 +157,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | Every personal value is stored only as ciphertext, and follows a key rotation | `PersistenceModelTests.EveryPersonalValueObject_IsStoredOnlyAsCiphertext`, `KeyRotationTests.ValuesOfARetiredKey_AreProtectedWithTheCurrentOne_InEveryTenant`, `KeyRotationTests.ValueOfNoTenant_IsProtectedWithTheCurrentKeyToo` |
 | Every text of the system is in every language, a variant holds only what differs, and all fill in the same values | `SystemTextTests.EveryLanguage_HasEveryText`, `SystemTextTests.EveryVariant_HoldsOnlyWhatDiffersFromItsLanguage`, `SystemTextTests.EveryTranslation_FillsInTheSameValues` |
 | A text is never read in the language of the server, and one that does not exist does not compile | `FRAPPE1019` |
-| What somebody typed is only ever text in the design of a mail | `HtmlTests.WhatIsPutInAHole_IsReadAsText` |
+| What somebody typed is only text in the design of a mail, between tags and in an attribute with quotes | `HtmlTests.WhatIsPutInAHole_IsReadAsText` |
 | The design of a mail is readable where a `style` element is ignored, and its images travel with it | `ResendChannelTests.Design_IsSentReadableWithoutAStyleElement_WithItsImage_NextToTheText` |
 | Logs never show a personal value | `ContactLoggingTests`, `PersonalDataTests.PersonalValue_NeverShowsItself_AloneNorInsideARecord` |
 | Security headers on every response; CORS only for explicit origins, which can read `ETag`, `Location` and `Retry-After` | `ApiEdgeTests.EveryResponse_CarriesTheSecurityHeaders`, `ApiEdgeTests.OriginThatIsNotExplicit_FailsTheStart`, `ApiEdgeTests.Cors_LetsAListedOriginReadTheHeadersAClientActsOn` |

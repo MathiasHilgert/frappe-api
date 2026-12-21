@@ -9,7 +9,7 @@ There is no generator. Put the texts next to the class that says them, in files 
 | --- | --- |
 | `BackupNamedTexts.resx` | English. Every text is here |
 | `BackupNamedTexts.es.resx` | The Spanish of every country, with "tú". Every text is here too |
-| `BackupNamedTexts.es-AR.resx`, `BackupNamedTexts.es-MX.resx` | Only what that country says in another way |
+| `BackupNamedTexts.es-AR.resx` | Only what that country says in another way. One that says nothing else, such as `es-MX` here, has no file |
 
 The build makes a class of the English one. Say in which language you read it:
 
