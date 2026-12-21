@@ -53,6 +53,7 @@ public sealed class AddressValueTests
     }
 
     [Test]
+    [Arguments("a:b", true)]
     [Arguments("google:ChIJ", true)]
     [Arguments("georef:a:b", true)]
     [Arguments("google", false)]

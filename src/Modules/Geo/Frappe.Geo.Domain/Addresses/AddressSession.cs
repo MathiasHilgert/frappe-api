@@ -10,7 +10,7 @@ namespace Frappe.Geo.Domain.Addresses;
 internal readonly record struct AddressSession(string Value) : IValueObject<string>
 {
     /// <summary>The longest session the strictest provider takes.</summary>
-    public const int LongestLength = 36;
+    public const int MaxLength = 36;
 
     public static Result<AddressSession?> Create(string? session)
     {
@@ -18,7 +18,7 @@ internal readonly record struct AddressSession(string Value) : IValueObject<stri
             return Result.Of<AddressSession?>(null);
 
         var isOne =
-            session.Length <= LongestLength
+            session.Length <= MaxLength
             && session.All(letter => char.IsAsciiLetterOrDigit(letter) || letter is '-' or '_');
         return isOne ? Result.Of<AddressSession?>(new AddressSession(session)) : AddressErrors.SessionInvalid;
     }
