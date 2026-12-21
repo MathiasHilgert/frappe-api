@@ -12,14 +12,20 @@ public sealed class FrappeClient
 
     private readonly TriggerKind _kind;
 
-    internal FrappeClient(FrappeApp app, TestPrincipal principal, TriggerKind kind)
+    private readonly long? _expectedVersion;
+
+    internal FrappeClient(FrappeApp app, TestPrincipal principal, TriggerKind kind, long? expectedVersion = null)
     {
+        _expectedVersion = expectedVersion;
         _app = app;
         _kind = kind;
         Principal = principal;
     }
 
     public TestPrincipal Principal { get; }
+
+    /// <summary>The same caller, naming the version of the aggregate it means to change, as an <c>If-Match</c> does.</summary>
+    public FrappeClient AtVersion(long version) => new(_app, Principal, _kind, version);
 
     /// <summary>Dispatches a command to its handler inside one unit of work.</summary>
     public ValueTask<TriggerOutcome<T>> SendAsync<TCommand, T>(TCommand command)
@@ -51,6 +57,7 @@ public sealed class FrappeClient
         {
             Descriptor = TriggerDescriptor.For(_kind, handler.Name, typeof(TMessage), handler),
             Principal = Principal,
+            ExpectedVersion = _expectedVersion,
         };
         return _app.Pipeline.RunAsync(
             invocation,
