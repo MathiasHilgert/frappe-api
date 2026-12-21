@@ -27,8 +27,14 @@
   <data name="status.405" xml:space="preserve">
     <value>Method not allowed</value>
   </data>
+  <data name="status.406" xml:space="preserve">
+    <value>Not acceptable</value>
+  </data>
   <data name="status.409" xml:space="preserve">
     <value>Conflict</value>
+  </data>
+  <data name="status.410" xml:space="preserve">
+    <value>No longer available</value>
   </data>
   <data name="status.412" xml:space="preserve">
     <value>Precondition failed</value>

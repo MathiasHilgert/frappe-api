@@ -43,6 +43,7 @@ internal sealed class ApiEdge : IAsyncDisposable
         Dictionary<string, string?> settings = new(StringComparer.Ordinal)
         {
             ["Persistence:ConnectionString"] = "Host=127.0.0.1;Port=1;Username=nobody;Password=hunter2;Timeout=1",
+            ["Localization:Supported:0"] = "es",
             ["Blobs:Endpoint"] = "http://127.0.0.1:1",
             ["Blobs:Bucket"] = "frappe",
             ["Blobs:AccessKey"] = "key",
@@ -69,6 +70,8 @@ internal sealed class ApiEdge : IAsyncDisposable
         app.MapFrappe();
         app.MapGet("/ok", () => "ok");
         app.MapGet("/gone", () => TypedResults.StatusCode(StatusCodes.Status410Gone));
+        app.MapGet("/bad-gateway", () => TypedResults.StatusCode(StatusCodes.Status502BadGateway));
+        app.MapGet("/unnamed", () => TypedResults.StatusCode(520));
         app.MapGet("/scheme", (HttpContext context) => context.Request.Scheme);
         app.MapGet("/whoami", (HttpContext context) => context.User.FindFirst("sub")?.Value ?? "anonymous");
         app.MapGet("/strict", () => "ok").RequireRateLimiting(RateLimitPolicies.Strict);

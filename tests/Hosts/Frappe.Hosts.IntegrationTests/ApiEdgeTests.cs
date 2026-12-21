@@ -58,6 +58,26 @@ public sealed class ApiEdgeTests
     }
 
     [Test]
+    [Arguments("/gone", "Ya no está disponible")]
+    [Arguments("/bad-gateway", "Error inesperado")]
+    [Arguments("/unnamed", "Error inesperado")]
+    public async Task Title_IsInTheLanguageOfTheRequest_EvenForAStatusThePlatformNeverAnswers(string path, string title)
+    {
+        await using var api = await ApiEdge.StartAsync();
+        foreach (var accept in new[] { "text/html", "application/json" })
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, Path(path));
+            request.Headers.Add("Accept", accept);
+            request.Headers.Add("Accept-Language", "es");
+
+            using var response = await api.Client.SendAsync(request);
+
+            using var problem = await ProblemAsync(response);
+            await Assert.That(problem.RootElement.GetProperty("title").GetString()).IsEqualTo(title);
+        }
+    }
+
+    [Test]
     [Arguments("Production")]
     [Arguments("Development")]
     public async Task Exception_IsA500_WithATrace_AndNoInternalDetail(string environment)
