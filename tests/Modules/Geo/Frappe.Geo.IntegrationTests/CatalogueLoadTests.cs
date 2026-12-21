@@ -159,8 +159,9 @@ public sealed class CatalogueLoadTests(GeoApp app)
     public async Task CountryMadeOfFilesAlone_IsServedWithItsOwnLevels_AndWhatLeavesItsFilesIsRetired()
     {
         const string towns = "ZZ-1\tregion\tNorth\t\tEtc/GMT+3\nZZ-2\tregion\tSouth\nZZ-2-B\ttown\tBravo\tZZ-2\n";
+        const string leaving = "ZZ-1-A\ttown\tÁlfa\tZZ-1\nZZ-1-A-1\tvillage\tUno\tZZ-1-A\n";
 
-        await MigrateWithAsync(Files(Header + towns + "ZZ-1-A\ttown\tÁlfa\tZZ-1\n", CountryWithVillages));
+        await MigrateWithAsync(Files(Header + towns + leaving, CountryWithVillages));
         var before = await GetAsync("v1/countries/ZZ");
         await Assert
             .That(CountryRouteTests.Strings(before.GetProperty("divisionKinds"), "code"))
@@ -186,6 +187,11 @@ public sealed class CatalogueLoadTests(GeoApp app)
             .IsEquivalentTo(["region", "town"], CollectionOrdering.Matching);
         await Assert.That(gone.GetProperty("isRetired").GetBoolean()).IsTrue();
         await Assert.That(gone.GetProperty("name").GetString()).IsEqualTo("Álfa");
+
+        // Its level left the files with it, and still says what it was.
+        var village = await GetAsync("v1/countries/ZZ/divisions/ZZ-1-A-1");
+        await Assert.That(village.GetProperty("isRetired").GetBoolean()).IsTrue();
+        await Assert.That(CountryRouteTests.Named(village)).IsEqualTo("ZZ-1-A-1 Uno (village)");
         await Assert.That(CountryRouteTests.Strings(listed.GetProperty("items"), "code")).IsEquivalentTo(["ZZ-2-B"]);
 
         await app.MigrateAsync(FrappeApp.RuntimeRole);
