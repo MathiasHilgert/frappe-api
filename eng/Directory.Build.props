@@ -8,7 +8,7 @@
     <Deterministic>true</Deterministic>
     <!-- release-please raises it. It is not Version, which every lock file repeats for the projects it references. -->
     <!-- x-release-please-start-version -->
-    <InformationalVersion>0.1.0</InformationalVersion>
+    <InformationalVersion>0.2.0</InformationalVersion>
     <!-- x-release-please-end -->
     <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
   </PropertyGroup>
