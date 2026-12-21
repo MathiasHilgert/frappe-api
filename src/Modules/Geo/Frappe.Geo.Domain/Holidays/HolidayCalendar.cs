@@ -38,6 +38,12 @@ internal sealed class HolidayCalendar : AggregateRoot<HolidayCalendarId>
 
     public CalendarStatus Status { get; private set; }
 
+    /// <summary>
+    /// No rule and no correction names the place any more, so it answers as one with no calendar. The row stays:
+    /// if the place comes back, its versions go on from where they were.
+    /// </summary>
+    public bool IsRetired { get; private set; }
+
     public string Source { get; private set; }
 
     public string? SourceVersion { get; private set; }
@@ -46,8 +52,8 @@ internal sealed class HolidayCalendar : AggregateRoot<HolidayCalendarId>
     public DateTimeOffset CheckedAt { get; private set; }
 
     /// <summary>
-    /// When the official source last answered, with a file or with none. A new calendar counts from the day it was
-    /// opened, so a source that never answers is noticed too.
+    /// When the official source last answered, with a file or with none. A calendar that is new, or that came back,
+    /// counts from that day, so a source that never answers is noticed too.
     /// </summary>
     public DateTimeOffset? SourceAnsweredAt { get; private set; }
 
@@ -73,6 +79,7 @@ internal sealed class HolidayCalendar : AggregateRoot<HolidayCalendarId>
         if (isGuarded && Suspicion(stored, next, removed, today) is { } reason)
             return HolidayErrors.SuspiciousChange(Id, reason, edition.SourceVersion);
 
+        IsRetired = false;
         var wasOfficial = Status != CalendarStatus.Provisional;
         Status = edition.Status;
         Source = edition.Source;
@@ -94,6 +101,14 @@ internal sealed class HolidayCalendar : AggregateRoot<HolidayCalendarId>
             Take(draft, stored.GetValueOrDefault(draft.Key), isOfficial && !draft.IsProvisional);
 
         return Result.Success;
+    }
+
+    /// <summary>Closes the calendar: it loses its holidays, and each one is announced as removed.</summary>
+    public Result Retire(DateOnly today, DateTimeOffset checkedAt)
+    {
+        var taken = Refresh(CalendarEdition.Retired, today, checkedAt);
+        IsRetired = taken.IsSuccess;
+        return taken;
     }
 
     private static string? Suspicion(

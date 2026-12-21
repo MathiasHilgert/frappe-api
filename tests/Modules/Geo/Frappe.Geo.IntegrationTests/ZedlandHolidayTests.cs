@@ -8,6 +8,12 @@ namespace Frappe.Geo.IntegrationTests;
 [ClassDataSource<ZedlandApp>(Shared = SharedType.PerClass)]
 public sealed class ZedlandHolidayTests(ZedlandApp app)
 {
+    /// <summary>The file as it was before the North left it.</summary>
+    private static string _whole = string.Empty;
+
+    /// <summary>The file with nothing of the North.</summary>
+    private static string _northless = string.Empty;
+
     [Test]
     public async Task CountryWithNoOfficialFile_HasItsHolidaysFromItsRules_AndItsCorrections()
     {
@@ -81,11 +87,12 @@ public sealed class ZedlandHolidayTests(ZedlandApp app)
         // The next release of the catalogue has nothing of the North: its calendars close, and say what they lose.
         ZedlandApp.RewriteHolidays(file =>
         {
+            _whole = file;
             var rules = JsonNode.Parse(file)!;
             var northern = rules["rules"]!.AsArray().Single(rule => rule!["division"] is not null);
             rules["rules"]!.AsArray().Remove(northern);
             rules["reviewed"]!.AsArray().RemoveAt(1);
-            return rules.ToJsonString();
+            return _northless = rules.ToJsonString();
         });
         var after = await app.Launcher.RunAsync(
             "geo.refresh_holidays",
@@ -106,7 +113,11 @@ public sealed class ZedlandHolidayTests(ZedlandApp app)
             )
             .IsEqualTo(3);
         await Assert
-            .That(await app.ScalarAsOwnerAsync<long>("SELECT count(*) FROM geo.holiday_calendars WHERE place = 'ZZ-1'"))
+            .That(
+                await app.ScalarAsOwnerAsync<long>(
+                    "SELECT count(*) FROM geo.holiday_calendars WHERE place = 'ZZ-1' AND NOT is_retired"
+                )
+            )
             .IsEqualTo(1);
 
         // The year that was over when the rule left keeps what it had: it is history.
@@ -127,6 +138,66 @@ public sealed class ZedlandHolidayTests(ZedlandApp app)
             .That(await app.ScalarAsOwnerAsync<long>("SELECT count(*) FROM geo.holiday_calendars WHERE place = 'ZZ'"))
             .IsEqualTo(5);
     }
+
+    [Test]
+    [DependsOn(nameof(DivisionThatLeavesTheFile_HasItsCalendarsClosed_AndItsHolidaysAnnouncedAsRemoved))]
+    public async Task DivisionThatComesBackToTheFile_HasItsHolidaysAgain_AtALaterVersionOfTheSameCalendar()
+    {
+        ZedlandApp.RewriteHolidays(_ => _whole);
+
+        var back = await app.Launcher.RunAsync(
+            "geo.refresh_holidays",
+            new DateTimeOffset(2030, 1, 3, 12, 0, 0, TimeSpan.Zero),
+            CancellationToken.None
+        );
+
+        await Assert.That(back).IsEqualTo(JobOutcome.Completed);
+        var open = await GetAsync("v1/countries/ZZ/holidays?from=2030-06-01&to=2030-09-30&division=ZZ-1");
+        await Assert.That(HolidayJobTests.Strings(open.GetProperty("holidays"), "key")).Contains("north-day");
+        await Assert.That(open.GetProperty("missing").GetArrayLength()).IsEqualTo(0);
+
+        // Whoever keeps only the latest state of a calendar drops what comes at a version it has already seen.
+        await Assert.That(await LastVersionAsync("added")).IsGreaterThan(await LastVersionAsync("removed"));
+    }
+
+    [Test]
+    [DependsOn(nameof(DivisionThatComesBackToTheFile_HasItsHolidaysAgain_AtALaterVersionOfTheSameCalendar))]
+    public async Task RetiredCalendar_IsClosedAgainIfAnOlderReleaseFilledIt_AndThenLeftAlone()
+    {
+        // A release that knows nothing of retired calendars runs beside this one, with the North still in its file:
+        // it fills the calendar and leaves the mark as it was.
+        await app.ExecuteAsOwnerAsync("UPDATE geo.holiday_calendars SET is_retired = true WHERE place = 'ZZ-1'");
+        ZedlandApp.RewriteHolidays(_ => _northless);
+
+        var closed = await app.Launcher.RunAsync(
+            "geo.refresh_holidays",
+            new DateTimeOffset(2030, 1, 4, 12, 0, 0, TimeSpan.Zero),
+            CancellationToken.None
+        );
+        var version = await VersionAsync();
+        var again = await app.Launcher.RunAsync(
+            "geo.refresh_holidays",
+            new DateTimeOffset(2030, 1, 4, 13, 0, 0, TimeSpan.Zero),
+            CancellationToken.None
+        );
+
+        await Assert.That(closed).IsEqualTo(JobOutcome.Completed);
+        await Assert.That(again).IsEqualTo(JobOutcome.Completed);
+        await Assert
+            .That(await app.ScalarAsOwnerAsync<long>("SELECT count(*) FROM geo.holidays WHERE calendar = 'ZZ-1/2030'"))
+            .IsEqualTo(0);
+        await Assert.That(await LastVersionAsync("removed")).IsGreaterThan(await LastVersionAsync("added"));
+        await Assert.That(await VersionAsync()).IsEqualTo(version);
+    }
+
+    private Task<long> VersionAsync() =>
+        app.ScalarAsOwnerAsync<long>("SELECT version FROM geo.holiday_calendars WHERE id = 'ZZ-1/2030'");
+
+    private Task<long> LastVersionAsync(string change) =>
+        app.ScalarAsOwnerAsync<long>(
+            $"SELECT max(aggregate_version) FROM geo.outbox_messages WHERE subject = 'frappe.geo.holiday.{change}.v1' "
+                + "AND aggregate_id = 'ZZ-1/2030'"
+        );
 
     private async Task<JsonElement> GetAsync(string route)
     {
