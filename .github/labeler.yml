@@ -115,3 +115,7 @@
 'module: geo':
   - changed-files:
       - any-glob-to-any-file: ['src/Modules/Geo/**', 'tests/Modules/Geo/**']
+
+'module: identity':
+  - changed-files:
+      - any-glob-to-any-file: ['src/Modules/Identity/**', 'tests/Modules/Identity/**']

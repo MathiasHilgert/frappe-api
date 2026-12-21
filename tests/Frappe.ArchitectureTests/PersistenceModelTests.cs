@@ -32,6 +32,7 @@ public sealed class PersistenceModelTests
         "geo.holidays: ReadWrite",
         "geo.languages: ReadOnly",
         "geo.localities: ReadOnly",
+        "identity.legal_documents: ReadOnly",
         "widgets.material_prices: ReadWrite",
         "widgets.materials: ReadOnly",
         "widgets.technician_backups: Private",

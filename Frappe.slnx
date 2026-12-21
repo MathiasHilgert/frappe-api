@@ -15,6 +15,13 @@
     <Project Path="src/Modules/Geo/Frappe.Geo.Infrastructure/Frappe.Geo.Infrastructure.csproj" />
     <Project Path="src/Modules/Geo/Frappe.Geo.Presentation/Frappe.Geo.Presentation.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Identity/">
+    <Project Path="src/Modules/Identity/Frappe.Identity.Application/Frappe.Identity.Application.csproj" />
+    <Project Path="src/Modules/Identity/Frappe.Identity.Contracts/Frappe.Identity.Contracts.csproj" />
+    <Project Path="src/Modules/Identity/Frappe.Identity.Domain/Frappe.Identity.Domain.csproj" />
+    <Project Path="src/Modules/Identity/Frappe.Identity.Infrastructure/Frappe.Identity.Infrastructure.csproj" />
+    <Project Path="src/Modules/Identity/Frappe.Identity.Presentation/Frappe.Identity.Presentation.csproj" />
+  </Folder>
   <Folder Name="/src/Platform/">
     <Project Path="src/Platform/Frappe.Platform.Analyzers/Frappe.Platform.Analyzers.csproj" />
     <Project Path="src/Platform/Frappe.Platform.Application.Abstractions/Frappe.Platform.Application.Abstractions.csproj" />
@@ -48,6 +55,10 @@
   <Folder Name="/tests/Modules/Geo/">
     <Project Path="tests/Modules/Geo/Frappe.Geo.IntegrationTests/Frappe.Geo.IntegrationTests.csproj" />
     <Project Path="tests/Modules/Geo/Frappe.Geo.UnitTests/Frappe.Geo.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Modules/Identity/">
+    <Project Path="tests/Modules/Identity/Frappe.Identity.IntegrationTests/Frappe.Identity.IntegrationTests.csproj" />
+    <Project Path="tests/Modules/Identity/Frappe.Identity.UnitTests/Frappe.Identity.UnitTests.csproj" />
   </Folder>
   <Folder Name="/tests/Platform/">
     <Project Path="tests/Platform/Frappe.Platform.Messaging.Tests/Frappe.Platform.Messaging.Tests.csproj" />

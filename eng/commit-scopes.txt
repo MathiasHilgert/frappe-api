@@ -41,3 +41,4 @@ architecture-tests
 widgets
 # Modules (added by `frappe new module`)
 geo
+identity
