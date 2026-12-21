@@ -66,9 +66,9 @@ The job `geo.refresh_holidays` builds the calendar of this year and the next two
   of the text that was read. Its days are never provisional and its calendar is a `reviewed` one. A calendar of a
   division holds what could be read in a law, and no more. A division can be a first-level one or a local
   government. One that no rule and no correction names has no calendar, and an answer says so: it is never shown as
-  a place with no holidays. When its last rule leaves the file, the job announces each day as removed and closes its
-  calendars from this year on. A division with a day that is known and cannot be written as a rule keeps no calendar
-  either.
+  a place with no holidays. When its last rule leaves the file, the job announces each day as removed and marks its
+  calendars from this year on as retired. They come back, at a later version, if a rule does. A division with a day
+  that is known and cannot be written as a rule keeps no calendar either.
 - `move` is `to-monday` (Argentina, law 27,399), `to-monday-or-friday` (La Pampa, law 643) or `off-weekend` (Tierra
   del Fuego, law 1082).
 - `reviewed` corrects a year by hand, of the country or of a `division`: a key with a date moves or adds it, a key

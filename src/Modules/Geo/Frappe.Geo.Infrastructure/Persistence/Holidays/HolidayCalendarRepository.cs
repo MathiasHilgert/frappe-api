@@ -23,6 +23,4 @@ internal sealed class HolidayCalendarRepository(GeoDbContext context) : IHoliday
             .ToListAsync(cancellationToken);
 
     public void Add(HolidayCalendar calendar) => context.HolidayCalendars.Add(calendar);
-
-    public void Remove(HolidayCalendar calendar) => context.HolidayCalendars.Remove(calendar);
 }

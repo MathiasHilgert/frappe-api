@@ -84,7 +84,7 @@ internal sealed class ListHolidaysQueryService(GeoDbContext context) : IListHoli
     {
         var rows = await context
             .HolidayCalendars.AsNoTracking()
-            .Where(calendar => years.Contains(calendar.Year) && places.Contains(calendar.Place))
+            .Where(calendar => !calendar.IsRetired && years.Contains(calendar.Year) && places.Contains(calendar.Place))
             .Select(calendar => new
             {
                 calendar.Place,

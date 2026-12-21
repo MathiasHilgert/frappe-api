@@ -16,7 +16,7 @@ partial class GeoDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218030004_AddressUsage";
+    public override string LastMigrationId => "20261221181403_RetiredCalendars";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -337,6 +337,10 @@ partial class GeoDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(40)
                     .HasColumnType("character varying(40)")
                     .HasColumnName("division");
+
+                b.Property<bool>("IsRetired")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_retired");
 
                 b.Property<DateTimeOffset>("ModifiedAt")
                     .HasColumnType("timestamp with time zone")

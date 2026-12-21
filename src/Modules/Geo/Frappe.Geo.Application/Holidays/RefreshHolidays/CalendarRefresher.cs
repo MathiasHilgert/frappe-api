@@ -27,7 +27,7 @@ internal sealed class CalendarRefresher(IHolidayCalendarRepository calendars)
         ArgumentNullException.ThrowIfNull(fetch);
         var id = HolidayCalendarId.Of(book.Country, division, year);
         var calendar = await calendars.GetAsync(id, cancellationToken);
-        var isNew = calendar is null;
+        var isNew = calendar is null or { IsRetired: true };
         if (calendar is null)
         {
             calendar = HolidayCalendar.Open(book.Country, division, year);
@@ -65,7 +65,7 @@ internal sealed class CalendarRefresher(IHolidayCalendarRepository calendars)
 
     /// <summary>
     /// Closes the calendars, from a year on, of the places that no rule and no correction names any more: each one
-    /// loses its holidays, which announces each one as removed, and is deleted, so the place answers as one with no
+    /// loses its holidays, which announces each one as removed, and is retired, so the place answers as one with no
     /// calendar again.
     /// </summary>
     public async ValueTask<Result> RetireAsync(
@@ -82,14 +82,13 @@ internal sealed class CalendarRefresher(IHolidayCalendarRepository calendars)
             if (book.PlacesIn(calendar.Year).Contains(calendar.Division))
                 continue;
 
-            if (calendar.Holidays.Count > 0)
-            {
-                var taken = calendar.Refresh(CalendarEdition.Retired, book.Today(at), at);
-                if (taken.IsFailure)
-                    return taken.Error;
-            }
+            // An older release, still running, fills a retired calendar and leaves the mark: that one is closed again.
+            if (calendar is { IsRetired: true, Holidays.Count: 0 })
+                continue;
 
-            calendars.Remove(calendar);
+            var taken = calendar.Retire(book.Today(at), at);
+            if (taken.IsFailure)
+                return taken.Error;
         }
 
         return Result.Success;

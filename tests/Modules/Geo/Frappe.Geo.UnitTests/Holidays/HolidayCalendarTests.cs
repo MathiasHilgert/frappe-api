@@ -49,6 +49,35 @@ public sealed class HolidayCalendarTests
     }
 
     [Test]
+    public async Task RetiredCalendar_AnnouncesWhatItLoses_AndComesBackWithItsNextEdition()
+    {
+        var calendar = Loaded(Draft("a", 3), Draft("b", 4), Draft("c", 5));
+
+        Taken(calendar.Retire(January, Checked));
+
+        await Assert.That(calendar.IsRetired).IsTrue();
+        await Assert.That(calendar.Holidays).IsEmpty();
+        await Assert.That(calendar.SourceVersion).IsNull();
+        await Assert.That(calendar.DomainEvents.OfType<HolidayRemoved>().Count()).IsEqualTo(3);
+
+        Taken(calendar.Refresh(Edition(Draft("a", 3)), January, Checked));
+
+        await Assert.That(calendar.IsRetired).IsFalse();
+        await Assert.That(calendar.Holidays.Count).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task CalendarWithNoHolidays_IsRetired_AndAnnouncesNothing()
+    {
+        var calendar = HolidayCalendar.Open(Country, null, 2027);
+
+        Taken(calendar.Retire(January, Checked));
+
+        await Assert.That(calendar.IsRetired).IsTrue();
+        await Assert.That(calendar.DomainEvents).IsEmpty();
+    }
+
+    [Test]
     public async Task HolidayOnAnotherDay_IsMoved_UnderItsKey()
     {
         var calendar = Loaded(Draft("a", 3));

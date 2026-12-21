@@ -7,7 +7,7 @@ internal interface IHolidayCalendarRepository
 {
     Task<HolidayCalendar?> GetAsync(HolidayCalendarId id, CancellationToken cancellationToken);
 
-    /// <summary>The calendars of a country from a year on.</summary>
+    /// <summary>The calendars of a country from a year on, the retired ones included.</summary>
     Task<IReadOnlyList<HolidayCalendar>> ListFromAsync(
         CountryCode country,
         int year,
@@ -15,6 +15,4 @@ internal interface IHolidayCalendarRepository
     );
 
     void Add(HolidayCalendar calendar);
-
-    void Remove(HolidayCalendar calendar);
 }
