@@ -12,12 +12,12 @@ internal static class AddressErrors
 
     public static readonly Error TextInvalid = Error.Validation(
         TextInvalidCode,
-        $"text must have {AddressText.ShortestLength} to {AddressText.LongestLength} characters, none of them a control one."
+        $"text must have {AddressText.MinLength} to {AddressText.MaxLength} characters, none of them a control one."
     );
 
     public static readonly Error SessionInvalid = Error.Validation(
         SessionInvalidCode,
-        $"session must have at most {AddressSession.LongestLength} letters, digits, hyphens or underscores."
+        $"session must have at most {AddressSession.MaxLength} letters, digits, hyphens or underscores."
     );
 
     public static readonly Error SuggestionInvalid = Error.Validation(

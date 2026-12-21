@@ -209,6 +209,41 @@ public sealed class CatalogueLoadTests(GeoApp app)
     }
 
     [Test]
+    public async Task PlaceUnderADivisionOfALevelThatLeft_StillSaysWhereItWas()
+    {
+        const string stays = "VV-1\tregion\tNorth\n";
+        const string leaves = "VV-1-A\ttown\tAlfa\tVV-1\nVV-1-A-1\tvillage\tUno\tVV-1-A\n";
+        await MigrateWithAsync(
+            new(
+                new(StringComparer.Ordinal)
+                {
+                    ["countries/VV.json"] = CountryWithVillages,
+                    ["divisions/VV.tsv"] = Header + stays + leaves,
+                    ["localities/VV.tsv"] = Places + "VV-P1\tPort\tVV-1-A-1\n",
+                }
+            )
+        );
+
+        await MigrateWithAsync(
+            new(new(StringComparer.Ordinal) { ["countries/VV.json"] = Country, ["divisions/VV.tsv"] = Header + stays })
+        );
+
+        var levels = (await GetAsync("v1/countries/VV")).GetProperty("divisionKinds");
+        var port = await GetAsync("v1/countries/VV/localities/VV-P1");
+        await Assert
+            .That(CountryRouteTests.Strings(levels, "code"))
+            .IsEquivalentTo(["region", "town"], CollectionOrdering.Matching);
+        await Assert.That(port.GetProperty("isRetired").GetBoolean()).IsTrue();
+        await Assert
+            .That(CountryRouteTests.Chain(port))
+            .IsEquivalentTo(
+                ["VV-1-A-1 Uno (village)", "VV-1-A Alfa (town)", "VV-1 North (region)"],
+                CollectionOrdering.Matching
+            );
+        await app.MigrateAsync(FrappeApp.RuntimeRole);
+    }
+
+    [Test]
     public async Task LocalitiesOfACountryMadeOfFilesAlone_AreFoundUnderAnyLevelAboveThem_HoweverDeep()
     {
         // Three levels, where Argentina has two: nothing counts them.

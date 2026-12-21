@@ -9,8 +9,11 @@ namespace Frappe.Geo.Domain.Addresses;
 /// </summary>
 internal readonly record struct SuggestionId(string Value) : IValueObject<string>
 {
+    /// <summary>The shortest id there can be: a letter, the colon and a letter.</summary>
+    public const int MinLength = 3;
+
     /// <summary>The longest id taken: a reference of a provider is a few hundred characters at most.</summary>
-    public const int LongestLength = 1000;
+    public const int MaxLength = 1000;
 
     private const char Separator = ':';
 
@@ -24,7 +27,7 @@ internal readonly record struct SuggestionId(string Value) : IValueObject<string
 
     public static Result<SuggestionId> Create(string? text)
     {
-        if (text is null || text.Length > LongestLength || text.Any(char.IsControl))
+        if (text is null || text.Length is < MinLength or > MaxLength || text.Any(char.IsControl))
             return AddressErrors.SuggestionInvalid;
 
         var at = text.IndexOf(Separator, StringComparison.Ordinal);

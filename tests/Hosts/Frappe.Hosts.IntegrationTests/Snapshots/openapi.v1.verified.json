@@ -4170,6 +4170,8 @@
         "type": "object",
         "properties": {
           "suggestion": {
+            "maxLength": 1000,
+            "minLength": 3,
             "type": "string"
           }
         },
@@ -4249,9 +4251,12 @@
         "type": "object",
         "properties": {
           "text": {
+            "maxLength": 200,
+            "minLength": 3,
             "type": "string"
           },
           "session": {
+            "maxLength": 36,
             "type": [
               "null",
               "string"
