@@ -2,6 +2,18 @@
 
 One version for the whole monolith. release-please writes this file from the titles of the merged pull requests.
 
+## [0.3.0](https://github.com/MathiasHilgert/frappe-api/compare/v0.2.0...v0.3.0) (2026-12-21)
+
+
+### ⚠ BREAKING CHANGES
+
+* **geo:** publish one shape for each thing the API of places answers ([#64](https://github.com/MathiasHilgert/frappe-api/issues/64))
+
+### Fixes
+
+* **geo:** publish one shape for each thing the API of places answers ([#64](https://github.com/MathiasHilgert/frappe-api/issues/64)) ([f26cef3](https://github.com/MathiasHilgert/frappe-api/commit/f26cef32933aac6da5e79da3f05d8bd9acaadbf3))
+* **geo:** publish the limits of what an address request carries ([#66](https://github.com/MathiasHilgert/frappe-api/issues/66)) ([e4d7b03](https://github.com/MathiasHilgert/frappe-api/commit/e4d7b03214c6c74ed5b1613e8a879bd58db95879))
+
 ## [0.2.0](https://github.com/MathiasHilgert/frappe-api/compare/v0.1.0...v0.2.0) (2026-12-21)
 
 
