@@ -7,7 +7,6 @@ using Frappe.Platform.Caching;
 using Frappe.Platform.Http;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Frappe.Hosting.Defaults.Internal.RateLimiting;
@@ -70,13 +69,13 @@ internal static class RateLimitSetup
         );
 
     /// <summary>
-    /// The business and the user of a request with a session, or its address alone with none. Nobody has checked the
-    /// business of a request with no session, so it is not part of who the caller is: a caller that made one up for
+    /// The user of a request with a session, or its address with none. Nobody has checked yet that the business a
+    /// request names exists or is the caller's, so it is not part of who the caller is: a caller that made one up for
     /// each request would get a window for each.
     /// </summary>
     private static string Caller(HttpContext context) =>
         context.User.FindFirst(Authentication.SubjectClaim)?.Value is { Length: > 0 } subject
-            ? $"tenant:{context.GetRouteValue(TenantRoutes.Parameter) as string}:user:{subject}"
+            ? $"user:{subject}"
             : $"address:{Origin(context.Connection.RemoteIpAddress)}";
 
     /// <summary>

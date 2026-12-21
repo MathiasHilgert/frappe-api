@@ -176,23 +176,39 @@ public sealed class RateLimitTests(Valkey valkey)
     }
 
     [Test]
-    public async Task CallerWithASession_HasAWindowPerBusiness_AndIsNotAnotherUser()
+    public async Task CallerWithASession_HasOneWindow_WhateverBusinessItNames_AndIsNotAnotherUser()
     {
-        await using var api = await StartAsync(limit: 1, environment: "Development", configure: settings =>
-            settings["Development:Authentication"] = "true"
-        );
+        await using var api = await StartWithSessionsAsync(limit: 2);
         var address = NewAddress();
         var user = $"alice-{Guid.NewGuid():N}";
 
-        using var first = await GetAsync(api, "/tenants/a/strict", address, user: user);
-        using var again = await GetAsync(api, "/tenants/a/strict", address, user: user);
-        using var elsewhere = await GetAsync(api, "/tenants/b/strict", address, user: user);
-        using var someoneElse = await GetAsync(api, "/tenants/a/strict", address, user: $"bob-{Guid.NewGuid():N}");
+        using var first = await GetAsync(api, $"/tenants/{Guid.NewGuid()}/strict", address, user: user);
+        using var second = await GetAsync(api, $"/tenants/{Guid.NewGuid()}/strict", address, user: user);
+        using var third = await GetAsync(api, $"/tenants/{Guid.NewGuid()}/strict", address, user: user);
+        using var someoneElse = await GetAsync(api, "/strict", address, user: $"bob-{Guid.NewGuid():N}");
 
         await Assert.That(first.StatusCode).IsEqualTo(HttpStatusCode.OK);
-        await Assert.That(again.StatusCode).IsEqualTo(HttpStatusCode.TooManyRequests);
-        await Assert.That(elsewhere.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(second.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(third.StatusCode).IsEqualTo(HttpStatusCode.TooManyRequests);
         await Assert.That(someoneElse.StatusCode).IsEqualTo(HttpStatusCode.OK);
+    }
+
+    [Test]
+    public async Task CredentialNobodyAccepts_IsCountedByItsOrigin_AndThenRefused()
+    {
+        await using var api = await StartAsync(limit: 2);
+        var (address, other) = (NewAddress(), NewAddress());
+
+        // Production takes no Development session, so none of these is accepted.
+        using var first = await GetAsync(api, "/strict", address, user: "one");
+        using var second = await GetAsync(api, "/strict", address, user: "two");
+        using var third = await GetAsync(api, "/strict", address, user: "three");
+        using var elsewhere = await GetAsync(api, "/strict", other, user: "one");
+
+        await Assert.That(first.StatusCode).IsEqualTo(HttpStatusCode.Unauthorized);
+        await Assert.That(second.StatusCode).IsEqualTo(HttpStatusCode.Unauthorized);
+        await Assert.That(third.StatusCode).IsEqualTo(HttpStatusCode.TooManyRequests);
+        await Assert.That(elsewhere.StatusCode).IsEqualTo(HttpStatusCode.Unauthorized);
     }
 
     [Test]
@@ -282,6 +298,11 @@ public sealed class RateLimitTests(Valkey valkey)
 
         return await api.Client.SendAsync(request);
     }
+
+    private Task<ApiEdge> StartWithSessionsAsync(int limit) =>
+        StartAsync(limit, environment: "Development", configure: settings =>
+            settings["Development:Authentication"] = "true"
+        );
 
     private Task<ApiEdge> StartAsync(
         int limit,
