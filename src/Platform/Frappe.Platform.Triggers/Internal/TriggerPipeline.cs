@@ -310,7 +310,10 @@ internal sealed class TriggerPipeline(
         var health = run.Services.GetRequiredService<IDependencyHealth>();
         var unavailable = descriptor.RequiredDependencies.FirstOrDefault(port => !health.IsAvailable(port));
         if (unavailable is not null)
-            return (run.Stop(TriggerStatus.Failed, PlatformErrors.DependencyUnavailable(unavailable)), false);
+        {
+            Log.DependencyUnavailable(logger, descriptor.Name, unavailable.Name);
+            return (run.Stop(TriggerStatus.Failed, PlatformErrors.DependencyUnavailable), false);
+        }
 
         if (run.Inbox is not null && run.InboxKey is { } key)
         {

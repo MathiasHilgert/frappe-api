@@ -14,6 +14,6 @@ public sealed record ValidationProblemBody(
     int Status,
     string Code,
     string Detail,
-    string? TraceId,
+    string TraceId,
     IReadOnlyList<FieldProblem> Errors
 );

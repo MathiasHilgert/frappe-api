@@ -22,7 +22,13 @@ public sealed class DependencyDownTests(BlobsDownApp app)
         await Assert
             .That(problem.RootElement.GetProperty("code").GetString())
             .IsEqualTo(PlatformErrors.DependencyUnavailableCode);
-        await Assert.That(problem.RootElement.GetProperty("detail").GetString()).IsNotEmpty();
+
+        // It says nothing of what the platform is made of.
+        await Assert
+            .That(problem.RootElement.GetProperty("detail").GetString())
+            .IsEqualTo(
+                "Something this request needs is out of reach: wait the seconds Retry-After says, then send it again."
+            );
 
         // What does not need it is still answered.
         await Assert.That(widgets.StatusCode).IsEqualTo(HttpStatusCode.OK);

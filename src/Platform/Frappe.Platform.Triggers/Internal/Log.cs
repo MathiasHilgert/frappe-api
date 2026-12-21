@@ -21,6 +21,9 @@ internal static partial class Log
         DateTimeOffset sentAt
     );
 
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Trigger {Trigger} did not run: {Port} is out of reach.")]
+    public static partial void DependencyUnavailable(ILogger logger, string trigger, string port);
+
     /// <summary>Success says nothing here: it is on the trace and in the metrics.</summary>
     public static void Ended(ILogger logger, string trigger, TriggerStatus status, string? errorCode, bool isFault)
     {

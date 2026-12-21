@@ -33,6 +33,31 @@ public sealed class ApiEdgeTests
     }
 
     [Test]
+    [Arguments("/nowhere", HttpStatusCode.NotFound, "platform.request.not_found")]
+    [Arguments("/boom", HttpStatusCode.InternalServerError, "platform.unexpected")]
+    [Arguments("/conflict", HttpStatusCode.Conflict, "hosts.sample.not_open")]
+    [Arguments("/gone", HttpStatusCode.Gone, "platform.request.invalid")]
+    [Arguments("/leak", HttpStatusCode.InternalServerError, "platform.unexpected")]
+    public async Task Problem_IsWhole_EvenForAClientThatTakesNoJson(string path, HttpStatusCode status, string code)
+    {
+        await using var api = await ApiEdge.StartAsync();
+        using var request = new HttpRequestMessage(HttpMethod.Get, Path(path));
+        request.Headers.Add("Accept", "text/html");
+        request.Headers.Add("Accept-Language", "es");
+
+        using var response = await api.Client.SendAsync(request);
+
+        // A client that asked for a page still learns what went wrong, in the one shape errors have.
+        await Assert.That(response.StatusCode).IsEqualTo(status);
+        await Assert.That(response.Content.Headers.ContentType?.MediaType).IsEqualTo("application/problem+json");
+        using var problem = await ProblemAsync(response);
+        await Assert.That(problem.RootElement.GetProperty("code").GetString()).IsEqualTo(code);
+        await Assert.That(problem.RootElement.GetProperty("traceId").GetString()).IsNotEmpty();
+        await Assert.That(problem.RootElement.GetProperty("title").GetString()).IsNotEmpty();
+        await Assert.That(problem.RootElement.GetProperty("detail").GetString()).IsNotEqualTo(ApiEdge.SecretDetail);
+    }
+
+    [Test]
     [Arguments("Production")]
     [Arguments("Development")]
     public async Task Exception_IsA500_WithATrace_AndNoInternalDetail(string environment)

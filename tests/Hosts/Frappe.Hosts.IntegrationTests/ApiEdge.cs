@@ -68,6 +68,7 @@ internal sealed class ApiEdge : IAsyncDisposable
         var app = builder.Build();
         app.MapFrappe();
         app.MapGet("/ok", () => "ok");
+        app.MapGet("/gone", () => TypedResults.StatusCode(StatusCodes.Status410Gone));
         app.MapGet("/scheme", (HttpContext context) => context.Request.Scheme);
         app.MapGet("/whoami", (HttpContext context) => context.User.FindFirst("sub")?.Value ?? "anonymous");
         app.MapGet("/strict", () => "ok").RequireRateLimiting(RateLimitPolicies.Strict);
