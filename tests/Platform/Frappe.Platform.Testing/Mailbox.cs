@@ -28,8 +28,18 @@ public sealed class Mailbox : IDisposable
                 new(
                     email.RootElement.GetProperty("From").GetProperty("Address").GetString()!,
                     email.RootElement.GetProperty("Subject").GetString()!,
-                    email.RootElement.GetProperty("Text").GetString()!.Trim()
+                    email.RootElement.GetProperty("Text").GetString()!.ReplaceLineEndings("\n").Trim()
                 )
+                {
+                    Html = email.RootElement.GetProperty("HTML").GetString()!,
+                    Images =
+                    [
+                        .. email
+                            .RootElement.GetProperty("Inline")
+                            .EnumerateArray()
+                            .Select(image => image.GetProperty("ContentID").GetString()!),
+                    ],
+                }
             );
         }
 

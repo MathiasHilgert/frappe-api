@@ -59,6 +59,7 @@
   <ItemGroup Label="Platform capabilities">
     <PackageVersion Include="AWSSDK.S3" Version="4.1.4.4" />
     <PackageVersion Include="OpenFeature" Version="2.14.2" />
+    <PackageVersion Include="PreMailer.Net" Version="2.7.4" />
     <PackageVersion Include="Resend" Version="0.30.0" />
   </ItemGroup>
 

@@ -3,6 +3,7 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="PreMailer.Net" />
     <PackageReference Include="Resend" />
   </ItemGroup>
   <ItemGroup>

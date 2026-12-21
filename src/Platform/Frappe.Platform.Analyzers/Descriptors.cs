@@ -112,6 +112,12 @@ internal static class Descriptors
         "[StepUp] on '{0}' does nothing: only the one on the command or the query itself is read"
     );
 
+    public static readonly DiagnosticDescriptor TextInTheLanguageOfTheServer = Create(
+        "FRAPPE1019",
+        "A text is read in somebody's language",
+        "'{0}.{1}' is read in the language of the server; use Texts.Of({0}.ResourceManager, locale).Get(nameof({0}.{1}))"
+    );
+
     private static DiagnosticDescriptor Create(string id, string title, string message) =>
         new(id, title, message, "Frappe", DiagnosticSeverity.Error, isEnabledByDefault: true);
 }

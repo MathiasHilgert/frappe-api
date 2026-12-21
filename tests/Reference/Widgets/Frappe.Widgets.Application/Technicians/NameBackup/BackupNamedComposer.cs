@@ -13,13 +13,10 @@ internal sealed class BackupNamedComposer(ITechnicianRepository technicians)
     )
     {
         var technician = await technicians.GetAsync(new(notification.TechnicianId), cancellationToken);
-        if (technician?.Backup?.Email is not { } backup)
+        if (technician is not { Email: { } email, Backup.Email: { } backup })
             return Result.Of<Notification?>(null);
 
-        return new Notification(
-            new EmailRecipient(backup.Value),
-            "You cover for a technician",
-            "Somebody named you as their backup: their calls reach you when they do not answer."
-        );
+        // The message belongs to no business, so it carries no language: it is the one the technician signed up in.
+        return BackupNamedMail.Write(backup, email.Value, technician.Locale);
     }
 }

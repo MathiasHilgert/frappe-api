@@ -32,6 +32,14 @@ internal sealed class MailpitChannel(HttpClient client, IOptions<EmailOptions> o
                 To = new[] { new { Email = ((EmailRecipient)notification.To).Address } },
                 notification.Subject,
                 notification.Text,
+                Html = EmailDesign.Render(notification) ?? string.Empty,
+                Attachments = notification.Images.Select(image => new
+                {
+                    Filename = $"{image.Id}.png",
+                    Content = Convert.ToBase64String(image.Png.Span),
+                    InlineImage.ContentType,
+                    ContentID = image.Id,
+                }),
                 Headers = new Dictionary<string, string>(StringComparer.Ordinal) { ["Message-ID"] = $"<{messageId}>" },
             },
             PascalCase.Options,

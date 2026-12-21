@@ -4,4 +4,7 @@
     <ProjectReference Include="..\Frappe.Widgets.Contracts\Frappe.Widgets.Contracts.csproj" />
     <ProjectReference Include="..\..\..\..\src\Platform\Frappe.Platform.Application.Abstractions\Frappe.Platform.Application.Abstractions.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Technicians\NameBackup\wrench.png" />
+  </ItemGroup>
 </Project>

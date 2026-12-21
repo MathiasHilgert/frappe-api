@@ -8,7 +8,8 @@ public sealed class LocaleTests(WidgetsApp app)
 {
     [Test]
     [Arguments("es", "es", "No encontrado")]
-    [Arguments("es-AR", "es", "No encontrado")]
+    [Arguments("es-AR", "es-AR", "No encontrado")]
+    [Arguments("es-CO", "es", "No encontrado")]
     [Arguments("fr, es;q=0.5, en;q=0.8", "en", "Not found")]
     [Arguments("fr", "en", "Not found")]
     [Arguments("es;q=0, en", "en", "Not found")]
@@ -71,7 +72,7 @@ public sealed class LocaleTests(WidgetsApp app)
         var carried = await app.ScalarAsOwnerAsync<string>(
             $"SELECT string_agg(DISTINCT locale, ',') FROM widgets.outbox_messages WHERE tenant_id = '{tenant}'"
         );
-        await Assert.That(carried).IsEqualTo("es");
+        await Assert.That(carried).IsEqualTo("es-AR");
     }
 
     private static async Task<JsonDocument> ReadAsync(HttpResponseMessage response) =>
