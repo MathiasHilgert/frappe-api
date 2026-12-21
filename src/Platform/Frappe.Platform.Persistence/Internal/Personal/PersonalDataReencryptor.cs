@@ -8,7 +8,7 @@ using Npgsql;
 namespace Frappe.Platform.Persistence.Internal.Personal;
 
 /// <summary>
-/// Moves the values of one tenant that an older key protects to the current one. It changes the ciphertext and
+/// Moves the values of one tenant, or of none, that an older key protects to the current one. It changes the ciphertext and
 /// nothing else: the value is the same, so neither the version nor the audit columns of the row move.
 /// </summary>
 [SuppressMessage(
@@ -25,20 +25,18 @@ internal sealed partial class PersonalDataReencryptor(
     internal const int BatchSize = 500;
 
     /// <summary>Renews a column in short transactions, until no value of an older key is left.</summary>
+    /// <param name="column">The column.</param>
+    /// <param name="tenant">Whose rows; <see langword="null"/> for a column of no tenant.</param>
+    /// <param name="cancellationToken">Stops between two batches.</param>
     /// <returns>How many values could not be read with any configured key. They are left as they are.</returns>
-    public async Task<int> ReencryptAsync(PersonalColumn column, TenantId tenant, CancellationToken cancellationToken)
+    public async Task<int> ReencryptAsync(PersonalColumn column, TenantId? tenant, CancellationToken cancellationToken)
     {
         while (true)
         {
             await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
             await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-            await using var setTenant = new NpgsqlCommand(
-                "SELECT set_config('app.tenant_id', $1, true)",
-                connection,
-                transaction
-            );
-            setTenant.Parameters.Add(new NpgsqlParameter { Value = tenant.Value.ToString("D") });
-            await setTenant.ExecuteNonQueryAsync(cancellationToken);
+            if (tenant is { } owner)
+                await EnterAsync(connection, transaction, owner, cancellationToken);
 
             var rows = await ClaimAsync(connection, transaction, column, cancellationToken);
             var unreadable = 0;
@@ -56,6 +54,22 @@ internal sealed partial class PersonalDataReencryptor(
             if (rows.Count < BatchSize || unreadable == rows.Count)
                 return unreadable;
         }
+    }
+
+    private static async Task EnterAsync(
+        NpgsqlConnection connection,
+        NpgsqlTransaction transaction,
+        TenantId tenant,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var command = new NpgsqlCommand(
+            "SELECT set_config('app.tenant_id', $1, true)",
+            connection,
+            transaction
+        );
+        command.Parameters.Add(new NpgsqlParameter { Value = tenant.Value.ToString("D") });
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     private static async Task StoreAsync(
@@ -109,13 +123,14 @@ internal sealed partial class PersonalDataReencryptor(
         return rows;
     }
 
-    private string? Renew(PersonalColumn column, TenantId tenant, object[] key, string stored)
+    private string? Renew(PersonalColumn column, TenantId? tenant, object[] key, string stored)
     {
         var row = string.Join(',', key.Select(part => Convert.ToString(part, CultureInfo.InvariantCulture)));
         PersonalLocation location = new(column.Table, column.Name, row);
+        var owner = tenant?.Value ?? PersonalDataProtector.NoTenant;
         try
         {
-            return protector.Protect(tenant.Value, location, protector.Unprotect(tenant.Value, location, stored));
+            return protector.Protect(owner, location, protector.Unprotect(owner, location, stored));
         }
         catch (Exception exception) when (exception is CryptographicException or FormatException)
         {

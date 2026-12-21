@@ -1,4 +1,5 @@
 using Frappe.Platform.Scheduling;
+using Frappe.Widgets.Domain.Technicians;
 
 namespace Frappe.Widgets.IntegrationTests;
 
@@ -35,6 +36,41 @@ public sealed class KeyRotationTests(RetentionApp app)
                 });
             await Assert.That(loaded).IsEqualTo(Address);
         }
+    }
+
+    [Test]
+    public async Task ValueOfNoTenant_IsProtectedWithTheCurrentKeyToo()
+    {
+        var technician = Technician.Enroll(ContactEmail.Create($"{Guid.NewGuid():N}@example.com").Value);
+        await app.SystemInNoTenant()
+            .ChangeAsync(
+                (services, _) =>
+                {
+                    services.GetRequiredService<ITechnicianRepository>().Add(technician);
+                    return ValueTask.FromResult(Result.Success);
+                }
+            );
+        var id = technician.Id.Value;
+        var retired = app.ProtectWithKey(
+            RetentionApp.RetiredKey,
+            tenant: null,
+            "widgets.technicians",
+            "email",
+            id,
+            technician.Email!.Value
+        );
+        await app.ExecuteAsOwnerAsync($"UPDATE widgets.technicians SET email = '{retired}' WHERE id = '{id:D}'");
+
+        var outcome = await app.Launcher.RunAsync(Job, Tick.AddDays(2), CancellationToken.None);
+
+        await Assert.That(outcome).IsEqualTo(JobOutcome.Completed);
+        await Assert
+            .That(
+                await app.ScalarAsOwnerAsync<string>(
+                    $"SELECT split_part(email, ':', 1) || ',' || version FROM widgets.technicians WHERE id = '{id:D}'"
+                )
+            )
+            .IsEqualTo("k1,1");
     }
 
     [Test]

@@ -10,7 +10,7 @@ using Npgsql;
 namespace Frappe.Platform.Persistence.Internal;
 
 /// <summary>
-/// Who changed a global row. Every business reads the row, so the row never names a person; the name goes here, to a
+/// Who changed a row every business reads. The row never names a person; the name goes here, to a
 /// table the application only adds to and that whoever runs the platform reads. It is written in the transaction of
 /// the change: one is never kept without the other.
 /// </summary>
@@ -26,7 +26,7 @@ internal static class GlobalChangeLog
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
         """;
 
-    /// <summary>The changes a person is about to save to the global aggregates among <paramref name="entries"/>.</summary>
+    /// <summary>The changes a person is about to save to the aggregates every business reads among <paramref name="entries"/>.</summary>
     /// <param name="entries">The entries of the context, before the save completes them.</param>
     /// <param name="changed">The roots that stay and changed, with whatever they own.</param>
     /// <param name="principal">Who the work runs as. Only a person is recorded: the platform has no name to keep.</param>
@@ -44,7 +44,7 @@ internal static class GlobalChangeLog
         [
             .. changed
                 .Concat(deleted)
-                .Where(root => root.Metadata.GetGlobalAccess() is not null)
+                .Where(root => root.Metadata.IsReadByEveryone())
                 .Select(root => new GlobalChange(
                     root.Metadata.GetSchema()!,
                     root.Metadata.GetTableName()!,

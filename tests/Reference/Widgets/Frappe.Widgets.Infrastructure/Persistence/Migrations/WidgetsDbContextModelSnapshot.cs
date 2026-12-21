@@ -16,7 +16,7 @@ partial class WidgetsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217225752_MaterialPriceAnnounced";
+    public override string LastMigrationId => "20261221213834_Technicians";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -456,6 +456,58 @@ partial class WidgetsDbContextModelSnapshot : ModelSnapshot
                 b.HasAnnotation("Frappe:GlobalAccess", "ReadWrite");
             });
 
+        modelBuilder.Entity("Frappe.Widgets.Domain.Technicians.Technician", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("CreatedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("created_by");
+
+                b.Property<byte[]>("EmailLookup")
+                    .HasColumnType("bytea")
+                    .HasColumnName("email_lookup");
+
+                b.Property<string>("EmailProtected")
+                    .HasColumnType("text")
+                    .HasColumnName("email");
+
+                b.Property<DateTimeOffset>("ModifiedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("modified_at");
+
+                b.Property<string>("ModifiedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("modified_by");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_technicians");
+
+                b.HasIndex("EmailLookup")
+                    .IsUnique()
+                    .HasDatabaseName("ix_technicians_email_lookup");
+
+                b.ToTable("technicians", "widgets");
+
+                b
+                    .HasAnnotation("Frappe:GlobalAccess", "Private")
+                    .HasAnnotation("Frappe:PersonalLookup:Email", true)
+                    .HasAnnotation("Frappe:PersonalLookupUnique:Email", true);
+            });
+
         modelBuilder.Entity("Frappe.Widgets.Domain.Widgets.Widget", b =>
             {
                 b.Property<Guid>("Id")
@@ -534,6 +586,43 @@ partial class WidgetsDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("widgets", "widgets");
 
                 b.HasAnnotation("Frappe:PersonalLookup:Contact", true);
+            });
+
+        modelBuilder.Entity("Frappe.Widgets.Domain.Technicians.Technician", b =>
+            {
+                b.OwnsOne("Frappe.Widgets.Domain.Technicians.TechnicianBackup", "Backup", b1 =>
+                    {
+                        b1.Property<Guid>("TechnicianId")
+                            .HasColumnType("uuid")
+                            .HasColumnName("id");
+
+                        b1.Property<byte[]>("EmailLookup")
+                            .HasColumnType("bytea")
+                            .HasColumnName("email_lookup");
+
+                        b1.Property<string>("EmailProtected")
+                            .HasColumnType("text")
+                            .HasColumnName("email");
+
+                        b1.HasKey("TechnicianId")
+                            .HasName("pk_technician_backups");
+
+                        b1.HasIndex("EmailLookup")
+                            .IsUnique()
+                            .HasDatabaseName("ix_technician_backups_email_lookup");
+
+                        b1.ToTable("technician_backups", "widgets");
+
+                        b1
+                            .HasAnnotation("Frappe:PersonalLookup:Email", true)
+                            .HasAnnotation("Frappe:PersonalLookupUnique:Email", true);
+
+                        b1.WithOwner()
+                            .HasForeignKey("TechnicianId")
+                            .HasConstraintName("fk_technician_backups_technicians_id");
+                    });
+
+                b.Navigation("Backup");
             });
 
         modelBuilder.Entity("Frappe.Widgets.Domain.Widgets.Widget", b =>

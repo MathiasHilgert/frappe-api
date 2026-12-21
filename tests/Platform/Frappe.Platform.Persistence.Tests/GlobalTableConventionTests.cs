@@ -26,6 +26,7 @@ public sealed class GlobalTableConventionTests
     [Test]
     [Arguments(GlobalAccess.ReadOnly)]
     [Arguments(GlobalAccess.ReadWrite)]
+    [Arguments(GlobalAccess.Private)]
     public async Task GlobalEntity_HasNoTenant_NoFilter_AndItsUniqueIndexAsWritten(GlobalAccess access)
     {
         var entity = Model(model => model.Entity<Visit>().IsGlobal(access).HasIndex(visit => visit.PlaceId).IsUnique())
@@ -168,13 +169,106 @@ public sealed class GlobalTableConventionTests
     }
 
     [Test]
-    public async Task GlobalEntity_WithPersonalData_IsRefused()
+    [Arguments(GlobalAccess.ReadOnly)]
+    [Arguments(GlobalAccess.ReadWrite)]
+    public async Task RowEveryoneReads_WithPersonalData_IsRefused(GlobalAccess access)
     {
-        var act = () =>
-            Model(model => model.Entity<Person>().IsGlobal(GlobalAccess.ReadWrite).Ignore(person => person.Email));
+        var act = () => Model(model => model.Entity<Person>().IsGlobal(access).Ignore(person => person.Email));
 
         var exception = await Assert.That(act).Throws<InvalidOperationException>();
         await Assert.That(exception!.Message).Contains(nameof(Person)).And.Contains("personal");
+    }
+
+    [Test]
+    public async Task PrivateEntity_KeepsPersonalData_WithNoTenant()
+    {
+        var entity = Model(model =>
+            {
+                model.Ignore<Email>();
+                model.Entity<Person>().IsGlobal(GlobalAccess.Private).HasPersonalLookup(person => person.Email);
+            })
+            .Single();
+
+        await Assert.That(entity.FindProperty(Tenant)).IsNull();
+        await Assert.That(entity.GetDeclaredQueryFilters()).IsEmpty();
+        await Assert.That(entity.FindProperty("EmailProtected")).IsNotNull();
+        await Assert.That(IndexOf(entity)).IsEqualTo("EmailLookup");
+        await Assert.That(entity.GetIndexes().Single().IsUnique).IsFalse();
+    }
+
+    [Test]
+    [Arguments(null, "TenantId,EmailLookup")]
+    [Arguments(GlobalAccess.Private, "EmailLookup")]
+    public async Task UniquePersonalLookup_IsUnique_InItsTenant_OrInTheWholePlatform(
+        GlobalAccess? access,
+        string expected
+    )
+    {
+        var entity = Model(model =>
+            {
+                model.Ignore<Email>();
+                var person = model.Entity<Person>();
+                if (access is { } global)
+                    person.IsGlobal(global);
+
+                person.HasPersonalLookup(one => one.Email, isUnique: true);
+            })
+            .Single();
+
+        await Assert.That(IndexOf(entity)).IsEqualTo(expected);
+        await Assert.That(entity.GetIndexes().Single().IsUnique).IsTrue();
+    }
+
+    [Test]
+    public async Task PersonalLookup_OfWhatIsNotPersonal_IsRefused()
+    {
+        var act = () =>
+            Model(model =>
+            {
+                model.Ignore<Email>();
+                model
+                    .Entity<Person>()
+                    .IsGlobal(GlobalAccess.Private)
+                    .HasPersonalLookup(person => person.Email!.Value, isUnique: true);
+            });
+
+        var exception = await Assert.That(act).Throws<InvalidOperationException>();
+        await Assert.That(exception!.Message).Contains("Person.Value").And.Contains("[Personal]");
+    }
+
+    [Test]
+    [Arguments(GlobalAccess.ReadOnly)]
+    [Arguments(GlobalAccess.ReadWrite)]
+    public async Task RowEveryoneReads_ThatPointsToAPrivateOne_IsRefused(GlobalAccess access)
+    {
+        var act = () =>
+            Model(model =>
+            {
+                model.Entity<Place>().IsGlobal(GlobalAccess.Private).Ignore(place => place.Aliases);
+                model.Entity<Visit>().IsGlobal(access).HasOne<Place>().WithMany().HasForeignKey(visit => visit.PlaceId);
+            });
+
+        var exception = await Assert.That(act).Throws<InvalidOperationException>();
+        await Assert.That(exception!.Message).Contains(nameof(Visit)).And.Contains("private");
+    }
+
+    [Test]
+    public async Task PrivateEntity_MayPointToAnyOtherOfNoTenant()
+    {
+        var entities = Model(model =>
+        {
+            model.Entity<Place>().IsGlobal(GlobalAccess.ReadOnly).Ignore(place => place.Aliases);
+            model
+                .Entity<Visit>()
+                .IsGlobal(GlobalAccess.Private)
+                .HasOne<Place>()
+                .WithMany()
+                .HasForeignKey(visit => visit.PlaceId);
+        });
+
+        await Assert
+            .That(entities.Single(entity => entity.ClrType == typeof(Visit)).GetForeignKeys().Count())
+            .IsEqualTo(1);
     }
 
     [Test]

@@ -15,7 +15,9 @@ internal sealed class PersonalMaterializationInterceptor : IMaterializationInter
 
         var context = (ModuleDbContext)materializationData.Context;
         var protector = context.Services!.GetRequiredService<PersonalDataProtector>();
-        var tenant = materializationData.GetPropertyValue<Guid>(ShadowProperties.TenantId);
+        var tenant = materializationData.EntityType.GetGlobalAccess() is null
+            ? materializationData.GetPropertyValue<Guid>(ShadowProperties.TenantId)
+            : PersonalDataProtector.NoTenant;
         foreach (var property in personal)
         {
             var stored = materializationData.GetPropertyValue<string?>(ShadowProperties.Protected(property.Name));

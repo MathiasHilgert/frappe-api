@@ -17,7 +17,10 @@ public sealed class PersonalDataOptions
     [Required]
     public string CurrentKeyId { get; set; } = string.Empty;
 
-    /// <summary>The 256-bit master key of exact-match lookups, in Base64. It is never an encryption key.</summary>
+    /// <summary>
+    /// The 256-bit master key of exact-match lookups, in Base64. It is never an encryption key, and it never changes:
+    /// the hashes it made are not made again, so with another one no value is found and none is unique any more.
+    /// </summary>
     [Required]
     public string LookupKey { get; set; } = string.Empty;
 }

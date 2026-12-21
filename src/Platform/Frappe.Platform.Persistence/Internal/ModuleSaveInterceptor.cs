@@ -11,14 +11,15 @@ namespace Frappe.Platform.Persistence.Internal;
 
 /// <summary>
 /// Completes every save: stamps the tenant on new rows, encrypts personal values, increments the version of
-/// each changed aggregate once, fills the audit columns and records who changed a global row.
+/// each changed aggregate once, fills the audit columns and records who changed a row
+/// every business reads.
 /// </summary>
 internal sealed class ModuleSaveInterceptor : SaveChangesInterceptor
 {
     private const string SystemActor = "system";
     private const string AnonymousActor = "anonymous";
 
-    /// <summary>What a global row says of a person who wrote it: that one did, and not which one.</summary>
+    /// <summary>What a row every business reads says of a person who wrote it: that one did, and not which one.</summary>
     private const string UserActor = "user";
 
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
@@ -41,7 +42,7 @@ internal sealed class ModuleSaveInterceptor : SaveChangesInterceptor
         return result;
     }
 
-    /// <summary>Completes the entries, and tells which global rows a person is about to change.</summary>
+    /// <summary>Completes the entries, and tells which rows every business reads a person is about to change.</summary>
     private static (List<GlobalChange> Changes, DateTimeOffset Now) Prepare(ModuleDbContext context)
     {
         context.ChangeTracker.DetectChanges();
@@ -113,7 +114,9 @@ internal sealed class ModuleSaveInterceptor : SaveChangesInterceptor
                 continue;
 
             var protector = context.Services!.GetRequiredService<PersonalDataProtector>();
-            var tenant = (Guid)entry.Property(ShadowProperties.TenantId).CurrentValue!;
+            var tenant = entry.Metadata.GetGlobalAccess() is null
+                ? (Guid)entry.Property(ShadowProperties.TenantId).CurrentValue!
+                : PersonalDataProtector.NoTenant;
             foreach (var property in personal)
                 Protect(entry, property, protector, tenant);
         }
@@ -221,14 +224,13 @@ internal sealed class ModuleSaveInterceptor : SaveChangesInterceptor
     }
 
     /// <summary>
-    /// Who a row says wrote it. Every business reads a global row, so it never names a person: it says that one
-    /// wrote it, and <see cref="GlobalChangeLog"/> keeps which one.
+    /// Who a row says wrote it. A row every business reads never names a person: it says that one wrote it, and
+    /// <see cref="GlobalChangeLog"/> keeps which one.
     /// </summary>
     private static string ActorOf(ICurrentPrincipal? principal, EntityEntry root) =>
         principal switch
         {
-            { Kind: PrincipalKind.User, SubjectId: not null } when root.Metadata.GetGlobalAccess() is not null =>
-                UserActor,
+            { Kind: PrincipalKind.User, SubjectId: not null } when root.Metadata.IsReadByEveryone() => UserActor,
             { Kind: PrincipalKind.User, SubjectId: { } subject } => subject,
             { Kind: PrincipalKind.System } => SystemActor,
             _ => AnonymousActor,

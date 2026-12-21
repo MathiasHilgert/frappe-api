@@ -8,8 +8,9 @@ public static class GlobalTableExtensions
     private const string Annotation = "Frappe:GlobalAccess";
 
     /// <summary>
-    /// Declares that the rows belong to no tenant: every business reads the same ones, and row-level security does
-    /// not apply. A table that does not say it belongs to the tenant of the unit of work.
+    /// Declares that the rows belong to no tenant, and row-level security does not apply. Every business reads the
+    /// same ones, unless they are <see cref="GlobalAccess.Private"/>. A table that does not say it belongs to the
+    /// tenant of the unit of work.
     /// </summary>
     public static EntityTypeBuilder<TEntity> IsGlobal<TEntity>(
         this EntityTypeBuilder<TEntity> builder,
@@ -37,4 +38,10 @@ public static class GlobalTableExtensions
 
         return owner.FindAnnotation(Annotation)?.Value is string access ? Enum.Parse<GlobalAccess>(access) : null;
     }
+
+    /// <summary>
+    /// Whether every business reads the rows. What nobody may know, such as who wrote one, stays out of them.
+    /// </summary>
+    internal static bool IsReadByEveryone(this IReadOnlyEntityType entity) =>
+        entity.GetGlobalAccess() is GlobalAccess.ReadOnly or GlobalAccess.ReadWrite;
 }

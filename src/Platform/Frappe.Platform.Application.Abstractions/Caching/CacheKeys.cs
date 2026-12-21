@@ -33,8 +33,8 @@ public sealed partial class CacheKeys(ICurrentPrincipal principal, ICurrentLocal
     }
 
     /// <summary>
-    /// The key of a value that is the same for every tenant. Only what comes from global tables goes here: whatever
-    /// is cached under it is served to every tenant. So only work that belongs to no tenant creates the value; the
+    /// The key of a value that is the same for every tenant. Only what comes from tables every business reads goes here:
+    /// whatever is cached under it is served to every tenant, so never what comes from a private one. So only work that belongs to no tenant creates the value; the
     /// work of a tenant that changed what it copies drops it.
     /// </summary>
     /// <param name="name">What is cached, starting with its module: <c>widgets.materials</c>.</param>
@@ -86,5 +86,5 @@ public sealed partial class CacheKeys(ICurrentPrincipal principal, ICurrentLocal
 
     private string Tenant() =>
         principal.TenantId?.ToString()
-        ?? throw new InvalidOperationException("Work that belongs to no tenant caches only global values.");
+        ?? throw new InvalidOperationException("Work that belongs to no tenant caches only what every business reads.");
 }
