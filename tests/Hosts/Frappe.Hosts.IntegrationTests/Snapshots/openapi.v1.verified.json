@@ -2421,6 +2421,7 @@
           {
             "name": "from",
             "in": "query",
+            "required": true,
             "schema": {
               "type": "string"
             }
@@ -2428,6 +2429,7 @@
           {
             "name": "to",
             "in": "query",
+            "required": true,
             "schema": {
               "type": "string"
             }
@@ -3078,6 +3080,15 @@
           }
         }
       },
+      "AddressGap": {
+        "enum": [
+          "capReached",
+          "providerUnavailable",
+          "countryNotSupported",
+          "suggestionUnknown"
+        ],
+        "type": "string"
+      },
       "AddressResolution": {
         "required": [
           "address",
@@ -3097,9 +3108,13 @@
             ]
           },
           "reason": {
-            "type": [
-              "null",
-              "string"
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AddressGap"
+              }
             ]
           },
           "attribution": {
@@ -3154,9 +3169,13 @@
             }
           },
           "reason": {
-            "type": [
-              "null",
-              "string"
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AddressGap"
+              }
             ]
           },
           "attribution": {
@@ -3194,7 +3213,7 @@
         "type": "object",
         "properties": {
           "place": {
-            "$ref": "#/components/schemas/HolidayPlace"
+            "$ref": "#/components/schemas/PlaceReference"
           },
           "year": {
             "type": "integer",
@@ -3213,14 +3232,14 @@
         "type": "object",
         "properties": {
           "place": {
-            "$ref": "#/components/schemas/HolidayPlace"
+            "$ref": "#/components/schemas/PlaceReference"
           },
           "year": {
             "type": "integer",
             "format": "int32"
           },
           "status": {
-            "type": "string"
+            "$ref": "#/components/schemas/CalendarStatus"
           },
           "source": {
             "type": "string"
@@ -3228,6 +3247,29 @@
           "checkedAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "CalendarStatus": {
+        "enum": [
+          "provisional",
+          "official",
+          "reviewed"
+        ],
+        "type": "string"
+      },
+      "CommunityReference": {
+        "required": [
+          "code",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
           }
         }
       },
@@ -3266,23 +3308,8 @@
           "divisionKinds": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/CountryLevel"
+              "$ref": "#/components/schemas/PlaceKind"
             }
-          }
-        }
-      },
-      "CountryLevel": {
-        "required": [
-          "code",
-          "name"
-        ],
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
           }
         }
       },
@@ -3394,7 +3421,7 @@
             "type": "string"
           },
           "kind": {
-            "type": "string"
+            "$ref": "#/components/schemas/PlaceKind"
           },
           "name": {
             "type": "string"
@@ -3405,14 +3432,14 @@
                 "type": "null"
               },
               {
-                "$ref": "#/components/schemas/DivisionReference"
+                "$ref": "#/components/schemas/PlaceReference"
               }
             ]
           },
           "within": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/DivisionReference"
+              "$ref": "#/components/schemas/PlaceReference"
             }
           },
           "timeZone": {
@@ -3420,25 +3447,6 @@
           },
           "isRetired": {
             "type": "boolean"
-          }
-        }
-      },
-      "DivisionReference": {
-        "required": [
-          "code",
-          "name",
-          "kind"
-        ],
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "kind": {
-            "type": "string"
           }
         }
       },
@@ -3459,7 +3467,7 @@
             "type": "string"
           },
           "kind": {
-            "type": "string"
+            "$ref": "#/components/schemas/PlaceKind"
           },
           "parent": {
             "oneOf": [
@@ -3467,14 +3475,14 @@
                 "type": "null"
               },
               {
-                "$ref": "#/components/schemas/DivisionReference"
+                "$ref": "#/components/schemas/PlaceReference"
               }
             ]
           },
           "within": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/DivisionReference"
+              "$ref": "#/components/schemas/PlaceReference"
             }
           }
         }
@@ -3502,6 +3510,21 @@
         },
         "description": "One invalid field of a request."
       },
+      "HolidayCategoryReference": {
+        "required": [
+          "code",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "HolidayItem": {
         "required": [
           "key",
@@ -3510,10 +3533,8 @@
           "originalDate",
           "name",
           "category",
-          "categoryName",
           "isDayOff",
           "community",
-          "communityName",
           "isProvisional"
         ],
         "type": "object",
@@ -3522,7 +3543,7 @@
             "type": "string"
           },
           "place": {
-            "$ref": "#/components/schemas/HolidayPlace"
+            "$ref": "#/components/schemas/PlaceReference"
           },
           "date": {
             "type": "string",
@@ -3539,24 +3560,19 @@
             "type": "string"
           },
           "category": {
-            "type": "string"
-          },
-          "categoryName": {
-            "type": "string"
+            "$ref": "#/components/schemas/HolidayCategoryReference"
           },
           "isDayOff": {
             "type": "boolean"
           },
           "community": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "communityName": {
-            "type": [
-              "null",
-              "string"
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CommunityReference"
+              }
             ]
           },
           "isProvisional": {
@@ -3592,25 +3608,6 @@
           }
         }
       },
-      "HolidayPlace": {
-        "required": [
-          "code",
-          "name",
-          "kind"
-        ],
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "kind": {
-            "type": "string"
-          }
-        }
-      },
       "LanguageSummary": {
         "required": [
           "tag",
@@ -3630,7 +3627,7 @@
             "type": "string"
           },
           "direction": {
-            "type": "string"
+            "$ref": "#/components/schemas/WritingDirection"
           }
         }
       },
@@ -3658,12 +3655,12 @@
             "type": "string"
           },
           "division": {
-            "$ref": "#/components/schemas/DivisionReference"
+            "$ref": "#/components/schemas/PlaceReference"
           },
           "within": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/DivisionReference"
+              "$ref": "#/components/schemas/PlaceReference"
             }
           },
           "government": {
@@ -3672,7 +3669,7 @@
                 "type": "null"
               },
               {
-                "$ref": "#/components/schemas/DivisionReference"
+                "$ref": "#/components/schemas/PlaceReference"
               }
             ]
           },
@@ -3727,12 +3724,12 @@
             "type": "string"
           },
           "division": {
-            "$ref": "#/components/schemas/DivisionReference"
+            "$ref": "#/components/schemas/PlaceReference"
           },
           "within": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/DivisionReference"
+              "$ref": "#/components/schemas/PlaceReference"
             }
           },
           "government": {
@@ -3741,7 +3738,7 @@
                 "type": "null"
               },
               {
-                "$ref": "#/components/schemas/DivisionReference"
+                "$ref": "#/components/schemas/PlaceReference"
               }
             ]
           },
@@ -4077,6 +4074,40 @@
           }
         }
       },
+      "PlaceKind": {
+        "required": [
+          "code",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "PlaceReference": {
+        "required": [
+          "code",
+          "name",
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PlaceKind"
+          }
+        }
+      },
       "ProblemBody": {
         "required": [
           "type",
@@ -4139,10 +4170,7 @@
         "type": "object",
         "properties": {
           "suggestion": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string"
           }
         },
         "additionalProperties": false
@@ -4216,16 +4244,12 @@
       },
       "SuggestAddressesRequest": {
         "required": [
-          "text",
-          "session"
+          "text"
         ],
         "type": "object",
         "properties": {
           "text": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string"
           },
           "session": {
             "type": [
@@ -4405,6 +4429,13 @@
             "type": "string"
           }
         }
+      },
+      "WritingDirection": {
+        "enum": [
+          "ltr",
+          "rtl"
+        ],
+        "type": "string"
       }
     }
   },

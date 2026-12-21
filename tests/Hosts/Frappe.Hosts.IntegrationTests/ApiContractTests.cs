@@ -26,4 +26,39 @@ public sealed class ApiContractTests(HostsApp app)
             .UseDirectory("Snapshots")
             .UseFileName("openapi.v1");
     }
+
+    [Test]
+    public async Task Document_ShowsAClosedListOfValues_AsTextThatIsNeverNull()
+    {
+        await using var host = new HostFactory<ApiHost>(app);
+        using var client = host.CreateClient();
+        using var document = JsonDocument.Parse(
+            await client.GetStringAsync(new Uri("/openapi/v1.json", UriKind.Relative))
+        );
+
+        var lists = document
+            .RootElement.GetProperty("components")
+            .GetProperty("schemas")
+            .EnumerateObject()
+            .Where(schema => schema.Value.TryGetProperty("enum", out _))
+            .ToList();
+
+        // Whether a property may be null is said where it is used: a null here would match both branches of a oneOf.
+        await Assert.That(lists).IsNotEmpty();
+        await Assert
+            .That(
+                lists
+                    .Where(schema =>
+                        !schema.Value.TryGetProperty("type", out var type)
+                        || type.ValueKind != JsonValueKind.String
+                        || !string.Equals(type.GetString(), "string", StringComparison.Ordinal)
+                        || schema
+                            .Value.GetProperty("enum")
+                            .EnumerateArray()
+                            .Any(value => value.ValueKind != JsonValueKind.String)
+                    )
+                    .Select(schema => schema.Name)
+            )
+            .IsEmpty();
+    }
 }

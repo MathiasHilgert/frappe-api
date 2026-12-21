@@ -2,6 +2,7 @@ using Frappe.Geo.Application.Localities.ListLocalities;
 using Frappe.Geo.Domain.Countries;
 using Frappe.Geo.Domain.Divisions;
 using Frappe.Geo.Domain.Localities;
+using Frappe.Platform.Application.Abstractions.Localization;
 using Microsoft.EntityFrameworkCore;
 
 namespace Frappe.Geo.Infrastructure.Persistence.Localities;
@@ -10,7 +11,8 @@ namespace Frappe.Geo.Infrastructure.Persistence.Localities;
 /// An offset query: the database reads and drops every row before the page. The code breaks ties: without it, two
 /// places of the same name could change places between two pages.
 /// </summary>
-internal sealed class ListLocalitiesQueryService(GeoDbContext context) : IListLocalitiesQueryService
+internal sealed class ListLocalitiesQueryService(GeoDbContext context, ICurrentLocale current)
+    : IListLocalitiesQueryService
 {
     private (LocalityFilter Filter, List<DivisionCode> Held)? _walked;
 
@@ -34,6 +36,7 @@ internal sealed class ListLocalitiesQueryService(GeoDbContext context) : IListLo
     ) =>
         await LocalityPlaces.SummariesAsync(
             context,
+            current.Locale,
             Matching(filter, await HeldAsync(filter, cancellationToken))
                 .OrderBy(locality => locality.Name)
                 .ThenBy(locality => locality.Id)

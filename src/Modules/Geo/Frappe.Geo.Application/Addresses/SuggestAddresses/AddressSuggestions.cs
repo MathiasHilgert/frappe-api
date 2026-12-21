@@ -6,6 +6,6 @@ namespace Frappe.Geo.Application.Addresses.SuggestAddresses;
 /// <param name="Attribution">The credit the provider's terms ask to show next to them, if any.</param>
 internal sealed record AddressSuggestions(
     IReadOnlyList<AddressSuggestion> Suggestions,
-    string? Reason,
+    AddressGap? Reason,
     string? Attribution
 );

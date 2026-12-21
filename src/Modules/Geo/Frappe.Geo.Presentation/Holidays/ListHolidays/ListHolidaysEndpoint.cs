@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Frappe.Geo.Application.Holidays.ListHolidays;
 using Frappe.Geo.Domain.Countries;
 using Frappe.Geo.Domain.Divisions;
@@ -20,8 +21,8 @@ internal sealed class ListHolidaysEndpoint : IGlobalEndpoint
                 "/countries/{code}/holidays",
                 async Task<Results<Ok<HolidayList>, ValidationProblem, ProblemHttpResult>> (
                     string code,
-                    string? from,
-                    string? to,
+                    [Required] string? from,
+                    [Required] string? to,
                     string? division,
                     string? locality,
                     IQueryHandler<Query, Result<HolidayList>> handler,

@@ -1,11 +1,12 @@
 using Frappe.Geo.Application.Localities.GetLocality;
 using Frappe.Geo.Domain.Countries;
 using Frappe.Geo.Domain.Localities;
+using Frappe.Platform.Application.Abstractions.Localization;
 using Microsoft.EntityFrameworkCore;
 
 namespace Frappe.Geo.Infrastructure.Persistence.Localities;
 
-internal sealed class GetLocalityQueryService(GeoDbContext context) : IGetLocalityQueryService
+internal sealed class GetLocalityQueryService(GeoDbContext context, ICurrentLocale current) : IGetLocalityQueryService
 {
     public async Task<LocalityDetails?> GetAsync(
         CountryCode? country,
@@ -33,6 +34,7 @@ internal sealed class GetLocalityQueryService(GeoDbContext context) : IGetLocali
 
         var places = await LocalityPlaces.ReadAsync(
             context,
+            current.Locale,
             [new(locality.Division, locality.Government, locality.PartOf)],
             cancellationToken
         );

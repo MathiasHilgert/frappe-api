@@ -1,3 +1,5 @@
+using Frappe.Geo.Domain.Holidays;
+
 namespace Frappe.Geo.Application.Holidays.ListHolidays;
 
 /// <summary>A calendar as stored, before its place is named.</summary>
@@ -6,4 +8,10 @@ namespace Frappe.Geo.Application.Holidays.ListHolidays;
 /// <param name="Status">Its status.</param>
 /// <param name="Source">Where it comes from.</param>
 /// <param name="CheckedAt">When it was last read from its source.</param>
-internal sealed record CalendarRow(string Place, int Year, string Status, string Source, DateTimeOffset CheckedAt);
+internal sealed record CalendarRow(
+    string Place,
+    int Year,
+    CalendarStatus Status,
+    string Source,
+    DateTimeOffset CheckedAt
+);

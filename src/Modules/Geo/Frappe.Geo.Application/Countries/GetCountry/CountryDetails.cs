@@ -1,3 +1,5 @@
+using Frappe.Geo.Application.Places;
+
 namespace Frappe.Geo.Application.Countries.GetCountry;
 
 /// <summary>A country and what a business needs to set itself up there.</summary>
@@ -13,5 +15,5 @@ internal sealed record CountryDetails(
     bool IsRetired,
     IReadOnlyList<AcceptedCurrency> Currencies,
     IReadOnlyList<CountryZone> TimeZones,
-    IReadOnlyList<CountryLevel> DivisionKinds
+    IReadOnlyList<PlaceKind> DivisionKinds
 );

@@ -1,4 +1,4 @@
-using Frappe.Geo.Application.Divisions;
+using Frappe.Geo.Application.Places;
 
 namespace Frappe.Geo.Application.Localities.GetLocality;
 
@@ -16,9 +16,9 @@ internal sealed record LocalityDetails(
     string Code,
     string Country,
     string Name,
-    DivisionReference Division,
-    IReadOnlyList<DivisionReference> Within,
-    DivisionReference? Government,
+    PlaceReference Division,
+    IReadOnlyList<PlaceReference> Within,
+    PlaceReference? Government,
     LocalityReference? PartOf,
     string TimeZone,
     bool IsRetired

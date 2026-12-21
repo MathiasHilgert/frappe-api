@@ -42,7 +42,7 @@ public sealed class HolidayRouteTests(GeoApp app)
             .EnumerateArray()
             .Select(gap => gap.GetProperty("place"))
             .Select(place =>
-                $"{place.GetProperty("code").GetString()}|{place.GetProperty("name").GetString()}|{place.GetProperty("kind").GetString()}"
+                $"{place.GetProperty("code").GetString()}|{place.GetProperty("name").GetString()}|{place.GetProperty("kind").GetProperty("code").GetString()}"
             );
         await Assert
             .That(places)
@@ -99,7 +99,6 @@ public sealed class HolidayRouteTests(GeoApp app)
     [Arguments("v1/countries/AR/holidays?from=2027-01-01&to=2028-01-02", "geo.holidays.span_invalid")]
     [Arguments("v1/countries/AR/holidays?from=2027-02-01&to=2027-01-01", "geo.holidays.span_invalid")]
     [Arguments("v1/countries/AR/holidays?from=1-1-2027&to=2027-02-01", "geo.query.date_invalid")]
-    [Arguments("v1/countries/AR/holidays?to=2027-02-01", "geo.query.date_invalid")]
     public async Task SpanThatIsNotOne_IsRefused(string route, string code)
     {
         using var client = app.Http();
@@ -108,6 +107,21 @@ public sealed class HolidayRouteTests(GeoApp app)
 
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
         await Assert.That(await response.Content.ReadAsStringAsync()).Contains(code);
+    }
+
+    [Test]
+    [Arguments("v1/countries/AR/holidays?to=2027-02-01", "from")]
+    [Arguments("v1/countries/AR/holidays?from=2027-02-01", "to")]
+    public async Task DayThatIsNotSent_IsRefused_AndNamed(string route, string field)
+    {
+        using var client = app.Http();
+
+        using var response = await client.GetAsync(new Uri(route, UriKind.Relative));
+
+        var problem = await response.Content.ReadAsStringAsync();
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert.That(problem).Contains($"\"{field}\"");
+        await Assert.That(problem).Contains("geo.query.date_invalid");
     }
 
     [Test]

@@ -4,18 +4,11 @@ namespace Frappe.Geo.Domain.Addresses;
 
 internal static class AddressErrors
 {
-    public const string CountryInvalidCode = "geo.addresses.country_invalid";
-
     public const string TextInvalidCode = "geo.addresses.text_invalid";
 
     public const string SessionInvalidCode = "geo.addresses.session_invalid";
 
     public const string SuggestionInvalidCode = "geo.addresses.suggestion_invalid";
-
-    public static readonly Error CountryInvalid = Error.Validation(
-        CountryInvalidCode,
-        "country must be the two letters of a country's code."
-    );
 
     public static readonly Error TextInvalid = Error.Validation(
         TextInvalidCode,

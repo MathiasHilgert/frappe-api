@@ -21,7 +21,7 @@ internal sealed class ListLanguagesHandler(IListLanguagesQueryService languages,
                 one.Tag,
                 one.Name.For(current.Locale),
                 one.OwnName,
-                one.Direction == TextDirection.RightToLeft ? "rtl" : "ltr"
+                one.Direction == TextDirection.RightToLeft ? WritingDirection.Rtl : WritingDirection.Ltr
             )),
             one => one.Name,
             one => one.Tag,

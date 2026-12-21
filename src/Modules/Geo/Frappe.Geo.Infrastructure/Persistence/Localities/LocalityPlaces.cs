@@ -3,6 +3,7 @@ using Frappe.Geo.Application.Localities.ListLocalities;
 using Frappe.Geo.Domain.Divisions;
 using Frappe.Geo.Domain.Localities;
 using Frappe.Geo.Infrastructure.Persistence.Divisions;
+using Frappe.Platform.Domain;
 using Microsoft.EntityFrameworkCore;
 
 namespace Frappe.Geo.Infrastructure.Persistence.Localities;
@@ -25,12 +26,14 @@ internal sealed class LocalityPlaces
 
     public static async Task<LocalityPlaces> ReadAsync(
         GeoDbContext context,
+        Locale locale,
         IReadOnlyCollection<Named> named,
         CancellationToken cancellationToken
     )
     {
         var divisions = await DivisionChains.ReadAsync(
             context,
+            locale,
             named
                 .Select(one => one.Division)
                 .Concat(named.Where(one => one.Government is not null).Select(one => one.Government!.Value)),
@@ -55,6 +58,7 @@ internal sealed class LocalityPlaces
     /// </summary>
     public static async Task<IReadOnlyList<LocalitySummary>> SummariesAsync(
         GeoDbContext context,
+        Locale locale,
         IQueryable<Locality> localities,
         CancellationToken cancellationToken
     )
@@ -71,6 +75,7 @@ internal sealed class LocalityPlaces
             .ToListAsync(cancellationToken);
         var places = await ReadAsync(
             context,
+            locale,
             [.. rows.Select(locality => new Named(locality.Division, locality.Government, locality.PartOf))],
             cancellationToken
         );

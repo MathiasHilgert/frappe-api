@@ -35,7 +35,7 @@ public sealed class ZedlandHolidayTests(ZedlandApp app)
             .That(HolidayJobTests.Holiday(first, "sale").GetProperty("date").GetString())
             .IsEqualTo("2029-11-30");
         await Assert
-            .That(HolidayJobTests.Holiday(first, "sale").GetProperty("categoryName").GetString())
+            .That(HolidayJobTests.Holiday(first, "sale").GetProperty("category").GetProperty("name").GetString())
             .IsEqualTo("Shopping day");
 
         var corrected = await GetAsync("v1/countries/ZZ/holidays?from=2031-01-01&to=2031-12-31");

@@ -30,7 +30,7 @@ internal sealed class ResolveAddressHandler(AddressDesk desk, IAddressLocalities
         if (all.Count > 0 && (own.Count == 0 || !own[0].Gives(command.Suggestion.Reference)))
         {
             GeoTelemetry.Requested(AddressOperation.Resolve, AddressOutcome.Empty);
-            return new AddressResolution(null, AddressGaps.SuggestionUnknown, null);
+            return new AddressResolution(null, AddressGap.SuggestionUnknown, null);
         }
 
         AddressSearch search = new(
@@ -48,7 +48,7 @@ internal sealed class ResolveAddressHandler(AddressDesk desk, IAddressLocalities
         GeoTelemetry.Requested(AddressOperation.Resolve, outcome);
         if (found is null)
         {
-            var reason = outcome == AddressOutcome.Empty ? AddressGaps.SuggestionUnknown : AddressGaps.Of(outcome);
+            var reason = outcome == AddressOutcome.Empty ? AddressGap.SuggestionUnknown : AddressGaps.Of(outcome);
             return new AddressResolution(null, reason, null);
         }
 

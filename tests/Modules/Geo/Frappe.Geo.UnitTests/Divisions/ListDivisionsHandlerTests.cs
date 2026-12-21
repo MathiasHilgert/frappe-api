@@ -83,9 +83,9 @@ public sealed class ListDivisionsHandlerTests
     {
         private static readonly DivisionSummary[] All =
         [
-            new("ZZ-1", "Alfa", "region", Parent: null, Within: []),
-            new("ZZ-2", "Bravo", "region", Parent: null, Within: []),
-            new("ZZ-3", "Charlie", "region", Parent: null, Within: []),
+            new("ZZ-1", "Alfa", new("region", "Region"), Parent: null, Within: []),
+            new("ZZ-2", "Bravo", new("region", "Region"), Parent: null, Within: []),
+            new("ZZ-3", "Charlie", new("region", "Region"), Parent: null, Within: []),
         ];
 
         public List<DivisionFilter> Asked { get; } = [];

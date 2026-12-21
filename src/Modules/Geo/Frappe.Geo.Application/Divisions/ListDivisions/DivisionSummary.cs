@@ -1,3 +1,5 @@
+using Frappe.Geo.Application.Places;
+
 namespace Frappe.Geo.Application.Divisions.ListDivisions;
 
 /// <summary>A division in a list, with what holds it by name: a list is shown without asking for anything else.</summary>
@@ -9,7 +11,7 @@ namespace Frappe.Geo.Application.Divisions.ListDivisions;
 internal sealed record DivisionSummary(
     string Code,
     string Name,
-    string Kind,
-    DivisionReference? Parent,
-    IReadOnlyList<DivisionReference> Within
+    PlaceKind Kind,
+    PlaceReference? Parent,
+    IReadOnlyList<PlaceReference> Within
 );

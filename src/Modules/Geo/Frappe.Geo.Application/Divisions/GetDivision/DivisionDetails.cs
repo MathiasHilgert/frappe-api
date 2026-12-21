@@ -1,3 +1,5 @@
+using Frappe.Geo.Application.Places;
+
 namespace Frappe.Geo.Application.Divisions.GetDivision;
 
 /// <summary>A division, as anyone reads it.</summary>
@@ -12,10 +14,10 @@ namespace Frappe.Geo.Application.Divisions.GetDivision;
 internal sealed record DivisionDetails(
     string Code,
     string Country,
-    string Kind,
+    PlaceKind Kind,
     string Name,
-    DivisionReference? Parent,
-    IReadOnlyList<DivisionReference> Within,
+    PlaceReference? Parent,
+    IReadOnlyList<PlaceReference> Within,
     string TimeZone,
     bool IsRetired
 );

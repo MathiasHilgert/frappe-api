@@ -1,3 +1,4 @@
+using Frappe.Geo.Application.Places;
 using Frappe.Geo.Domain.Countries;
 using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Application.Abstractions.Localization;
@@ -34,7 +35,7 @@ internal sealed class GetCountryHandler(IGetCountryQueryService countries, ICurr
             [
                 .. country
                     .Levels.OrderBy(one => one.Position)
-                    .Select(one => new CountryLevel(one.Code, one.Name.For(locale))),
+                    .Select(one => new PlaceKind(one.Code, one.Name.For(locale))),
             ]
         );
     }

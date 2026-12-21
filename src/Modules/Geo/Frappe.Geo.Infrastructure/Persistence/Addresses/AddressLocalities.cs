@@ -4,11 +4,12 @@ using Frappe.Geo.Domain.Countries;
 using Frappe.Geo.Domain.Divisions;
 using Frappe.Geo.Domain.Localities;
 using Frappe.Geo.Infrastructure.Persistence.Localities;
+using Frappe.Platform.Application.Abstractions.Localization;
 using Microsoft.EntityFrameworkCore;
 
 namespace Frappe.Geo.Infrastructure.Persistence.Addresses;
 
-internal sealed class AddressLocalities(GeoDbContext context) : IAddressLocalities
+internal sealed class AddressLocalities(GeoDbContext context, ICurrentLocale current) : IAddressLocalities
 {
     /// <summary>More same-named localities than this is not a match to walk: the answer is none.</summary>
     private const int MostCandidates = 50;
@@ -32,6 +33,7 @@ internal sealed class AddressLocalities(GeoDbContext context) : IAddressLocaliti
 
         var listed = await LocalityPlaces.SummariesAsync(
             context,
+            current.Locale,
             context.Localities.AsNoTracking().Where(locality => locality.Id == found),
             cancellationToken
         );

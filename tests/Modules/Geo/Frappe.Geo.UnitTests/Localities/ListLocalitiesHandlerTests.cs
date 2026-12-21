@@ -1,5 +1,5 @@
-using Frappe.Geo.Application.Divisions;
 using Frappe.Geo.Application.Localities.ListLocalities;
+using Frappe.Geo.Application.Places;
 using Frappe.Geo.Domain.Countries;
 using Frappe.Geo.Domain.Divisions;
 using Frappe.Platform.Application.Abstractions.Paging;
@@ -77,8 +77,8 @@ public sealed class ListLocalitiesHandlerTests
 
     private sealed class Localities : IListLocalitiesQueryService
     {
-        private static readonly DivisionReference North = new("ZZ-1", "North", "region");
-        private static readonly DivisionReference South = new("ZZ-2", "South", "region");
+        private static readonly PlaceReference North = new("ZZ-1", "North", new("region", "Region"));
+        private static readonly PlaceReference South = new("ZZ-2", "South", new("region", "Region"));
 
         private static readonly LocalitySummary[] All =
         [
