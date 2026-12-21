@@ -4,4 +4,7 @@
     <ProjectReference Include="..\Frappe.Identity.Contracts\Frappe.Identity.Contracts.csproj" />
     <ProjectReference Include="..\..\..\Platform\Frappe.Platform.Application.Abstractions\Frappe.Platform.Application.Abstractions.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Registrations\MailRegistrationCode\*\logo.png" />
+  </ItemGroup>
 </Project>

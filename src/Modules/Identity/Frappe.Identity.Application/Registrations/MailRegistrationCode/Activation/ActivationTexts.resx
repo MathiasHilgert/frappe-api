@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Subject" xml:space="preserve">
+    <value>Your Frappé code: {0}</value>
+  </data>
+  <data name="Preview" xml:space="preserve">
+    <value>Enter it to activate your account. It expires in 15 minutes.</value>
+  </data>
+  <data name="Title" xml:space="preserve">
+    <value>Activate your account</value>
+  </data>
+  <data name="Body" xml:space="preserve">
+    <value>Hi {0}. Enter this code on the screen where you signed up.</value>
+  </data>
+  <data name="Button" xml:space="preserve">
+    <value>Activate my account</value>
+  </data>
+  <data name="Expires" xml:space="preserve">
+    <value>Expires in 15 minutes</value>
+  </data>
+  <data name="Once" xml:space="preserve">
+    <value>Single use</value>
+  </data>
+  <data name="Footer" xml:space="preserve">
+    <value>If you did not create a Frappé account, ignore this email: without the code nobody can use it.</value>
+  </data>
+</root>

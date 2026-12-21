@@ -1,6 +1,7 @@
 ﻿frappe.geo.holiday.added.v1
 frappe.geo.holiday.moved.v1
 frappe.geo.holiday.removed.v1
+frappe.identity._internal.notification.registration_code
 frappe.widgets._internal.calibration.cancellation_timed_out
 frappe.widgets._internal.calibration.requested
 frappe.widgets._internal.calibration.revert_due

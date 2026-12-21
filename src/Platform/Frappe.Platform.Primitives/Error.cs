@@ -44,7 +44,9 @@ public sealed record Error
     /// <summary>The invalid fields of a request; empty for every other error.</summary>
     public IReadOnlyList<FieldError> FieldErrors { get; }
 
-    /// <summary>How long to wait, for an error that says it is too soon; <see langword="null"/> for every other one.</summary>
+    /// <summary>
+    /// How long to wait, for an error that says it is too soon; <see langword="null"/> for every other one.
+    /// </summary>
     public TimeSpan? RetryAfter { get; }
 
     public static Error Validation(string code, string message) =>

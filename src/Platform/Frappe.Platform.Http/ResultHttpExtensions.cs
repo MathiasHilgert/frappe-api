@@ -60,7 +60,9 @@ public static class ResultHttpExtensions
         return IsValidation(result.Error) ? new ValidationProblem(result.Error) : Problem(result.Error);
     }
 
-    /// <summary>202 with the value, which says itself how the request goes on. There is nothing else to follow.</summary>
+    /// <summary>
+    /// 202 with the value, which says itself how the request goes on. There is nothing else to follow.
+    /// </summary>
     public static Results<Accepted<T>, ValidationProblem, ProblemHttpResult> ToAcceptedValue<T>(this Result<T> result)
     {
         ArgumentNullException.ThrowIfNull(result);

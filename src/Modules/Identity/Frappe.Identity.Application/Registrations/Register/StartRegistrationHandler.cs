@@ -1,0 +1,48 @@
+using Frappe.Identity.Application.Codes;
+using Frappe.Identity.Application.Legal;
+using Frappe.Identity.Application.Ports;
+using Frappe.Identity.Domain.Codes;
+using Frappe.Identity.Domain.Legal;
+using Frappe.Identity.Domain.Registrations;
+using Frappe.Platform.Application.Abstractions;
+using Frappe.Platform.Primitives;
+
+namespace Frappe.Identity.Application.Registrations.Register;
+
+internal sealed class StartRegistrationHandler(
+    IRegistrationRepository registrations,
+    ICurrentLegalDocuments documents,
+    ICodeAllowance allowance,
+    IAfterCommit afterCommit,
+    TimeProvider time
+) : ICommandHandler<StartRegistration, Result<RegistrationResponse>>
+{
+    public async ValueTask<Result<RegistrationResponse>> Handle(
+        StartRegistration command,
+        CancellationToken cancellationToken
+    )
+    {
+        var registrant = command.Registrant;
+        var current = await documents.ListAsync(time.GetUtcNow(), cancellationToken);
+        if (
+            !IsInForce(current, LegalDocumentKind.Terms, registrant.Terms)
+            || !IsInForce(current, LegalDocumentKind.Privacy, registrant.Privacy)
+        )
+            return LegalErrors.Outdated;
+
+        // Last, so whoever has to correct something does not have to wait to send it again.
+        if (await allowance.TakeAsync(registrant.Email, cancellationToken) is { } wait)
+            return CodeErrors.TooSoon(wait);
+
+        var registration = Registration.Start(registrant, command.PasswordHash, time.GetUtcNow());
+        registrations.Add(registration);
+        afterCommit.Run(() => IdentityTelemetry.Code(CodePurpose.Registration, CodeOutcome.Asked));
+        return RegistrationResponse.Of(registration);
+    }
+
+    private static bool IsInForce(
+        IReadOnlyList<CurrentLegalDocument> current,
+        LegalDocumentKind kind,
+        DocumentVersion accepted
+    ) => current.Any(document => document.Kind == kind && document.Version == accepted);
+}

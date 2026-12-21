@@ -1,0 +1,42 @@
+using System.Diagnostics.Metrics;
+using Frappe.Identity.Application.Codes;
+using Frappe.Platform.Application.Abstractions;
+
+namespace Frappe.Identity.Application;
+
+/// <summary>The module's own metrics, and the alerts on them.</summary>
+// People keep registering without it: the alert says that leaked passwords are being accepted.
+[Alert(
+    "FrappeIdentityLeakCheckDown",
+    "The service of leaked passwords has not answered for an hour: passwords are accepted unchecked.",
+    Expression = """
+        sum(increase(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[1h])) > 0
+        unless sum(increase(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"}[1h])) > 0
+        """
+)]
+internal static class IdentityTelemetry
+{
+    public const string MeterName = "Frappe.Identity";
+
+    private static readonly Meter Meter = new(MeterName);
+
+    private static readonly Counter<long> CodeCount = Meter.CreateCounter<long>(
+        "frappe.identity.codes",
+        description: "Codes sent by mail, by purpose and by what happened with them."
+    );
+
+    private static readonly Counter<long> LeakChecks = Meter.CreateCounter<long>(
+        "frappe.identity.leak_checks",
+        description: "Passwords looked up in the known leaks, by whether the service answered."
+    );
+
+    public static void Code(CodePurpose purpose, CodeOutcome outcome) =>
+        CodeCount.Add(
+            1,
+            new("frappe.identity.code.purpose", purpose.ToString()),
+            new("frappe.identity.code.outcome", outcome.ToString())
+        );
+
+    public static void LeakChecked(bool answered) =>
+        LeakChecks.Add(1, new KeyValuePair<string, object?>("frappe.identity.leak_check.answered", answered));
+}

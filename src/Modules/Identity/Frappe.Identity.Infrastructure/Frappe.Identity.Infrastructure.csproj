@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <PackageReference Include="NSec.Cryptography" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Platform\Frappe.Platform.Caching\Frappe.Platform.Caching.csproj" />
+    <ProjectReference Include="..\..\..\Platform\Frappe.Platform.Dependencies\Frappe.Platform.Dependencies.csproj" />
     <ProjectReference Include="..\..\..\Platform\Frappe.Platform.Modules\Frappe.Platform.Modules.csproj" />
     <ProjectReference Include="..\..\..\Platform\Frappe.Platform.Persistence\Frappe.Platform.Persistence.csproj" />
     <ProjectReference Include="..\Frappe.Identity.Application\Frappe.Identity.Application.csproj" />

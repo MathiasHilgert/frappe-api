@@ -1,4 +1,7 @@
 using Frappe.Identity.Domain.Legal;
+using Frappe.Identity.Domain.Registrations;
+using Frappe.Identity.Domain.Sessions;
+using Frappe.Identity.Domain.Subjects;
 using Frappe.Platform.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,4 +11,10 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> opti
     : ModuleDbContext(options, schema: "identity")
 {
     public DbSet<LegalDocument> LegalDocuments => Set<LegalDocument>();
+
+    public DbSet<Subject> Subjects => Set<Subject>();
+
+    public DbSet<Registration> Registrations => Set<Registration>();
+
+    public DbSet<Session> Sessions => Set<Session>();
 }
