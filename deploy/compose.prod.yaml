@@ -142,6 +142,10 @@ services:
     image: ${FRAPPE_REGISTRY:?set the registry of the images}/api:${FRAPPE_VERSION:?set the version to run}
     environment:
       <<: *host-environment
+      # Where a request comes from is what this proxy forwards, and nothing anyone else writes: the rate limit of a
+      # caller depends on it. An address or a network. Docker may give the containers another network when it creates
+      # it again, so name the range it takes them from, or the proxy stops being trusted and everybody is one caller.
+      Api__TrustedProxies__0: ${API_TRUSTED_PROXY:?set the address the reverse proxy connects from}
     # Only the reverse proxy on this machine reaches it; TLS ends there.
     ports: ["127.0.0.1:8080:8080"]
     depends_on:

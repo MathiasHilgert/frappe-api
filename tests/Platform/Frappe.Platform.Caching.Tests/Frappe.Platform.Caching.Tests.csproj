@@ -3,6 +3,9 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Testcontainers.Redis" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\..\src\Platform\Frappe.Platform.Caching\Frappe.Platform.Caching.csproj" />
     <ProjectReference Include="..\..\..\src\Platform\Frappe.Platform.Triggers\Frappe.Platform.Triggers.csproj" />
   </ItemGroup>
