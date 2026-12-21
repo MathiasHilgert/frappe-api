@@ -24,8 +24,8 @@ public sealed class Texts
     }
 
     /// <summary>
-    /// The text in that language, with its <c>{0}</c> filled in: one that is left without its value throws. What the language lacks comes from the
-    /// more general one, <c>es</c> for <c>es-MX</c>, and at last from English.
+    /// The text in that language, with its <c>{0}</c> filled in: one that is left without its value throws. What the
+    /// language lacks comes from the more general one, <c>es</c> for <c>es-MX</c>, and at last from English.
     /// </summary>
     public string Get(string name, params object?[] values)
     {
