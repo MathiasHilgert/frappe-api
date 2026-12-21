@@ -25,12 +25,14 @@ internal sealed class LocalityPlaces
 
     public static async Task<LocalityPlaces> ReadAsync(
         GeoDbContext context,
+        KindNames kinds,
         IReadOnlyCollection<Named> named,
         CancellationToken cancellationToken
     )
     {
         var divisions = await DivisionChains.ReadAsync(
             context,
+            kinds,
             named
                 .Select(one => one.Division)
                 .Concat(named.Where(one => one.Government is not null).Select(one => one.Government!.Value)),
@@ -55,6 +57,7 @@ internal sealed class LocalityPlaces
     /// </summary>
     public static async Task<IReadOnlyList<LocalitySummary>> SummariesAsync(
         GeoDbContext context,
+        KindNames kinds,
         IQueryable<Locality> localities,
         CancellationToken cancellationToken
     )
@@ -71,6 +74,7 @@ internal sealed class LocalityPlaces
             .ToListAsync(cancellationToken);
         var places = await ReadAsync(
             context,
+            kinds,
             [.. rows.Select(locality => new Named(locality.Division, locality.Government, locality.PartOf))],
             cancellationToken
         );

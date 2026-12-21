@@ -1,4 +1,6 @@
 using System.Text.Json;
+using Frappe.Geo.Application.Countries.GetCountry;
+using Frappe.Geo.Application.Localities.ListLocalities;
 using Frappe.Geo.Application.Ports;
 
 namespace Frappe.Geo.IntegrationTests;
@@ -20,7 +22,7 @@ public sealed class ZedlandAddressTests(ZedlandApp app)
 
         var suggested = await response.Content.ReadFromJsonAsync<JsonElement>();
         await Assert.That(suggested.GetProperty("suggestions").GetArrayLength()).IsEqualTo(0);
-        await Assert.That(suggested.GetProperty("reason").GetString()).IsEqualTo("provider_unavailable");
+        await Assert.That(suggested.GetProperty("reason").GetString()).IsEqualTo("providerUnavailable");
         await Assert.That(app.AddressProviders.Calls.Count).IsEqualTo(0);
     }
 
@@ -36,10 +38,16 @@ public sealed class ZedlandAddressTests(ZedlandApp app)
         string? expected
     )
     {
-        await using var scope = app.Services.CreateAsyncScope();
-        var localities = scope.ServiceProvider.GetRequiredService<IAddressLocalities>();
-
-        var found = await localities.FindAsync(new("ZZ"), code: null, name, region, CancellationToken.None);
+        LocalitySummary? found = null;
+        await app.ClientFor(await app.NewTenantAsync())
+            .RunAsync<GetCountry, IQueryHandler<GetCountry, Result<CountryDetails>>, Result>(
+                async (services, token) =>
+                {
+                    var localities = services.GetRequiredService<IAddressLocalities>();
+                    found = await localities.FindAsync(new("ZZ"), code: null, name, region, token);
+                    return Result.Success;
+                }
+            );
 
         await Assert.That(found?.Code).IsEqualTo(expected);
     }

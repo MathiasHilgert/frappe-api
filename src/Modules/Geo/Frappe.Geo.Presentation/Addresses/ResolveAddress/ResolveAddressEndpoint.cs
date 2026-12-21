@@ -1,5 +1,6 @@
 using Frappe.Geo.Application.Addresses.ResolveAddress;
 using Frappe.Geo.Domain.Addresses;
+using Frappe.Geo.Domain.Countries;
 using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Http;
 using Frappe.Platform.Primitives;
@@ -28,9 +29,9 @@ internal sealed class ResolveAddressEndpoint : IGlobalEndpoint
                 ) =>
                 {
                     var v = new RequestValidator();
-                    var country = v.Field("code", AddressCountry.Create(code));
+                    var country = v.Field("code", QueryText.Of(code, QueryText.Code));
                     var suggestion = v.Field("suggestion", SuggestionId.Create(request.Suggestion));
-                    var command = v.Build(() => new Command(country, suggestion));
+                    var command = v.Build(() => new Command(CountryCode.From(country), suggestion));
                     if (command.IsFailure)
                         return command.ToValidationProblem();
 

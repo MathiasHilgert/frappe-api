@@ -29,6 +29,7 @@ internal static class ApiDescription
                 options.ShouldInclude = description =>
                     description.RelativePath?.StartsWith(prefix, StringComparison.Ordinal) == true;
                 options.AddSchemaTransformer<TypedIdSchemaTransformer>();
+                options.AddSchemaTransformer<EnumSchemaTransformer>();
                 options.AddSchemaTransformer<ValueObjectLimitsTransformer>();
                 options.AddOperationTransformer<ConventionsOperationTransformer>();
                 options.AddDocumentTransformer(new DocumentShapeTransformer(version));

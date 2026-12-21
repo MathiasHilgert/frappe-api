@@ -38,7 +38,7 @@ public sealed class HolidayJobTests(GeoApp app)
         await Assert.That(guemes.GetProperty("date").GetString()).IsEqualTo("2027-06-21");
         await Assert.That(guemes.GetProperty("place").GetProperty("code").GetString()).IsEqualTo("AR");
         await Assert.That(guemes.GetProperty("place").GetProperty("name").GetString()).IsEqualTo("Argentina");
-        await Assert.That(guemes.GetProperty("place").GetProperty("kind").GetString()).IsEqualTo("country");
+        await Assert.That(KindOfPlace(guemes)).IsEqualTo("country");
         await Assert.That(Places(june.GetProperty("calendars"))).IsEquivalentTo(["AR"]);
         await Assert.That(guemes.GetProperty("originalDate").GetString()).IsEqualTo("2027-06-17");
         await Assert.That(guemes.GetProperty("isProvisional").GetBoolean()).IsTrue();
@@ -59,7 +59,9 @@ public sealed class HolidayJobTests(GeoApp app)
         await Assert.That(guemes2026.GetProperty("date").GetString()).IsEqualTo("2026-06-15");
         await Assert.That(guemes2026.GetProperty("isDayOff").GetBoolean()).IsTrue();
         await Assert.That(Holiday(year, "mothers-day").GetProperty("isDayOff").GetBoolean()).IsFalse();
-        await Assert.That(Holiday(year, "yom-kippur").GetProperty("community").GetString()).IsEqualTo("jewish");
+        await Assert
+            .That(Holiday(year, "yom-kippur").GetProperty("community").GetProperty("code").GetString())
+            .IsEqualTo("jewish");
         await Assert.That(guemes2026.GetProperty("isProvisional").GetBoolean()).IsFalse();
         await Assert
             .That(await EventsAsync(Added, "2026") - await EventsAsync(Removed, "2026"))
@@ -94,7 +96,7 @@ public sealed class HolidayJobTests(GeoApp app)
         var battle = Holiday(salta, "battle-of-salta");
         await Assert.That(battle.GetProperty("place").GetProperty("code").GetString()).IsEqualTo("AR-66");
         await Assert.That(battle.GetProperty("place").GetProperty("name").GetString()).IsEqualTo("Salta");
-        await Assert.That(battle.GetProperty("place").GetProperty("kind").GetString()).IsEqualTo("province");
+        await Assert.That(KindOfPlace(battle)).IsEqualTo("province");
         await Assert.That(battle.GetProperty("date").GetString()).IsEqualTo("1946-02-20");
         await Assert.That(battle.GetProperty("isDayOff").GetBoolean()).IsTrue();
         await Assert.That(battle.GetProperty("isProvisional").GetBoolean()).IsFalse();
@@ -111,7 +113,7 @@ public sealed class HolidayJobTests(GeoApp app)
         var santaFe = await GetAsync("v1/countries/AR/holidays?from=1946-01-01&to=1946-12-31&locality=AR-82063170");
         var founding = Holiday(santaFe, "santa-fe-city-foundation");
         await Assert.That(founding.GetProperty("place").GetProperty("code").GetString()).IsEqualTo("AR-820147");
-        await Assert.That(founding.GetProperty("place").GetProperty("kind").GetString()).IsEqualTo("municipality");
+        await Assert.That(KindOfPlace(founding)).IsEqualTo("municipality");
         await Assert.That(founding.GetProperty("isDayOff").GetBoolean()).IsFalse();
         await Assert
             .That(Places(santaFe.GetProperty("missing")).Distinct(StringComparer.Ordinal))
@@ -334,6 +336,9 @@ public sealed class HolidayJobTests(GeoApp app)
             )
             .IsEqualTo("provisional");
     }
+
+    internal static string? KindOfPlace(JsonElement holiday) =>
+        holiday.GetProperty("place").GetProperty("kind").GetProperty("code").GetString();
 
     internal static string Status(JsonElement list, int year) =>
         list.GetProperty("calendars")

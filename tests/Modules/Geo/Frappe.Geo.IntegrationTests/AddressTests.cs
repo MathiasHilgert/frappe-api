@@ -179,8 +179,8 @@ public sealed class AddressTests(GeoApp app)
     }
 
     [Test]
-    [Arguments(true, true, "provider_unavailable")]
-    [Arguments(false, true, "cap_reached")]
+    [Arguments(true, true, "providerUnavailable")]
+    [Arguments(false, true, "capReached")]
     public async Task NoProviderLeft_AnswersNoSuggestions_WithTheReason_NotAnError(
         bool googleDown,
         bool georefCapped,
@@ -210,7 +210,7 @@ public sealed class AddressTests(GeoApp app)
     {
         var unknown = await PostAsync("v1/countries/AR/address-resolutions", new { suggestion = "google:ChIJ-gone" });
         await Assert.That(unknown.GetProperty("address").ValueKind).IsEqualTo(JsonValueKind.Null);
-        await Assert.That(unknown.GetProperty("reason").GetString()).IsEqualTo("suggestion_unknown");
+        await Assert.That(unknown.GetProperty("reason").GetString()).IsEqualTo("suggestionUnknown");
 
         app.AddressProviders.GoogleIsDown = true;
         var down = await PostAsync(
@@ -218,11 +218,11 @@ public sealed class AddressTests(GeoApp app)
             new { suggestion = $"google:{AddressServers.Place}" }
         );
 
-        await Assert.That(down.GetProperty("reason").GetString()).IsEqualTo("provider_unavailable");
+        await Assert.That(down.GetProperty("reason").GetString()).IsEqualTo("providerUnavailable");
         await Assert.That(app.AddressProviders.Calls.Any(call => call.IsTo("georef.test"))).IsFalse();
 
         var stranger = await PostAsync("v1/countries/AR/address-resolutions", new { suggestion = "nobody:123" });
-        await Assert.That(stranger.GetProperty("reason").GetString()).IsEqualTo("suggestion_unknown");
+        await Assert.That(stranger.GetProperty("reason").GetString()).IsEqualTo("suggestionUnknown");
     }
 
     [Test]
@@ -235,7 +235,7 @@ public sealed class AddressTests(GeoApp app)
         var answer = await PostAsync("v1/countries/AR/address-resolutions", new { suggestion = made });
 
         await Assert.That(answer.GetProperty("address").ValueKind).IsEqualTo(JsonValueKind.Null);
-        await Assert.That(answer.GetProperty("reason").GetString()).IsEqualTo("suggestion_unknown");
+        await Assert.That(answer.GetProperty("reason").GetString()).IsEqualTo("suggestionUnknown");
         await Assert.That(app.AddressProviders.Calls.Count).IsEqualTo(0);
         await Assert.That(await app.ScalarAsOwnerAsync<long>("SELECT count(*) FROM geo.address_usage")).IsEqualTo(0);
     }
@@ -262,7 +262,7 @@ public sealed class AddressTests(GeoApp app)
             await Assert.That(huge.GetProperty("suggestions")[0].GetProperty("id").GetString()!).StartsWith("georef:");
 
             // A refusal is the provider's fault, not the suggestion's: it is not told as an unknown suggestion.
-            await Assert.That(resolved.GetProperty("reason").GetString()).IsEqualTo("provider_unavailable");
+            await Assert.That(resolved.GetProperty("reason").GetString()).IsEqualTo("providerUnavailable");
         }
         finally
         {
@@ -326,19 +326,24 @@ public sealed class AddressTests(GeoApp app)
         );
 
         await Assert.That(resolved.GetProperty("address").ValueKind).IsEqualTo(JsonValueKind.Null);
-        await Assert.That(resolved.GetProperty("reason").GetString()).IsEqualTo("suggestion_unknown");
+        await Assert.That(resolved.GetProperty("reason").GetString()).IsEqualTo("suggestionUnknown");
     }
 
     [Test]
-    [Arguments("address-suggestions")]
-    [Arguments("address-resolutions")]
-    public async Task CountryTheCatalogueDoesNotHave_IsNotFound_AsUnderAnyRouteOfACountry(string route)
+    [Arguments("address-suggestions", "XX")]
+    [Arguments("address-resolutions", "XX")]
+    [Arguments("address-suggestions", "ARG")]
+    [Arguments("address-resolutions", "A1")]
+    public async Task CountryTheCatalogueDoesNotHave_IsNotFound_AsUnderAnyRouteOfACountry(string route, string country)
     {
         using var client = app.Http();
         object body = string.Equals(route, "address-suggestions", StringComparison.Ordinal)
             ? new { text = Typed }
             : new { suggestion = $"google:{AddressServers.Place}" };
-        using var response = await client.PostAsJsonAsync(new Uri($"v1/countries/XX/{route}", UriKind.Relative), body);
+        using var response = await client.PostAsJsonAsync(
+            new Uri($"v1/countries/{country}/{route}", UriKind.Relative),
+            body
+        );
 
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
         await Assert.That(await response.Content.ReadAsStringAsync()).Contains("geo.country.not_found");
@@ -362,7 +367,7 @@ public sealed class AddressTests(GeoApp app)
         );
 
         await Assert.That(resolved.GetProperty("address").ValueKind).IsEqualTo(JsonValueKind.Null);
-        await Assert.That(resolved.GetProperty("reason").GetString()).IsEqualTo("cap_reached");
+        await Assert.That(resolved.GetProperty("reason").GetString()).IsEqualTo("capReached");
         await Assert.That(app.AddressProviders.Calls.Count).IsEqualTo(0);
     }
 
@@ -427,7 +432,7 @@ public sealed class AddressTests(GeoApp app)
         var suggested = await PostAsync("v1/countries/AR/address-suggestions", new { text = Typed });
 
         await Assert.That(suggested.GetProperty("suggestions").GetArrayLength()).IsEqualTo(0);
-        await Assert.That(suggested.GetProperty("reason").GetString()).IsEqualTo("provider_unavailable");
+        await Assert.That(suggested.GetProperty("reason").GetString()).IsEqualTo("providerUnavailable");
     }
 
     [Test]
@@ -441,8 +446,8 @@ public sealed class AddressTests(GeoApp app)
 
     [Test]
     [Arguments("v1/countries/AR/address-suggestions", "ab", null, "geo.addresses.text_invalid")]
-    [Arguments("v1/countries/ARG/address-suggestions", "Av Corrientes 1234", null, "geo.addresses.country_invalid")]
-    [Arguments("v1/countries/A1/address-resolutions", "google:1", null, "geo.addresses.country_invalid")]
+    [Arguments("v1/countries/AR/address-suggestions", null, null, "geo.addresses.text_invalid")]
+    [Arguments("v1/countries/AR/address-resolutions", null, null, "geo.addresses.suggestion_invalid")]
     [Arguments(
         "v1/countries/AR/address-suggestions",
         "Av Corrientes 1234",
@@ -467,6 +472,22 @@ public sealed class AddressTests(GeoApp app)
 
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
         await Assert.That(await response.Content.ReadAsStringAsync()).Contains(code);
+        await Assert.That(app.AddressProviders.Calls.Count).IsEqualTo(0);
+    }
+
+    [Test]
+    [Arguments("v1/countries/AR/address-suggestions", "text", "geo.addresses.text_invalid")]
+    [Arguments("v1/countries/AR/address-resolutions", "suggestion", "geo.addresses.suggestion_invalid")]
+    public async Task RequiredFieldThatIsNotSent_IsRefused_AndNamed(string route, string field, string code)
+    {
+        using var client = app.Http();
+
+        using var response = await client.PostAsJsonAsync(new Uri(route, UriKind.Relative), new { });
+
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        var problem = await response.Content.ReadAsStringAsync();
+        await Assert.That(problem).Contains($"\"{field}\"");
+        await Assert.That(problem).Contains(code);
         await Assert.That(app.AddressProviders.Calls.Count).IsEqualTo(0);
     }
 

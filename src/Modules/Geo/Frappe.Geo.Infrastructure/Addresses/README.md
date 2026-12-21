@@ -10,19 +10,19 @@ The two routes hang from the country, as everything of a country does:
 
 1. A country the catalogue does not have is not found, a 404 as under any route of a country. A country names its
    providers, in order, under `Geo:Addresses:Providers:<code>`; one of the catalogue with none answers
-   `country_not_supported`.
+   `countryNotSupported`.
 2. A provider that is not ready is skipped. Google is ready when it has a key. A country whose providers are all
-   waiting for their key answers `provider_unavailable`.
+   waiting for their key answers `providerUnavailable`.
 3. Each call is counted before it is made, per day, operation and provider, for the whole platform. A provider at
    its cap is skipped.
 4. A provider that fails or takes longer than its `Timeout` hands over to the next one.
-5. With no provider left the answer has no suggestions and a `reason`: `cap_reached` or `provider_unavailable`. It
+5. With no provider left the answer has no suggestions and a `reason`: `capReached` or `providerUnavailable`. It
    is never an error, so the address can still be typed by hand.
 
 A suggestion's id starts with its provider's name. Only that provider resolves it: when it cannot, the answer says
-`provider_unavailable`, `cap_reached` or `suggestion_unknown`, and no other provider is tried. An id is not signed:
+`providerUnavailable`, `capReached` or `suggestionUnknown`, and no other provider is tried. An id is not signed:
 one that names no provider of the country, or whose reference does not have the shape its provider gives, is
-answered `suggestion_unknown` before anyone is called, and takes nothing from the cap. A signature would not protect
+answered `suggestionUnknown` before anyone is called, and takes nothing from the cap. A signature would not protect
 the cap: a signed id can be sent again, and the route of suggestions takes any text.
 
 The answers are in the language of the request. The `session` of a form groups its requests for suggestions; a

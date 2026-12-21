@@ -1,9 +1,9 @@
 using Frappe.Geo.Application.Countries.GetCountry;
-using Frappe.Geo.Application.Divisions;
 using Frappe.Geo.Application.Divisions.GetDivision;
 using Frappe.Geo.Application.Holidays.ListHolidays;
 using Frappe.Geo.Application.Languages.ListLanguages;
 using Frappe.Geo.Application.Localities.GetLocality;
+using Frappe.Geo.Application.Places;
 using Frappe.Geo.Contracts;
 using Frappe.Geo.Domain.Countries;
 using Frappe.Geo.Domain.Divisions;
@@ -68,7 +68,7 @@ internal sealed class GeoFacade(
         return new GeoDivision(
             division.Code,
             division.Country,
-            division.Kind,
+            division.Kind.Code,
             division.Name,
             division.Parent is { } parent ? Seen(parent) : null,
             [.. division.Within.Select(Seen)],
@@ -110,7 +110,13 @@ internal sealed class GeoFacade(
             if (page.IsFailure)
                 return page.Error;
 
-            all.AddRange(page.Value.Items.Select(one => new GeoLanguage(one.Tag, one.OwnName, one.Direction)));
+            all.AddRange(
+                page.Value.Items.Select(one => new GeoLanguage(
+                    one.Tag,
+                    one.OwnName,
+                    one.Direction == WritingDirection.Rtl ? "rtl" : "ltr"
+                ))
+            );
             if (all.Count >= page.Value.Total || page.Value.Items.Count == 0)
                 return all;
         }
@@ -145,12 +151,12 @@ internal sealed class GeoFacade(
             [
                 .. list.Holidays.Select(one => new GeoHoliday(
                     one.Key,
-                    new GeoPlaceReference(one.Place.Code, one.Place.Name, one.Place.Kind),
+                    new GeoPlaceReference(one.Place.Code, one.Place.Name, one.Place.Kind.Code),
                     one.Date,
                     one.Name,
-                    one.Category,
+                    one.Category.Code,
                     one.IsDayOff,
-                    one.Community,
+                    one.Community?.Code,
                     one.IsProvisional
                 )),
             ],
@@ -158,6 +164,6 @@ internal sealed class GeoFacade(
         );
     }
 
-    private static GeoDivisionReference Seen(DivisionReference division) =>
-        new(division.Code, division.Name, division.Kind);
+    private static GeoDivisionReference Seen(PlaceReference division) =>
+        new(division.Code, division.Name, division.Kind.Code);
 }

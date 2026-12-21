@@ -56,10 +56,10 @@ public sealed class AddressHandlerTests
     }
 
     [Test]
-    [Arguments(true, false, AddressGaps.CapReached)]
-    [Arguments(false, true, AddressGaps.ProviderUnavailable)]
-    [Arguments(true, true, AddressGaps.ProviderUnavailable)]
-    [Arguments(false, false, AddressGaps.ProviderUnavailable)]
+    [Arguments(true, false, nameof(AddressGap.CapReached))]
+    [Arguments(false, true, nameof(AddressGap.ProviderUnavailable))]
+    [Arguments(true, true, nameof(AddressGap.ProviderUnavailable))]
+    [Arguments(false, false, nameof(AddressGap.ProviderUnavailable))]
     public async Task NoProviderLeft_AnswersNothing_AndTheReasonAPersonCanActOn(bool capped, bool down, string reason)
     {
         // A provider that waits for its key is always there: with nothing else, the country is out of reach.
@@ -78,7 +78,7 @@ public sealed class AddressHandlerTests
         var answer = await Suggesting(fixtures).Handle(Typed, CancellationToken.None);
 
         await Assert.That(answer.Value.Suggestions.Count).IsEqualTo(0);
-        await Assert.That(answer.Value.Reason).IsEqualTo(reason);
+        await Assert.That(answer.Value.Reason).IsEqualTo(Enum.Parse<AddressGap>(reason));
         await Assert.That(answer.Value.Attribution).IsNull();
     }
 
@@ -110,7 +110,7 @@ public sealed class AddressHandlerTests
             .Handle(new(AddressFixtures.Zedland, SuggestionId.Of("only", "ref")), CancellationToken.None);
 
         await Assert.That(first.Value.Suggestions.Count + second.Value.Suggestions.Count).IsEqualTo(2);
-        await Assert.That(third.Value.Reason).IsEqualTo(AddressGaps.CapReached);
+        await Assert.That(third.Value.Reason).IsEqualTo(AddressGap.CapReached);
         await Assert.That(only.Asked).IsEqualTo(3);
         await Assert.That(fixtures.Counts[(AddressOperation.Suggest, "only")]).IsEqualTo(2);
         await Assert.That(resolved.Value.Address).IsNotNull();
@@ -144,9 +144,9 @@ public sealed class AddressHandlerTests
     }
 
     [Test]
-    [Arguments("second", nameof(ProviderOutcome.Unavailable), AddressGaps.ProviderUnavailable)]
-    [Arguments("second", nameof(ProviderOutcome.Unknown), AddressGaps.SuggestionUnknown)]
-    [Arguments("gone", nameof(ProviderOutcome.Answered), AddressGaps.SuggestionUnknown)]
+    [Arguments("second", nameof(ProviderOutcome.Unavailable), nameof(AddressGap.ProviderUnavailable))]
+    [Arguments("second", nameof(ProviderOutcome.Unknown), nameof(AddressGap.SuggestionUnknown))]
+    [Arguments("gone", nameof(ProviderOutcome.Answered), nameof(AddressGap.SuggestionUnknown))]
     public async Task SuggestionThatCannotBeResolved_SaysWhy_AndNoOtherProviderIsAsked(
         string provider,
         string outcome,
@@ -161,7 +161,7 @@ public sealed class AddressHandlerTests
             .Handle(new(AddressFixtures.Zedland, SuggestionId.Of(provider, "ref")), CancellationToken.None);
 
         await Assert.That(answer.Value.Address).IsNull();
-        await Assert.That(answer.Value.Reason).IsEqualTo(reason);
+        await Assert.That(answer.Value.Reason).IsEqualTo(Enum.Parse<AddressGap>(reason));
         await Assert.That(first.Asked).IsEqualTo(0);
     }
 
@@ -175,8 +175,8 @@ public sealed class AddressHandlerTests
         var resolved = await Resolving(fixtures)
             .Handle(new(elsewhere, SuggestionId.Of("first", "ref")), CancellationToken.None);
 
-        await Assert.That(suggested.Value.Reason).IsEqualTo(AddressGaps.CountryNotSupported);
-        await Assert.That(resolved.Value.Reason).IsEqualTo(AddressGaps.CountryNotSupported);
+        await Assert.That(suggested.Value.Reason).IsEqualTo(AddressGap.CountryNotSupported);
+        await Assert.That(resolved.Value.Reason).IsEqualTo(AddressGap.CountryNotSupported);
     }
 
     [Test]
@@ -207,7 +207,7 @@ public sealed class AddressHandlerTests
             .Handle(new(AddressFixtures.Zedland, SuggestionId.Of("only", "ref")), CancellationToken.None);
 
         await Assert.That(forged.Value.Address).IsNull();
-        await Assert.That(forged.Value.Reason).IsEqualTo(AddressGaps.SuggestionUnknown);
+        await Assert.That(forged.Value.Reason).IsEqualTo(AddressGap.SuggestionUnknown);
         await Assert.That(only.Asked).IsEqualTo(1);
         await Assert.That(real.Value.Address).IsNotNull();
         await Assert.That(fixtures.Counts[(AddressOperation.Resolve, "only")]).IsEqualTo(1);

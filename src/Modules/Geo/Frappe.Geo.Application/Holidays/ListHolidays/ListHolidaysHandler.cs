@@ -1,3 +1,4 @@
+using Frappe.Geo.Application.Places;
 using Frappe.Geo.Domain.Countries;
 using Frappe.Geo.Domain.Divisions;
 using Frappe.Geo.Domain.Localities;
@@ -25,12 +26,11 @@ internal sealed class ListHolidaysHandler(IListHolidaysQueryService holidays, IC
         var locale = current.Locale;
 
         // Every place is named once, here: a holiday, a calendar and a gap each come with the place to show.
-        var named = (await holidays.DivisionsAsync(places, cancellationToken)).ToDictionary(
+        var named = (await holidays.DivisionsAsync(query.Country, places, cancellationToken)).ToDictionary(
             division => division.Code,
-            division => new HolidayPlace(division.Code, division.Name, division.Kind),
             StringComparer.Ordinal
         );
-        named[query.Country.Value] = new(query.Country.Value, country.For(locale), HolidayPlace.Country);
+        named[query.Country.Value] = new(query.Country.Value, country.For(locale), PlaceKind.Country(locale));
 
         var calendars = await holidays.CalendarsAsync(places, years, cancellationToken);
         var rows = await holidays.HolidaysAsync(places, query.From, query.To, cancellationToken);
@@ -50,11 +50,9 @@ internal sealed class ListHolidaysHandler(IListHolidaysQueryService holidays, IC
                 row.Date,
                 row.OriginalDate,
                 row.Name.For(locale),
-                row.Category,
-                row.CategoryName.For(locale),
+                new(row.Category, row.CategoryName.For(locale)),
                 row.IsDayOff,
-                row.Community,
-                row.CommunityName?.For(locale),
+                row.Community is { } community ? new(community, row.CommunityName!.For(locale)) : null,
                 row.IsProvisional
             ));
         var listed = calendars.Select(calendar => new CalendarItem(

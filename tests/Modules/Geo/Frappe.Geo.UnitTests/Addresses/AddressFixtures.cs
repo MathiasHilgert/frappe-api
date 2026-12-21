@@ -1,6 +1,6 @@
 using Frappe.Geo.Application.Addresses;
-using Frappe.Geo.Application.Divisions;
 using Frappe.Geo.Application.Localities.ListLocalities;
+using Frappe.Geo.Application.Places;
 using Frappe.Geo.Application.Ports;
 using Frappe.Geo.Domain.Countries;
 using Frappe.Platform.Application.Abstractions;
@@ -74,7 +74,7 @@ internal sealed class AddressFixtures(params FakeProvider[] chain)
     )
     {
         Looked = (code, name, region);
-        DivisionReference north = new($"{country.Value}-1", "North", "region");
+        PlaceReference north = new($"{country.Value}-1", "North", new("region", "Region"));
         return Task.FromResult<LocalitySummary?>(
             new($"{country.Value}-{code}", "Port", north, [north], Government: null, PartOf: null)
         );

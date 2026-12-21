@@ -114,7 +114,7 @@ public sealed class CountryRouteTests(GeoApp app)
     /// <summary>What a place says of another one it names: its code, its name and, for a division, its level.</summary>
     internal static string Named(JsonElement place) =>
         place.TryGetProperty("kind", out var kind)
-            ? $"{place.GetProperty("code").GetString()} {place.GetProperty("name").GetString()} ({kind.GetString()})"
+            ? $"{place.GetProperty("code").GetString()} {place.GetProperty("name").GetString()} ({kind.GetProperty("code").GetString()})"
             : $"{place.GetProperty("code").GetString()} {place.GetProperty("name").GetString()}";
 
     /// <summary>The places that hold another one, as it lists them: the nearest first.</summary>

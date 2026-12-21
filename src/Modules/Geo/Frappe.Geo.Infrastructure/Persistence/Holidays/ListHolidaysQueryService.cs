@@ -1,15 +1,16 @@
-using Frappe.Geo.Application.Divisions;
 using Frappe.Geo.Application.Holidays.ListHolidays;
+using Frappe.Geo.Application.Places;
 using Frappe.Geo.Domain.Countries;
 using Frappe.Geo.Domain.Divisions;
-using Frappe.Geo.Domain.Holidays;
 using Frappe.Geo.Domain.Localities;
+using Frappe.Geo.Infrastructure.Persistence.Divisions;
+using Frappe.Platform.Application.Abstractions.Localization;
 using Frappe.Platform.Domain;
 using Microsoft.EntityFrameworkCore;
 
 namespace Frappe.Geo.Infrastructure.Persistence.Holidays;
 
-internal sealed class ListHolidaysQueryService(GeoDbContext context) : IListHolidaysQueryService
+internal sealed class ListHolidaysQueryService(GeoDbContext context, ICurrentLocale current) : IListHolidaysQueryService
 {
     /// <summary>No country has this many levels: a climb that goes further is a loop in the data.</summary>
     private const int DeepestLevel = 16;
@@ -21,18 +22,32 @@ internal sealed class ListHolidaysQueryService(GeoDbContext context) : IListHoli
             .Select(one => (LocalizedText?)one.Name)
             .FirstOrDefaultAsync(cancellationToken);
 
-    public async Task<IReadOnlyList<DivisionReference>> DivisionsAsync(
+    public async Task<IReadOnlyList<PlaceReference>> DivisionsAsync(
+        CountryCode country,
         IReadOnlyList<string> places,
         CancellationToken cancellationToken
     )
     {
         // A place that is no division, as the country, is just not among them.
         DivisionCode[] codes = [.. places.Select(DivisionCode.From)];
-        return await context
+        var found = await context
             .Divisions.AsNoTracking()
             .Where(division => codes.Contains(division.Id))
-            .Select(division => new DivisionReference(division.Id.Value, division.Name, division.Kind))
+            .Select(division => new
+            {
+                division.Id,
+                division.Name,
+                division.Kind,
+            })
             .ToListAsync(cancellationToken);
+        if (found.Count == 0)
+            return [];
+
+        var kinds = await KindNames.ReadAsync(context, current, country, cancellationToken);
+        return
+        [
+            .. found.Select(division => new PlaceReference(division.Id.Value, division.Name, kinds.Of(division.Kind))),
+        ];
     }
 
     public async Task<IReadOnlyList<string>?> PlacesOfAsync(
@@ -98,7 +113,7 @@ internal sealed class ListHolidaysQueryService(GeoDbContext context) : IListHoli
         [
             .. rows.OrderBy(row => row.Year)
                 .ThenBy(row => row.Place, StringComparer.Ordinal)
-                .Select(row => new CalendarRow(row.Place, row.Year, StatusText(row.Status), row.Source, row.CheckedAt)),
+                .Select(row => new CalendarRow(row.Place, row.Year, row.Status, row.Source, row.CheckedAt)),
         ];
     }
 
@@ -128,14 +143,6 @@ internal sealed class ListHolidaysQueryService(GeoDbContext context) : IListHoli
                 holiday.IsProvisional
             )
         ).ToListAsync(cancellationToken);
-
-    private static string StatusText(CalendarStatus status) =>
-        status switch
-        {
-            CalendarStatus.Official => "official",
-            CalendarStatus.Reviewed => "reviewed",
-            _ => "provisional",
-        };
 
     /// <summary>
     /// The country, the widest division above <paramref name="division"/>, which keeps its own calendar (a

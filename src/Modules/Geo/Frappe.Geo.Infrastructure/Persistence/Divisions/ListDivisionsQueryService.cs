@@ -1,6 +1,7 @@
 using Frappe.Geo.Application.Divisions.ListDivisions;
 using Frappe.Geo.Domain.Countries;
 using Frappe.Geo.Domain.Divisions;
+using Frappe.Platform.Application.Abstractions.Localization;
 using Microsoft.EntityFrameworkCore;
 
 namespace Frappe.Geo.Infrastructure.Persistence.Divisions;
@@ -9,7 +10,8 @@ namespace Frappe.Geo.Infrastructure.Persistence.Divisions;
 /// An offset query: the database reads and drops every row before the page. The code breaks ties: without it, two
 /// places of the same name could change places between two pages.
 /// </summary>
-internal sealed class ListDivisionsQueryService(GeoDbContext context) : IListDivisionsQueryService
+internal sealed class ListDivisionsQueryService(GeoDbContext context, ICurrentLocale current)
+    : IListDivisionsQueryService
 {
     public Task<bool> HasCountryAsync(CountryCode country, CancellationToken cancellationToken) =>
         context.Countries.AsNoTracking().AnyAsync(one => one.Id == country, cancellationToken);
@@ -50,8 +52,10 @@ internal sealed class ListDivisionsQueryService(GeoDbContext context) : IListDiv
             .ToListAsync(cancellationToken);
 
         // What holds each one comes with it, read for the whole page at once.
+        var kinds = await KindNames.ReadAsync(context, current, filter.Country, cancellationToken);
         var above = await DivisionChains.ReadAsync(
             context,
+            kinds,
             page.Where(division => division.Parent is not null).Select(division => division.Parent!.Value),
             cancellationToken
         );
@@ -60,7 +64,7 @@ internal sealed class ListDivisionsQueryService(GeoDbContext context) : IListDiv
             .. page.Select(division => new DivisionSummary(
                 division.Id.Value,
                 division.Name,
-                division.Kind,
+                kinds.Of(division.Kind),
                 above.Find(division.Parent),
                 above.From(division.Parent)
             )),

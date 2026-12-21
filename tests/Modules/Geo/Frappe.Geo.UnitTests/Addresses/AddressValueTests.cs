@@ -80,22 +80,4 @@ public sealed class AddressValueTests
         await Assert.That(SuggestionId.Create("g:" + new string('a', 999)).IsFailure).IsTrue();
         await Assert.That(SuggestionId.Create("g:a\nb").IsFailure).IsTrue();
     }
-
-    [Test]
-    [Arguments("ar", true)]
-    [Arguments("AR", true)]
-    [Arguments("ARG", false)]
-    [Arguments("A", false)]
-    [Arguments("A1", false)]
-    [Arguments(null, false)]
-    public async Task Country_IsTwoLetters_StoredInCapitals(string? country, bool isValid)
-    {
-        var code = AddressCountry.Create(country);
-
-        await Assert.That(code.IsSuccess).IsEqualTo(isValid);
-        if (isValid)
-            await Assert.That(code.Value.Value).IsEqualTo("AR");
-        else
-            await Assert.That(code.Error.Code).IsEqualTo(AddressErrors.CountryInvalidCode);
-    }
 }

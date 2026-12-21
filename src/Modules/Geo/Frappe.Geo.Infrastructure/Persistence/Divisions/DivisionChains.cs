@@ -1,4 +1,4 @@
-using Frappe.Geo.Application.Divisions;
+using Frappe.Geo.Application.Places;
 using Frappe.Geo.Domain.Divisions;
 using Frappe.Geo.Infrastructure.Persistence.Catalogue;
 using Microsoft.EntityFrameworkCore;
@@ -15,10 +15,17 @@ internal sealed class DivisionChains
 
     private readonly Dictionary<DivisionCode, Link> _known;
 
-    private DivisionChains(Dictionary<DivisionCode, Link> known) => _known = known;
+    private readonly KindNames _kinds;
+
+    private DivisionChains(Dictionary<DivisionCode, Link> known, KindNames kinds)
+    {
+        _known = known;
+        _kinds = kinds;
+    }
 
     public static async Task<DivisionChains> ReadAsync(
         GeoDbContext context,
+        KindNames kinds,
         IEnumerable<DivisionCode> named,
         CancellationToken cancellationToken
     )
@@ -48,17 +55,17 @@ internal sealed class DivisionChains
             ];
         }
 
-        return new(known);
+        return new(known, kinds);
     }
 
     /// <summary>That division by name, when one was named.</summary>
-    public DivisionReference? Find(DivisionCode? code) =>
+    public PlaceReference? Find(DivisionCode? code) =>
         code is { } named && _known.TryGetValue(named, out var link) ? Reference(link) : null;
 
     /// <summary>That division and every one above it, the nearest first.</summary>
-    public IReadOnlyList<DivisionReference> From(DivisionCode? start)
+    public IReadOnlyList<PlaceReference> From(DivisionCode? start)
     {
-        List<DivisionReference> chain = [];
+        List<PlaceReference> chain = [];
         var next = start;
         while (next is { } code && chain.Count < DeepestLevel && _known.TryGetValue(code, out var link))
         {
@@ -69,7 +76,7 @@ internal sealed class DivisionChains
         return chain;
     }
 
-    private static DivisionReference Reference(Link link) => new(link.Code.Value, link.Name, link.Kind);
+    private PlaceReference Reference(Link link) => new(link.Code.Value, link.Name, _kinds.Of(link.Kind));
 
     private sealed record Link(DivisionCode Code, string Name, string Kind, DivisionCode? Parent);
 }

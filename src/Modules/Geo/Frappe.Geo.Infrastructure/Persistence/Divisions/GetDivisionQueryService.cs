@@ -1,11 +1,12 @@
 using Frappe.Geo.Application.Divisions.GetDivision;
 using Frappe.Geo.Domain.Countries;
 using Frappe.Geo.Domain.Divisions;
+using Frappe.Platform.Application.Abstractions.Localization;
 using Microsoft.EntityFrameworkCore;
 
 namespace Frappe.Geo.Infrastructure.Persistence.Divisions;
 
-internal sealed class GetDivisionQueryService(GeoDbContext context) : IGetDivisionQueryService
+internal sealed class GetDivisionQueryService(GeoDbContext context, ICurrentLocale current) : IGetDivisionQueryService
 {
     public async Task<DivisionDetails?> GetAsync(
         CountryCode? country,
@@ -30,15 +31,17 @@ internal sealed class GetDivisionQueryService(GeoDbContext context) : IGetDivisi
         if (division is null)
             return null;
 
+        var kinds = await KindNames.ReadAsync(context, current, division.Country, cancellationToken);
         var above = await DivisionChains.ReadAsync(
             context,
+            kinds,
             division.Parent is { } parent ? [parent] : [],
             cancellationToken
         );
         return new(
             division.Id.Value,
             division.Country.Value,
-            division.Kind,
+            kinds.Of(division.Kind),
             division.Name,
             above.Find(division.Parent),
             above.From(division.Parent),

@@ -1,4 +1,4 @@
-using Frappe.Geo.Application.Divisions;
+using Frappe.Geo.Application.Places;
 using Frappe.Geo.Domain.Countries;
 using Frappe.Geo.Domain.Divisions;
 using Frappe.Geo.Domain.Localities;
@@ -11,8 +11,9 @@ internal interface IListHolidaysQueryService
     /// <summary>The name of a country, or nothing when the catalogue does not have it.</summary>
     Task<LocalizedText?> CountryNameAsync(CountryCode country, CancellationToken cancellationToken);
 
-    /// <summary>The divisions among these places, each as a place to show.</summary>
-    Task<IReadOnlyList<DivisionReference>> DivisionsAsync(
+    /// <summary>The divisions among these places of a country, each as a place to show.</summary>
+    Task<IReadOnlyList<PlaceReference>> DivisionsAsync(
+        CountryCode country,
         IReadOnlyList<string> places,
         CancellationToken cancellationToken
     );

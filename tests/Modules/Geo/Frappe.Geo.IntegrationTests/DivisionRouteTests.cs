@@ -14,11 +14,35 @@ public sealed class DivisionRouteTests(GeoApp app)
 
         await Assert.That(province.GetProperty("code").GetString()).IsEqualTo("AR-14");
         await Assert.That(province.GetProperty("name").GetString()).IsEqualTo("Córdoba");
-        await Assert.That(province.GetProperty("kind").GetString()).IsEqualTo("province");
+        await Assert.That(province.GetProperty("kind").GetProperty("code").GetString()).IsEqualTo("province");
         await Assert.That(province.GetProperty("country").GetString()).IsEqualTo("AR");
         await Assert.That(province.GetProperty("timeZone").GetString()).IsEqualTo("America/Argentina/Cordoba");
         await Assert.That(province.GetProperty("parent").ValueKind).IsEqualTo(JsonValueKind.Null);
         await Assert.That(CountryRouteTests.Chain(province)).IsEmpty();
+    }
+
+    [Test]
+    [Arguments("en", "Province")]
+    [Arguments("es", "Provincia")]
+    public async Task Level_ComesWithItsName_InTheLanguageOfTheRequest(string language, string name)
+    {
+        using var client = app.Http();
+        client.DefaultRequestHeaders.Add("Accept-Language", language);
+
+        var division = await client.GetFromJsonAsync<JsonElement>(
+            new Uri("v1/countries/AR/divisions/AR-14014", UriKind.Relative)
+        );
+        var holidays = await client.GetFromJsonAsync<JsonElement>(
+            new Uri("v1/countries/AR/holidays?from=2090-01-01&to=2090-12-31&division=AR-14", UriKind.Relative)
+        );
+
+        await Assert
+            .That(division.GetProperty("parent").GetProperty("kind").GetProperty("name").GetString())
+            .IsEqualTo(name);
+        var places = holidays.GetProperty("missing").EnumerateArray().Select(gap => gap.GetProperty("place"));
+        await Assert
+            .That(places.Select(place => place.GetProperty("kind").GetProperty("name").GetString()!))
+            .IsEquivalentTo([string.Equals(language, "es", StringComparison.Ordinal) ? "País" : "Country", name]);
     }
 
     [Test]
@@ -38,7 +62,7 @@ public sealed class DivisionRouteTests(GeoApp app)
         var department = await GetAsync("v1/countries/ar/divisions/ar-14014");
 
         await Assert.That(department.GetProperty("code").GetString()).IsEqualTo("AR-14014");
-        await Assert.That(department.GetProperty("kind").GetString()).IsEqualTo("department");
+        await Assert.That(department.GetProperty("kind").GetProperty("code").GetString()).IsEqualTo("department");
         await Assert
             .That(CountryRouteTests.Named(department.GetProperty("parent")))
             .IsEqualTo("AR-14 Córdoba (province)");

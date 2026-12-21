@@ -42,7 +42,7 @@ public sealed class HolidayRouteTests(GeoApp app)
             .EnumerateArray()
             .Select(gap => gap.GetProperty("place"))
             .Select(place =>
-                $"{place.GetProperty("code").GetString()}|{place.GetProperty("name").GetString()}|{place.GetProperty("kind").GetString()}"
+                $"{place.GetProperty("code").GetString()}|{place.GetProperty("name").GetString()}|{place.GetProperty("kind").GetProperty("code").GetString()}"
             );
         await Assert
             .That(places)
