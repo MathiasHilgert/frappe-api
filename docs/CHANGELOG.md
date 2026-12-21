@@ -2,6 +2,34 @@
 
 One version for the whole monolith. release-please writes this file from the titles of the merged pull requests.
 
+## [0.2.0](https://github.com/MathiasHilgert/frappe-api/compare/v0.1.0...v0.2.0) (2026-12-21)
+
+
+### Features
+
+* **application-abstractions:** make numbered lists as complete as cursor lists ([#34](https://github.com/MathiasHilgert/frappe-api/issues/34)) ([25b1ec1](https://github.com/MathiasHilgert/frappe-api/commit/25b1ec11be17f965da013cc98761671fe4452575))
+* **geo:** keep the holidays of provinces and capitals that their own law fixes ([#40](https://github.com/MathiasHilgert/frappe-api/issues/40)) ([e49716f](https://github.com/MathiasHilgert/frappe-api/commit/e49716f23a26297f27584841711c1600d024acaa))
+* **geo:** keep the national holidays of each year from the official file and the law ([#39](https://github.com/MathiasHilgert/frappe-api/issues/39)) ([4ba956d](https://github.com/MathiasHilgert/frappe-api/commit/4ba956daf1816160baa44e1380d2e39c38a31f31))
+* **geo:** serve the catalogue of countries, divisions, localities, currencies and languages ([#38](https://github.com/MathiasHilgert/frappe-api/issues/38)) ([f0920b2](https://github.com/MathiasHilgert/frappe-api/commit/f0920b28af0375e17ea1eccebca0816be9df215f))
+* **geo:** suggest addresses and resolve the chosen one through a chain of providers ([#41](https://github.com/MathiasHilgert/frappe-api/issues/41)) ([f84f037](https://github.com/MathiasHilgert/frappe-api/commit/f84f037e220c9d60c3f25614a3121e8c7ed41f1e))
+* **hosting-defaults:** count a caller once for every replica, by the address a proxy forwards ([#56](https://github.com/MathiasHilgert/frappe-api/issues/56)) ([d2767a1](https://github.com/MathiasHilgert/frappe-api/commit/d2767a180d09e5965193ad7a0b8865c3a9bc0f2e))
+* **http:** serve routes and cache values that belong to no tenant ([#36](https://github.com/MathiasHilgert/frappe-api/issues/36)) ([3d0d6a4](https://github.com/MathiasHilgert/frappe-api/commit/3d0d6a49c3c8c8bb06d812e4565238376d4e1520))
+* **messaging:** let a declared event travel with no tenant ([#37](https://github.com/MathiasHilgert/frappe-api/issues/37)) ([bea08e1](https://github.com/MathiasHilgert/frappe-api/commit/bea08e1152c43e625717ff967d1b319b33691cd0))
+* **persistence:** hold data that belongs to no tenant ([#35](https://github.com/MathiasHilgert/frappe-api/issues/35)) ([eddee67](https://github.com/MathiasHilgert/frappe-api/commit/eddee67ad42e29247df1cadcdae1685f19347115))
+
+
+### Fixes
+
+* **geo:** retire the calendar of a place that leaves the holiday file, and do not delete it ([#63](https://github.com/MathiasHilgert/frappe-api/issues/63)) ([406dc56](https://github.com/MathiasHilgert/frappe-api/commit/406dc56e8e67b7bf6c729100f197ae5783a66619))
+* **hosting-defaults:** count a caller by its user alone, and credentials nobody accepts ([#58](https://github.com/MathiasHilgert/frappe-api/issues/58)) ([05e3285](https://github.com/MathiasHilgert/frappe-api/commit/05e32856e3374aa65677c53388921416e609dcf8))
+* **hosting-defaults:** let a web client read the headers it acts on ([#46](https://github.com/MathiasHilgert/frappe-api/issues/46)) ([a61def2](https://github.com/MathiasHilgert/frappe-api/commit/a61def23cad82f9f7f962ec9b694b1cfcc846a61))
+* **http:** answer a whole problem whatever the client accepts, with nothing internal in it ([#59](https://github.com/MathiasHilgert/frappe-api/issues/59)) ([8d422a5](https://github.com/MathiasHilgert/frappe-api/commit/8d422a58e0dd88b0f8c85fcfd83439b9315e4efe))
+* **http:** answer an unreadable body in one shape, with a detail on every problem ([#53](https://github.com/MathiasHilgert/frappe-api/issues/53)) ([a6ce8e3](https://github.com/MathiasHilgert/frappe-api/commit/a6ce8e3eac6c9156fcfbf7874087fc7f65d070f2))
+* **http:** give every problem a title, in the language of the request ([#62](https://github.com/MathiasHilgert/frappe-api/issues/62)) ([d6ec2bb](https://github.com/MathiasHilgert/frappe-api/commit/d6ec2bbd5185a454a9b1dc7319673211b705d605))
+* **persistence:** keep a global row from naming who wrote it, and tenant work from caching for all ([#55](https://github.com/MathiasHilgert/frappe-api/issues/55)) ([dddcba7](https://github.com/MathiasHilgert/frappe-api/commit/dddcba7832f851eb7e733eee5f8cb6a1ca6b3d99))
+* **persistence:** publish the events of an aggregate deleted in the unit of work that raised them ([#52](https://github.com/MathiasHilgert/frappe-api/issues/52)) ([6143dc7](https://github.com/MathiasHilgert/frappe-api/commit/6143dc70f7f076a387bd42a212c3a7f2412713e5))
+* **persistence:** refuse to delete an aggregate that is not at the version the caller named ([#57](https://github.com/MathiasHilgert/frappe-api/issues/57)) ([80dc433](https://github.com/MathiasHilgert/frappe-api/commit/80dc433890f057172cf2c15cff072311ae130183))
+
 ## 0.1.0 (2026-12-17)
 
 
