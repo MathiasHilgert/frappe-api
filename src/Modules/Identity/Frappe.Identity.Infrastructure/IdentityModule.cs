@@ -1,4 +1,5 @@
 using Frappe.Identity.Application.Ports;
+using Frappe.Identity.Application.Sessions;
 using Frappe.Identity.Infrastructure.Codes;
 using Frappe.Identity.Infrastructure.Passwords;
 using Frappe.Identity.Infrastructure.Persistence;
@@ -29,6 +30,7 @@ public sealed class IdentityModule : IModule
             .ValidateOnStart();
         module.Services.TryAddSingleton<ICodes, KeyedCodes>();
         module.Services.TryAddScoped<ICodeAllowance, CodeAllowance>();
+        module.Services.TryAddScoped<SessionOpener>();
         module.Services.TryAddSingleton<IConsoleLinks, ConsoleLinks>();
         module.Services.TryAddSingleton<IPasswordHasher, Argon2PasswordHasher>();
 

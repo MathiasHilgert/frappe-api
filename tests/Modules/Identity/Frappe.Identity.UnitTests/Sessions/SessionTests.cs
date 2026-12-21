@@ -9,6 +9,7 @@ public sealed class SessionTests
     public async Task Session_EndsAfterAWeekWithoutUse_AndAfterAMonthAnyway()
     {
         var session = Session.Open(
+            SessionId.New(),
             SubjectId.New(),
             SignInMethod.EmailCode,
             SessionToken.New(),
@@ -25,7 +26,14 @@ public sealed class SessionTests
     public async Task Token_IsLongAndNew_AndOnlyItsHashIsKept()
     {
         var token = SessionToken.New();
-        var session = Session.Open(SubjectId.New(), SignInMethod.EmailCode, token, device: null, Fixtures.Noon);
+        var session = Session.Open(
+            SessionId.New(),
+            SubjectId.New(),
+            SignInMethod.EmailCode,
+            token,
+            device: null,
+            Fixtures.Noon
+        );
 
         await Assert.That(token.Value.Length).IsEqualTo(43);
         await Assert.That(SessionToken.New().Value).IsNotEqualTo(token.Value);

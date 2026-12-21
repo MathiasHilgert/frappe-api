@@ -1,3 +1,5 @@
+using Frappe.Identity.Domain.Sessions;
+
 namespace Frappe.Identity.Application.Sessions;
 
 /// <summary>A session that was just opened.</summary>
@@ -13,6 +15,13 @@ internal sealed record SessionResponse(
     DateTimeOffset AbsoluteExpiresAt
 )
 {
+    public static SessionResponse Of(Session session, SessionToken token)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(token);
+        return new(session.Id.Value, token.Value, session.IdleExpiresAt, session.AbsoluteExpiresAt);
+    }
+
     // The generated one would put the token in a log.
     public override string ToString() => nameof(SessionResponse);
 }

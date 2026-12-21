@@ -21,7 +21,7 @@ internal sealed class ConfirmRegistrationHandler(
     ICodes codes,
     ICommandHandler<CountRegistrationTry, Result<int>> count,
     ICommandHandler<CreateAccount, Result<SubjectId>> create,
-    ICommandHandler<OpenSession, Result<SessionResponse>> open
+    SessionOpener sessions
 ) : ICommandHandler<ConfirmRegistration, Result<SessionResponse>>
 {
     public async ValueTask<Result<SessionResponse>> Handle(
@@ -56,15 +56,10 @@ internal sealed class ConfirmRegistrationHandler(
         if (!command.Code.IsSameAs(sent))
             return CodeErrors.Rejected;
 
-        var opened = await unitOfWork.RunAsync(
-            async token =>
-            {
-                var subject = await create.Handle(new(command.RegistrationId), token);
-                return subject.IsFailure
-                    ? subject.Error
-                    : await open.Handle(new(subject.Value, SignInMethod.EmailCode, command.Device), token);
-            },
-            writesInbox: false,
+        var opened = await sessions.OpenAsync(
+            token => create.Handle(new(command.RegistrationId), token),
+            SignInMethod.EmailCode,
+            command.Device,
             cancellationToken
         );
 

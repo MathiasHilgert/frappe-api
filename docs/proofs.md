@@ -165,6 +165,8 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | Whoever registers the address of somebody else first gets nothing: the password is the one of the registration whose code was given | `RegistrationTests.PasswordThatCounts_IsTheOneOfTheRegistrationWhoseCodeWasGiven`, `RegistrationTests.Mail_IsInTheLanguageTheyRegisteredIn_WithTheCodeAndTheButton` |
 | A code of a mail has five tries, however many come at once, and opens one session | `RegistrationTests.ManyWrongCodesAtOnce_GetNoMoreThanFiveTries`, `RegistrationTests.FiveWrongCodes_SpendIt_AndTheRightOneNoLongerWorks`, `RegistrationTests.Code_IsUsedOnce` |
 | An address is sent one code a minute and five an hour | `RegistrationTests.AskingWithinTheMinute_IsTold_HowLongToWait`, `CodeAllowanceTests.Address_HasOneCodeAMinute_AndFiveAnHour_WithoutTheStoreLearningIt` |
+| The Migrator starts with every module, whatever the modules need in the other hosts | `MigratorHostTests` |
+| Each unit of work of a run reads what the database holds by then | `ExternalEffectTests.EachUnitOfWork_ReadsWhatTheDatabaseHoldsByThen` |
 | What is counted outside the database is counted once, however many attempts a request takes | `LostConnectionTests`, `RetriedRegistrationTests` |
 | The database shows no name, no address, no password and no token of a person | `RegistrationTests.NothingThatIdentifiesAPerson_NorOpensTheirAccount_IsReadableInTheDatabase` |
 | A leaked password is refused, the service that lists them learns five characters of a hash, and its silence stops nobody | `RegistrationTests.LeakedPassword_IsRefused_AndDoesNotMakeThemWait`, `LeakedPasswordsGatewayTests` |

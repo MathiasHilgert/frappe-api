@@ -44,6 +44,39 @@ public sealed class LostConnectionTests(LostConnectionApp app)
         await Assert.That(confirmed.StatusCode).IsEqualTo(HttpStatusCode.Created);
     }
 
+    [Test]
+    public async Task RegistrationWhoseAnswerIsLost_IsMadeOnce()
+    {
+        var email = RegistrationSteps.NewAddress();
+        using var client = app.Http();
+        app.LoseTheAnswerOf(commit: 1);
+
+        var registration = await client.RegisteredAsync(email);
+        using var confirmed = await client.ConfirmAsync(registration, await app.CodeAsync(email));
+
+        await Assert.That(confirmed.StatusCode).IsEqualTo(HttpStatusCode.Created);
+        await Assert.That((await app.MailsAsync(email)).Count).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task SessionWhoseAnswerIsLost_IsGiven_AndNoOtherIsLeftOpen()
+    {
+        var email = RegistrationSteps.NewAddress();
+        using var client = app.Http();
+        var registration = await client.RegisteredAsync(email);
+        var code = await app.CodeAsync(email);
+
+        // The first commit is the one of the try; the second one makes the account and its session.
+        app.LoseTheAnswerOf(commit: 2);
+        using var confirmed = await client.ConfirmAsync(registration, code);
+
+        await Assert.That(confirmed.StatusCode).IsEqualTo(HttpStatusCode.Created);
+        var sessions = await app.ScalarAsOwnerAsync<long>(
+            $"SELECT count(*) FROM identity.sessions WHERE subject_id = '{registration}'"
+        );
+        await Assert.That(sessions).IsEqualTo(1);
+    }
+
     /// <summary>The database ends the connection of the first write of that kind.</summary>
     private Task LoseOnceAsync(string table, string write) =>
         app.ExecuteAsOwnerAsync(

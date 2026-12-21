@@ -34,10 +34,11 @@ public static class FrappeDefaultsExtensions
     {
         ArgumentNullException.ThrowIfNull(builder);
 
-        // A service that cannot be built fails the start, not the first request that needs it.
+        // A service that cannot be built fails the start, not the first request that needs it. The Migrator runs no use
+        // case: the modules register theirs in it too, and what they need, such as the cache, is not there.
         builder.ConfigureContainer(
             new DefaultServiceProviderFactory(
-                new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true }
+                new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = role != HostRole.Migrator }
             )
         );
         builder.Services.AddSingleton(new HostIdentity(role));

@@ -61,6 +61,7 @@ internal sealed class Session : AggregateRoot<SessionId>
         LastUsedAt + IdleLifetime < AbsoluteExpiresAt ? LastUsedAt + IdleLifetime : AbsoluteExpiresAt;
 
     public static Session Open(
+        SessionId id,
         SubjectId subjectId,
         SignInMethod method,
         SessionToken token,
@@ -69,6 +70,6 @@ internal sealed class Session : AggregateRoot<SessionId>
     )
     {
         ArgumentNullException.ThrowIfNull(token);
-        return new(SessionId.New(), subjectId, method, token.Hash(), now, now, now) { Device = device };
+        return new(id, subjectId, method, token.Hash(), now, now, now) { Device = device };
     }
 }

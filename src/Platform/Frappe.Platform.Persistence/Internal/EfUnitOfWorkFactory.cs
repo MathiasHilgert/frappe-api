@@ -42,7 +42,7 @@ internal sealed class EfUnitOfWorkFactory(ConstraintErrorMap constraints, Outbox
         }
         catch
         {
-            await connection.EndAsync(discardChanges: true);
+            await connection.EndAsync();
             throw;
         }
 
@@ -116,7 +116,7 @@ internal sealed class EfUnitOfWorkFactory(ConstraintErrorMap constraints, Outbox
             }
 
             _ended = true;
-            await connection.EndAsync(discardChanges: false);
+            await connection.EndAsync();
             _counters.ForEach(count => count());
             return null;
         }
@@ -140,7 +140,7 @@ internal sealed class EfUnitOfWorkFactory(ConstraintErrorMap constraints, Outbox
             }
             finally
             {
-                await connection.EndAsync(discardChanges: true);
+                await connection.EndAsync();
             }
         }
 
