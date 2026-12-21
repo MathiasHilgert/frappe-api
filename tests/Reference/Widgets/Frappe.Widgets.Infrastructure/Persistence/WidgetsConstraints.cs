@@ -9,11 +9,13 @@ internal sealed class WidgetsConstraints : IConstraintErrors
 {
     public const string UniqueName = "ux_widgets_name";
     public const string UniqueTechnicianEmail = "ix_technicians_email_lookup";
+    public const string UniqueTechnicianBackup = "ix_technician_backups_email_lookup";
 
     public IReadOnlyDictionary<string, Error> Map { get; } =
         new Dictionary<string, Error>(StringComparer.Ordinal)
         {
             [UniqueName] = WidgetErrors.NameTaken,
             [UniqueTechnicianEmail] = TechnicianErrors.EmailTaken,
+            [UniqueTechnicianBackup] = TechnicianErrors.BackupTaken,
         };
 }

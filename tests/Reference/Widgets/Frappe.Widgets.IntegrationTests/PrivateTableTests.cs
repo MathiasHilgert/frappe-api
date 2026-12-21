@@ -58,10 +58,10 @@ public sealed class PrivateTableTests(WidgetsApp app)
         rival.NameBackup(backup);
 
         var saved = await AddAsync(person, technician);
-        var refused = await Assert.That(async () => await AddAsync(person, rival)).ThrowsException();
+        var refused = await AddAsync(person, rival);
 
         await Assert.That(saved.Status).IsEqualTo(TriggerStatus.Succeeded);
-        await Assert.That(refused!.ToString()).Contains("ix_technician_backups_email_lookup");
+        await Assert.That(refused.Error?.Code).IsEqualTo(TechnicianErrors.BackupTakenCode);
         await Assert
             .That(
                 await app.ScalarAsOwnerAsync<string>(

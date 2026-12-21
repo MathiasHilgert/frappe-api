@@ -60,8 +60,13 @@ public static class PersonalDataBuilderExtensions
     )
     {
         ArgumentNullException.ThrowIfNull(property);
-        if (property.Body is not MemberExpression member)
-            throw new ArgumentException("The expression must select a property.", nameof(property));
+        // A property of something the entity owns is configured where the owned entity is: by its name alone it would
+        // pass for one of the owner's.
+        if (property.Body is not MemberExpression { Expression: ParameterExpression } member)
+            throw new ArgumentException(
+                "The expression must select a property of the entity itself.",
+                nameof(property)
+            );
 
         string[] annotations =
         [

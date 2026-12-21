@@ -222,18 +222,18 @@ public sealed class GlobalTableConventionTests
     [Test]
     public async Task PersonalLookup_OfWhatIsNotPersonal_IsRefused()
     {
-        var act = () =>
-            Model(model =>
-            {
-                model.Ignore<Email>();
-                model
-                    .Entity<Person>()
-                    .IsGlobal(GlobalAccess.Private)
-                    .HasPersonalLookup(person => person.Email!.Value, isUnique: true);
-            });
+        var act = () => Model(model => model.Entity<Visit>().HasPersonalLookup(visit => visit.PlaceId, isUnique: true));
 
         var exception = await Assert.That(act).Throws<InvalidOperationException>();
-        await Assert.That(exception!.Message).Contains("Person.Value").And.Contains("[Personal]");
+        await Assert.That(exception!.Message).Contains("Visit.PlaceId").And.Contains("[Personal]");
+    }
+
+    [Test]
+    public async Task PersonalLookup_OfAPropertyOfSomethingElse_IsRefused()
+    {
+        var act = () => Model(model => model.Entity<Person>().HasPersonalLookup(person => person.Email!.Value));
+
+        await Assert.That(act).Throws<ArgumentException>();
     }
 
     [Test]
