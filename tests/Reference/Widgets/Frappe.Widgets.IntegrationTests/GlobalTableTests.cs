@@ -247,6 +247,43 @@ public sealed class GlobalTableTests(WidgetsApp app)
     }
 
     [Test]
+    public async Task Deletion_OfAnAggregateAtAnotherVersion_IsRefused_AndDeletesNothing()
+    {
+        var code = $"moved-{Guid.NewGuid():N}";
+        var person = app.UserInNoTenant(WidgetsClient.Permissions);
+        await person.ChangeAsync(
+            (services, _) =>
+            {
+                services.GetRequiredService<WidgetsDbContext>().MaterialPrices.Add(MaterialPrice.Quote(new(code), 2));
+                return ValueTask.FromResult(Result.Success);
+            }
+        );
+
+        var stale = await DeleteAsync(person.AtVersion(7));
+        var left = await CountAsync();
+        var current = await DeleteAsync(person.AtVersion(1));
+
+        await Assert.That(stale.Status).IsEqualTo(TriggerStatus.Failed);
+        await Assert.That(stale.Error!.Code).IsEqualTo(PlatformErrors.VersionMismatchCode);
+        await Assert.That(left).IsEqualTo(1);
+        await Assert.That(current.Status).IsEqualTo(TriggerStatus.Succeeded);
+        await Assert.That(await CountAsync()).IsEqualTo(0);
+
+        ValueTask<TriggerOutcome<Result>> DeleteAsync(FrappeClient client) =>
+            client.ChangeAsync(
+                async (services, token) =>
+                {
+                    var prices = services.GetRequiredService<WidgetsDbContext>().MaterialPrices;
+                    prices.Remove(await prices.SingleAsync(price => price.Id == new MaterialCode(code), token));
+                    return Result.Success;
+                }
+            );
+
+        Task<long> CountAsync() =>
+            app.ScalarAsOwnerAsync<long>($"SELECT count(*) FROM widgets.material_prices WHERE id = '{code}'");
+    }
+
+    [Test]
     public async Task ChangeOfAGlobalRow_ThatFails_LeavesNoRecord()
     {
         var code = $"undone-{Guid.NewGuid():N}";

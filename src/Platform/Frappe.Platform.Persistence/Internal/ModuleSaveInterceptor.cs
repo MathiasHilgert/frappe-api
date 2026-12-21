@@ -54,17 +54,12 @@ internal sealed class ModuleSaveInterceptor : SaveChangesInterceptor
         var principal = context.Services is null ? null : context.Principal;
         var expected = context.Services?.GetService<ITriggerContext>()?.ExpectedVersion;
         var roots = ChangedRoots(entries);
+        if (expected is { } version)
+            EnsureVersion(entries, roots, version);
+
         var changes = GlobalChangeLog.Of(entries, roots, principal);
         foreach (var root in roots)
         {
-            // The caller named the version it means to change: an aggregate at another version is left alone.
-            if (
-                expected is { } version
-                && root.State != EntityState.Added
-                && (long)root.Property(nameof(IAggregateRoot.Version)).OriginalValue! != version
-            )
-                throw new VersionMismatchException();
-
             IncrementVersion(root);
             // With no scope there is no caller: the Migrator, which creates the context itself, is loading
             // reference data.
@@ -73,6 +68,21 @@ internal sealed class ModuleSaveInterceptor : SaveChangesInterceptor
         }
 
         return (changes, now);
+    }
+
+    /// <summary>
+    /// The caller named the version it means to change: an aggregate at another version is left alone, whether the
+    /// change edits it or deletes it.
+    /// </summary>
+    private static void EnsureVersion(List<EntityEntry> entries, List<EntityEntry> roots, long version)
+    {
+        var deleted = entries.Where(entry => entry is { Entity: IAggregateRoot, State: EntityState.Deleted });
+        var stale = roots
+            .Where(root => root.State != EntityState.Added)
+            .Concat(deleted)
+            .Any(root => (long)root.Property(nameof(IAggregateRoot.Version)).OriginalValue! != version);
+        if (stale)
+            throw new VersionMismatchException();
     }
 
     private static void StampTenant(ModuleDbContext context, List<EntityEntry> entries)
