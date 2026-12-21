@@ -17,8 +17,10 @@ delete the old ones first.
 
 ## Rules
 
-- A command that runs over HTTP needs a `[Permission]`, or is `[Public]` on a route of no business. A `[System]` one is
-  refused.
+- A command that runs over HTTP needs a `[Permission]`, or is `[Public]` or `[Self]` on a route of no business. A
+  `[System]` one is refused.
+- A delicate change adds `[StepUp]`: the person must have proven who they are in the last five minutes. Otherwise the
+  platform answers 403 with `platform.request.reauthentication_required`, and changes nothing.
 - What creates requires an `Idempotency-Key`; what changes one aggregate takes an `If-Match`.
 - The request reports every invalid field at once, through `RequestValidator`.
 - The endpoint holds no rule and opens no transaction.
@@ -29,7 +31,8 @@ Every route of a business lives below it: `/v1/businesses/{businessId}/orders`. 
 as countries, lives at `/v1/countries`: its endpoint implements `IGlobalEndpoint` instead of `IEndpoint`, and nothing
 else changes.
 
-- Its use case is `[Public]`: a permission is granted inside a business. Anything else stops the start.
+- Its use case is `[Public]`, or `[Self]` when it is of whoever is signed in: a permission is granted inside a business.
+  Anything else stops the start.
 - It runs in no tenant, so it reads only global tables: every other table answers no rows.
 - Its route starts with its resource, never with `businesses`, and carries no module: two modules with the same resource stop the start.
 - It is answered in the language of the request, and takes no `Idempotency-Key`.
@@ -38,3 +41,12 @@ else changes.
   and keeps nothing when it is not, and drops it after changing what it copies.
 
 Copy `ListMaterials`, in `tests/Reference/Widgets`.
+
+### What is the caller's own
+
+`/v1/technicians/me` answers each person with their own. The message is `[Self]` and names nobody: its handler takes the
+person from `ICurrentPrincipal`, so there is no id in the request to change for somebody else's. Nobody without a session
+gets there, and no permission is asked.
+
+The route declares the 403, 404 and 409 it can answer, with `ProblemBody.Response`. Copy `NameBackup`, in
+`tests/Reference/Widgets`.

@@ -10,6 +10,15 @@ public interface ICurrentPrincipal
     /// <summary>The caller's id as the identity module knows it; <see langword="null"/> unless <see cref="Kind"/> is User.</summary>
     string? SubjectId { get; }
 
+    /// <summary>The session the caller presented; <see langword="null"/> when nobody signed in to cause this work.</summary>
+    string? SessionId { get; }
+
+    /// <summary>
+    /// When the person last proved who they are in this session: as they signed in, or again since. It is what a
+    /// message marked <see cref="StepUpAttribute"/> asks about.
+    /// </summary>
+    DateTimeOffset? ProvenAt { get; }
+
     /// <summary>The tenant of the current trigger; <see langword="null"/> for work that belongs to no tenant.</summary>
     TenantId? TenantId { get; }
 }

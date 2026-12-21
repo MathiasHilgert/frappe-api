@@ -1,4 +1,5 @@
 using Frappe.Platform.Domain;
+using Frappe.Widgets.Domain.Technicians.Events;
 using Frappe.Widgets.Domain.Widgets;
 
 namespace Frappe.Widgets.Domain.Technicians;
@@ -18,7 +19,12 @@ internal sealed class Technician : AggregateRoot<TechnicianId>
     /// <summary>Who answers when they cannot; none until they name somebody.</summary>
     public TechnicianBackup? Backup { get; private set; }
 
-    public static Technician Enroll(ContactEmail email) => new(TechnicianId.New()) { Email = email };
+    /// <summary>The id is the one the person signs in with: a technician is somebody who already has an account.</summary>
+    public static Technician Enroll(TechnicianId id, ContactEmail email) => new(id) { Email = email };
 
-    public void NameBackup(ContactEmail email) => Backup = TechnicianBackup.At(email);
+    public void NameBackup(ContactEmail email)
+    {
+        Backup = TechnicianBackup.At(email);
+        Raise(new BackupNamed(Id));
+    }
 }

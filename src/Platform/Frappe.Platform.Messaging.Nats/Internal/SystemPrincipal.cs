@@ -10,5 +10,9 @@ internal sealed record SystemPrincipal(TenantId? Tenant) : ICurrentPrincipal
 
     public string? SubjectId => "system";
 
+    public string? SessionId => null;
+
+    public DateTimeOffset? ProvenAt => null;
+
     public TenantId? TenantId => Tenant;
 }

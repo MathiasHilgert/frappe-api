@@ -120,7 +120,7 @@ public sealed class CalibrationTests(WidgetsApp app)
             {
                 Memberships = [tenant],
                 Permissions = WidgetsClient.Permissions,
-                SteppedUp = true,
+                ProvenAt = TimeProvider.System.GetUtcNow(),
             },
             tenant
         );

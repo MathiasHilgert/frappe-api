@@ -36,5 +36,8 @@ public sealed record MaterialRepricedV1(string Material, decimal PerKilo) : IInt
 - A global event never names a tenant or a language, even when a business caused it. Any other message with no tenant is refused,
   as before.
 - Becoming global, or stopping, is a breaking change: it is a new version.
+- A message private to the module says it the same way, `[InternalMessage("...", IsGlobal = true)]`, and a private aggregate
+  may send that one: a mail to somebody with no business. Its composer reads the language from the row. Copy
+  `BackupNamedNotification`.
 - Its subscriber runs in no tenant, so it reaches global tables only. A saga cannot handle it.
 - Copy `MaterialRepriced` in `tests/Reference/Widgets`.

@@ -59,6 +59,32 @@ public sealed class OutboxComposerTests
     }
 
     [Test]
+    [Arguments(typeof(Fare), true)]
+    [Arguments(typeof(Driver), true)]
+    [Arguments(typeof(Trip), false)]
+    public async Task GlobalModulePrivateMessage_IsOfAnyAggregateButATenants(Type aggregate, bool isAllowed)
+    {
+        MessageDescriptor message = new(typeof(FareChangedV1), MessageKind.Internal, "platform", "greeting")
+        {
+            IsGlobal = true,
+        };
+        using var context = new FaresDbContext();
+        var entry = context.Entry(Activator.CreateInstance(aggregate, Guid.CreateVersion7())!);
+
+        Exception? refusal = null;
+        try
+        {
+            OutboxComposer.RefuseAGlobalMessageOfWhatIsNotShared(message, entry);
+        }
+        catch (InvalidOperationException exception)
+        {
+            refusal = exception;
+        }
+
+        await Assert.That(refusal is null).IsEqualTo(isAllowed);
+    }
+
+    [Test]
     public async Task EventOfATenant_CarriesItsTenantAndTheLanguageOfTheWork()
     {
         var trip = new Trip(Guid.CreateVersion7());

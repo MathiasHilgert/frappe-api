@@ -60,16 +60,6 @@ public sealed class PolicyAttributeTests
     }
 
     [Test]
-    public async Task Self_OnQuery_NamesTheSubjectProperty()
-    {
-        var policy = typeof(SampleMessages.GetMySamples).GetCustomAttribute<PolicyAttribute>();
-
-        var self = policy as SelfAttribute;
-
-        await Assert.That(self?.Property).IsEqualTo("UserId");
-    }
-
-    [Test]
     public async Task Slo_OnCommand_CarriesItsObjectives()
     {
         var slo = typeof(SampleMessages.RenameSample).GetCustomAttribute<SloAttribute>();

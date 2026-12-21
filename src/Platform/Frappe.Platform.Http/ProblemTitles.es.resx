@@ -57,6 +57,9 @@
   <data name="status.503" xml:space="preserve">
     <value>Servicio no disponible</value>
   </data>
+  <data name="platform.request.reauthentication_required" xml:space="preserve">
+    <value>Hay que confirmar la identidad</value>
+  </data>
   <data name="platform.request.idempotency_in_progress" xml:space="preserve">
     <value>Solicitud en curso</value>
   </data>

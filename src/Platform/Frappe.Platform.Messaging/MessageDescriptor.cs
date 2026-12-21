@@ -21,7 +21,7 @@ public sealed partial record MessageDescriptor(Type ClrType, MessageKind Kind, s
     /// <summary>Where a stream holds the messages of its module that are not due yet.</summary>
     public const string SchedulesSegment = "_schedules";
 
-    /// <summary>Whether the message belongs to no tenant. Only an integration event can declare it.</summary>
+    /// <summary>Whether the message belongs to no tenant. An integration event or a module-private message declares it.</summary>
     public bool IsGlobal { get; init; }
 
     /// <summary>The event that says a command expired before it started; only a command that names one has a deadline.</summary>
@@ -61,7 +61,10 @@ public sealed partial record MessageDescriptor(Type ClrType, MessageKind Kind, s
                 MessageKind.Internal,
                 module,
                 $"{SubjectPrefix}.{module}.{InternalSegment}.{@internal.Name}"
-            );
+            )
+            {
+                IsGlobal = @internal.IsGlobal,
+            };
         }
 
         throw new InvalidOperationException(

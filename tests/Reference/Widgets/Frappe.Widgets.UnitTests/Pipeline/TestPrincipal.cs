@@ -12,4 +12,8 @@ internal sealed record TestPrincipal(PrincipalKind Kind, string? SubjectId, Tena
     public static TestPrincipal Anonymous { get; } = new(PrincipalKind.Anonymous, SubjectId: null, Tenant);
 
     public static TestPrincipal System { get; } = new(PrincipalKind.System, SubjectId: null, Tenant);
+
+    public string? SessionId { get; init; }
+
+    public DateTimeOffset? ProvenAt { get; init; }
 }

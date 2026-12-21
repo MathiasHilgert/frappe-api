@@ -371,9 +371,17 @@ internal sealed class TriggerPipeline(
 
         try
         {
-            var request = new AuthorizationRequest(principal, policy, descriptor.Message, descriptor.RequiresStepUp);
-            var allowed = await services.GetRequiredService<IAuthorizer>().IsAllowedAsync(request, cancellationToken);
-            return allowed ? null : TriggerStatus.Forbidden;
+            // What is one's own needs no permission, so nobody is asked.
+            var allowed =
+                policy is SelfAttribute
+                || await services
+                    .GetRequiredService<IAuthorizer>()
+                    .IsAllowedAsync(new(principal, policy, descriptor.Message), cancellationToken);
+            if (!allowed)
+                return TriggerStatus.Forbidden;
+
+            // Asked last: whoever may not do it is not sent to prove who they are for nothing.
+            return descriptor.RequiresStepUp && !IsProven(principal) ? TriggerStatus.ReauthenticationRequired : null;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -381,6 +389,9 @@ internal sealed class TriggerPipeline(
             return TriggerStatus.Forbidden;
         }
     }
+
+    private bool IsProven(ICurrentPrincipal principal) =>
+        principal.ProvenAt is { } provenAt && time.GetUtcNow() - provenAt < StepUpAttribute.Window;
 
     /// <summary>The idempotency reservation of one run, shared by its attempts.</summary>
     private sealed class Reservation

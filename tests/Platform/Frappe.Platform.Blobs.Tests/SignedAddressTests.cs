@@ -86,6 +86,10 @@ public sealed class SignedAddressTests
 
         public string? SubjectId => "user-1";
 
+        public string? SessionId => null;
+
+        public DateTimeOffset? ProvenAt => null;
+
         public TenantId? TenantId => Tenant;
     }
 }

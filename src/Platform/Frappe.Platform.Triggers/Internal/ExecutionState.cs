@@ -20,6 +20,10 @@ internal sealed partial class ExecutionState(ILogger<ExecutionState> logger)
 
     public string? SubjectId => _principal?.SubjectId;
 
+    public string? SessionId => _principal?.SessionId;
+
+    public DateTimeOffset? ProvenAt => _principal?.ProvenAt;
+
     public TenantId? TenantId => _principal?.TenantId;
 
     public IUnitOfWorkSession? Session { get; private set; }

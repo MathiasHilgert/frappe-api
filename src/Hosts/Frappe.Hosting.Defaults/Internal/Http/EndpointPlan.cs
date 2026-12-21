@@ -53,10 +53,10 @@ internal sealed record EndpointPlan(
             implementations[0]
         );
         var isGlobal = typeof(IGlobalEndpoint).IsAssignableFrom(endpoint);
-        if (isGlobal && descriptor.Policy is not PublicAttribute)
+        if (isGlobal && descriptor.Policy is not (PublicAttribute or SelfAttribute))
         {
             throw new InvalidOperationException(
-                $"{endpoint.Name} is global, so {descriptor.Message.Name} must be [Public]: a permission is granted inside a tenant."
+                $"{endpoint.Name} is global, so {descriptor.Message.Name} must be [Public] or [Self]: a permission is granted inside a tenant."
             );
         }
 

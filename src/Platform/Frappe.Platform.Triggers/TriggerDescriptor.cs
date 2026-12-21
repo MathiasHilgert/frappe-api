@@ -21,6 +21,7 @@ public sealed record TriggerDescriptor
     /// <summary>The message's single policy; <see langword="null"/> is denied.</summary>
     public PolicyAttribute? Policy { get; init; }
 
+    /// <summary>Whether the caller must have proven who they are a moment ago.</summary>
     public bool RequiresStepUp { get; init; }
 
     /// <summary>The ports named by <see cref="RequiresAttribute{T}"/> on the message.</summary>

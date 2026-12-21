@@ -41,7 +41,10 @@ public sealed class PrivateTableTests(WidgetsApp app)
         var email = NewEmail();
         await EnrollAsync(app.WidgetsClientFor(await app.NewTenantAsync()), email);
 
-        var again = await AddAsync(app.WidgetsClientFor(await app.NewTenantAsync()), Technician.Enroll(email));
+        var again = await AddAsync(
+            app.WidgetsClientFor(await app.NewTenantAsync()),
+            Technician.Enroll(TechnicianId.New(), email)
+        );
 
         await Assert.That(again.Error?.Code).IsEqualTo(TechnicianErrors.EmailTakenCode);
     }
@@ -52,9 +55,9 @@ public sealed class PrivateTableTests(WidgetsApp app)
         var person = app.UserInNoTenant(WidgetsClient.Permissions);
         var backup = NewEmail();
         var email = NewEmail();
-        var technician = Technician.Enroll(email);
+        var technician = Technician.Enroll(TechnicianId.New(), email);
         technician.NameBackup(backup);
-        var rival = Technician.Enroll(NewEmail());
+        var rival = Technician.Enroll(TechnicianId.New(), NewEmail());
         rival.NameBackup(backup);
 
         var saved = await AddAsync(person, technician);
@@ -130,7 +133,7 @@ public sealed class PrivateTableTests(WidgetsApp app)
 
     private static async Task<TechnicianId> EnrollAsync(FrappeClient client, ContactEmail email)
     {
-        var technician = Technician.Enroll(email);
+        var technician = Technician.Enroll(TechnicianId.New(), email);
         var outcome = await AddAsync(client, technician);
         await Assert.That(outcome.Status).IsEqualTo(TriggerStatus.Succeeded);
         return technician.Id;

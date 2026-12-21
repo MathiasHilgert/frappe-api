@@ -34,6 +34,7 @@ internal static partial class Log
                 break;
             case TriggerStatus.Forbidden:
             case TriggerStatus.Unauthenticated:
+            case TriggerStatus.ReauthenticationRequired:
                 Denied(logger, trigger, status);
                 break;
             default:

@@ -107,6 +107,64 @@ public sealed class AuthorizationTests
     }
 
     [Test]
+    public async Task OwnMessage_OfAnybodySignedIn_Runs_WithoutAskingTheAuthorizer()
+    {
+        await using var harness = new PipelineHarness();
+        harness.Authorizer.Throws = true;
+
+        var outcome = await harness.AssembleAsync(
+            invocation: PipelineHarness.Invocation<ReadOwnWidgets, AssembleWidgetHandler>()
+        );
+
+        await Assert.That(outcome.Status).IsEqualTo(TriggerStatus.Succeeded);
+    }
+
+    [Test]
+    public async Task OwnMessage_OfNobody_IsUnauthenticated()
+    {
+        await using var harness = new PipelineHarness();
+
+        var outcome = await harness.AssembleAsync(
+            invocation: PipelineHarness.Invocation<ReadOwnWidgets, AssembleWidgetHandler>(TestPrincipal.Anonymous)
+        );
+
+        await Assert.That(outcome.Status).IsEqualTo(TriggerStatus.Unauthenticated);
+    }
+
+    [Test]
+    [Arguments(null, TriggerStatus.ReauthenticationRequired)]
+    [Arguments(5 * 60, TriggerStatus.ReauthenticationRequired)]
+    [Arguments((5 * 60) - 1, TriggerStatus.Succeeded)]
+    [Arguments(0, TriggerStatus.Succeeded)]
+    public async Task DelicateMessage_NeedsAProofOfTheLastFiveMinutes(int? secondsAgo, TriggerStatus expected)
+    {
+        await using var harness = new PipelineHarness();
+        var caller = TestPrincipal.User with
+        {
+            ProvenAt = secondsAgo is { } seconds ? harness.Time.GetUtcNow().AddSeconds(-seconds) : null,
+        };
+
+        var outcome = await harness.AssembleAsync(
+            invocation: PipelineHarness.Invocation<ReplaceOwnWidgets, AssembleWidgetHandler>(caller)
+        );
+
+        await Assert.That(outcome.Status).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task DelicateMessage_OfWhoMayNotDoIt_IsForbidden_AndAsksForNoProof()
+    {
+        await using var harness = new PipelineHarness();
+        harness.Authorizer.Granted.Clear();
+
+        var outcome = await harness.AssembleAsync(
+            invocation: PipelineHarness.Invocation<AssembleProvenWidget, AssembleWidgetHandler>()
+        );
+
+        await Assert.That(outcome.Status).IsEqualTo(TriggerStatus.Forbidden);
+    }
+
+    [Test]
     public async Task UnavailableRequiredDependency_FailsBeforeTheHandler()
     {
         await using var harness = new PipelineHarness();
