@@ -1,23 +1,22 @@
 using System.Diagnostics.Metrics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using System.Text.RegularExpressions;
 using Frappe.Platform.Domain;
 
 namespace Frappe.Cli.IntegrationTests;
 
-/// <summary>The names metrics have in Prometheus: those the code makes, and those a rule reads.</summary>
-internal static partial class PrometheusNames
+/// <summary>The metrics the code makes, by the name each has in Prometheus.</summary>
+internal static class MadeMetrics
 {
     /// <summary>Every name that an instrument of the platform or of a module is exported under.</summary>
-    public static HashSet<string> Made()
+    public static HashSet<string> Names()
     {
         HashSet<string> names = new(StringComparer.Ordinal);
         using MeterListener listener = new();
         listener.InstrumentPublished = (instrument, _) =>
         {
-            // The runtime and the framework publish theirs here too.
-            if (!instrument.Name.StartsWith("frappe.", StringComparison.Ordinal))
+            // The hosts export the meters of the platform and of the modules; the runtime publishes its own here too.
+            if (!instrument.Meter.Name.StartsWith("Frappe.", StringComparison.Ordinal))
                 return;
 
             lock (names)
@@ -41,26 +40,16 @@ internal static partial class PrometheusNames
                 types
                     .Select(type => type.GetCustomAttribute<MetricAttribute>())
                     .OfType<MetricAttribute>()
-                    .Select(metric => $"frappe_{Written(metric.Name)}_total")
+                    .Select(metric => Written("frappe." + metric.Name) + "_total")
             );
 
         return names;
     }
 
-    /// <summary>The metrics the expressions of a rules file read, whoever makes them, with no labels.</summary>
-    public static HashSet<string> ReadBy(string rules) =>
-        Metric()
-            .Matches(Labels().Replace(string.Join('\n', rules.Split('\n').Where(IsExpression)), " "))
-            .Select(match => match.Value)
-            .ToHashSet(StringComparer.Ordinal);
-
     private static bool HasAMeter(Type type) =>
         !type.ContainsGenericParameters
         && type.GetFields(BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
             .Any(field => field.FieldType == typeof(Meter));
-
-    private static bool IsExpression(string line) =>
-        !line.TrimStart().StartsWith("summary:", StringComparison.Ordinal) && line.TrimStart() is not ['#', ..];
 
     /// <summary>As the OpenTelemetry exporter writes them: dots as underscores, then the unit, then the kind.</summary>
     private static IEnumerable<string> Of(Instrument instrument)
@@ -84,15 +73,9 @@ internal static partial class PrometheusNames
             : throw new NotSupportedException($"How is the kind of {instrument.Name} written in Prometheus?");
     }
 
-    private static string Written(string name) => name.Replace('.', '_');
-
-    [GeneratedRegex(
-        @"\{[^}]*\}|""[^""]*""|\b(by|without|on|ignoring|group_left|group_right)\s*\([^)]*\)",
-        RegexOptions.ExplicitCapture,
-        1000
-    )]
-    private static partial Regex Labels();
-
-    [GeneratedRegex(@"\b[a-z][a-z0-9]*_[a-z0-9_]+\b(?!\s*\()", RegexOptions.ExplicitCapture, 1000)]
-    private static partial Regex Metric();
+    /// <summary>The exporter writes a suffix once, at the end, wherever the name has it: an alert would miss it.</summary>
+    private static string Written(string name) =>
+        name.Split('.', '_').Any(word => word is "total" or "seconds")
+            ? throw new NotSupportedException($"{name} has a word that Prometheus adds at the end: name it without.")
+            : name.Replace('.', '_');
 }

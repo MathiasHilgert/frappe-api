@@ -30,6 +30,7 @@ internal static class OrdersTelemetry
 - `Grows` and `By` take the counter and its labels as the code names them, with dots, for a counter with no unit. The
   summary and an `Expression` take the names Prometheus gives them: `frappe_orders_kitchen`,
   `frappe_orders_late_total`.
+- No metric has `total` or `seconds` as a word of its name: Prometheus adds them, once and at the end.
 - A test checks that the code makes the metric, and not that it has the labels the alert names: the case in
   `alerts.tests.yaml` and a look at the running stack do.
 - An alert tells a person to do something. What nobody would act on is a metric, and not an alert.
