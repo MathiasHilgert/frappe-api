@@ -136,6 +136,22 @@ public sealed class RegistrationTests(IdentityApp app)
     }
 
     [Test]
+    public async Task CodeThatWasUsed_IsAnsweredAsAWrongOne()
+    {
+        var email = RegistrationSteps.NewAddress();
+        using var client = app.Http();
+        var registration = await client.RegisteredAsync(email);
+        var code = await app.CodeAsync(email);
+        using var first = await client.ConfirmAsync(registration, code);
+
+        using var again = await client.ConfirmAsync(registration, code);
+
+        await Assert.That(first.StatusCode).IsEqualTo(HttpStatusCode.Created);
+        await Assert.That(again.StatusCode).IsEqualTo(HttpStatusCode.UnprocessableEntity);
+        await Assert.That(await again.CodeOfProblemAsync()).IsEqualTo("identity.code.rejected");
+    }
+
+    [Test]
     public async Task FiveWrongCodes_SpendIt_AndTheRightOneNoLongerWorks()
     {
         var email = RegistrationSteps.NewAddress();
@@ -325,11 +341,14 @@ public sealed class RegistrationTests(IdentityApp app)
         var registration = await client.RegisteredAsync(email);
         var mail = (await app.MailsAsync(email))[0];
         var code = await app.CodeAsync(email);
-        var page = $"{IdentityApp.Console}activate#registration={registration}&code={code}";
+        var page = $"{IdentityApp.Console}activate#code={code}";
 
         await Assert.That(mail.Text).StartsWith(title);
         await Assert.That(mail.Text).Contains(greeting);
         await Assert.That(mail.Text).Contains(page);
+
+        // Whoever registered her address with their own password must not have her activate it with a button.
+        await Assert.That(mail.Text + mail.Html).DoesNotContain(registration.ToString());
         await Assert.That(mail.Html).Contains(title);
         await Assert.That(WebUtility.HtmlDecode(mail.Html)).Contains($"href=\"{page}\"");
         await Assert.That(mail.Html.Split("class=\"digit\"").Length - 1).IsEqualTo(6);

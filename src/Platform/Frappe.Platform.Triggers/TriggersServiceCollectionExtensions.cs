@@ -37,6 +37,7 @@ public static class TriggersServiceCollectionExtensions
         services.TryAddScoped<ICurrentPrincipal>(provider => provider.GetRequiredService<ExecutionState>());
         services.TryAddScoped<ITriggerContext>(provider => provider.GetRequiredService<ExecutionState>());
         services.TryAddScoped<ICurrentLocale>(provider => provider.GetRequiredService<ExecutionState>());
+        services.TryAddScoped<IOncePerRun>(provider => provider.GetRequiredService<ExecutionState>());
         services.TryAddScoped<IUnitOfWorkScope, UnitOfWorkScope>();
         services.TryAddScoped<IAfterCommit, AfterCommit>();
         services.TryAddScoped<CacheKeys>();

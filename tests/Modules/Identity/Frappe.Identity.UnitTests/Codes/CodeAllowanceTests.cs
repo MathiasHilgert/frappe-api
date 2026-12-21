@@ -18,9 +18,10 @@ public sealed class CodeAllowanceTests
 
         await Assert.That(wait).IsNull();
         await Assert.That(store.Name).IsEqualTo("identity:codes:0102");
+        await Assert.That(store.Hashed).IsEqualTo("ana@example.com");
         await Assert
             .That(store.Asked.Select(window => $"{window.Limit} in {window.Length} {window.Slides}"))
-            .IsEquivalentTo(["1 in 00:00:59 True", "5 in 01:00:00 True"]);
+            .IsEquivalentTo(["1 in 00:00:58 True", "5 in 01:00:00 True"]);
     }
 
     [Test]
@@ -34,6 +35,19 @@ public sealed class CodeAllowanceTests
     }
 
     [Test]
+    [Arguments("ana+shop@example.com", "ana@example.com")]
+    [Arguments("+ana@example.com", "+ana@example.com")]
+    [Arguments("ana@example.com", "ana@example.com")]
+    public async Task AddressWithATag_IsCountedAsItsMailbox(string typed, string counted)
+    {
+        Store store = new(new WindowAnswer(IsTaken: true, TimeSpan.Zero));
+
+        await new CodeAllowance(store, store).TakeAsync(Email.Create(typed).Value, CancellationToken.None);
+
+        await Assert.That(store.Hashed).IsEqualTo(counted);
+    }
+
+    [Test]
     public async Task StoreThatDoesNotAnswer_StopsNobody()
     {
         Store store = new(answer: null);
@@ -44,6 +58,8 @@ public sealed class CodeAllowanceTests
     private sealed class Store(WindowAnswer? answer) : ISharedWindows, IPersonalLookup
     {
         public string? Name { get; private set; }
+
+        public string? Hashed { get; private set; }
 
         public IReadOnlyList<SharedWindow> Asked { get; private set; } = [];
 
@@ -59,6 +75,10 @@ public sealed class CodeAllowanceTests
 
         public byte[] Hash(string value) => throw new NotSupportedException();
 
-        public byte[] HashInNoTenant(string value) => [1, 2];
+        public byte[] HashInNoTenant(string value)
+        {
+            Hashed = value;
+            return [1, 2];
+        }
     }
 }

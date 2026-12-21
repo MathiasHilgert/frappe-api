@@ -14,9 +14,9 @@ internal sealed class CodeAllowance(ISharedWindows windows, IPersonalLookup look
 {
     private static readonly SharedWindow[] Windows =
     [
-        // A window that slides may last one part in sixty more than it says. With a second less, whoever asks at the
-        // moment they were told is never too soon.
-        new(Limit: 1, EmailCode.Gap - TimeSpan.FromSeconds(1), Slides: true),
+        // A window that slides may last a little more than it says, up to two of its sixtieths. With two seconds less,
+        // whoever asks at the moment they were told is never too soon.
+        new(Limit: 1, EmailCode.Gap - TimeSpan.FromSeconds(2), Slides: true),
         new(Limit: 5, TimeSpan.FromHours(1), Slides: true),
     ];
 
@@ -25,8 +25,21 @@ internal sealed class CodeAllowance(ISharedWindows windows, IPersonalLookup look
         ArgumentNullException.ThrowIfNull(address);
 
         // The store is not where personal data is kept: it gets a hash that only the platform can make.
-        var name = $"identity:codes:{Convert.ToHexString(lookup.HashInNoTenant(address.Value))}";
+        var name = $"identity:codes:{Convert.ToHexString(lookup.HashInNoTenant(Mailbox(address)))}";
         var answer = await windows.TakeAsync(name, Windows, cancellationToken);
         return answer is { IsTaken: false } refused ? refused.RetryAfter : null;
+    }
+
+    /// <summary>
+    /// Where the mail ends up: <c>ana+shop@example.com</c> and <c>ana@example.com</c> are one mailbox, and would
+    /// otherwise be as many as somebody cares to write.
+    /// </summary>
+    private static string Mailbox(Email address)
+    {
+        var (tag, at) = (
+            address.Value.IndexOf('+', StringComparison.Ordinal),
+            address.Value.IndexOf('@', StringComparison.Ordinal)
+        );
+        return tag > 0 && tag < at ? address.Value[..tag] + address.Value[at..] : address.Value;
     }
 }

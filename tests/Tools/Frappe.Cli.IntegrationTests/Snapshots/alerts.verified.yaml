@@ -189,8 +189,13 @@ groups:
     rules:
       - alert: FrappeIdentityLeakCheckDown
         expr: |-
-          sum(increase(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[1h])) > 0
-          unless sum(increase(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"}[1h])) > 0
+          sum(increase(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[30m])) > 0
+          and sum(increase(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[30m] offset 30m)) > 0
+          unless sum(
+            (frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"}
+              unless frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"} offset 1h)
+            or increase(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"}[1h])
+          ) > 0
         for: 0m
         labels:
           severity: ticket

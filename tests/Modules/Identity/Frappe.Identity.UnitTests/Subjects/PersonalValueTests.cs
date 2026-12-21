@@ -21,6 +21,7 @@ public sealed class PersonalValueTests
     [Arguments("ana@exa mple.com")]
     [Arguments("ana@example.com, eva@example.com")]
     [Arguments("Ana <ana@example.com>")]
+    [Arguments("ana@[127.0.0.1]")]
     [Arguments("\"ana\"@example.com")]
     [Arguments("ana@example.com\r\nBcc: eva@example.com")]
     public async Task WhatIsNotAnAddressAlone_IsNotAnEmail(string? typed) =>
@@ -42,6 +43,8 @@ public sealed class PersonalValueTests
     [Arguments("J.R.")]
     [Arguments("Ma. Laura")]
     [Arguments("李")]
+    [Arguments("نیم\u200cفاصله")]
+    [Arguments("Juan C. de Laura")]
     public async Task PersonName_IsWhatTheyWrite_WithoutTheSpacesAround(string typed) =>
         await Assert.That(PersonName.Create(typed).Value.Value).IsEqualTo(typed.Trim());
 
@@ -54,6 +57,12 @@ public sealed class PersonalValueTests
     [Arguments("ana@example")]
     [Arguments("<b>Ana</b>")]
     [Arguments("Ana\nHi")]
+    [Arguments("Call 0800")]
+    [Arguments("evil\u3002com")]
+    [Arguments("evil\uFF0Ecom")]
+    [Arguments("evil.\u200Bcom")]
+    [Arguments("evil.\u200Ccom")]
+    [Arguments("Ana\u2028Hi")]
     public async Task NameThatCouldHoldALink_IsNotAName(string? typed) =>
         await Assert.That(PersonName.Create(typed).IsFailure).IsTrue();
 

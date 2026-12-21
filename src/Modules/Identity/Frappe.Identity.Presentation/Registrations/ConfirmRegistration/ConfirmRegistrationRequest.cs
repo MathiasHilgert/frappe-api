@@ -16,4 +16,7 @@ internal sealed record ConfirmRegistrationRequest([property: MapsTo<OneTimeCode>
         var code = v.Field("code", OneTimeCode.Create(Code));
         return v.Build(() => new Command(registration, code, device));
     }
+
+    // The generated one would put the code in a log.
+    public override string ToString() => nameof(ConfirmRegistrationRequest);
 }

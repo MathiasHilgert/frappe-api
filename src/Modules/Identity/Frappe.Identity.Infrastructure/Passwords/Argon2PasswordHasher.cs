@@ -26,9 +26,26 @@ internal sealed class Argon2PasswordHasher : IPasswordHasher
         }
     );
 
-    public PasswordHash Hash(NewPassword password)
+    // Each one takes a whole processor and its memory: more at once would only make all of them slower, until there is
+    // no memory left.
+    private static readonly SemaphoreSlim Turns = new(Environment.ProcessorCount);
+
+    public async Task<PasswordHash> HashAsync(NewPassword password, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(password);
+        await Turns.WaitAsync(cancellationToken);
+        try
+        {
+            return Hash(password);
+        }
+        finally
+        {
+            Turns.Release();
+        }
+    }
+
+    private static PasswordHash Hash(NewPassword password)
+    {
         var salt = RandomNumberGenerator.GetBytes(SaltBytes);
         var hash = Argon2.DeriveBytes(Encoding.UTF8.GetBytes(password.Value), salt, HashBytes);
         return new($"$argon2id$v=19$m={MemoryKib},t={Passes},p=1${Text(salt)}${Text(hash)}");

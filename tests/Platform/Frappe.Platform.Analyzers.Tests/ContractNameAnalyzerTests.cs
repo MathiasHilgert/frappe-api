@@ -52,6 +52,23 @@ public sealed class ContractNameAnalyzerTests
     }
 
     [Test]
+    [Arguments("NotFound", "")]
+    [Arguments("TooSoon", ", TimeSpan.FromMinutes(1)")]
+    public async Task ErrorCode_OfAnotherModule_ReportsModule_WhateverItsKind(string kind, string more)
+    {
+        var source = $$"""
+            internal static class SampleErrors
+            {
+                public static readonly Error Refused = Error.{{kind}}("others.sample.refused", "It was refused."{{more}});
+            }
+            """;
+
+        var diagnostics = await AnalyzerRunner.RunAsync<ContractNameAnalyzer>(source);
+
+        await Assert.That(diagnostics).IsEquivalentTo(["FRAPPE1003"], CollectionOrdering.Matching);
+    }
+
+    [Test]
     public async Task Event_FromAnotherModule_ReportsModule()
     {
         const string Source = """

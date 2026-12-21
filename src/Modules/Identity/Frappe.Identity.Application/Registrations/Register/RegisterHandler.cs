@@ -33,7 +33,7 @@ internal sealed class RegisterHandler(
             command.Terms,
             command.Privacy
         );
-        var hash = hasher.Hash(command.Password);
+        var hash = await hasher.HashAsync(command.Password, cancellationToken);
         return await unitOfWork.RunAsync(
             token => start.Handle(new(registrant, hash), token),
             writesInbox: false,

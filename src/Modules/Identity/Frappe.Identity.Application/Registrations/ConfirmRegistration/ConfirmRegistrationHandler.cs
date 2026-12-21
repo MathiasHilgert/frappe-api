@@ -11,11 +11,13 @@ namespace Frappe.Identity.Application.Registrations.ConfirmRegistration;
 
 /// <summary>
 /// The try is counted and committed before the code is compared: a thousand requests at once get five tries, like a
-/// thousand one after another. The account and its first session are then made together, or neither is.
+/// thousand one after another. It is counted once however often the platform has to run this again. The account and its
+/// first session are then made together, or neither is.
 /// </summary>
 [ExternalEffect]
 internal sealed class ConfirmRegistrationHandler(
     IUnitOfWorkScope unitOfWork,
+    IOncePerRun once,
     ICodes codes,
     ICommandHandler<CountRegistrationTry, Result<int>> count,
     ICommandHandler<CreateAccount, Result<SubjectId>> create,
@@ -37,9 +39,14 @@ internal sealed class ConfirmRegistrationHandler(
         CancellationToken cancellationToken
     )
     {
-        var number = await unitOfWork.RunAsync(
-            token => count.Handle(new(command.RegistrationId), token),
-            writesInbox: false,
+        var number = await once.RunAsync(
+            nameof(CountRegistrationTry),
+            token =>
+                unitOfWork.RunAsync(
+                    inner => count.Handle(new(command.RegistrationId), inner),
+                    writesInbox: false,
+                    token
+                ),
             cancellationToken
         );
         if (number.IsFailure)

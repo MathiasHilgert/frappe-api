@@ -38,6 +38,8 @@ again from the command as it is now: [add an endpoint](add-an-endpoint.md).
   `Create` that validates it.
 - The handler never saves and never opens a transaction.
 - Time comes from `TimeProvider`.
+- What is counted or done outside the database goes through `IOncePerRun`: when the connection is lost, the platform
+  runs the handler again.
 - What may be done a while later is refused with `Error.TooSoon` and how long to wait: the caller gets a 429 with
   `Retry-After`.
 

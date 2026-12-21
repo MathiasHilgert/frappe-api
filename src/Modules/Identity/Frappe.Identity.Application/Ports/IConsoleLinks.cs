@@ -1,5 +1,4 @@
 using Frappe.Identity.Domain.Codes;
-using Frappe.Identity.Domain.Registrations;
 
 namespace Frappe.Identity.Application.Ports;
 
@@ -11,6 +10,10 @@ internal interface IConsoleLinks
 {
     Uri SignIn { get; }
 
-    /// <summary>The page of the code of a registration, with the code already written.</summary>
-    Uri Activate(RegistrationId registration, OneTimeCode code);
+    /// <summary>
+    /// The page of the code of a registration, with the code already written and not which registration it is of: the
+    /// console gives it to the one its own browser started. Somebody may have registered the reader's address with
+    /// a password they know, and a button that said which one would open that account for them.
+    /// </summary>
+    Uri Activate(OneTimeCode code);
 }

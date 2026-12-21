@@ -26,5 +26,8 @@ internal sealed class SendRegistrationCodeEndpoint : IGlobalEndpoint
                 }
             )
             .RequireRateLimiting(RateLimitPolicies.Strict)
-            .WithMetadata(ProblemBody.Response(StatusCodes.Status404NotFound));
+            .WithMetadata(
+                ProblemBody.Response(StatusCodes.Status404NotFound),
+                ProblemBody.Response(StatusCodes.Status409Conflict)
+            );
 }

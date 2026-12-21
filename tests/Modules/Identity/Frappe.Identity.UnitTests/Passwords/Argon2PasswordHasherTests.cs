@@ -11,8 +11,8 @@ public sealed class Argon2PasswordHasherTests
         var password = NewPassword.Create("una frase cualquiera").Value;
         Argon2PasswordHasher hasher = new();
 
-        var one = hasher.Hash(password).Value;
-        var another = hasher.Hash(password).Value;
+        var one = (await hasher.HashAsync(password, CancellationToken.None)).Value;
+        var another = (await hasher.HashAsync(password, CancellationToken.None)).Value;
 
         await Assert.That(one).StartsWith("$argon2id$v=19$m=19456,t=2,p=1$");
         await Assert.That(one.Split('$').Length).IsEqualTo(6);

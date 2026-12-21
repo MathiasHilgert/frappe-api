@@ -10,6 +10,7 @@ namespace Frappe.Identity.Application.Registrations.SendRegistrationCode;
 internal sealed class SendRegistrationCodeHandler(
     IRegistrationRepository registrations,
     ICodeAllowance allowance,
+    IOncePerRun once,
     IAfterCommit afterCommit,
     TimeProvider time
 ) : ICommandHandler<SendRegistrationCode, Result<RegistrationResponse>>
@@ -26,7 +27,12 @@ internal sealed class SendRegistrationCodeHandler(
         if (sent.IsFailure)
             return sent.Error;
 
-        if (await allowance.TakeAsync(registration.Email!, cancellationToken) is { } wait)
+        var refused = await once.RunAsync(
+            nameof(ICodeAllowance),
+            async token => await allowance.TakeAsync(registration.Email!, token),
+            cancellationToken
+        );
+        if (refused is { } wait)
             return CodeErrors.TooSoon(wait);
 
         afterCommit.Run(() => IdentityTelemetry.Code(CodePurpose.Registration, CodeOutcome.Asked));

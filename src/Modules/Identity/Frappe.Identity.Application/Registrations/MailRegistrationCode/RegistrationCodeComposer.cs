@@ -36,6 +36,6 @@ internal sealed class RegistrationCodeComposer(
             return AccountExistsMail.Write(email, account.Locale, console.SignIn);
 
         var code = codes.Of(registration.Id, registration.Code.Number);
-        return ActivationMail.Write(email, name, code, registration.Locale, console.Activate(registration.Id, code));
+        return ActivationMail.Write(email, name, code, registration.Locale, console.Activate(code));
     }
 }

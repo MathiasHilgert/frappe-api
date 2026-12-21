@@ -5,13 +5,20 @@ using Frappe.Platform.Application.Abstractions;
 namespace Frappe.Identity.Application;
 
 /// <summary>The module's own metrics, and the alerts on them.</summary>
-// People keep registering without it: the alert says that leaked passwords are being accepted.
+// People keep registering without it: the alert says that leaked passwords are being accepted. One call that takes
+// too long is not an outage, so it has to fail in both halves of the hour and never answer. An answer on a counter that
+// did not exist counts too.
 [Alert(
     "FrappeIdentityLeakCheckDown",
     "The service of leaked passwords has not answered for an hour: passwords are accepted unchecked.",
     Expression = """
-        sum(increase(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[1h])) > 0
-        unless sum(increase(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"}[1h])) > 0
+        sum(increase(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[30m])) > 0
+        and sum(increase(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[30m] offset 30m)) > 0
+        unless sum(
+          (frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"}
+            unless frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"} offset 1h)
+          or increase(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"}[1h])
+        ) > 0
         """
 )]
 internal static class IdentityTelemetry

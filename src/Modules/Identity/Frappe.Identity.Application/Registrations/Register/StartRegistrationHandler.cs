@@ -13,6 +13,7 @@ internal sealed class StartRegistrationHandler(
     IRegistrationRepository registrations,
     ICurrentLegalDocuments documents,
     ICodeAllowance allowance,
+    IOncePerRun once,
     IAfterCommit afterCommit,
     TimeProvider time
 ) : ICommandHandler<StartRegistration, Result<RegistrationResponse>>
@@ -31,7 +32,12 @@ internal sealed class StartRegistrationHandler(
             return LegalErrors.Outdated;
 
         // Last, so whoever has to correct something does not have to wait to send it again.
-        if (await allowance.TakeAsync(registrant.Email, cancellationToken) is { } wait)
+        var refused = await once.RunAsync(
+            nameof(ICodeAllowance),
+            async token => await allowance.TakeAsync(registrant.Email, token),
+            cancellationToken
+        );
+        if (refused is { } wait)
             return CodeErrors.TooSoon(wait);
 
         var registration = Registration.Start(registrant, command.PasswordHash, time.GetUtcNow());

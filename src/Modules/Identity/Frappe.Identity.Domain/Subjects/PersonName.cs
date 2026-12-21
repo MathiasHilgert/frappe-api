@@ -1,3 +1,4 @@
+using System.Globalization;
 using Frappe.Platform.Domain;
 using Frappe.Platform.Primitives;
 
@@ -22,7 +23,7 @@ internal sealed record PersonName : IValueObject<string>
         var name = value?.Trim() ?? string.Empty;
         return name.Length is > 0 and <= MaxLength && !name.Any(IsOfNoName) && !HoldsAnAddress(name)
             ? new PersonName(name)
-            : Error.Validation(InvalidCode, "A name has 1 to 80 characters, and holds no address nor symbol of one.");
+            : Error.Validation(InvalidCode, "A name has 1 to 80 characters, with no digits and nothing of an address.");
     }
 
     public static PersonName FromStorage(string value) => new(value);
@@ -30,20 +31,24 @@ internal sealed record PersonName : IValueObject<string>
     // A personal value never appears in a log or a debugger string.
     public override string ToString() => "***";
 
+    // Digits make a phone number. The marks that join letters are of some alphabets; the other characters nobody sees
+    // are only good to hide an address.
     private static bool IsOfNoName(char character) =>
-        char.IsControl(character) || character is '/' or '\\' or ':' or '@' or '<' or '>';
+        char.IsControl(character)
+        || char.IsDigit(character)
+        || character is '/' or '\\' or ':' or '@' or '<' or '>' or '\u3002' or '\uFF0E' or '\uFF61'
+        || char.GetUnicodeCategory(character) is UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator
+        || (char.GetUnicodeCategory(character) == UnicodeCategory.Format && character is not ('\u200C' or '\u200D'));
 
     /// <summary>
-    /// A dot with two letters after it, which is what a mail client turns into a link; <c>J.R.</c> is a name.
+    /// A dot with a word after it, which is what a mail client turns into a link. <c>Ma. Laura</c> and <c>J.R.</c> are
+    /// names: after the dot comes a space, or one letter alone.
     /// </summary>
-    private static bool HoldsAnAddress(string name)
-    {
-        for (var index = 1; index < name.Length - 2; index++)
-        {
-            if (name[index] == '.' && char.IsLetter(name[index + 1]) && char.IsLetter(name[index + 2]))
-                return true;
-        }
+    private static bool HoldsAnAddress(string name) => name.Split('.').Skip(1).Any(after => !EndsAWord(after));
 
-        return false;
-    }
+    // What there is between a dot and the next one, or the end.
+    private static bool EndsAWord(string after) =>
+        after.Length == 0
+        || after[0] is ' ' or '-'
+        || (char.IsLetter(after[0]) && (after.Length == 1 || after[1] == ' '));
 }
