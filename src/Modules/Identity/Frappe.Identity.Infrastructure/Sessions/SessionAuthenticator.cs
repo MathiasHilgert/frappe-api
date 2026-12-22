@@ -1,7 +1,9 @@
+using System.Security.Cryptography;
 using Frappe.Identity.Application;
 using Frappe.Identity.Domain.Sessions;
 using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Persistence;
+using Microsoft.Extensions.Logging;
 using Npgsql;
 
 namespace Frappe.Identity.Infrastructure.Sessions;
@@ -10,8 +12,12 @@ namespace Frappe.Identity.Infrastructure.Sessions;
 /// Reads who holds a token. Every request asks the database, so a session that was closed stops working on the next
 /// one: nothing is kept in memory. It runs before any unit of work, on a connection of its own.
 /// </summary>
-internal sealed class SessionAuthenticator(NpgsqlDataSource dataSource, IPersonalReader personal, TimeProvider time)
-    : IAuthenticator
+internal sealed partial class SessionAuthenticator(
+    NpgsqlDataSource dataSource,
+    IPersonalReader personal,
+    TimeProvider time,
+    ILogger<SessionAuthenticator> logger
+) : IAuthenticator
 {
     /// <summary>
     /// How old the last use may get before it is written again: a session that works all day is a few writes.
@@ -92,10 +98,36 @@ internal sealed class SessionAuthenticator(NpgsqlDataSource dataSource, IPersona
         {
             var ordinal = row.GetOrdinal(column);
             var stored = await row.IsDBNullAsync(ordinal, cancellationToken) ? null : row.GetString(ordinal);
-            if (personal.ReadInNoTenant("identity.accounts", column, subject, stored) is { } name)
+            if (Read(column, subject, stored) is { } name)
                 names.Add(name);
         }
 
         return names.Count == 0 ? null : string.Join(' ', names);
+    }
+
+    /// <summary>
+    /// The name only says who acts, and the id already does. One that cannot be read, such as one written with a key
+    /// this replica does not have yet, keeps nobody out.
+    /// </summary>
+    private string? Read(string column, Guid subject, string? stored)
+    {
+        try
+        {
+            return personal.ReadInNoTenant("identity.accounts", column, subject, stored);
+        }
+        catch (Exception exception) when (exception is CryptographicException or FormatException)
+        {
+            Log.UnreadableName(logger, exception, column, subject);
+            return null;
+        }
+    }
+
+    private static partial class Log
+    {
+        [LoggerMessage(
+            Level = LogLevel.Error,
+            Message = "The {Column} of the account {Subject} cannot be decrypted; its session goes on without it."
+        )]
+        public static partial void UnreadableName(ILogger logger, Exception exception, string column, Guid subject);
     }
 }

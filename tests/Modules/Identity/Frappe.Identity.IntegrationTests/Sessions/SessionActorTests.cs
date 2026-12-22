@@ -38,6 +38,19 @@ public sealed class SessionActorTests(IdentityApp app)
     }
 
     [Test]
+    [Arguments("k9:AAAA")]
+    [Arguments("k1:not base 64")]
+    [Arguments("k1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")]
+    public async Task NameThatCannotBeRead_KeepsNobodyOut(string stored)
+    {
+        var person = await app.SignedUpAsync();
+        await app.ExecuteAsOwnerAsync($"UPDATE identity.accounts SET given_name = '{stored}' WHERE id = '{person.Id}'");
+
+        await Assert.That(await person.Client.IsSignedInAsync()).IsTrue();
+        await Assert.That(await ActorAsync(person)).IsEqualTo(Actor.Person(person.Id.ToString("D"), "Gómez"));
+    }
+
+    [Test]
     public async Task Principal_NeverShowsTheName()
     {
         var person = await app.SignedUpAsync();

@@ -20,7 +20,8 @@ docker compose --file deploy/compose.yaml --profile apps run --rm jobs give-acco
 
 - Every command takes `--by` and the name of whoever runs it: the platform refuses one without it, and what the command
   does is theirs.
-- Options are always `--name value`. The trigger reads them with `RequestValidator`, so every wrong one is told at once.
+- Options are always `--name value`. The trigger reads them with `RequestValidator`, so every wrong one is told at once;
+  only a missing `--by` is told before, and alone.
 - The process ends with 0 when it was done, and with 1 and the code of the error when it was not.
 - The log names the command and never its options: they may name a person.
 - What it does to a person is written down, with the reason and who did it.
