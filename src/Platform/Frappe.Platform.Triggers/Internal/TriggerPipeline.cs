@@ -369,6 +369,11 @@ internal sealed class TriggerPipeline(
         if (principal.Kind == PrincipalKind.Anonymous && policy is not (PublicAttribute or WebhookAttribute))
             return TriggerStatus.Unauthenticated;
 
+        // What is one's own is found by the id of an account, which is a UUID. A made-up session of development may
+        // hold a name instead: it is nobody's.
+        if (policy is SelfAttribute && !Guid.TryParse(principal.SubjectId, out _))
+            return TriggerStatus.Unauthenticated;
+
         try
         {
             // What is one's own needs no permission, so nobody is asked.

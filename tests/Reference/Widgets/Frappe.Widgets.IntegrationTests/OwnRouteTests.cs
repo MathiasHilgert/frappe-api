@@ -27,6 +27,16 @@ public sealed class OwnRouteTests(WidgetsApp app)
     }
 
     [Test]
+    public async Task OwnRoute_WithASessionOfNoAccount_Answers401()
+    {
+        using var alice = app.Http(new TestSession { Subject = "alice" });
+
+        using var response = await alice.GetAsync(Own);
+
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Unauthorized);
+    }
+
+    [Test]
     public async Task OwnRoute_AnswersEachPersonWithTheirOwn_AndNeedsNoPermission()
     {
         var (ana, anasEmail) = await EnrollAsync();
