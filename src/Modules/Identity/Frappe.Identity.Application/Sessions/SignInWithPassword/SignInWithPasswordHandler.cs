@@ -15,8 +15,7 @@ internal sealed class SignInWithPasswordHandler(
     IOncePerRun once,
     ISubjectRepository subjects,
     ICommandHandler<KeepPassword, Result<SubjectId>> keep,
-    SessionOpener sessions,
-    TimeProvider time
+    SessionOpener sessions
 ) : ICommandHandler<SignInWithPassword, Result<SessionResponse>>
 {
     public async ValueTask<Result<SessionResponse>> Handle(
@@ -51,7 +50,6 @@ internal sealed class SignInWithPasswordHandler(
         CancellationToken cancellationToken
     )
     {
-        var readAt = time.GetUtcNow();
         var read = await unitOfWork.RunAsync(
             async token => Result.Of(await subjects.FindPasswordAsync(command.Email, token)),
             writesInbox: false,
@@ -68,7 +66,6 @@ internal sealed class SignInWithPasswordHandler(
             token => keep.Handle(new(kept.SubjectId, kept.ChangedAt, verdict.Renewed), token),
             SignInMethod.Password,
             command.Device,
-            readAt,
             cancellationToken
         );
     }

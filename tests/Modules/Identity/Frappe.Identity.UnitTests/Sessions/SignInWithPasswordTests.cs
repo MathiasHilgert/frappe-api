@@ -13,15 +13,20 @@ namespace Frappe.Identity.UnitTests.Sessions;
 public sealed class SignInWithPasswordTests
 {
     [Test]
-    public async Task Session_IsAsOldAsWhatProvedIt()
+    public async Task AccountMadeWhileTheRequestBegins_GetsASessionThatWorks()
     {
         World world = new();
-        world.Checking = () => world.Time.Advance(TimeSpan.FromSeconds(3));
+        world.Time.SetUtcNow(Fixtures.Noon.AddSeconds(1));
+        world.Reading = () =>
+        {
+            world.Time.Advance(TimeSpan.FromSeconds(1));
+            world.Subject = Subject.Register(Fixtures.Registration(), world.Time.GetUtcNow());
+        };
 
         var opened = await world.SignInAsync();
 
         await Assert.That(opened.IsSuccess).IsTrue();
-        await Assert.That(world.Sessions.Single().OpenedAt).IsEqualTo(Fixtures.Noon);
+        await Assert.That(world.Sessions.Single().OpenedAt).IsGreaterThanOrEqualTo(world.Subject.SessionsValidFrom);
     }
 
     [Test]
@@ -83,13 +88,15 @@ public sealed class SignInWithPasswordTests
     {
         private readonly Dictionary<string, object?> _done = new(StringComparer.Ordinal);
 
-        public Subject Subject { get; } = Subject.Register(Fixtures.Registration(), Fixtures.Noon);
+        public Subject Subject { get; set; } = Subject.Register(Fixtures.Registration(), Fixtures.Noon);
 
         public FakeTimeProvider Time { get; } = new(Fixtures.Noon);
 
         public List<Session> Sessions { get; } = [];
 
         public List<PasswordHash?> Checked { get; } = [];
+
+        public Action Reading { get; set; } = () => { };
 
         public Action Checking { get; set; } = () => { };
 
@@ -110,8 +117,7 @@ public sealed class SignInWithPasswordTests
                 this,
                 this,
                 new KeepPasswordHandler(this),
-                new SessionOpener(this, this, this, Time),
-                Time
+                new SessionOpener(this, this, this, Time)
             );
             return await handler.Handle(
                 new(Email.Create(email).Value, TypedPassword.Create("whatever").Value, Device: null, new("here")),
@@ -169,12 +175,15 @@ public sealed class SignInWithPasswordTests
         public Task<Subject?> GetHeldAsync(SubjectId id, CancellationToken cancellationToken) =>
             Task.FromResult(id == Subject.Id ? Subject : null);
 
-        public Task<KeptPassword?> FindPasswordAsync(Email email, CancellationToken cancellationToken) =>
-            Task.FromResult(
+        public Task<KeptPassword?> FindPasswordAsync(Email email, CancellationToken cancellationToken)
+        {
+            Reading();
+            return Task.FromResult(
                 email == Subject.Account!.Email
                     ? new KeptPassword(Subject.Id, Subject.Password!.Hash, Subject.Password.ChangedAt)
                     : null
             );
+        }
 
         public Task<Session?> GetAsync(SessionId id, CancellationToken cancellationToken) =>
             Task.FromResult(Sessions.SingleOrDefault(session => session.Id == id));
