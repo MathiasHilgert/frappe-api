@@ -1,4 +1,4 @@
-﻿geo.holiday_calendar checked_at: kept
+﻿geo.holiday_calendar checked_at: excluded. It moves every day, and says only that the job ran.
 geo.holiday_calendar country: kept
 geo.holiday_calendar division: kept
 geo.holiday_calendar holidays.category: hidden
@@ -12,7 +12,7 @@ geo.holiday_calendar holidays.original_date: kept
 geo.holiday_calendar is_retired: kept
 geo.holiday_calendar place: hidden
 geo.holiday_calendar source: hidden
-geo.holiday_calendar source_answered_at: kept
+geo.holiday_calendar source_answered_at: excluded. It moves every day, and says only that the source answered.
 geo.holiday_calendar source_version: hidden
 geo.holiday_calendar status: kept
 geo.holiday_calendar year: kept
@@ -28,22 +28,8 @@ identity.email_change confirmed_at: kept
 identity.email_change new_email: personal
 identity.email_change previous_email: personal
 identity.email_change subject_id: kept
-identity.password_reset closed_at: kept
-identity.password_reset code.number: kept
-identity.password_reset code.sent_at: kept
-identity.password_reset code.tries: kept
-identity.password_reset email: personal
-identity.registration code.number: kept
-identity.registration code.sent_at: kept
-identity.registration code.tries: kept
-identity.registration email: personal
-identity.registration family_name: personal
-identity.registration given_name: personal
-identity.registration locale: kept
-identity.registration password_hash: secret
-identity.registration privacy: kept
-identity.registration registered_at: kept
-identity.registration terms: kept
+identity.password_reset: not audited. Anybody can ask for one, and it is gone in a day. The password it changes is recorded.
+identity.registration: not audited. Anybody can ask for one, and it is gone in a day. The account it leads to is recorded.
 identity.session device: personal
 identity.session last_used_at: kept
 identity.session method: kept

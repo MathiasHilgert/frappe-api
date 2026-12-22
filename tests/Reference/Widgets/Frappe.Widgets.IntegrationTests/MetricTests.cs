@@ -79,6 +79,7 @@ public sealed class MetricTests(WidgetsApp app)
                     async (services, token) =>
                     {
                         Add(services, "Almost");
+#pragma warning disable RS0030 // A constraint of a table of this connection alone.
                         await services
                             .GetRequiredService<WidgetsDbContext>()
                             .Database.ExecuteSqlAsync(
@@ -88,6 +89,7 @@ public sealed class MetricTests(WidgetsApp app)
                                 """,
                                 token
                             );
+#pragma warning restore RS0030
                         return Result.Success;
                     }
                 )

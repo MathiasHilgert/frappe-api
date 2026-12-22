@@ -58,6 +58,7 @@ internal static class MadeMetrics
         {
             null => string.Empty,
             "s" => "_seconds",
+            "By" => "_bytes",
             _ => throw new NotSupportedException($"How is the unit of {instrument.Name} written in Prometheus?"),
         };
         var name = Written(instrument.Name) + unit;

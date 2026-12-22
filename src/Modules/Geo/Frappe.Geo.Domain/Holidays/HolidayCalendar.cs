@@ -49,12 +49,14 @@ internal sealed class HolidayCalendar : AggregateRoot<HolidayCalendarId>
     public string? SourceVersion { get; private set; }
 
     /// <summary>When the job last compared it with its sources, whether or not anything changed.</summary>
+    [NotAudited("It moves every day, and says only that the job ran.")]
     public DateTimeOffset CheckedAt { get; private set; }
 
     /// <summary>
     /// When the official source last answered, with a file or with none. A calendar that is new, or that came back,
     /// counts from that day, so a source that never answers is noticed too.
     /// </summary>
+    [NotAudited("It moves every day, and says only that the source answered.")]
     public DateTimeOffset? SourceAnsweredAt { get; private set; }
 
     public IReadOnlyList<Holiday> Holidays => _holidays;

@@ -27,6 +27,10 @@ internal sealed class SagaWorld<TState> : ISagaStore, IMessageSender, IMessageSc
 
     public string? ModuleName => "test";
 
+    public Type? Message => null;
+
+    public string? Reason => null;
+
     public string? MessageId => null;
 
     public string? CorrelationId => null;

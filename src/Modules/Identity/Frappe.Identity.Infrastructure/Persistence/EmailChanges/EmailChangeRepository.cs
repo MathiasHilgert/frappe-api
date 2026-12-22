@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Frappe.Identity.Application.Ports;
 using Frappe.Identity.Domain.EmailChanges;
 using Frappe.Identity.Domain.Subjects;
@@ -24,10 +25,12 @@ internal sealed class EmailChangeRepository(IdentityDbContext context, IPersonal
     )
     {
         // Read after the row is held, so it is what the last one to change it left.
+#pragma warning disable RS0030 // It holds the row and writes nothing.
         await context.Database.ExecuteSqlAsync(
             $"SELECT 1 FROM identity.email_changes WHERE id = {id.Value} AND subject_id = {subject.Value} FOR UPDATE",
             cancellationToken
         );
+#pragma warning restore RS0030
         return await GetAsync(subject, id, cancellationToken);
     }
 
@@ -51,14 +54,14 @@ internal sealed class EmailChangeRepository(IdentityDbContext context, IPersonal
     public void Add(EmailChange change) => context.EmailChanges.Add(change);
 
     public Task RemovePendingAsync(SubjectId subject, EmailChangeId kept, CancellationToken cancellationToken) =>
-        context
-            .EmailChanges.Where(change =>
-                change.SubjectId == subject && change.Id != kept && change.ConfirmedAt == null
-            )
-            .ExecuteDeleteAsync(cancellationToken);
+        DeleteAsync(
+            change => change.SubjectId == subject && change.Id != kept && change.ConfirmedAt == null,
+            cancellationToken
+        );
 
     public Task RemovePendingAsync(SubjectId subject, CancellationToken cancellationToken) =>
-        context
-            .EmailChanges.Where(change => change.SubjectId == subject && change.ConfirmedAt == null)
-            .ExecuteDeleteAsync(cancellationToken);
+        DeleteAsync(change => change.SubjectId == subject && change.ConfirmedAt == null, cancellationToken);
+
+    private Task<int> DeleteAsync(Expression<Func<EmailChange, bool>> which, CancellationToken cancellationToken) =>
+        context.DeleteAuditedAsync(context.EmailChanges.Where(which), change => change.Id, cancellationToken);
 }

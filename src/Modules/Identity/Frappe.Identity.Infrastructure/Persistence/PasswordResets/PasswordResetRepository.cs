@@ -15,10 +15,12 @@ internal sealed class PasswordResetRepository(IdentityDbContext context, IPerson
     public async Task<PasswordReset?> GetHeldAsync(PasswordResetId id, CancellationToken cancellationToken)
     {
         // Read after the row is held, so it is what the last one to change it left.
+#pragma warning disable RS0030 // It holds the row and writes nothing.
         await context.Database.ExecuteSqlAsync(
             $"SELECT 1 FROM identity.password_resets WHERE id = {id.Value} FOR UPDATE",
             cancellationToken
         );
+#pragma warning restore RS0030
         return await GetAsync(id, cancellationToken);
     }
 
@@ -32,13 +34,17 @@ internal sealed class PasswordResetRepository(IdentityDbContext context, IPerson
     {
         ArgumentNullException.ThrowIfNull(address);
         var hash = lookup.HashInNoTenant(address.Value);
-        return context
-            .PasswordResets.Where(reset =>
+        return context.UpdateAuditedAsync(
+            context.PasswordResets.Where(reset =>
                 reset.Id != used
                 && reset.ClosedAt == null
                 && EF.Property<byte[]>(reset, PersonalColumns.Lookup(nameof(PasswordReset.Email))) == hash
-            )
-            .ExecuteUpdateAsync(reset => reset.SetProperty(one => one.ClosedAt, now), cancellationToken);
+            ),
+            reset => reset.Id,
+            reset => reset.ClosedAt,
+            now,
+            cancellationToken
+        );
     }
 
     public void Add(PasswordReset reset) => context.PasswordResets.Add(reset);

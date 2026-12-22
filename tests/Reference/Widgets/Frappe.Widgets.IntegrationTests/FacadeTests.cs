@@ -42,12 +42,14 @@ public sealed class FacadeTests(WidgetsApp app)
         await client.ChangeAsync(
             async (services, token) =>
             {
+#pragma warning disable RS0030 // A change that is undone, made behind the change tracker on purpose.
                 await services
                     .GetRequiredService<WidgetsDbContext>()
                     .Database.ExecuteSqlAsync(
                         $"UPDATE widgets.widgets SET name = 'Uncommitted' WHERE id = {id.Value}",
                         token
                     );
+#pragma warning restore RS0030
                 inside = await services.GetRequiredService<IWidgetsFacade>().GetOverviewAsync(id.Value, token);
                 return WidgetErrors.NoParts;
             }

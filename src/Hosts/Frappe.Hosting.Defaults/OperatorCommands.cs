@@ -19,6 +19,9 @@ public static partial class OperatorCommands
     /// <summary>The option every command takes: who runs it. What they do is written down under that name.</summary>
     private const string Operator = "by";
 
+    /// <summary>The other one: why. It is kept with what the command did.</summary>
+    private const string Reason = "reason";
+
     /// <summary>
     /// Whether the process was started to run a command: its first argument is a name, and not an option.
     /// </summary>
@@ -48,9 +51,9 @@ public static partial class OperatorCommands
             return 1;
         }
 
-        if (!options.TryGetValue(Operator, out var name) || string.IsNullOrWhiteSpace(name))
+        if (Given(options, Operator) is not { } name || Given(options, Reason) is not { } reason)
         {
-            Log.NobodyRunsIt(logger, args[0]);
+            Log.Unexplained(logger, args[0]);
             return 1;
         }
 
@@ -62,8 +65,9 @@ public static partial class OperatorCommands
                     Descriptor = TriggerDescriptor.Dispatching(TriggerKind.Operator, command, types),
                     Principal = new SessionPrincipal(PrincipalKind.System, SubjectId: null, TenantId: null)
                     {
-                        Actor = Actor.Operator(name.Trim()),
+                        Actor = Actor.Operator(name),
                     },
+                    Reason = reason,
                 },
                 (scope, token) =>
                     ((IOperatorCommand)ActivatorUtilities.CreateInstance(scope.Services, command)).Run(options, token),
@@ -95,6 +99,9 @@ public static partial class OperatorCommands
         return options;
     }
 
+    private static string? Given(Dictionary<string, string> options, string name) =>
+        options.TryGetValue(name, out var value) && !string.IsNullOrWhiteSpace(value) ? value.Trim() : null;
+
     private static string? Explain(Error? error) =>
         error is { FieldErrors.Count: > 0 }
             ? string.Join(' ', error.FieldErrors.Select(field => $"{field.Field}: {field.Detail}"))
@@ -109,8 +116,11 @@ public static partial class OperatorCommands
         [LoggerMessage(Level = LogLevel.Error, Message = "{Command} was refused with {Code}. {Detail}")]
         public static partial void Refused(ILogger logger, string command, string code, string? detail);
 
-        [LoggerMessage(Level = LogLevel.Error, Message = "{Command} does not say who runs it: add --by and a name.")]
-        public static partial void NobodyRunsIt(ILogger logger, string command);
+        [LoggerMessage(
+            Level = LogLevel.Error,
+            Message = "{Command} does not say who runs it and why: add --by and a name, and --reason and a text."
+        )]
+        public static partial void Unexplained(ILogger logger, string command);
 
         [LoggerMessage(
             Level = LogLevel.Error,

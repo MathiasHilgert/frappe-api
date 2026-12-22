@@ -1,5 +1,7 @@
+using System.Diagnostics;
 using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Domain;
+using Frappe.Platform.Persistence.Internal.Audit;
 using Frappe.Platform.Persistence.Internal.Messaging;
 using Frappe.Platform.Primitives;
 using Frappe.Platform.Triggers;
@@ -13,7 +15,12 @@ namespace Frappe.Platform.Persistence.Internal;
 /// Opens the transaction of a unit of work and sets its tenant with a transaction-local setting, which is what
 /// the row-level security policies read. The setting ends with the transaction, so pooled connections are safe.
 /// </summary>
-internal sealed class EfUnitOfWorkFactory(ConstraintErrorMap constraints, OutboxComposer outbox) : IUnitOfWorkFactory
+internal sealed class EfUnitOfWorkFactory(
+    ConstraintErrorMap constraints,
+    OutboxComposer outbox,
+    AuditWriter audit,
+    TimeProvider time
+) : IUnitOfWorkFactory
 {
     public async ValueTask<IUnitOfWorkSession> BeginAsync(
         IServiceProvider scope,
@@ -46,13 +53,15 @@ internal sealed class EfUnitOfWorkFactory(ConstraintErrorMap constraints, Outbox
             throw;
         }
 
-        return new Session(connection, constraints, outbox, scope, options.Tenant);
+        return new Session(connection, constraints, outbox, audit, time, scope, options.Tenant);
     }
 
     private sealed class Session(
         UnitOfWorkConnection connection,
         ConstraintErrorMap constraints,
         OutboxComposer outbox,
+        AuditWriter audit,
+        TimeProvider time,
         IServiceProvider scope,
         TenantId? tenant
     ) : IUnitOfWorkSession
@@ -88,7 +97,7 @@ internal sealed class EfUnitOfWorkFactory(ConstraintErrorMap constraints, Outbox
 
             // After the save, so every aggregate that stays already carries the version that will commit.
             var entries = outbox.Compose(scope, connection.Contexts, deleted, tenant);
-            await OutboxWriter.WriteAsync(connection.Connection, connection.Transaction!, entries, cancellationToken);
+            await WriteAsync(entries, cancellationToken);
             foreach (
                 var aggregate in connection
                     .Contexts.SelectMany(context => context.ChangeTracker.Entries<IAggregateRoot>())
@@ -129,6 +138,7 @@ internal sealed class EfUnitOfWorkFactory(ConstraintErrorMap constraints, Outbox
             _ended = true;
             // A handler with an external effect opens its next unit of work in this same scope.
             scope.GetRequiredService<PendingMessages>().Clear();
+            scope.GetRequiredService<AuditTrail>().Take();
             try
             {
                 await connection.Transaction!.RollbackAsync(cancellationToken);
@@ -145,6 +155,28 @@ internal sealed class EfUnitOfWorkFactory(ConstraintErrorMap constraints, Outbox
         }
 
         public ValueTask DisposeAsync() => RollbackAsync(CancellationToken.None);
+
+        /// <summary>The messages and the entry of the audit leave together, in one round trip.</summary>
+        private async ValueTask WriteAsync(List<OutboxEntry> messages, CancellationToken cancellationToken)
+        {
+            var started = time.GetTimestamp();
+            var entry = audit.Compose(scope, tenant);
+            if (entry is null && messages.Count == 0)
+                return;
+
+            await using var batch = new NpgsqlBatch(connection.Connection, connection.Transaction);
+            OutboxWriter.Add(batch, messages);
+            if (entry is not null)
+                audit.Add(batch, entry);
+
+            await batch.ExecuteNonQueryAsync(cancellationToken);
+            if (entry is null)
+                return;
+
+            Activity.Current?.SetTag("frappe.audit.entry.id", entry.Id.ToString("D"));
+            var duration = time.GetElapsedTime(started);
+            _counters.Add(() => AuditTelemetry.Written(entry.Module, entry.Kind, entry.Result, duration, entry.Bytes));
+        }
 
         private Error? Translate(DbUpdateException exception) =>
             exception.InnerException is PostgresException postgres ? constraints.Find(postgres.ConstraintName) : null;

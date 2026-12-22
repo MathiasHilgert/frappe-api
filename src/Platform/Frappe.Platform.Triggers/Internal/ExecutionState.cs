@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Frappe.Platform.Application.Abstractions;
+using Frappe.Platform.Application.Abstractions.Auditing;
 using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Application.Abstractions.Localization;
 using Frappe.Platform.Application.Abstractions.Tenancy;
@@ -15,6 +16,7 @@ internal sealed partial class ExecutionState(ILogger<ExecutionState> logger)
     : ICurrentPrincipal,
         ICurrentLocale,
         ITriggerContext,
+        IAuditNote,
         IOncePerRun
 {
     private readonly List<Func<CancellationToken, ValueTask>> _afterCommit = [];
@@ -38,6 +40,10 @@ internal sealed partial class ExecutionState(ILogger<ExecutionState> logger)
     public InboxKey? InboxKey { get; set; }
 
     public string? ModuleName { get; private set; }
+
+    public Type? Message { get; private set; }
+
+    public string? Reason { get; private set; }
 
     public string? MessageId { get; private set; }
 
@@ -63,11 +69,19 @@ internal sealed partial class ExecutionState(ILogger<ExecutionState> logger)
         _done = done;
         _principal = invocation.Principal;
         ModuleName = invocation.Descriptor.Module;
+        Message = invocation.Descriptor.Message;
+        Reason = invocation.Reason;
         MessageId = invocation.MessageId;
         CorrelationId = invocation.CorrelationId;
         OperationId = operationId;
         Initiator = invocation.Initiator ?? invocation.Principal.Actor.AsInitiator();
         ExpectedVersion = invocation.ExpectedVersion;
+    }
+
+    public void Because(string reason)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        Reason = reason;
     }
 
     async ValueTask<T> IOncePerRun.RunAsync<T>(

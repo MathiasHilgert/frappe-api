@@ -1,4 +1,5 @@
 using Frappe.Platform.Application.Abstractions;
+using Frappe.Platform.Application.Abstractions.Auditing;
 using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Application.Abstractions.Caching;
 using Frappe.Platform.Application.Abstractions.Localization;
@@ -36,6 +37,7 @@ public static class TriggersServiceCollectionExtensions
         services.TryAddScoped<ExecutionState>();
         services.TryAddScoped<ICurrentPrincipal>(provider => provider.GetRequiredService<ExecutionState>());
         services.TryAddScoped<ITriggerContext>(provider => provider.GetRequiredService<ExecutionState>());
+        services.TryAddScoped<IAuditNote>(provider => provider.GetRequiredService<ExecutionState>());
         services.TryAddScoped<ICurrentLocale>(provider => provider.GetRequiredService<ExecutionState>());
         services.TryAddScoped<IOncePerRun>(provider => provider.GetRequiredService<ExecutionState>());
         services.TryAddScoped<IUnitOfWorkScope, UnitOfWorkScope>();

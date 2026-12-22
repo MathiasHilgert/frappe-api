@@ -20,6 +20,9 @@ public sealed record TriggerInvocation
     /// <summary>Who started the chain the incoming message belongs to, when it says so. A caller starts their own.</summary>
     public ActorReference? Initiator { get; init; }
 
+    /// <summary>Why it is done, when whoever starts it has to say so. The handler may say it too.</summary>
+    public string? Reason { get; init; }
+
     /// <summary>The W3C trace context of whatever caused this run, when it arrived in a message rather than in-process.</summary>
     public string? TraceParent { get; init; }
 

@@ -43,6 +43,15 @@ public sealed class ContractSnapshotTests
         );
 
     [Test]
+    public async Task ActionsOfTheAudit_MatchTheCommittedSnapshot_AndAreEachOfOneCommand()
+    {
+        var actions = AuditDocument.Actions(AllModules.Descriptors).ToArray();
+
+        await Assert.That(actions.Distinct(StringComparer.Ordinal).Count()).IsEqualTo(actions.Length);
+        await VerifyAsync(Lines(actions), "actions", "txt");
+    }
+
+    [Test]
     public Task WhatTheAuditKeeps_MatchesTheCommittedSnapshot() =>
         VerifyAsync(Lines(AuditDocument.Lines(AllModules.Descriptors)), "audit", "txt");
 

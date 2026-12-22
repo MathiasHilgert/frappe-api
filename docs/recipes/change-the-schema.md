@@ -38,8 +38,7 @@ builder.IsGlobal(GlobalAccess.ReadOnly); // ReadWrite when the application itsel
 A global table every business reads holds no personal data. No global table has a relationship to a tenant's entity or
 shares its table with one: the model does not build. An id kept as a plain value is not seen, so never keep a tenant's
 id in one. A tenant's row may point to a global one; deleting the global row is then refused, never cascaded. A row
-every business reads says that a person wrote it, and never which one. Who it was is kept in
-`platform.global_changes`, which the application adds to and never reads: whoever runs the platform does. Copy
+every business reads says that a person wrote it, and never which one. The audit keeps who it was. Copy
 `Material`, in `tests/Reference/Widgets`.
 
 ### People who belong to no business
@@ -77,7 +76,10 @@ is `audit.verified.txt`: read its difference as what somebody will be able to se
 | A plain text, some bytes, or anything else nobody classified | That it changed, until it gets a value object |
 | `[NotAudited("why")]`, on the property or on the whole aggregate | Nothing |
 
-Nothing writes to the audit yet. It lives in `platform.audit_entries`, `platform.audit_targets` and `platform.audit_origins`: the
+The name of a thing is copied into each entry, because a year later the thing may be gone. It is the property called `Name`, or
+the one marked `[AuditName]`.
+
+Each transaction that changes something leaves one entry with it, or neither is committed. It lives in `platform.audit_entries`, `platform.audit_targets` and `platform.audit_origins`: the
 application adds to them and reads those of its tenant, and only the role `frappe_auditor` reads the rest. A new database gets
 that role from `deploy/postgres/10-roles.sh`. One that existed before does not, and the Migrator stops and says so: whoever owns
 the database creates it, once, with the statement in that file.

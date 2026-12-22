@@ -1,3 +1,4 @@
+using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Modules;
 using Frappe.Platform.Persistence;
 using Frappe.Platform.Persistence.Internal;
@@ -11,6 +12,22 @@ internal static class AuditDocument
 {
     public static IEnumerable<string> Lines(IEnumerable<ModuleDescriptor> modules) =>
         modules.SelectMany(Lines).Order(StringComparer.Ordinal);
+
+    /// <summary>What each command is called in the audit. The history of years is searched by it.</summary>
+    public static IEnumerable<string> Actions(IEnumerable<ModuleDescriptor> modules) =>
+        modules
+            .SelectMany(module =>
+                module
+                    .Assemblies.SelectMany(assembly => assembly.GetTypes())
+                    .Where(type => type is { IsAbstract: false, IsInterface: false } && IsCommand(type))
+                    .Select(type => AuditActions.NameOf(module.Name, type))
+            )
+            .Order(StringComparer.Ordinal);
+
+    private static bool IsCommand(Type type) =>
+        Array.Exists(type.GetInterfaces(), contract =>
+            contract.IsGenericType && contract.GetGenericTypeDefinition() == typeof(ICommand<>)
+        );
 
     private static List<string> Lines(ModuleDescriptor module)
     {

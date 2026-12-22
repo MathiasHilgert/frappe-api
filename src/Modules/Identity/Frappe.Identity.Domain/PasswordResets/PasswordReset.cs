@@ -13,6 +13,7 @@ namespace Frappe.Identity.Domain.PasswordResets;
 /// that changes from a session closes none: whoever holds a session that is not theirs would otherwise keep the owner
 /// out by changing it again and again.
 /// </summary>
+[NotAudited("Anybody can ask for one, and it is gone in a day. The password it changes is recorded.")]
 internal sealed class PasswordReset : AggregateRoot<PasswordResetId>
 {
     private PasswordReset(PasswordResetId id)
