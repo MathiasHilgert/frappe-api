@@ -39,6 +39,7 @@ internal sealed class Session : AggregateRoot<SessionId>
 
     public SignInMethod Method { get; private set; }
 
+    [Secret]
     [SuppressMessage(
         "Performance",
         "CA1819:Properties should not return arrays",

@@ -43,6 +43,8 @@ internal sealed class PersonalProperty
 
     public string Name => _property.Name;
 
+    public PropertyInfo Property => _property;
+
     public static IReadOnlyList<PersonalProperty> Of(Type entity) =>
         Cache.GetOrAdd(entity, static type =>
             [

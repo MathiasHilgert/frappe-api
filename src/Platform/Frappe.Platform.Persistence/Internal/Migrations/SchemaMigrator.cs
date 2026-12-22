@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Domain;
+using Frappe.Platform.Persistence.Internal.Audit;
 using Frappe.Platform.Persistence.Internal.Messaging;
 using Frappe.Platform.Persistence.Migrations;
 using Microsoft.EntityFrameworkCore;
@@ -59,9 +60,10 @@ internal sealed partial class SchemaMigrator(
         }.ConnectionString;
         await using var dataSource = NpgsqlDataSource.Create(address);
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
-        await EnsureRuntimeRoleIsRestrictedAsync(connection, settings.RuntimeRole, cancellationToken);
+        await EnsureRoleIsRestrictedAsync(connection, "runtime", settings.RuntimeRole, cancellationToken);
+        await EnsureRoleIsRestrictedAsync(connection, "auditor", settings.AuditorRole, cancellationToken);
 
-        await MigratePlatformAsync(connection, settings.RuntimeRole, cancellationToken);
+        await MigratePlatformAsync(connection, settings, cancellationToken);
 
         foreach (var module in modules)
         {
@@ -130,10 +132,11 @@ internal sealed partial class SchemaMigrator(
 
     private static async Task MigratePlatformAsync(
         NpgsqlConnection connection,
-        string runtimeRole,
+        MigratorOptions settings,
         CancellationToken cancellationToken
     )
     {
+        var runtimeRole = settings.RuntimeRole;
         foreach (var statement in PlatformSchema.Statements)
             await ExecuteAsync(connection, statement, cancellationToken);
 
@@ -147,6 +150,7 @@ internal sealed partial class SchemaMigrator(
             await GrantOnlyAppendAsync(connection, PlatformSchema.Name, table, runtimeRole, cancellationToken);
 
         await EnsureAppendOnlyTablesAreOnlyAddedToAsync(connection, runtimeRole, cancellationToken);
+        await AuditMigrator.ApplyAsync(connection, runtimeRole, settings.AuditorRole, cancellationToken);
 
         await ExecuteAsync(
             connection,
@@ -156,7 +160,11 @@ internal sealed partial class SchemaMigrator(
         await EnsureEveryTableIsProtectedAsync(
             connection,
             PlatformSchema.Name,
-            [.. PlatformSchema.ExemptTables, .. PlatformSchema.AppendOnlyTables],
+            [
+                .. PlatformSchema.ExemptTables,
+                .. PlatformSchema.AppendOnlyTables,
+                .. await AuditMigrator.TablesAsync(connection, cancellationToken),
+            ],
             cancellationToken
         );
     }
@@ -441,9 +449,10 @@ internal sealed partial class SchemaMigrator(
     }
 
     /// <summary>Without this, FORCE means nothing: a superuser or a BYPASSRLS role ignores every policy.</summary>
-    private static async Task EnsureRuntimeRoleIsRestrictedAsync(
+    private static async Task EnsureRoleIsRestrictedAsync(
         NpgsqlConnection connection,
-        string runtimeRole,
+        string kind,
+        string role,
         CancellationToken cancellationToken
     )
     {
@@ -451,15 +460,15 @@ internal sealed partial class SchemaMigrator(
             "SELECT rolsuper OR rolbypassrls FROM pg_roles WHERE rolname = $1",
             connection
         );
-        command.Parameters.Add(new NpgsqlParameter { Value = runtimeRole });
+        command.Parameters.Add(new NpgsqlParameter { Value = role });
         var unrestricted = await command.ExecuteScalarAsync(cancellationToken);
         if (unrestricted is null)
-            throw new PolicyCoverageException($"The runtime role '{runtimeRole}' does not exist.");
+            throw new PolicyCoverageException($"The {kind} role '{role}' does not exist.");
 
         if ((bool)unrestricted)
         {
             throw new PolicyCoverageException(
-                $"The runtime role '{runtimeRole}' is a superuser or has BYPASSRLS: row-level security would not apply to it."
+                $"The {kind} role '{role}' is a superuser or has BYPASSRLS: row-level security would not apply to it."
             );
         }
     }

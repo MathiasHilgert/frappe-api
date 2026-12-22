@@ -20,6 +20,7 @@
     <ProjectReference Include="..\Frappe.Platform.Triggers\Frappe.Platform.Triggers.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Internal\Audit\audit.sql" LogicalName="audit.sql" />
     <EmbeddedResource Include="Internal\Migrations\quartz.sql" LogicalName="quartz.sql" />
   </ItemGroup>
   <ItemGroup>

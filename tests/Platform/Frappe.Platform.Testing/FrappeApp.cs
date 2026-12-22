@@ -43,7 +43,12 @@ public abstract class FrappeApp(IEnumerable<IModule> modules) : IAsyncDisposable
 {
     public const string RuntimeRole = "frappe_runtime";
 
+    /// <summary>The role that reads, seals and cleans the audit.</summary>
+    public const string AuditorRole = "frappe_auditor";
+
     private const string RuntimePassword = "runtime";
+
+    private const string AuditorPassword = "auditor";
 
     private readonly IReadOnlyList<IModule> _modules = [.. modules];
     private readonly ServiceCollection _services = new();
@@ -69,6 +74,14 @@ public abstract class FrappeApp(IEnumerable<IModule> modules) : IAsyncDisposable
         {
             Username = RuntimeRole,
             Password = RuntimePassword,
+        }.ConnectionString;
+
+    /// <summary>The connection string of the role that reads, seals and cleans the audit.</summary>
+    public string AuditorConnectionString =>
+        new NpgsqlConnectionStringBuilder(OwnerConnectionString)
+        {
+            Username = AuditorRole,
+            Password = AuditorPassword,
         }.ConnectionString;
 
     /// <summary>The configuration every host of this session needs to reach the same PostgreSQL and NATS.</summary>
@@ -147,7 +160,10 @@ public abstract class FrappeApp(IEnumerable<IModule> modules) : IAsyncDisposable
         await Task.WhenAll(_postgres.StartAsync(), _nats.StartAsync(), _backing.StartAsync());
 
         await ExecuteAsOwnerAsync(
-            $"CREATE ROLE {RuntimeRole} LOGIN PASSWORD '{RuntimePassword}' NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE"
+            $"""
+            CREATE ROLE {RuntimeRole} LOGIN PASSWORD '{RuntimePassword}' NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
+            CREATE ROLE {AuditorRole} LOGIN PASSWORD '{AuditorPassword}' NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
+            """
         );
         await MigrateAsync(RuntimeRole);
 
@@ -349,6 +365,9 @@ public abstract class FrappeApp(IEnumerable<IModule> modules) : IAsyncDisposable
     /// </summary>
     public Task<T?> ScalarAsRuntimeAsync<T>(TenantId? tenant, string sql) =>
         ScalarAsync<T>(RuntimeConnectionString, tenant, sql);
+
+    /// <summary>Runs SQL as the auditor, which works in no tenant.</summary>
+    public Task<T?> ScalarAsAuditorAsync<T>(string sql) => ScalarAsync<T>(AuditorConnectionString, tenant: null, sql);
 
     public async ValueTask DisposeAsync()
     {

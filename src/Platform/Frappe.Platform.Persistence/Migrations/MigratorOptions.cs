@@ -19,6 +19,13 @@ public sealed class MigratorOptions
     public string RuntimeRole { get; set; } = "frappe_runtime";
 
     /// <summary>
+    /// The role that reads, seals and cleans the audit, and does nothing else. Only the Jobs host connects with it. The
+    /// Migrator refuses to finish when it does not exist, or when the runtime role can act as it.
+    /// </summary>
+    [Required]
+    public string AuditorRole { get; set; } = "frappe_auditor";
+
+    /// <summary>
     /// How long a migration, or the Migrator's own DDL, waits for a table lock before failing. A statement that waits for an
     /// exclusive lock blocks every query that arrives after it, so it must not wait long.
     /// </summary>

@@ -1,0 +1,53 @@
+using Frappe.Platform.Persistence.Migrations;
+
+namespace Frappe.Platform.Persistence.Internal.Audit;
+
+/// <summary>
+/// The store of the audit, in the schema of the platform. Two roles reach it. The one of the runtime hosts adds entries
+/// and reads those of the tenant it works in; the auditor, which only the Jobs host is, reads them all and runs the
+/// functions that end a period or empty a person. Neither changes nor deletes a row.
+/// </summary>
+internal static class AuditSchema
+{
+    public const string Entries = "audit_entries";
+    public const string Targets = "audit_targets";
+    public const string Origins = "audit_origins";
+
+    /// <summary>How many months ahead the Migrator leaves ready.</summary>
+    public const int MonthsAhead = 3;
+
+    // One of no tenant is nobody's to read here: it is written, and the auditor reads it.
+    private const string OwnToAdd =
+        "tenant_id IS NOT DISTINCT FROM nullif(current_setting('"
+        + RowLevelSecurity.TenantSetting
+        + "', true), '')::uuid";
+
+    public static IReadOnlyList<string> Tables { get; } = [Entries, Targets, Origins];
+
+    /// <summary>The functions of the auditor, as PostgreSQL names them.</summary>
+    public static IReadOnlyList<string> Functions { get; } =
+    ["audit_add_periods(integer)", "audit_drop_period(text, date)", "audit_erase_actor(text, text)"];
+
+    public static IReadOnlyList<AuditPolicy> Policies { get; } =
+    [
+        .. Tables.Select(table => new AuditPolicy(table, "own_added", IsToAdd: true, IsOfAuditor: false, OwnToAdd)),
+        .. Tables.Select(table => new AuditPolicy(table, "all_read", IsToAdd: false, IsOfAuditor: true, "true")),
+        new(Entries, "own_read", IsToAdd: false, IsOfAuditor: false, RowLevelSecurity.Predicate),
+        new(Targets, "own_read", IsToAdd: false, IsOfAuditor: false, RowLevelSecurity.Predicate),
+        // The address is for whoever runs the platform: the tenant reads only the device.
+        new(
+            Origins,
+            "own_read",
+            IsToAdd: false,
+            IsOfAuditor: false,
+            RowLevelSecurity.Predicate + " AND part = 'device'"
+        ),
+    ];
+
+    public static string Statements()
+    {
+        using var script = typeof(AuditSchema).Assembly.GetManifestResourceStream("audit.sql")!;
+        using var reader = new StreamReader(script);
+        return reader.ReadToEnd();
+    }
+}

@@ -59,9 +59,10 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_OWNER_PASSWORD:?set it from the secret store}
       POSTGRES_DB: frappe
       FRAPPE_RUNTIME_PASSWORD: ${POSTGRES_RUNTIME_PASSWORD:?set it from the secret store}
+      FRAPPE_AUDITOR_PASSWORD: ${POSTGRES_AUDITOR_PASSWORD:?set it from the secret store}
     volumes:
       - postgres-data:/var/lib/postgresql
-      - ./postgres/10-runtime-role.sh:/docker-entrypoint-initdb.d/10-runtime-role.sh:ro
+      - ./postgres/10-roles.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready --username frappe_owner --dbname frappe"]
       interval: 10s
