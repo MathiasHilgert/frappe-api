@@ -3,6 +3,8 @@ using Frappe.Identity.Application.Sessions;
 using Frappe.Identity.Infrastructure.Codes;
 using Frappe.Identity.Infrastructure.Passwords;
 using Frappe.Identity.Infrastructure.Persistence;
+using Frappe.Identity.Infrastructure.Sessions;
+using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Dependencies;
 using Frappe.Platform.Modules;
 using Frappe.Platform.Persistence;
@@ -31,6 +33,8 @@ public sealed class IdentityModule : IModule
         module.Services.TryAddSingleton<ICodes, KeyedCodes>();
         module.Services.TryAddScoped<ICodeAllowance, CodeAllowance>();
         module.Services.TryAddScoped<SessionOpener>();
+        module.Services.TryAddScoped<ISignInFailures, SignInFailures>();
+        module.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IAuthenticator, SessionAuthenticator>());
         module.Services.TryAddSingleton<IConsoleLinks, ConsoleLinks>();
         module.Services.TryAddSingleton<IPasswordHasher, Argon2PasswordHasher>();
 

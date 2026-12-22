@@ -60,6 +60,10 @@ internal sealed class Session : AggregateRoot<SessionId>
     public DateTimeOffset IdleExpiresAt =>
         LastUsedAt + IdleLifetime < AbsoluteExpiresAt ? LastUsedAt + IdleLifetime : AbsoluteExpiresAt;
 
+    /// <summary>The oldest moment a session may have been used last, and opened, to still count.</summary>
+    public static (DateTimeOffset UsedAfter, DateTimeOffset OpenedAfter) LiveAt(DateTimeOffset now) =>
+        (now - IdleLifetime, now - Lifetime);
+
     public static Session Open(
         SessionId id,
         SubjectId subjectId,

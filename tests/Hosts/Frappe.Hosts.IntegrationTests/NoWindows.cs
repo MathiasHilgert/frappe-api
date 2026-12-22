@@ -10,4 +10,10 @@ internal sealed class NoWindows : ISharedWindows
         IReadOnlyList<SharedWindow> windows,
         CancellationToken cancellationToken
     ) => ValueTask.FromResult<WindowAnswer?>(null);
+
+    public ValueTask ForgetAsync(
+        string name,
+        IReadOnlyList<SharedWindow> windows,
+        CancellationToken cancellationToken
+    ) => ValueTask.CompletedTask;
 }

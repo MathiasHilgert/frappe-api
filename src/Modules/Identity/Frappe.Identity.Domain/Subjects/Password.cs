@@ -14,4 +14,7 @@ internal sealed class Password
     public DateTimeOffset ChangedAt { get; private set; }
 
     public static Password Set(PasswordHash hash, DateTimeOffset now) => new(hash, now);
+
+    /// <summary>The same password, kept in the way it is done today.</summary>
+    public void Renew(PasswordHash hash) => Hash = hash;
 }

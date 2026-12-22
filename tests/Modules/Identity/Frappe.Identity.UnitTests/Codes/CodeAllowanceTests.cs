@@ -73,6 +73,12 @@ public sealed class CodeAllowanceTests
             return ValueTask.FromResult(answer);
         }
 
+        public ValueTask ForgetAsync(
+            string name,
+            IReadOnlyList<SharedWindow> windows,
+            CancellationToken cancellationToken
+        ) => throw new NotSupportedException();
+
         public byte[] Hash(string value) => throw new NotSupportedException();
 
         public byte[] HashInNoTenant(string value)

@@ -42,6 +42,8 @@ internal sealed class SessionOpener(
                 if (await sessions.GetAsync(id, inner) is { } landed)
                     return SessionResponse.Of(landed, token);
 
+                // What earns it holds the person, and the clock is read after: whatever ended the sessions of before is
+                // older than this one, and whatever ends them next finds it.
                 var subject = await earn(inner);
                 if (subject.IsFailure)
                     return subject.Error;

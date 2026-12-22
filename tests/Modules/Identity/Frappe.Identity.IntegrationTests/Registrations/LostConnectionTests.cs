@@ -1,4 +1,5 @@
 using System.Net;
+using Frappe.Identity.IntegrationTests.Sessions;
 using Frappe.Platform.Testing;
 
 namespace Frappe.Identity.IntegrationTests.Registrations;
@@ -142,6 +143,21 @@ public sealed class LostConnectionTests(LostConnectionApp app)
             $"SELECT count(*) FROM identity.sessions WHERE subject_id = '{registration}'"
         );
         await Assert.That(sessions).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task PersonWhoIsSignedIn_NoticesNothing()
+    {
+        var person = await app.SignedUpAsync();
+        await Assert.That(await person.Client.IsSignedInAsync()).IsTrue();
+
+        for (var index = 0; index < 5; index++)
+        {
+            await app.ExecuteAsOwnerAsync(
+                $"SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = '{FrappeApp.RuntimeRole}'"
+            );
+            await Assert.That(await person.Client.IsSignedInAsync()).IsTrue();
+        }
     }
 
     /// <summary>The database ends the connection of the first write of that kind.</summary>

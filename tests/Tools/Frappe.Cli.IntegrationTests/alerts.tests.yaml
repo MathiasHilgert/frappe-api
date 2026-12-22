@@ -265,3 +265,42 @@ tests:
       - expr: count(ALERTS{alertname="FrappeIdentityLeakCheckDown",alertstate="firing"})
         eval_time: 130m
         exp_samples: [{ value: 1 }]
+
+  - name: most sign-ins fail, and the first ones of the day are few
+    interval: 1m
+    input_series:
+      - series: 'frappe_identity_sign_ins_total{frappe_identity_sign_in_outcome="Opened"}'
+        values: "0+1x60"
+      - series: 'frappe_identity_sign_ins_total{frappe_identity_sign_in_outcome="Rejected"}'
+        values: "0+1x30 30+20x30"
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FrappeIdentitySignInFailuresRise",alertstate="firing"})
+        eval_time: 29m
+        exp_samples: []
+      - expr: count(ALERTS{alertname="FrappeIdentitySignInFailuresRise",alertstate="firing"})
+        eval_time: 50m
+        exp_samples: [{ value: 1 }]
+
+  - name: somebody tries passwords at night, when nobody signs in
+    interval: 1m
+    input_series:
+      - series: 'frappe_identity_sign_ins_total{frappe_identity_sign_in_outcome="Rejected"}'
+        values: "0x20 0+20x40"
+      - series: 'frappe_identity_sign_ins_total{frappe_identity_sign_in_outcome="Limited"}'
+        values: "0x20 0+20x40"
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FrappeIdentitySignInFailuresRise",alertstate="firing"})
+        eval_time: 40m
+        exp_samples: [{ value: 1 }]
+
+  - name: many people sign in on a busy morning, and one in three gets it wrong first
+    interval: 1m
+    input_series:
+      - series: 'frappe_identity_sign_ins_total{frappe_identity_sign_in_outcome="Opened"}'
+        values: "0+30x60"
+      - series: 'frappe_identity_sign_ins_total{frappe_identity_sign_in_outcome="Rejected"}'
+        values: "0+10x60"
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FrappeIdentitySignInFailuresRise",alertstate="firing"})
+        eval_time: 50m
+        exp_samples: []

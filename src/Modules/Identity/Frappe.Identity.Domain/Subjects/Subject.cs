@@ -14,7 +14,7 @@ internal sealed class Subject : AggregateRoot<SubjectId>
     private Subject(SubjectId id, DateTimeOffset sessionsValidFrom)
         : base(id) => SessionsValidFrom = sessionsValidFrom;
 
-    /// <summary>No session opened before this counts.</summary>
+    /// <summary>No session counts whose holder last proved who they are before this.</summary>
     public DateTimeOffset SessionsValidFrom { get; private set; }
 
     public Account? Account { get; private set; }
@@ -43,4 +43,10 @@ internal sealed class Subject : AggregateRoot<SubjectId>
         subject._acceptances.AddRange(registration.Acceptances());
         return subject;
     }
+
+    /// <summary>
+    /// Whether the password is still the one of that moment. Checking one takes a while, and somebody may have changed
+    /// it in the meantime. The same password kept in another way is the same one.
+    /// </summary>
+    public bool StillHasPasswordOf(DateTimeOffset changedAt) => Password?.ChangedAt == changedAt;
 }

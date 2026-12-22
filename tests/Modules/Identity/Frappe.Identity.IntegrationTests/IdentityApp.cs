@@ -1,7 +1,10 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using Frappe.Identity.Application.Ports;
 using Frappe.Identity.Infrastructure;
 using Frappe.Identity.Infrastructure.Codes;
+using Frappe.Identity.Infrastructure.Passwords;
+using Frappe.Identity.IntegrationTests.Sessions;
 using Frappe.Platform.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -13,6 +16,9 @@ namespace Frappe.Identity.IntegrationTests;
 public class IdentityApp() : FrappeApp([new IdentityModule()]), IAsyncInitializer
 {
     public const string Console = "https://console.test/";
+
+    /// <summary>What happens while the password of that hash is being checked, once.</summary>
+    public ConcurrentDictionary<string, Func<Task>> WhileChecking { get; } = new(StringComparer.Ordinal);
 
     public Task InitializeAsync() => StartAsync();
 
@@ -27,6 +33,9 @@ public class IdentityApp() : FrappeApp([new IdentityModule()]), IAsyncInitialize
     protected override void Configure(IServiceCollection services)
     {
         services.AddHttpClient(nameof(ILeakedPasswords)).ConfigurePrimaryHttpMessageHandler(() => new LeaksServer());
+        services.Replace(
+            ServiceDescriptor.Singleton<IPasswordHasher>(new WatchedHasher(new Argon2PasswordHasher(), WhileChecking))
+        );
         services.Replace(
             ServiceDescriptor.Scoped<ICodeAllowance>(provider => new PatientAllowance(
                 ActivatorUtilities.CreateInstance<CodeAllowance>(provider)

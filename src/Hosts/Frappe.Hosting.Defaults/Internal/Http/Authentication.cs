@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Security.Claims;
 using Frappe.Platform.Application.Abstractions.Authorization;
+using Frappe.Platform.Triggers;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -63,10 +64,13 @@ internal static class Authentication
         if (authenticator is null)
             return null;
 
-        var principal = await authenticator.AuthenticateAsync(
-            new Credential(parsed.Scheme, value),
-            context.RequestAborted
-        );
+        // It runs before the pipeline, so nothing else tries again when the connection it is given was lost.
+        var principal = await context
+            .RequestServices.GetRequiredService<ITriggerRetryStrategy>()
+            .ExecuteAsync(
+                (_, token) => authenticator.AuthenticateAsync(new Credential(parsed.Scheme, value), token),
+                context.RequestAborted
+            );
 
         // A request never runs as the system principal, whatever an authenticator returns.
         return principal is { Kind: PrincipalKind.User } ? principal : null;

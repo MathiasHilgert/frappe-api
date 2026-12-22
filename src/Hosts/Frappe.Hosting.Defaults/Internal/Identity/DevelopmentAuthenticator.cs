@@ -5,8 +5,9 @@ using Microsoft.Extensions.Options;
 namespace Frappe.Hosting.Defaults.Internal.Identity;
 
 /// <summary>
-/// Believes whoever the caller says it is. It exists so the API can be used before an identity module does, and
-/// only where <see cref="DevelopmentOptions.Authentication"/> is on.
+/// Believes whoever the caller says it is. It exists so a business can be tried without signing in, and only where
+/// <see cref="DevelopmentOptions.Authentication"/> is on. The person it makes up has no account: the routes below
+/// <c>/v1/me</c> need a real session.
 /// </summary>
 internal sealed class DevelopmentAuthenticator(IOptions<DevelopmentOptions> options, TimeProvider time) : IAuthenticator
 {

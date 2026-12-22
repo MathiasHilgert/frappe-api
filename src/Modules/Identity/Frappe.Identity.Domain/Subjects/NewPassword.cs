@@ -1,4 +1,3 @@
-using System.Text;
 using Frappe.Platform.Primitives;
 
 namespace Frappe.Identity.Domain.Subjects;
@@ -25,7 +24,7 @@ internal sealed record NewPassword
 
     public static Result<NewPassword> Create(string? value)
     {
-        var password = Normalize(value);
+        var password = PasswordText.Normalize(value);
         return password is not null && password.EnumerateRunes().Count() is >= MinLength and <= MaxLength
             ? new NewPassword(password)
             : Error.Validation(InvalidCode, "A password has 10 to 128 characters.");
@@ -33,13 +32,4 @@ internal sealed record NewPassword
 
     // It never appears in a log or a debugger string.
     public override string ToString() => "***";
-
-    /// <summary>
-    /// One keyboard writes <c>ñ</c> as one character and another as two. Both are the same password. A text that is
-    /// not valid Unicode is none.
-    /// </summary>
-    private static string? Normalize(string? value) =>
-        value is null || value.Length > MaxLength * 4 || value.EnumerateRunes().Contains(Rune.ReplacementChar)
-            ? null
-            : value.Normalize(NormalizationForm.FormKC);
 }

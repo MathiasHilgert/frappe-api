@@ -171,6 +171,7 @@ public sealed class ModuleAlertTests
             .IsEquivalentTo([
                 "geo:FrappeGeoAddressCapNear",
                 "identity:FrappeIdentityLeakCheckDown",
+                "identity:FrappeIdentitySignInFailuresRise",
                 "widgets:FrappeWidgetsCancellationUnconfirmed",
                 "widgets:FrappeWidgetsHeartbeatStopped",
             ]);
