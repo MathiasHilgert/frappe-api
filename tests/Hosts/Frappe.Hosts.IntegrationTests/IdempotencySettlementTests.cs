@@ -1,5 +1,7 @@
 using Frappe.Hosting.Defaults.Internal.Http;
 using Frappe.Platform.Application.Abstractions.Tenancy;
+using Frappe.Platform.Http;
+using Frappe.Platform.Primitives;
 using Frappe.Platform.Triggers;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -45,6 +47,18 @@ public sealed class IdempotencySettlementTests
     }
 
     [Test]
+    public async Task AnswerThatSaysToWait_ReleasesTheKey_SoTheSameRequestGoesThroughAfterIt()
+    {
+        var store = new RecordingStore();
+        var tooSoon = Error.TooSoon("hosts.sample.too_soon", "A moment ago.", TimeSpan.FromSeconds(30));
+
+        await SettleAsync(store, TypedResults.Problem(tooSoon.ToProblem()));
+
+        await Assert.That(store.Released).IsEqualTo(1);
+        await Assert.That(store.Stored).IsNull();
+    }
+
+    [Test]
     [Arguments(StatusCodes.Status400BadRequest)]
     [Arguments(StatusCodes.Status404NotFound)]
     [Arguments(StatusCodes.Status409Conflict)]
@@ -60,7 +74,14 @@ public sealed class IdempotencySettlementTests
         await Assert.That(store.Stored.Body.Length).IsGreaterThan(0);
     }
 
-    private static async Task SettleAsync(RecordingStore store, int status, TriggerStatus run = TriggerStatus.Failed)
+    private static Task SettleAsync(RecordingStore store, int status, TriggerStatus run = TriggerStatus.Failed) =>
+        SettleAsync(store, Problems.Of(status), run);
+
+    private static async Task SettleAsync(
+        RecordingStore store,
+        IResult answer,
+        TriggerStatus run = TriggerStatus.Failed
+    )
     {
         await using var services = new ServiceCollection()
             .AddLogging()
@@ -70,7 +91,7 @@ public sealed class IdempotencySettlementTests
         var http = new DefaultHttpContext { RequestServices = services };
         TriggerOutcome<object?> outcome = new(run, Value: null, Error: null, Steps: []);
 
-        await Idempotency.SettleAsync(http, Request, outcome, Problems.Of(status));
+        await Idempotency.SettleAsync(http, Request, outcome, answer);
     }
 
     private sealed class RecordingStore : IIdempotencyStore

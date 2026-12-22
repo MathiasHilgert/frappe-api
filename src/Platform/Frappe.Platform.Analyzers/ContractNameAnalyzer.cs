@@ -26,7 +26,8 @@ public sealed class ContractNameAnalyzer : FrappeAnalyzer
         "NotFound",
         "Conflict",
         "BusinessRule",
-        "Unavailable"
+        "Unavailable",
+        "TooSoon"
     );
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
@@ -106,7 +107,10 @@ public sealed class ContractNameAnalyzer : FrappeAnalyzer
             report(Diagnostic.Create(Descriptors.ContractNameModule, location, name, kind, module));
     }
 
-    /// <summary>The module of <c>Frappe.&lt;Module&gt;.&lt;Layer&gt;</c>, lower-cased; platform assemblies belong to <c>platform</c>.</summary>
+    /// <summary>
+    /// The module of <c>Frappe.&lt;Module&gt;.&lt;Layer&gt;</c>, lower-cased; platform assemblies belong to
+    /// <c>platform</c>.
+    /// </summary>
     [SuppressMessage(
         "Globalization",
         "CA1308:Normalize strings to uppercase",

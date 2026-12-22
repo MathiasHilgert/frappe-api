@@ -1,0 +1,16 @@
+using Frappe.Identity.Domain.Codes;
+using Frappe.Identity.Domain.Registrations;
+
+namespace Frappe.Identity.Application.Ports;
+
+/// <summary>
+/// Works out a code from the request it belongs to and a secret key. Nothing keeps it: neither the database nor the
+/// message that asks for its mail.
+/// </summary>
+internal interface ICodes
+{
+    /// <summary>The same registration and number always give the same code.</summary>
+    /// <param name="registration">What the code is for.</param>
+    /// <param name="number">Which code of that registration.</param>
+    OneTimeCode Of(RegistrationId registration, int number);
+}

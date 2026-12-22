@@ -68,6 +68,11 @@
           "Microsoft.EntityFrameworkCore.Relational": "11.0.0"
         }
       },
+      "libsodium": {
+        "type": "Transitive",
+        "resolved": "1.0.22",
+        "contentHash": "KPD9SloJFclrsjnhABu7dzWrcyYkwPbvx5l1gRSPAX/0n+OBtSiVCKtGFv4n+ecWUHU0tCG9LSSwoZZx673zBQ=="
+      },
       "Microsoft.EntityFrameworkCore.Abstractions": {
         "type": "Transitive",
         "resolved": "11.0.1",
@@ -396,8 +401,11 @@
         "dependencies": {
           "Frappe.Identity.Application": "[1.0.0, )",
           "Frappe.Identity.Domain": "[1.0.0, )",
+          "Frappe.Platform.Caching": "[1.0.0, )",
+          "Frappe.Platform.Dependencies": "[1.0.0, )",
           "Frappe.Platform.Modules": "[1.0.0, )",
-          "Frappe.Platform.Persistence": "[1.0.0, )"
+          "Frappe.Platform.Persistence": "[1.0.0, )",
+          "NSec.Cryptography": "[26.4.0, )"
         }
       },
       "frappe.identity.presentation": {
@@ -669,6 +677,15 @@
           "OpenTelemetry.API": "1.20.1"
         }
       },
+      "NSec.Cryptography": {
+        "type": "CentralTransitive",
+        "requested": "[26.4.0, )",
+        "resolved": "26.4.0",
+        "contentHash": "0vsCtY5f+YgQROiWNqzgWp+l2pddfk9FkWoGV/bEo0MuEYPKlJWuoA8aOfO6qp3f+EnObKE3zSJhn1PspJeJVg==",
+        "dependencies": {
+          "libsodium": "[1.0.22, 1.0.23)"
+        }
+      },
       "OpenFeature": {
         "type": "CentralTransitive",
         "requested": "[2.14.2, )",
@@ -774,7 +791,19 @@
         }
       }
     },
-    "net11.0/linux-arm64": {},
-    "net11.0/linux-x64": {}
+    "net11.0/linux-arm64": {
+      "libsodium": {
+        "type": "Transitive",
+        "resolved": "1.0.22",
+        "contentHash": "KPD9SloJFclrsjnhABu7dzWrcyYkwPbvx5l1gRSPAX/0n+OBtSiVCKtGFv4n+ecWUHU0tCG9LSSwoZZx673zBQ=="
+      }
+    },
+    "net11.0/linux-x64": {
+      "libsodium": {
+        "type": "Transitive",
+        "resolved": "1.0.22",
+        "contentHash": "KPD9SloJFclrsjnhABu7dzWrcyYkwPbvx5l1gRSPAX/0n+OBtSiVCKtGFv4n+ecWUHU0tCG9LSSwoZZx673zBQ=="
+      }
+    }
   }
 }

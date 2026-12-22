@@ -36,10 +36,11 @@ internal sealed class TriggerPipeline(
 
         // Reserved once per run: a retried attempt must not find its own reservation and answer as a duplicate.
         var reservation = new Reservation();
+        Dictionary<string, object?> done = new(StringComparer.Ordinal);
         try
         {
             var outcome = await retry.ExecuteAsync(
-                (attempt, token) => AttemptAsync(invocation, reservation, body, verdict, attempt, token),
+                (attempt, token) => AttemptAsync(invocation, reservation, done, body, verdict, attempt, token),
                 cancellationToken
             );
 
@@ -180,6 +181,7 @@ internal sealed class TriggerPipeline(
     private async ValueTask<TriggerOutcome<T>> AttemptAsync<T>(
         TriggerInvocation invocation,
         Reservation reservation,
+        Dictionary<string, object?> done,
         Func<TriggerScope, CancellationToken, ValueTask<T>> body,
         Func<T, TriggerVerdict> verdict,
         int attempt,
@@ -194,7 +196,7 @@ internal sealed class TriggerPipeline(
         {
             var services = scope.ServiceProvider;
             var state = services.GetRequiredService<ExecutionState>();
-            state.Enter(invocation);
+            state.Enter(invocation, done);
             var run = new Run<T>(invocation, services, state, services.GetService<IInbox>(), reservation, steps);
 
             steps.Add(TriggerStep.UnitOfWorkOpen);
@@ -212,7 +214,8 @@ internal sealed class TriggerPipeline(
     /// <param name="body">The handler.</param>
     /// <param name="verdict">Reads the outcome of the body.</param>
     /// <param name="attempt">The number of the attempt.</param>
-    /// <param name="isExpired">What the checks said of the deadline; <see langword="null"/> when they still have to run.</param>
+    /// <param name="isExpired">What the checks said of the deadline; <see langword="null"/> when they still have to
+    /// run.</param>
     /// <param name="cancellationToken">Cancels the work.</param>
     private async ValueTask<TriggerOutcome<T>> WorkAsync<T>(
         Run<T> run,
@@ -287,7 +290,9 @@ internal sealed class TriggerPipeline(
         return (await ReserveAsync(run, key, cancellationToken), isExpired);
     }
 
-    /// <summary>The language of the run, authorization, required dependencies, inbox dedupe and the deadline check.</summary>
+    /// <summary>
+    /// The language of the run, authorization, required dependencies, inbox dedupe and the deadline check.
+    /// </summary>
     private async ValueTask<(TriggerOutcome<T>? Denied, bool IsExpired)> PreflightAsync<T>(
         Run<T> run,
         CancellationToken cancellationToken
@@ -395,7 +400,9 @@ internal sealed class TriggerPipeline(
         }
     }
 
-    /// <summary>Another replica's clock may run a little ahead, so a proof of the near future counts, and no other.</summary>
+    /// <summary>
+    /// Another replica's clock may run a little ahead, so a proof of the near future counts, and no other.
+    /// </summary>
     private bool IsProven(ICurrentPrincipal principal) =>
         principal.ProvenAt is { } provenAt && (time.GetUtcNow() - provenAt).Duration() < StepUpAttribute.Window;
 

@@ -48,6 +48,7 @@ public sealed class HostRoleTests(HostsApp app)
                 "calibration-gateway",
                 "georef-addresses",
                 "google-addresses",
+                "leaked-passwords",
                 "official-holidays",
                 "postgresql",
                 "valkey",
@@ -75,6 +76,7 @@ public sealed class HostRoleTests(HostsApp app)
                 "nats",
                 "georef-addresses",
                 "google-addresses",
+                "leaked-passwords",
                 "official-holidays",
                 "postgresql",
                 "valkey",
@@ -172,6 +174,8 @@ public sealed class HostRoleTests(HostsApp app)
     [Arguments("PersonalData:CurrentKeyId", "CurrentKeyId")]
     [Arguments("PersonalData:LookupKey", "LookupKey")]
     [Arguments("Webhooks:CurrentKeyId", "CurrentKeyId")]
+    [Arguments("Identity:CodeKey", "Identity:CodeKey")]
+    [Arguments("Identity:Console", "Identity:Console")]
     public async Task Api_WithoutARequiredSetting_RefusesToStart_AndNamesIt(string key, string named)
     {
         await using var host = new HostFactory<ApiHost>(app, overrides: Without(key));

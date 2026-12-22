@@ -185,6 +185,30 @@ groups:
           severity: ticket
         annotations:
           summary: "Address {{ $labels.frappe_geo_address_operation }} calls passed 80% of a provider's daily cap."
+  - name: frappe-identity
+    rules:
+      - alert: FrappeIdentityLeakCheckDown
+        expr: |-
+          sum(
+            (frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}
+              unless last_over_time(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[30m] offset 30m))
+            or increase(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[30m])
+          ) > 0
+          and sum(
+            (frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"} offset 30m
+              unless last_over_time(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[30m] offset 1h))
+            or increase(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[30m] offset 30m)
+          ) > 0
+          unless sum(
+            (frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"}
+              unless last_over_time(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"}[1h] offset 1h))
+            or increase(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"}[1h])
+          ) > 0
+        for: 0m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "The service of leaked passwords has not answered for an hour: passwords are accepted unchecked."
   - name: frappe-widgets
     rules:
       - alert: FrappeWidgetsCancellationUnconfirmed

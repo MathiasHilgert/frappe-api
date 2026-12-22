@@ -1,0 +1,18 @@
+using Frappe.Identity.Domain.Subjects;
+using Frappe.Platform.Persistence;
+using Frappe.Platform.Primitives;
+
+namespace Frappe.Identity.Infrastructure.Persistence;
+
+internal sealed class IdentityConstraints : IConstraintErrors
+{
+    public const string OneSubjectPerRegistration = "pk_subjects";
+    public const string UniqueEmail = "ix_accounts_email_lookup";
+
+    public IReadOnlyDictionary<string, Error> Map { get; } =
+        new Dictionary<string, Error>(StringComparer.Ordinal)
+        {
+            [OneSubjectPerRegistration] = SubjectErrors.Exists,
+            [UniqueEmail] = SubjectErrors.EmailTaken,
+        };
+}

@@ -29,7 +29,7 @@ Frappe API is the backend foundation of a multi-tenant SaaS, built as a modular 
 It provides what every business module needs (tenant isolation, messaging, jobs, HTTP conventions and tooling). Its
 first module is Geo: the catalogue of countries, their divisions and localities, currencies and languages every
 business reads, the holidays of each place, and address suggestions. The second is
-Identity, which today keeps the terms and the privacy policy people accept.
+Identity: the accounts of people, who register with a mail address and a password, and the terms they accept.
 `tests/Reference/Widgets` is a complete sample module.
 
 ## Architecture

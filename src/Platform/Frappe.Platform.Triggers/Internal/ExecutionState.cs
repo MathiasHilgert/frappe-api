@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Application.Abstractions.Localization;
 using Frappe.Platform.Application.Abstractions.Tenancy;
@@ -7,14 +8,18 @@ using Microsoft.Extensions.Logging;
 
 namespace Frappe.Platform.Triggers.Internal;
 
-/// <summary>The per-scope state of a trigger attempt: its principal, its ambient unit of work and its post-commit actions.</summary>
+/// <summary>
+/// The per-scope state of a trigger attempt: its principal, its ambient unit of work and its post-commit actions.
+/// </summary>
 internal sealed partial class ExecutionState(ILogger<ExecutionState> logger)
     : ICurrentPrincipal,
         ICurrentLocale,
-        ITriggerContext
+        ITriggerContext,
+        IOncePerRun
 {
     private readonly List<Func<CancellationToken, ValueTask>> _afterCommit = [];
     private ICurrentPrincipal? _principal;
+    private IDictionary<string, object?> _done = new Dictionary<string, object?>(StringComparer.Ordinal);
 
     public PrincipalKind Kind => _principal?.Kind ?? PrincipalKind.Anonymous;
 
@@ -43,13 +48,31 @@ internal sealed partial class ExecutionState(ILogger<ExecutionState> logger)
     Locale ICurrentLocale.Locale =>
         Locale ?? throw new InvalidOperationException("No trigger is running, so there is no current locale.");
 
-    public void Enter(TriggerInvocation invocation)
+    /// <summary>Starts an attempt.</summary>
+    /// <param name="invocation">The run.</param>
+    /// <param name="done">What the run did once, shared by its attempts.</param>
+    public void Enter(TriggerInvocation invocation, IDictionary<string, object?> done)
     {
+        _done = done;
         _principal = invocation.Principal;
         ModuleName = invocation.Descriptor.Module;
         MessageId = invocation.MessageId;
         CorrelationId = invocation.CorrelationId;
         ExpectedVersion = invocation.ExpectedVersion;
+    }
+
+    async ValueTask<T> IOncePerRun.RunAsync<T>(
+        string name,
+        Func<CancellationToken, ValueTask<T>> work,
+        CancellationToken cancellationToken
+    )
+    {
+        if (_done.TryGetValue(name, out var before))
+            return (T)before!;
+
+        var given = await work(cancellationToken);
+        _done[name] = given;
+        return given;
     }
 
     /// <summary>Settles the language of the run, once the unit of work that may have to ask for it is open.</summary>

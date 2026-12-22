@@ -40,14 +40,17 @@ internal sealed class UnitOfWorkConnection(NpgsqlDataSource dataSource) : IAsync
         return Transaction;
     }
 
-    /// <summary>Ends the transaction and returns the connection to the pool.</summary>
-    public async ValueTask EndAsync(bool discardChanges)
+    /// <summary>
+    /// Ends the transaction and returns the connection to the pool. What was read in it is forgotten: a handler with an
+    /// external effect opens its next unit of work in this same scope, and would otherwise be given the copy it had,
+    /// whatever the database holds by then.
+    /// </summary>
+    public async ValueTask EndAsync()
     {
         foreach (var context in _contexts)
         {
             await context.Database.UseTransactionAsync(transaction: null);
-            if (discardChanges)
-                context.ChangeTracker.Clear();
+            context.ChangeTracker.Clear();
         }
 
         if (Transaction is not null)

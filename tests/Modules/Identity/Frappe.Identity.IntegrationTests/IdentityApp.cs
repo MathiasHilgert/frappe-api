@@ -1,5 +1,10 @@
+using System.Globalization;
+using Frappe.Identity.Application.Ports;
 using Frappe.Identity.Infrastructure;
+using Frappe.Identity.Infrastructure.Codes;
 using Frappe.Platform.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using TUnit.Core.Interfaces;
 
 namespace Frappe.Identity.IntegrationTests;
@@ -7,5 +12,25 @@ namespace Frappe.Identity.IntegrationTests;
 /// <summary>The module on real PostgreSQL and NATS, started once per test session.</summary>
 public class IdentityApp() : FrappeApp([new IdentityModule()]), IAsyncInitializer
 {
+    public const string Console = "https://console.test/";
+
     public Task InitializeAsync() => StartAsync();
+
+    protected override void ConfigureSettings(IDictionary<string, string?> settings)
+    {
+        settings["Identity:CodeKey"] = Convert.ToBase64String([.. Enumerable.Range(1, 32).Select(one => (byte)one)]);
+        settings["Identity:Console"] = Console;
+        settings["Identity:LeakedPasswords:BaseAddress"] = LeaksServer.Address;
+        settings["Api:StrictRateLimit:PermitLimit"] = 1_000_000.ToString(CultureInfo.InvariantCulture);
+    }
+
+    protected override void Configure(IServiceCollection services)
+    {
+        services.AddHttpClient(nameof(ILeakedPasswords)).ConfigurePrimaryHttpMessageHandler(() => new LeaksServer());
+        services.Replace(
+            ServiceDescriptor.Scoped<ICodeAllowance>(provider => new PatientAllowance(
+                ActivatorUtilities.CreateInstance<CodeAllowance>(provider)
+            ))
+        );
+    }
 }

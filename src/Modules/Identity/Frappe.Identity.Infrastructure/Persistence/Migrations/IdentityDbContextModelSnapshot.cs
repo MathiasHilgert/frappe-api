@@ -16,7 +16,7 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221223211_LegalDocuments";
+    public override string LastMigrationId => "20261222003301_Registrations";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -62,6 +62,199 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     });
 
                 b.HasAnnotation("Frappe:GlobalAccess", "ReadOnly");
+            });
+
+        modelBuilder.Entity("Frappe.Identity.Domain.Registrations.Registration", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("CreatedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("created_by");
+
+                b.Property<string>("EmailProtected")
+                    .HasColumnType("text")
+                    .HasColumnName("email");
+
+                b.Property<string>("FamilyNameProtected")
+                    .HasColumnType("text")
+                    .HasColumnName("family_name");
+
+                b.Property<string>("GivenNameProtected")
+                    .HasColumnType("text")
+                    .HasColumnName("given_name");
+
+                b.Property<string>("Locale")
+                    .IsRequired()
+                    .HasMaxLength(35)
+                    .HasColumnType("character varying(35)")
+                    .HasColumnName("locale");
+
+                b.Property<DateTimeOffset>("ModifiedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("modified_at");
+
+                b.Property<string>("ModifiedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("modified_by");
+
+                b.Property<string>("PasswordHash")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)")
+                    .HasColumnName("password_hash");
+
+                b.Property<string>("Privacy")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)")
+                    .HasColumnName("privacy");
+
+                b.Property<DateTimeOffset>("RegisteredAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("registered_at");
+
+                b.Property<string>("Terms")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)")
+                    .HasColumnName("terms");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_registrations");
+
+                b.ToTable("registrations", "identity");
+
+                b.HasAnnotation("Frappe:GlobalAccess", "Private");
+            });
+
+        modelBuilder.Entity("Frappe.Identity.Domain.Sessions.Session", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("CreatedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("created_by");
+
+                b.Property<string>("DeviceProtected")
+                    .HasColumnType("text")
+                    .HasColumnName("device");
+
+                b.Property<DateTimeOffset>("LastUsedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("last_used_at");
+
+                b.Property<string>("Method")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)")
+                    .HasColumnName("method");
+
+                b.Property<DateTimeOffset>("ModifiedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("modified_at");
+
+                b.Property<string>("ModifiedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("modified_by");
+
+                b.Property<DateTimeOffset>("OpenedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("opened_at");
+
+                b.Property<DateTimeOffset>("ProvenAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("proven_at");
+
+                b.Property<Guid>("SubjectId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("subject_id");
+
+                b.Property<byte[]>("TokenHash")
+                    .IsRequired()
+                    .HasColumnType("bytea")
+                    .HasColumnName("token_hash");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_sessions");
+
+                b.HasIndex("SubjectId")
+                    .HasDatabaseName("ix_sessions_subject_id");
+
+                b.HasIndex("TokenHash")
+                    .IsUnique()
+                    .HasDatabaseName("ix_sessions_token_hash");
+
+                b.ToTable("sessions", "identity");
+
+                b.HasAnnotation("Frappe:GlobalAccess", "Private");
+            });
+
+        modelBuilder.Entity("Frappe.Identity.Domain.Subjects.Subject", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("CreatedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("created_by");
+
+                b.Property<DateTimeOffset>("ModifiedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("modified_at");
+
+                b.Property<string>("ModifiedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("modified_by");
+
+                b.Property<DateTimeOffset>("SessionsValidFrom")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("sessions_valid_from");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_subjects");
+
+                b.ToTable("subjects", "identity");
+
+                b.HasAnnotation("Frappe:GlobalAccess", "Private");
             });
 
         modelBuilder.Entity("Frappe.Platform.Persistence.Internal.Messaging.InboxRow", b =>
@@ -253,6 +446,164 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_webhook_inbox_received_at");
 
                 b.ToTable("webhook_inbox", "identity");
+            });
+
+        modelBuilder.Entity("Frappe.Identity.Domain.Registrations.Registration", b =>
+            {
+                b.OwnsOne("Frappe.Identity.Domain.Codes.EmailCode", "Code", b1 =>
+                    {
+                        b1.Property<Guid>("RegistrationId")
+                            .HasColumnType("uuid")
+                            .HasColumnName("id");
+
+                        b1.Property<int>("Number")
+                            .HasColumnType("integer")
+                            .HasColumnName("code_number");
+
+                        b1.Property<DateTimeOffset>("SentAt")
+                            .HasColumnType("timestamp with time zone")
+                            .HasColumnName("code_sent_at");
+
+                        b1.PrimitiveCollection<Guid[]>("Tries")
+                            .IsRequired()
+                            .HasColumnType("uuid[]")
+                            .HasColumnName("code_tries");
+
+                        b1.HasKey("RegistrationId");
+
+                        b1.HasIndex("SentAt")
+                            .HasDatabaseName("ix_registrations_code_sent_at");
+
+                        b1.ToTable("registrations", "identity");
+
+                        b1.WithOwner()
+                            .HasForeignKey("RegistrationId")
+                            .HasConstraintName("fk_registrations_registrations_id");
+                    });
+
+                b.Navigation("Code")
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Frappe.Identity.Domain.Sessions.Session", b =>
+            {
+                b.HasOne("Frappe.Identity.Domain.Subjects.Subject", null)
+                    .WithMany()
+                    .HasForeignKey("SubjectId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_sessions_subjects_subject_id");
+            });
+
+        modelBuilder.Entity("Frappe.Identity.Domain.Subjects.Subject", b =>
+            {
+                b.OwnsOne("Frappe.Identity.Domain.Subjects.Account", "Account", b1 =>
+                    {
+                        b1.Property<Guid>("SubjectId")
+                            .HasColumnType("uuid")
+                            .HasColumnName("id");
+
+                        b1.Property<byte[]>("EmailLookup")
+                            .HasColumnType("bytea")
+                            .HasColumnName("email_lookup");
+
+                        b1.Property<string>("EmailProtected")
+                            .HasColumnType("text")
+                            .HasColumnName("email");
+
+                        b1.Property<string>("FamilyNameProtected")
+                            .HasColumnType("text")
+                            .HasColumnName("family_name");
+
+                        b1.Property<string>("GivenNameProtected")
+                            .HasColumnType("text")
+                            .HasColumnName("given_name");
+
+                        b1.Property<string>("Locale")
+                            .IsRequired()
+                            .HasMaxLength(35)
+                            .HasColumnType("character varying(35)")
+                            .HasColumnName("locale");
+
+                        b1.HasKey("SubjectId")
+                            .HasName("pk_accounts");
+
+                        b1.HasIndex("EmailLookup")
+                            .IsUnique()
+                            .HasDatabaseName("ix_accounts_email_lookup");
+
+                        b1.ToTable("accounts", "identity");
+
+                        b1
+                            .HasAnnotation("Frappe:PersonalLookup:Email", true)
+                            .HasAnnotation("Frappe:PersonalLookupUnique:Email", true);
+
+                        b1.WithOwner()
+                            .HasForeignKey("SubjectId")
+                            .HasConstraintName("fk_accounts_subjects_id");
+                    });
+
+                b.OwnsMany("Frappe.Identity.Domain.Subjects.LegalAcceptance", "Acceptances", b1 =>
+                    {
+                        b1.Property<Guid>("SubjectId")
+                            .HasColumnType("uuid")
+                            .HasColumnName("subject_id");
+
+                        b1.Property<string>("Kind")
+                            .HasMaxLength(16)
+                            .HasColumnType("character varying(16)")
+                            .HasColumnName("kind");
+
+                        b1.Property<string>("Version")
+                            .HasMaxLength(32)
+                            .HasColumnType("character varying(32)")
+                            .HasColumnName("version");
+
+                        b1.Property<DateTimeOffset>("AcceptedAt")
+                            .HasColumnType("timestamp with time zone")
+                            .HasColumnName("accepted_at");
+
+                        b1.HasKey("SubjectId", "Kind", "Version")
+                            .HasName("pk_legal_acceptances");
+
+                        b1.ToTable("legal_acceptances", "identity");
+
+                        b1.WithOwner()
+                            .HasForeignKey("SubjectId")
+                            .HasConstraintName("fk_legal_acceptances_subjects_subject_id");
+                    });
+
+                b.OwnsOne("Frappe.Identity.Domain.Subjects.Password", "Password", b1 =>
+                    {
+                        b1.Property<Guid>("SubjectId")
+                            .HasColumnType("uuid")
+                            .HasColumnName("id");
+
+                        b1.Property<DateTimeOffset>("ChangedAt")
+                            .HasColumnType("timestamp with time zone")
+                            .HasColumnName("changed_at");
+
+                        b1.Property<string>("Hash")
+                            .IsRequired()
+                            .HasMaxLength(256)
+                            .HasColumnType("character varying(256)")
+                            .HasColumnName("hash");
+
+                        b1.HasKey("SubjectId")
+                            .HasName("pk_passwords");
+
+                        b1.ToTable("passwords", "identity");
+
+                        b1.WithOwner()
+                            .HasForeignKey("SubjectId")
+                            .HasConstraintName("fk_passwords_subjects_id");
+                    });
+
+                b.Navigation("Acceptances");
+
+                b.Navigation("Account");
+
+                b.Navigation("Password");
             });
 #pragma warning restore 612, 618
     }

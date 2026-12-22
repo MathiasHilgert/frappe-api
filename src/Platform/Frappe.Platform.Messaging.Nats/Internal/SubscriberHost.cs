@@ -21,9 +21,17 @@ internal sealed partial class SubscriberHost(
     ILogger<SubscriberHost> logger
 ) : BackgroundService
 {
+    private static readonly TimeSpan FlushTimeout = TimeSpan.FromSeconds(2);
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         await Task.WhenAll(catalog.Subscribers.Select(subscriber => ConsumeAsync(subscriber, stoppingToken)));
+
+        // An acknowledgement is written to the connection and not waited for, and the connection closes right after
+        // this. The server answers a ping once it has read what came before it, so none is lost on the way.
+        using var limit = new CancellationTokenSource(FlushTimeout, time);
+        Task flushed = nats.Connection.PingAsync(limit.Token).AsTask();
+        await flushed.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
     }
 
     private static async ValueTask<bool> TryEnterAsync(SemaphoreSlim slots, CancellationToken stoppingToken)

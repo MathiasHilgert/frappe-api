@@ -60,6 +60,20 @@ public static class ResultHttpExtensions
         return IsValidation(result.Error) ? new ValidationProblem(result.Error) : Problem(result.Error);
     }
 
+    /// <summary>
+    /// 202 with the value, which says itself how the request goes on. There is nothing else to follow.
+    /// </summary>
+    public static Results<Accepted<T>, ValidationProblem, ProblemHttpResult> ToAcceptedValue<T>(this Result<T> result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        if (result.IsSuccess)
+#pragma warning disable CA2234 // There is no address to give, and only the overload that takes a string accepts none.
+            return TypedResults.Accepted((string?)null, result.Value);
+#pragma warning restore CA2234
+
+        return IsValidation(result.Error) ? new ValidationProblem(result.Error) : Problem(result.Error);
+    }
+
     /// <summary>Accepts a request whose work goes on elsewhere, where the result says what to follow.</summary>
     public static Results<Accepted, ValidationProblem, ProblemHttpResult> ToAccepted<T>(
         this Result<T> result,

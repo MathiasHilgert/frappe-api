@@ -189,3 +189,79 @@ tests:
       - expr: count(ALERTS{alertname="FrappeRateLimitNotShared",alertstate="firing"})
         eval_time: 60m
         exp_samples: []
+
+  - name: one password was accepted unchecked in a quiet hour, and the service answers
+    interval: 1m
+    input_series:
+      - series: 'frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"}'
+        values: "50x200"
+      - series: 'frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}'
+        values: "0x100 1x100"
+      - series: 'frappe_widgets_heartbeats_total'
+        values: "0+1x200"
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FrappeIdentityLeakCheckDown",alertstate="firing"})
+        eval_time: 102m
+        exp_samples: []
+      - expr: count(ALERTS{alertname="FrappeIdentityLeakCheckDown",alertstate="firing"})
+        eval_time: 150m
+        exp_samples: []
+
+  - name: the service of leaked passwords fails now and then, and answers on a counter that did not exist
+    interval: 1m
+    input_series:
+      - series: 'frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}'
+        values: "0+1x90"
+      - series: 'frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"}'
+        values: "_x70 1x20"
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FrappeIdentityLeakCheckDown",alertstate="firing"})
+        eval_time: 80m
+        exp_samples: []
+
+  - name: nobody ever heard from the service of leaked passwords, and few people register
+    interval: 1m
+    input_series:
+      - series: 'frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}'
+        values: "_x15 1x29 2x60"
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FrappeIdentityLeakCheckDown",alertstate="firing"})
+        eval_time: 40m
+        exp_samples: []
+      - expr: count(ALERTS{alertname="FrappeIdentityLeakCheckDown",alertstate="firing"})
+        eval_time: 60m
+        exp_samples: [{ value: 1 }]
+
+  - name: the service of leaked passwords failed once, on a counter that did not exist
+    interval: 1m
+    input_series:
+      - series: 'frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}'
+        values: "_x15 1x100"
+    promql_expr_test:
+      - expr: count_over_time(ALERTS{alertname="FrappeIdentityLeakCheckDown",alertstate="firing"}[100m])
+        eval_time: 100m
+        exp_samples: []
+
+  - name: the service of leaked passwords failed once, and nobody read its counters for a while after
+    interval: 1m
+    input_series:
+      - series: 'frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"}'
+        values: "50x110 _x9 50x60"
+      - series: 'frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}'
+        values: "0x99 1x10 _x9 1x60"
+    promql_expr_test:
+      - expr: count_over_time(ALERTS{alertname="FrappeIdentityLeakCheckDown",alertstate="firing"}[3h])
+        eval_time: 180m
+        exp_samples: []
+
+  - name: the service of leaked passwords has been down for more than an hour
+    interval: 1m
+    input_series:
+      - series: 'frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"}'
+        values: "50x200"
+      - series: 'frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}'
+        values: "0x60 1+1x100"
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FrappeIdentityLeakCheckDown",alertstate="firing"})
+        eval_time: 130m
+        exp_samples: [{ value: 1 }]
