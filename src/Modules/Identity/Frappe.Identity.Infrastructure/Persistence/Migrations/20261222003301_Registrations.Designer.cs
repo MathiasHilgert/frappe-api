@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Frappe.Identity.Infrastructure.Persistence.Migrations;
 
 [DbContext(typeof(IdentityDbContext))]
-[Migration("20261221224406_Registrations")]
-partial class _20261221224406_Registrations
+[Migration("20261222003301_Registrations")]
+partial class _20261222003301_Registrations
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -467,6 +467,9 @@ partial class _20261221224406_Registrations
                             .HasColumnName("code_tries");
 
                         b1.HasKey("RegistrationId");
+
+                        b1.HasIndex("SentAt")
+                            .HasDatabaseName("ix_registrations_code_sent_at");
 
                         b1.ToTable("registrations", "identity");
 

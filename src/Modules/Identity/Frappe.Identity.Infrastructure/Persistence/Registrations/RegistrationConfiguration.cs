@@ -19,7 +19,7 @@ internal sealed class RegistrationConfiguration : IEntityTypeConfiguration<Regis
         builder.Property(registration => registration.Locale).HasMaxLength(Locale.MaxLength);
         builder.Property(registration => registration.Terms).HasMaxLength(DocumentVersion.MaxLength);
         builder.Property(registration => registration.Privacy).HasMaxLength(DocumentVersion.MaxLength);
-        builder.OwnsOne(registration => registration.Code);
+        builder.OwnsOne(registration => registration.Code, code => code.HasIndex(one => one.SentAt));
         builder.Navigation(registration => registration.Code).IsRequired();
     }
 }

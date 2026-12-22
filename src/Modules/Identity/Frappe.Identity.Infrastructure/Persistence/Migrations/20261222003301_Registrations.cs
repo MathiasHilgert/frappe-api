@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Frappe.Identity.Infrastructure.Persistence.Migrations;
 
 /// <inheritdoc />
-internal sealed partial class _20261221224406_Registrations : Migration
+internal sealed partial class _20261222003301_Registrations : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -162,6 +162,12 @@ internal sealed partial class _20261221224406_Registrations : Migration
             table: "accounts",
             column: "email_lookup",
             unique: true);
+
+        migrationBuilder.CreateIndex(
+            name: "ix_registrations_code_sent_at",
+            schema: "identity",
+            table: "registrations",
+            column: "code_sent_at");
 
         migrationBuilder.CreateIndex(
             name: "ix_sessions_subject_id",
