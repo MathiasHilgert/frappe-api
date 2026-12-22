@@ -463,7 +463,9 @@ internal sealed partial class SchemaMigrator(
         command.Parameters.Add(new NpgsqlParameter { Value = role });
         var unrestricted = await command.ExecuteScalarAsync(cancellationToken);
         if (unrestricted is null)
-            throw new PolicyCoverageException($"The {kind} role '{role}' does not exist.");
+            throw new PolicyCoverageException(
+                $"The {kind} role '{role}' does not exist. Create it as deploy/postgres/10-roles.sh does, and run the Migrator again."
+            );
 
         if ((bool)unrestricted)
         {

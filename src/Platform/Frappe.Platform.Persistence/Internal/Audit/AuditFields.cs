@@ -40,18 +40,15 @@ internal static class AuditFields
         entity.ClrType.GetCustomAttribute<NotAuditedAttribute>()?.Reason;
 
     /// <summary>The fields of an aggregate and of everything that is part of it.</summary>
-    public static IEnumerable<AuditField> Of(IReadOnlyEntityType entity) => Of(entity, string.Empty, place: null);
+    public static IEnumerable<AuditField> Of(IReadOnlyEntityType entity) =>
+        Of(entity, string.Empty, place: null, above: null);
 
     /// <summary>What is written of one property.</summary>
     public static AuditTreatment TreatmentOf(PropertyInfo property)
     {
-        var type = property.PropertyType;
-        var single = Nullable.GetUnderlyingType(type) ?? ItemOf(type) ?? type;
-        if (property.IsDefined(typeof(NotAuditedAttribute)))
-            return AuditTreatment.Excluded;
-
-        if (property.IsDefined(typeof(SecretAttribute)) || single.IsDefined(typeof(SecretAttribute)))
-            return AuditTreatment.Secret;
+        var single = SingleOf(property);
+        if (MarkOf(property, single) is { } mark)
+            return mark.Treatment;
 
         if (single.IsDefined(typeof(PersonalAttribute)))
             return AuditTreatment.Personal;
@@ -62,31 +59,57 @@ internal static class AuditFields
             : AuditTreatment.Hidden;
     }
 
-    private static IEnumerable<AuditField> Of(IReadOnlyEntityType entity, string prefix, IReadOnlyForeignKey? place)
+    /// <summary>What somebody wrote of a property, or of its type: that it is left out, or that it is a secret.</summary>
+    private static (AuditTreatment Treatment, string? Reason)? MarkOf(PropertyInfo property, Type single)
+    {
+        var excluded = property.GetCustomAttribute<NotAuditedAttribute>()
+            ?? single.GetCustomAttribute<NotAuditedAttribute>();
+        if (excluded is not null)
+            return (AuditTreatment.Excluded, excluded.Reason);
+
+        return property.IsDefined(typeof(SecretAttribute)) || single.IsDefined(typeof(SecretAttribute))
+            ? (AuditTreatment.Secret, null)
+            : null;
+    }
+
+    private static IEnumerable<AuditField> Of(
+        IReadOnlyEntityType entity,
+        string prefix,
+        IReadOnlyForeignKey? place,
+        (AuditTreatment Treatment, string? Reason)? above
+    )
     {
         var mapped = entity
             .GetProperties()
             // The key of the aggregate is what the entry is about, and what a part hangs from is its place in it.
             .Where(property => place is null ? !property.IsPrimaryKey() : !place.Properties.Contains(property))
-            .Select(property => property.PropertyInfo)
-            .OfType<PropertyInfo>()
+            .Where(property => !property.IsShadowProperty())
+            .Select(property =>
+                property.PropertyInfo
+                ?? throw new InvalidOperationException(
+                    $"{entity.ClrType.Name}.{property.Name} is a column with no property: the audit cannot say what it is. Give it one."
+                )
+            )
             .Where(property => !IsVersion(property));
         // A personal property is not in the model: only its ciphertext and its lookup are, and neither is a field.
         var personal = PersonalProperty.Of(entity.ClrType).Select(property => property.Property);
         foreach (var property in mapped.Concat(personal))
         {
+            // What is said of a whole part holds for each thing in it.
+            var mark = above ?? MarkOf(property, SingleOf(property));
             yield return new(
                 prefix + Naming.SnakeCase(property.Name),
-                TreatmentOf(property),
-                property.GetCustomAttribute<NotAuditedAttribute>()?.Reason
+                mark?.Treatment ?? TreatmentOf(property),
+                mark?.Reason
             );
         }
 
         foreach (var part in entity.GetNavigations().Where(IsPart))
         {
-            foreach (
-                var field in Of(part.TargetEntityType, prefix + Naming.SnakeCase(part.Name) + ".", part.ForeignKey)
-            )
+            var mark = above
+                ?? (part.PropertyInfo is { } property ? MarkOf(property, part.TargetEntityType.ClrType) : null);
+            var name = prefix + Naming.SnakeCase(part.Name) + ".";
+            foreach (var field in Of(part.TargetEntityType, name, part.ForeignKey, mark))
                 yield return field;
         }
     }
@@ -97,6 +120,13 @@ internal static class AuditFields
 
     private static bool IsVersion(PropertyInfo property) =>
         string.Equals(property.Name, nameof(IAggregateRoot.Version), StringComparison.Ordinal);
+
+    /// <summary>The type of the value, or of each one when there may be none or several.</summary>
+    private static Type SingleOf(PropertyInfo property)
+    {
+        var type = property.PropertyType;
+        return Nullable.GetUnderlyingType(type) ?? ItemOf(type) ?? type;
+    }
 
     private static Type? ItemOf(Type type) =>
         type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IReadOnlyList<>)

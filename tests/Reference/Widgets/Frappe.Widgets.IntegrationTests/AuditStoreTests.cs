@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using Frappe.Platform.Persistence.Migrations;
 using Npgsql;
 
@@ -8,6 +10,11 @@ namespace Frappe.Widgets.IntegrationTests;
 /// writes to it yet but these tests.
 /// </summary>
 [ClassDataSource<WidgetsApp>(Shared = SharedType.PerTestSession)]
+[SuppressMessage(
+    "Security",
+    "CA2100:Review SQL queries for security vulnerabilities",
+    Justification = "The SQL is written by the test itself."
+)]
 [NotInParallel(nameof(MigratorTests))]
 public sealed class AuditStoreTests(WidgetsApp app)
 {
@@ -155,6 +162,8 @@ public sealed class AuditStoreTests(WidgetsApp app)
     [Arguments("activity", "date_trunc('month', now() AT TIME ZONE 'UTC' - interval '20 days')::date")]
     [Arguments("address", "date_trunc('week', now() AT TIME ZONE 'UTC' - interval '20 days')::date")]
     [Arguments("everything", "date '2020-01-01'")]
+    [Arguments("activity", "(to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM') || '-01 BC')::date")]
+    [Arguments("address", "(to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD') || ' BC')::date")]
     public async Task WhatIsYoung_IsDroppedByNobody(string branch, string starts)
     {
         var act = () => app.ScalarAsAuditorAsync<bool>($"SELECT platform.audit_drop_period('{branch}', {starts})");
@@ -191,10 +200,12 @@ public sealed class AuditStoreTests(WidgetsApp app)
     [Arguments("GRANT SELECT ON platform.audit_entries_access_rest TO frappe_strangers", "around the policies")]
     [Arguments("GRANT EXECUTE ON FUNCTION platform.audit_erase_actor(text, text) TO frappe_strangers", "can be run")]
     [Arguments("GRANT frappe_auditor TO frappe_strangers", "can act as")]
-    public async Task RightThatArrivesByAnotherRole_StopsTheMigrator(string grant, string said)
+    [Arguments("GRANT UPDATE ON platform.audit_entries TO frappe_strangers", "audit_entries can be changed", false)]
+    public async Task RightThatArrivesByAnotherRole_StopsTheMigrator(string grant, string said, bool inherits = true)
     {
+        // A role that is not inherited is one SET ROLE away.
         await app.ExecuteAsOwnerAsync(
-            $"CREATE ROLE frappe_strangers NOLOGIN; {grant}; GRANT frappe_strangers TO {FrappeApp.RuntimeRole}"
+            $"CREATE ROLE frappe_strangers NOLOGIN; {grant}; GRANT frappe_strangers TO {FrappeApp.RuntimeRole} WITH INHERIT {inherits}, SET TRUE"
         );
         try
         {
@@ -227,6 +238,115 @@ public sealed class AuditStoreTests(WidgetsApp app)
             await app.ExecuteAsOwnerAsync(undo);
             await app.MigrateAsync(FrappeApp.RuntimeRole);
         }
+    }
+
+    [Test]
+    [Arguments("SELECT platform.audit_add_periods(0)")]
+    [Arguments("SELECT platform.audit_drop_period('access', '2020-01-01')")]
+    public async Task Auditor_NeverRunsAnythingAsTheOwner(string call)
+    {
+        // A type of its own with the name of one the function uses, which runs a function of its own when it is read.
+        await using var connection = new NpgsqlConnection(app.AuditorConnectionString);
+        await connection.OpenAsync();
+        await using var attack = new NpgsqlCommand(
+            $"""
+            CREATE FUNCTION pg_temp.seize(anything pg_catalog.date) RETURNS boolean LANGUAGE plpgsql AS
+                $x$ BEGIN RAISE EXCEPTION 'ran as %', current_user; END; $x$;
+            CREATE DOMAIN pg_temp.date AS pg_catalog.date CHECK (pg_temp.seize(VALUE));
+            {call};
+            """,
+            connection
+        );
+
+        await attack.ExecuteNonQueryAsync();
+    }
+
+    [Test]
+    public async Task Entry_IsOfTheTransactionThatWritesIt()
+    {
+        var tenant = await app.NewTenantAsync();
+        const string forged = """
+            INSERT INTO platform.audit_entries
+                (stream, occurred_at, id, kind, result, tenant_id, action, operation_id, actor_type, position)
+            VALUES ('activity', now(), gen_random_uuid(), 'change', 'success', '{0}', 'a', gen_random_uuid(), 'person', {1})
+            RETURNING 1::bigint
+            """;
+
+        await RefusedAsync(() =>
+            app.ScalarAsRuntimeAsync<long>(
+                tenant,
+                string.Format(CultureInfo.InvariantCulture, forged, tenant, "'9000000000000000000'")
+            )
+        );
+        await Assert
+            .That(
+                await app.ScalarAsRuntimeAsync<long>(
+                    tenant,
+                    string.Format(CultureInfo.InvariantCulture, forged, tenant, "pg_current_xact_id()")
+                )
+            )
+            .IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task Migrator_RunAgain_WaitsForNobodyWhoIsWriting()
+    {
+        var tenant = await app.NewTenantAsync();
+        await using var writer = new NpgsqlConnection(app.RuntimeConnectionString);
+        await writer.OpenAsync();
+        await using var work = await writer.BeginTransactionAsync();
+        await using var write = new NpgsqlCommand(
+            $"SELECT set_config('app.tenant_id', '{tenant}', true); {Entry(Guid.CreateVersion7(), tenant)}",
+            writer,
+            work
+        );
+        await write.ExecuteNonQueryAsync();
+
+        await app.MigrateAsync(FrappeApp.RuntimeRole, services =>
+            services.Configure<MigratorOptions>(options => options.LockTimeout = TimeSpan.FromMilliseconds(200))
+        );
+    }
+
+    [Test]
+    public async Task PeriodsThatComeAndGo_CancelNobodysWork()
+    {
+        var tenant = await app.NewTenantAsync();
+        foreach (var month in Enumerable.Range(1, 8))
+            await CreatePeriodsAsync(2023, month);
+
+        using var stop = new CancellationTokenSource();
+        var writers = Enumerable.Range(0, 12).Select(_ => WriteUntilAsync(tenant, stop.Token)).ToArray();
+        try
+        {
+            foreach (var month in Enumerable.Range(1, 8))
+                await app.ScalarAsAuditorAsync<bool>(
+                    $"SELECT platform.audit_drop_period('activity', '2023-{month:00}-01')"
+                );
+
+            await app.ScalarAsAuditorAsync<int>("SELECT platform.audit_add_periods(12)");
+        }
+        finally
+        {
+            await stop.CancelAsync();
+        }
+
+        await Assert.That((await Task.WhenAll(writers)).Sum()).IsGreaterThan(0);
+    }
+
+    [Test]
+    public async Task PeriodOfWhatPointsToAnEntry_GoesAlsoWithoutTheOneOfTheEntries()
+    {
+        await app.ExecuteAsOwnerAsync(
+            "CREATE TABLE platform.audit_targets_access_202201 PARTITION OF platform.audit_targets_access FOR VALUES FROM ('2022-01-01 00:00+00') TO ('2022-02-01 00:00+00')"
+        );
+
+        await app.ScalarAsAuditorAsync<bool>("SELECT platform.audit_drop_period('access', '2022-01-01')");
+
+        await Assert
+            .That(
+                await app.ScalarAsOwnerAsync<bool>("SELECT to_regclass('platform.audit_targets_access_202201') IS NULL")
+            )
+            .IsTrue();
     }
 
     [Test]
@@ -295,6 +415,36 @@ public sealed class AuditStoreTests(WidgetsApp app)
         var id = Guid.CreateVersion7();
         await app.ScalarAsRuntimeAsync<long>(tenant, Entry(id, tenant, at, stream, actor));
         return id;
+    }
+
+    /// <summary>Writes entry by entry, as a unit of work does: first what happened, and then what it touched.</summary>
+    private async Task<int> WriteUntilAsync(TenantId tenant, CancellationToken stop)
+    {
+        var written = 0;
+        await using var connection = new NpgsqlConnection(app.RuntimeConnectionString);
+        await connection.OpenAsync(CancellationToken.None);
+        while (!stop.IsCancellationRequested)
+        {
+            var id = Guid.CreateVersion7();
+            await using var work = await connection.BeginTransactionAsync(CancellationToken.None);
+            foreach (
+                var sql in (string[])
+                    [
+                        $"SELECT set_config('app.tenant_id', '{tenant}', true)",
+                        $"INSERT INTO platform.audit_entries (stream, occurred_at, id, kind, result, tenant_id, action, operation_id, actor_type) VALUES ('activity', now(), '{id}', 'change', 'success', '{tenant}', 'a', '{id}', 'person')",
+                        $"INSERT INTO platform.audit_targets (stream, occurred_at, entry_id, ordinal, tenant_id, type, id) VALUES ('activity', now(), '{id}', 0, '{tenant}', 'a', '1')",
+                    ]
+            )
+            {
+                await using var command = new NpgsqlCommand(sql, connection, work);
+                await command.ExecuteNonQueryAsync(CancellationToken.None);
+            }
+
+            await work.CommitAsync(CancellationToken.None);
+            written++;
+        }
+
+        return written;
     }
 
     private Task<long> CountAsync(TenantId? tenant, string table) =>

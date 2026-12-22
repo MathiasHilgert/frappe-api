@@ -61,10 +61,26 @@ CREATE TABLE IF NOT EXISTS platform.audit_origins (
     CONSTRAINT pk_audit_origins PRIMARY KEY (part, occurred_at, entry_id)
 ) PARTITION BY LIST (part);
 
-CREATE INDEX IF NOT EXISTS ix_audit_entries_tenant ON platform.audit_entries (tenant_id, occurred_at DESC, id DESC);
-CREATE INDEX IF NOT EXISTS ix_audit_entries_actor ON platform.audit_entries (actor_type, actor_id, occurred_at DESC);
-CREATE INDEX IF NOT EXISTS ix_audit_entries_position ON platform.audit_entries (position);
-CREATE INDEX IF NOT EXISTS ix_audit_targets_target ON platform.audit_targets (tenant_id, type, id, occurred_at DESC);
+-- Asked for before it is made: CREATE INDEX IF NOT EXISTS stops every write to the table first, and looks afterwards.
+DO $$
+DECLARE
+    missing record;
+BEGIN
+    FOR missing IN
+        SELECT * FROM (VALUES
+            ('ix_audit_entries_tenant', 'audit_entries (tenant_id, occurred_at DESC, id DESC)'),
+            ('ix_audit_entries_actor', 'audit_entries (actor_type, actor_id, occurred_at DESC)'),
+            ('ix_audit_entries_initiator', 'audit_entries (initiator_type, initiator_id, occurred_at DESC)'),
+            ('ix_audit_entries_operation', 'audit_entries (operation_id)'),
+            ('ix_audit_entries_position', 'audit_entries (position)'),
+            ('ix_audit_targets_target', 'audit_targets (tenant_id, type, id, occurred_at DESC)')
+        ) AS wanted (name, columns)
+        WHERE to_regclass('platform.' || wanted.name) IS NULL
+    LOOP
+        EXECUTE format('CREATE INDEX %I ON platform.%s', missing.name, missing.columns);
+    END LOOP;
+END;
+$$;
 
 DO $$
 DECLARE
@@ -84,16 +100,20 @@ BEGIN
 END;
 $$;
 
+-- The functions run as the owner. Their search path names pg_temp and names it last: left out, it is searched first, and
+-- a type somebody makes there with the name of one used here would run what they want as the owner.
+
 -- Creates the periods from now until so many months ahead, and says how many were missing. A period whose rows are in
 -- the spare partition already stays there: they are kept and found, and only their end is another one.
 CREATE OR REPLACE FUNCTION platform.audit_add_periods(months integer) RETURNS integer
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog SET lock_timeout = '2s' AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp SET lock_timeout = '2s' AS $$
 DECLARE
     this_month date := date_trunc('month', now() AT TIME ZONE 'UTC')::date;
     this_week date := date_trunc('week', now() AT TIME ZONE 'UTC')::date;
     last_month date := (this_month + make_interval(months => months))::date;
     missing record;
     added integer := 0;
+    locked boolean := false;
 BEGIN
     IF months NOT BETWEEN 0 AND 24 THEN
         RAISE EXCEPTION 'The audit prepares from 0 to 24 months, not %.', months;
@@ -109,6 +129,12 @@ BEGIN
         ORDER BY 1, 3
     LOOP
         CONTINUE WHEN to_regclass(format('platform.%I', missing.name)) IS NOT NULL;
+        -- In the order whoever writes takes them, and all before the first change: one by one, each would wait for the other.
+        IF NOT locked THEN
+            LOCK TABLE platform.audit_entries, platform.audit_targets, platform.audit_origins IN ACCESS EXCLUSIVE MODE;
+            locked := true;
+        END IF;
+
         BEGIN
             EXECUTE format('CREATE TABLE platform.%I PARTITION OF platform.%I FOR VALUES FROM (%L) TO (%L)', missing.name, missing.branch, missing.starts || ' 00:00:00+00', missing.ends || ' 00:00:00+00');
             added := added + 1;
@@ -122,11 +148,16 @@ $$;
 
 -- Drops one period that is over, and says whether it was there. Nothing younger than thirty days is dropped, whoever asks.
 CREATE OR REPLACE FUNCTION platform.audit_drop_period(branch text, starts date) RETURNS boolean
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog SET lock_timeout = '2s' AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp SET lock_timeout = '2s' AS $$
 DECLARE
     ends timestamptz;
     suffix text;
 BEGIN
+    -- The name of a period says no era: one before Christ would have the name of one of today.
+    IF starts < date '2000-01-01' THEN
+        RAISE EXCEPTION 'The audit has no period of %.', starts;
+    END IF;
+
     IF branch = 'address' THEN
         ends := (starts + 7)::timestamp AT TIME ZONE 'UTC';
         suffix := branch || '_' || to_char(starts, 'YYYYMMDD');
@@ -150,12 +181,14 @@ BEGIN
         RETURN true;
     END IF;
 
+    -- In the order whoever writes takes them, or each would wait for the other.
+    EXECUTE format('LOCK TABLE platform.%I, platform.%I IN ACCESS EXCLUSIVE MODE', 'audit_entries_' || branch, 'audit_targets_' || branch);
+    -- What points to an entry goes first, or the reference between them refuses. It may be the only one there is.
+    EXECUTE format('DROP TABLE IF EXISTS platform.%I', 'audit_targets_' || suffix);
     IF to_regclass(format('platform.%I', 'audit_entries_' || suffix)) IS NULL THEN
         RETURN false;
     END IF;
 
-    -- What points to an entry goes first, or the reference between them refuses.
-    EXECUTE format('DROP TABLE platform.%I', 'audit_targets_' || suffix);
     EXECUTE format('ALTER TABLE platform.%I DETACH PARTITION platform.%I', 'audit_entries_' || branch, 'audit_entries_' || suffix);
     EXECUTE format('DROP TABLE platform.%I', 'audit_entries_' || suffix);
     RETURN true;
@@ -164,7 +197,7 @@ $$;
 
 -- Empties what is personal in every entry of an actor, and says in how many. What they did stays, with their id.
 CREATE OR REPLACE FUNCTION platform.audit_erase_actor(erased_type text, erased_id text) RETURNS bigint
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
     emptied bigint;
 BEGIN

@@ -30,7 +30,10 @@ internal static class AuditSchema
 
     public static IReadOnlyList<AuditPolicy> Policies { get; } =
     [
-        .. Tables.Select(table => new AuditPolicy(table, "own_added", IsToAdd: true, IsOfAuditor: false, OwnToAdd)),
+        // The seal goes by the transaction of each entry, so whoever writes it does not choose it.
+        new(Entries, "own_added", IsToAdd: true, IsOfAuditor: false, OwnToAdd + " AND position = pg_current_xact_id()"),
+        new(Targets, "own_added", IsToAdd: true, IsOfAuditor: false, OwnToAdd),
+        new(Origins, "own_added", IsToAdd: true, IsOfAuditor: false, OwnToAdd),
         .. Tables.Select(table => new AuditPolicy(table, "all_read", IsToAdd: false, IsOfAuditor: true, "true")),
         new(Entries, "own_read", IsToAdd: false, IsOfAuditor: false, RowLevelSecurity.Predicate),
         new(Targets, "own_read", IsToAdd: false, IsOfAuditor: false, RowLevelSecurity.Predicate),

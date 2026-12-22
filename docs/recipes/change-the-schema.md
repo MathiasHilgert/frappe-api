@@ -78,7 +78,9 @@ is `audit.verified.txt`: read its difference as what somebody will be able to se
 | `[NotAudited("why")]`, on the property or on the whole aggregate | Nothing |
 
 Nothing writes to the audit yet. It lives in `platform.audit_entries`, `platform.audit_targets` and `platform.audit_origins`: the
-application adds to them and reads those of its tenant, and only the role `frappe_auditor` reads the rest.
+application adds to them and reads those of its tenant, and only the role `frappe_auditor` reads the rest. A new database gets
+that role from `deploy/postgres/10-roles.sh`. One that existed before does not, and the Migrator stops and says so: whoever owns
+the database creates it, once, with the statement in that file.
 
 ## Rules
 

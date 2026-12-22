@@ -15,26 +15,31 @@ namespace Frappe.Platform.Persistence.Internal.Audit;
 )]
 internal static class AuditMigrator
 {
-    // Every right that is not one of these is one too many, on the tables and on each of their partitions.
+    // Every right that is not one of these is one too many, on the tables and on each of their partitions. A role has the
+    // rights of every role it is a member of: at once, or one SET ROLE away.
     private const string ExcessSql = """
         WITH store AS (
-            SELECT parent, tree.relid, tree.level
+            SELECT tree.relid, tree.level
             FROM unnest($3::text[]) AS parent, pg_partition_tree(('platform.' || parent)::regclass) AS tree
+        ),
+        acting AS (
+            SELECT who, role.oid AS role FROM unnest(ARRAY[$1, $2]) AS who, pg_roles AS role WHERE pg_has_role(who, role.oid, 'MEMBER')
         )
-        SELECT relid::regclass::text || ' can be changed by ' || who
-        FROM store, unnest(ARRAY[$1, $2]) AS who
-        WHERE has_table_privilege(who, relid, 'UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN')
-           OR has_any_column_privilege(who, relid, 'UPDATE, REFERENCES')
-           OR (who = $2 AND (has_table_privilege(who, relid, 'INSERT') OR has_any_column_privilege(who, relid, 'INSERT')))
-        UNION ALL
+        SELECT DISTINCT relid::regclass::text || ' can be changed by ' || who
+        FROM store, acting
+        WHERE has_table_privilege(role, relid, 'UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN')
+           OR has_any_column_privilege(role, relid, 'UPDATE, REFERENCES')
+           OR (who = $2 AND (has_table_privilege(role, relid, 'INSERT') OR has_any_column_privilege(role, relid, 'INSERT')))
+        UNION
         SELECT relid::regclass::text || ' can be reached by ' || who || ' around the policies'
-        FROM store, unnest(ARRAY[$1, $2]) AS who
+        FROM store, acting
         WHERE level > 0
-          AND (has_table_privilege(who, relid, 'SELECT, INSERT') OR has_any_column_privilege(who, relid, 'SELECT, INSERT'))
-        UNION ALL
+          AND (has_table_privilege(role, relid, 'SELECT, INSERT') OR has_any_column_privilege(role, relid, 'SELECT, INSERT'))
+        UNION
         SELECT 'platform.' || name || ' can be run by ' || $1
-        FROM unnest($4::text[]) AS name WHERE has_function_privilege($1, 'platform.' || name, 'EXECUTE')
-        UNION ALL
+        FROM unnest($4::text[]) AS name, acting
+        WHERE who = $1 AND has_function_privilege(role, 'platform.' || name, 'EXECUTE')
+        UNION
         SELECT $1 || ' can act as ' || $2 WHERE pg_has_role($1, $2, 'MEMBER')
         """;
 
@@ -179,7 +184,7 @@ internal static class AuditMigrator
             await ExecuteAsync(
                 connection,
                 $"""
-                CREATE TEMP TABLE {table}_reference (tenant_id uuid, part text) ON COMMIT DROP;
+                CREATE TEMP TABLE {table}_reference (tenant_id uuid, part text, position xid8) ON COMMIT DROP;
                 ALTER TABLE {reference} ENABLE ROW LEVEL SECURITY;
                 {string.Join('\n', policies)}
                 """,
