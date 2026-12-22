@@ -20,8 +20,11 @@ internal sealed class EmailCode
     /// <summary>Which code of its request it is: another number is another code.</summary>
     public int Number { get; private set; }
 
-    /// <summary>How many times somebody tried to guess it, or typed it.</summary>
-    public int Tries { get; private set; }
+    /// <summary>
+    /// The times somebody tried to guess it, or typed it. Each one has a name, so the one whose answer was lost is not
+    /// counted again.
+    /// </summary>
+    public IReadOnlyList<Guid> Tries { get; private set; } = [];
 
     public DateTimeOffset SentAt { get; private set; }
 
@@ -33,6 +36,9 @@ internal sealed class EmailCode
 
     public bool IsExpired(DateTimeOffset now) => now >= ExpiresAt;
 
+    /// <summary>Whether giving it right would work. One that would not is not worth a mail.</summary>
+    public bool IsGood(DateTimeOffset now) => !IsExpired(now) && Tries.Count < MaxTries;
+
     /// <summary>
     /// The same code again, good for as long as a new one and with the tries it had left. Only one that is no longer
     /// good is replaced: a person with two mails open types either.
@@ -42,10 +48,10 @@ internal sealed class EmailCode
         if (now < NextAt)
             return CodeErrors.TooSoon(NextAt - now);
 
-        if (IsExpired(now) || Tries >= MaxTries)
+        if (!IsGood(now))
         {
             Number++;
-            Tries = 0;
+            Tries = [];
         }
 
         SentAt = now;
@@ -56,15 +62,20 @@ internal sealed class EmailCode
     /// Counts a try. It is kept before the code is compared, so whoever sends many at once gets no more tries than
     /// whoever sends them one by one.
     /// </summary>
-    public Result CountTry(DateTimeOffset now)
+    /// <param name="attempt">Which try it is. The same one again is counted once.</param>
+    /// <param name="now">When.</param>
+    public Result CountTry(Guid attempt, DateTimeOffset now)
     {
+        if (Tries.Contains(attempt))
+            return Result.Success;
+
         if (IsExpired(now))
             return CodeErrors.Expired;
 
-        if (Tries >= MaxTries)
+        if (Tries.Count >= MaxTries)
             return CodeErrors.Spent;
 
-        Tries++;
+        Tries = [.. Tries, attempt];
         return Result.Success;
     }
 }

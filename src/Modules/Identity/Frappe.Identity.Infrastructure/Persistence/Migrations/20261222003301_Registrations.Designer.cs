@@ -462,8 +462,9 @@ partial class _20261222003301_Registrations
                             .HasColumnType("timestamp with time zone")
                             .HasColumnName("code_sent_at");
 
-                        b1.Property<int>("Tries")
-                            .HasColumnType("integer")
+                        b1.PrimitiveCollection<Guid[]>("Tries")
+                            .IsRequired()
+                            .HasColumnType("uuid[]")
                             .HasColumnName("code_tries");
 
                         b1.HasKey("RegistrationId");

@@ -127,6 +127,9 @@ public sealed class RetriedRegistrationTests
         public Task<Registration?> GetAsync(RegistrationId id, CancellationToken cancellationToken) =>
             Task.FromResult(Kept.SingleOrDefault(one => one.Id == id));
 
+        public Task<Registration?> GetHeldAsync(RegistrationId id, CancellationToken cancellationToken) =>
+            GetAsync(id, cancellationToken);
+
         public void Add(Registration registration) => Kept.Add(registration);
 
         public Task<IReadOnlyList<CurrentLegalDocument>> ListAsync(

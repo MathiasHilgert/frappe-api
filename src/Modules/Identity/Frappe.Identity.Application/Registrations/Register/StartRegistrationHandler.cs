@@ -31,7 +31,10 @@ internal sealed class StartRegistrationHandler(
             cancellationToken
         );
         if (await registrations.GetAsync(id, cancellationToken) is { } landed)
+        {
+            afterCommit.MeasureAsked(CodePurpose.Registration);
             return RegistrationResponse.Of(landed);
+        }
 
         var registrant = command.Registrant;
         var current = await documents.ListAsync(time.GetUtcNow(), cancellationToken);
@@ -52,7 +55,7 @@ internal sealed class StartRegistrationHandler(
 
         var registration = Registration.Start(id, registrant, command.PasswordHash, time.GetUtcNow());
         registrations.Add(registration);
-        afterCommit.Run(() => IdentityTelemetry.Code(CodePurpose.Registration, CodeOutcome.Asked));
+        afterCommit.MeasureAsked(CodePurpose.Registration);
         return RegistrationResponse.Of(registration);
     }
 

@@ -189,8 +189,16 @@ groups:
     rules:
       - alert: FrappeIdentityLeakCheckDown
         expr: |-
-          sum(increase(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[30m])) > 0
-          and sum(increase(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[30m] offset 30m)) > 0
+          sum(
+            (frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}
+              unless frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"} offset 30m)
+            or increase(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[30m])
+          ) > 0
+          and sum(
+            (frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"} offset 30m
+              unless frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"} offset 1h)
+            or increase(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[30m] offset 30m)
+          ) > 0
           unless sum(
             (frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"}
               unless frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"} offset 1h)

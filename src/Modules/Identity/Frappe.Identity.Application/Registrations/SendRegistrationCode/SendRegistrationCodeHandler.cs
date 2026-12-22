@@ -20,7 +20,7 @@ internal sealed class SendRegistrationCodeHandler(
         CancellationToken cancellationToken
     )
     {
-        if (await registrations.GetAsync(command.RegistrationId, cancellationToken) is not { } registration)
+        if (await registrations.GetHeldAsync(command.RegistrationId, cancellationToken) is not { } registration)
             return RegistrationErrors.NotFound;
 
         // The commit may land and its answer be lost: the code was sent then, a moment ago, and it was this request.
@@ -30,7 +30,10 @@ internal sealed class SendRegistrationCodeHandler(
             cancellationToken
         );
         if (registration.Code.SentAt != before)
+        {
+            afterCommit.MeasureAsked(CodePurpose.Registration);
             return RegistrationResponse.Of(registration);
+        }
 
         var sent = registration.SendCodeAgain(time.GetUtcNow());
         if (sent.IsFailure)
@@ -44,7 +47,7 @@ internal sealed class SendRegistrationCodeHandler(
         if (refused is { } wait)
             return CodeErrors.TooSoon(wait);
 
-        afterCommit.Run(() => IdentityTelemetry.Code(CodePurpose.Registration, CodeOutcome.Asked));
+        afterCommit.MeasureAsked(CodePurpose.Registration);
         return RegistrationResponse.Of(registration);
     }
 }

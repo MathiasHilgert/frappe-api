@@ -26,14 +26,16 @@ internal sealed class RegistrationCodeComposer(
         var registration = await registrations.GetAsync(new(notification.RegistrationId), cancellationToken);
 
         // A mail that waited longer than its code lasts would only confuse: they already asked for another.
-        if (
-            registration is not { Email: { } email, GivenName: { } name }
-            || registration.Code.IsExpired(time.GetUtcNow())
-        )
+        var now = time.GetUtcNow();
+        if (registration is not { Email: { } email, GivenName: { } name } || registration.Code.IsExpired(now))
             return Result.Of<Notification?>(null);
 
         if (await subjects.FindByEmailAsync(email, cancellationToken) is { Account: { } account })
             return AccountExistsMail.Write(email, account.Locale, console.SignIn);
+
+        // Somebody spent its tries while the mail waited.
+        if (!registration.Code.IsGood(now))
+            return Result.Of<Notification?>(null);
 
         var code = codes.Of(registration.Id, registration.Code.Number);
         return ActivationMail.Write(email, name, code, registration.Locale, console.Activate(code));

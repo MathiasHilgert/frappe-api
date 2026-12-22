@@ -1,3 +1,4 @@
+using Frappe.Identity.Application.Passwords;
 using Frappe.Identity.Application.Ports;
 using Frappe.Identity.Domain.Registrations;
 using Frappe.Identity.Domain.Subjects;
@@ -17,12 +18,13 @@ internal sealed class RegisterHandler(
     IPasswordHasher hasher,
     ICurrentLocale current,
     IUnitOfWorkScope unitOfWork,
+    IOncePerRun once,
     ICommandHandler<StartRegistration, Result<RegistrationResponse>> start
 ) : ICommandHandler<Register, Result<RegistrationResponse>>
 {
     public async ValueTask<Result<RegistrationResponse>> Handle(Register command, CancellationToken cancellationToken)
     {
-        if (await leaked.HasAsync(command.Password, cancellationToken))
+        if (await once.IsLeakedAsync(leaked, command.Password, cancellationToken))
             return NewPassword.Leaked;
 
         Registrant registrant = new(

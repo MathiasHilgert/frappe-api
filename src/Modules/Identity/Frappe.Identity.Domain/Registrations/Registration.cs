@@ -79,7 +79,7 @@ internal sealed class Registration : AggregateRoot<RegistrationId>
         return sent;
     }
 
-    public Result CountTry(DateTimeOffset now) => Code.CountTry(now);
+    public Result CountTry(Guid attempt, DateTimeOffset now) => Code.CountTry(attempt, now);
 
     /// <summary>They accepted when they registered, not when they gave the code.</summary>
     public IEnumerable<LegalAcceptance> Acceptances() =>

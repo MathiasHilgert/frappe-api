@@ -172,7 +172,7 @@ public sealed class RegistrationTests(IdentityApp app)
     }
 
     [Test]
-    public async Task ManyWrongCodesAtOnce_GetNoMoreThanFiveTries()
+    public async Task ManyWrongCodesAtOnce_GetFiveTries_AndNobodyIsToldToTryAgain()
     {
         var email = RegistrationSteps.NewAddress();
         using var client = app.Http();
@@ -181,16 +181,15 @@ public sealed class RegistrationTests(IdentityApp app)
 
         var answers = await Task.WhenAll(Enumerable.Range(0, 30).Select(_ => client.ConfirmAsync(registration, wrong)));
 
-        var compared = 0;
+        List<string> codes = [];
         foreach (var answer in answers)
         {
-            var code = await answer.CodeOfProblemAsync();
-            compared += string.Equals(code, "identity.code.rejected", StringComparison.Ordinal) ? 1 : 0;
+            codes.Add(await answer.CodeOfProblemAsync());
             answer.Dispose();
         }
 
-        await Assert.That(compared).IsLessThanOrEqualTo(5);
-        await Assert.That(compared).IsGreaterThan(0);
+        await Assert.That(codes.Count(code => code is "identity.code.rejected")).IsEqualTo(5);
+        await Assert.That(codes.Count(code => code is "identity.code.spent")).IsEqualTo(25);
     }
 
     [Test]

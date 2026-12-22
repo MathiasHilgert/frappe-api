@@ -1,4 +1,5 @@
 using System.Net;
+using Frappe.Platform.Testing;
 
 namespace Frappe.Identity.IntegrationTests.Registrations;
 
@@ -42,6 +43,72 @@ public sealed class LostConnectionTests(LostConnectionApp app)
 
         await Assert.That(await WasLostAsync()).IsTrue();
         await Assert.That(confirmed.StatusCode).IsEqualTo(HttpStatusCode.Created);
+    }
+
+    [Test]
+    public async Task LastTryWhoseAnswerIsLost_IsCountedOnce_AndOpensTheSession()
+    {
+        var email = RegistrationSteps.NewAddress();
+        using var client = app.Http();
+        var registration = await client.RegisteredAsync(email);
+        var code = await app.CodeAsync(email);
+        for (var index = 0; index < 4; index++)
+        {
+            using var wrong = await client.ConfirmAsync(registration, RegistrationSteps.Wrong(code));
+            await Assert.That(wrong.StatusCode).IsEqualTo(HttpStatusCode.UnprocessableEntity);
+        }
+
+        app.LoseTheAnswerOf(commit: 1);
+        using var confirmed = await client.ConfirmAsync(registration, code);
+
+        await Assert.That(confirmed.StatusCode).IsEqualTo(HttpStatusCode.Created);
+        var tries = await app.ScalarAsOwnerAsync<int>(
+            $"SELECT cardinality(code_tries) FROM identity.registrations WHERE id = '{registration}'"
+        );
+        await Assert.That(tries).IsEqualTo(5);
+    }
+
+    [Test]
+    public async Task PasswordOfARegistrationThatLanded_IsNotJudgedAgain()
+    {
+        using var client = app.Http();
+        app.LoseTheAnswerOf(commit: 1);
+
+        using var landed = await client.RegisterAsync(RegistrationSteps.NewAddress(), LeaksServer.LeakedLater);
+        using var another = await client.RegisterAsync(RegistrationSteps.NewAddress(), LeaksServer.LeakedLater);
+
+        await Assert.That(landed.StatusCode).IsEqualTo(HttpStatusCode.Accepted);
+        await Assert.That(await another.CodeOfProblemAsync()).IsEqualTo("identity.password.leaked");
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task CodeAskedFor_IsMeasuredOnce_WhetherTheWriteLandedOrNot(bool lands)
+    {
+        using var client = app.Http();
+        using MetricRecorder codes = new("frappe.identity.codes", everywhere: true);
+
+        await LoseAsync("INSERT");
+        var registration = await client.RegisteredAsync(RegistrationSteps.NewAddress(PatientAllowance.Prefix));
+        var asked = codes.Measurements.Count;
+        await app.ExecuteAsOwnerAsync(
+            $"UPDATE identity.registrations SET code_sent_at = code_sent_at - interval '2 minutes' WHERE id = '{registration}'"
+        );
+        await LoseAsync("UPDATE");
+        using var again = await client.AskAgainAsync(registration);
+
+        await Assert.That(asked).IsEqualTo(1);
+        await Assert.That(again.StatusCode).IsEqualTo(HttpStatusCode.Accepted);
+        await Assert.That(codes.Measurements.Count).IsEqualTo(2);
+
+        async Task LoseAsync(string write)
+        {
+            if (lands)
+                app.LoseTheAnswerOf(commit: 1);
+            else
+                await LoseOnceAsync("registrations", write);
+        }
     }
 
     [Test]

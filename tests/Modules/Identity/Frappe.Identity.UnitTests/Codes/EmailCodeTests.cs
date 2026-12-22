@@ -12,9 +12,11 @@ public sealed class EmailCodeTests
     {
         var code = EmailCode.First(Noon);
 
-        await Assert.That(code.CountTry(Noon.AddMinutes(15).AddTicks(-1)).IsSuccess).IsTrue();
-        await Assert.That(code.CountTry(Noon.AddMinutes(15)).Error.Code).IsEqualTo(CodeErrors.ExpiredCode);
-        await Assert.That(code.Tries).IsEqualTo(1);
+        await Assert.That(code.CountTry(Guid.NewGuid(), Noon.AddMinutes(15).AddTicks(-1)).IsSuccess).IsTrue();
+        await Assert
+            .That(code.CountTry(Guid.NewGuid(), Noon.AddMinutes(15)).Error.Code)
+            .IsEqualTo(CodeErrors.ExpiredCode);
+        await Assert.That(code.Tries.Count).IsEqualTo(1);
     }
 
     [Test]
@@ -22,9 +24,31 @@ public sealed class EmailCodeTests
     {
         var code = Tried(5);
 
-        await Assert.That(code.CountTry(Noon).Error.Code).IsEqualTo(CodeErrors.SpentCode);
-        await Assert.That(code.Tries).IsEqualTo(5);
+        await Assert.That(code.CountTry(Guid.NewGuid(), Noon).Error.Code).IsEqualTo(CodeErrors.SpentCode);
+        await Assert.That(code.Tries.Count).IsEqualTo(5);
     }
+
+    [Test]
+    public async Task SameTry_IsCountedOnce_AndGoesOnThoughItWasTheLast()
+    {
+        var code = Tried(4);
+        var last = Guid.NewGuid();
+
+        var first = code.CountTry(last, Noon);
+        var again = code.CountTry(last, Noon.AddMinutes(15));
+
+        await Assert.That(first.IsSuccess).IsTrue();
+        await Assert.That(again.IsSuccess).IsTrue();
+        await Assert.That(code.Tries.Count).IsEqualTo(5);
+        await Assert.That(code.CountTry(Guid.NewGuid(), Noon).Error.Code).IsEqualTo(CodeErrors.SpentCode);
+    }
+
+    [Test]
+    [Arguments(4, 14, true)]
+    [Arguments(5, 14, false)]
+    [Arguments(0, 15, false)]
+    public async Task Code_IsGood_WhileItHasATryLeftAndTime(int tries, int minutes, bool good) =>
+        await Assert.That(Tried(tries).IsGood(Noon.AddMinutes(minutes))).IsEqualTo(good);
 
     [Test]
     public async Task AskingAgain_SendsTheSameCode_GoodForAnotherFifteenMinutes_WithTheTriesItHadLeft()
@@ -35,7 +59,7 @@ public sealed class EmailCodeTests
 
         await Assert.That(sent.IsSuccess).IsTrue();
         await Assert.That(code.Number).IsEqualTo(1);
-        await Assert.That(code.Tries).IsEqualTo(4);
+        await Assert.That(code.Tries.Count).IsEqualTo(4);
         await Assert.That(code.ExpiresAt).IsEqualTo(Noon.AddMinutes(25));
         await Assert.That(code.NextAt).IsEqualTo(Noon.AddMinutes(11));
     }
@@ -51,7 +75,7 @@ public sealed class EmailCodeTests
 
         await Assert.That(sent.IsSuccess).IsTrue();
         await Assert.That(code.Number).IsEqualTo(2);
-        await Assert.That(code.Tries).IsEqualTo(0);
+        await Assert.That(code.Tries.Count).IsEqualTo(0);
     }
 
     [Test]
@@ -80,7 +104,10 @@ public sealed class EmailCodeTests
     private static EmailCode Tried(int times)
     {
         var code = EmailCode.First(Noon);
-        var counted = Enumerable.Range(0, times).Select(_ => code.CountTry(Noon)).Count(one => one.IsSuccess);
+        var counted = Enumerable
+            .Range(0, times)
+            .Select(_ => code.CountTry(Guid.NewGuid(), Noon))
+            .Count(one => one.IsSuccess);
         return counted == times ? code : throw new InvalidOperationException("A try was refused.");
     }
 }

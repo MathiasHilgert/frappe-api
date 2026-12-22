@@ -24,7 +24,7 @@ internal sealed partial class _20261222003301_Registrations : Migration
                 privacy = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
                 registered_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                 code_number = table.Column<int>(type: "integer", nullable: false),
-                code_tries = table.Column<int>(type: "integer", nullable: false),
+                code_tries = table.Column<Guid[]>(type: "uuid[]", nullable: false),
                 code_sent_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                 created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                 created_by = table.Column<string>(type: "text", nullable: false),
