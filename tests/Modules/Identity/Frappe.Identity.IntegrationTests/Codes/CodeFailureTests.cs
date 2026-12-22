@@ -24,7 +24,7 @@ public sealed class CodeFailureTests(IdentityApp app)
         using var client = app.Http();
         await GuessAsync(client, person.Email, resets: 4);
         var reset = await client.ForgottenAsync(person.Email);
-        var right = await app.CodeAsync(person.Email, mails: 6);
+        var right = RightOf(reset);
 
         using var refused = await client.ResetAsync(reset, right);
         using var registered = await client.ConfirmAsync(await client.RegisteredAsync(person.Email), "000000");
@@ -35,6 +35,28 @@ public sealed class CodeFailureTests(IdentityApp app)
         await Assert.That(refused.Headers.RetryAfter!.Delta!.Value).IsGreaterThan(TimeSpan.FromHours(1));
         await Assert.That(await registered.CodeOfProblemAsync()).IsEqualTo("identity.code.too_many_failures");
         await Assert.That(signedIn.StatusCode).IsEqualTo(HttpStatusCode.Created);
+    }
+
+    [Test]
+    public async Task ManyCodesAtOnce_CountOnlyTheOnesThatWereCompared()
+    {
+        var nobody = RegistrationSteps.NewAddress(PatientAllowance.Prefix);
+        using var client = app.Http();
+        for (var index = 0; index < 3; index++)
+        {
+            var reset = await client.ForgottenAsync(nobody);
+            var wrong = WrongOf(reset);
+            foreach (
+                var answer in await Task.WhenAll(Enumerable.Range(0, 12).Select(_ => client.ResetAsync(reset, wrong)))
+            )
+                answer.Dispose();
+        }
+
+        // Fifteen of the twenty are spent, and not one more: these five are compared too.
+        await GuessAsync(client, nobody, resets: 1);
+        using var refused = await client.ResetAsync(await client.ForgottenAsync(nobody), "000000");
+
+        await Assert.That(await refused.CodeOfProblemAsync()).IsEqualTo("identity.code.too_many_failures");
     }
 
     [Test]
@@ -57,14 +79,10 @@ public sealed class CodeFailureTests(IdentityApp app)
 
         await GuessAsync(client, person.Email, resets: 3);
         var first = await client.ForgottenAsync(person.Email);
-        using var recovered = await client.ResetAsync(first, await app.CodeAsync(person.Email, mails: 5));
+        using var recovered = await client.ResetAsync(first, RightOf(first));
         await GuessAsync(client, person.Email, resets: 3);
         var second = await client.ForgottenAsync(person.Email);
-        using var again = await client.ResetAsync(
-            second,
-            await app.CodeAsync(person.Email, mails: 9),
-            "una tercera frase"
-        );
+        using var again = await client.ResetAsync(second, RightOf(second), "una tercera frase");
 
         await Assert.That(recovered.StatusCode).IsEqualTo(HttpStatusCode.Created);
         await Assert.That(again.StatusCode).IsEqualTo(HttpStatusCode.Created);
@@ -81,7 +99,7 @@ public sealed class CodeFailureTests(IdentityApp app)
         await GuessAsync(client, email, resets: 3);
 
         var reset = await client.ForgottenAsync(email);
-        using var recovered = await client.ResetAsync(reset, await app.CodeAsync(email, mails: 5));
+        using var recovered = await client.ResetAsync(reset, RightOf(reset));
 
         await Assert.That(recovered.StatusCode).IsEqualTo(HttpStatusCode.Created);
     }
@@ -103,7 +121,7 @@ public sealed class CodeFailureTests(IdentityApp app)
                 )
             );
         var reset = await client.ForgottenAsync(person.Email);
-        using var back = await client.ResetAsync(reset, await app.CodeAsync(person.Email, mails: 3));
+        using var back = await client.ResetAsync(reset, RightOf(reset));
 
         await Assert.That(given.Error).IsNull();
         await Assert.That(back.StatusCode).IsEqualTo(HttpStatusCode.Created);
@@ -123,6 +141,9 @@ public sealed class CodeFailureTests(IdentityApp app)
         }
     }
 
-    private string WrongOf(Guid reset) =>
-        RegistrationSteps.Wrong(app.Services.GetRequiredService<ICodes>().Of(new PasswordResetId(reset), 1).Value);
+    private string WrongOf(Guid reset) => RegistrationSteps.Wrong(RightOf(reset));
+
+    // Worked out and not read from the mail: one whose tries are spent before it is written is not sent.
+    private string RightOf(Guid reset) =>
+        app.Services.GetRequiredService<ICodes>().Of(new PasswordResetId(reset), 1).Value;
 }
