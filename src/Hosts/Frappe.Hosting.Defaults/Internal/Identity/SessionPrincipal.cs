@@ -8,6 +8,8 @@ internal sealed record SessionPrincipal(PrincipalKind Kind, string? SubjectId, T
 {
     public static SessionPrincipal Anonymous { get; } = new(PrincipalKind.Anonymous, SubjectId: null, TenantId: null);
 
+    public Actor Actor { get; init; } = Actor.Of(Kind, SubjectId);
+
     public string? SessionId { get; init; }
 
     public DateTimeOffset? ProvenAt { get; init; }

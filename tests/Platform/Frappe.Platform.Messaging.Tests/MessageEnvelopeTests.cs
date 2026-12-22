@@ -1,3 +1,4 @@
+using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Domain;
 
@@ -19,6 +20,7 @@ public sealed class MessageEnvelopeTests
         AggregateVersion = 7,
         ExpiresAt = new DateTimeOffset(2026, 3, 4, 5, 7, 0, TimeSpan.Zero),
         Locale = Locale.Create("es-AR").Value,
+        Initiator = new ActorReference("person", "0193b3a0-0000-7000-8000-000000000004"),
     };
 
     [Test]
@@ -42,6 +44,8 @@ public sealed class MessageEnvelopeTests
         await Assert.That(headers["ce-tenantid"]).IsEqualTo("0193b3a0-0000-7000-8000-00000000000a");
         await Assert.That(headers["ce-aggregateversion"]).IsEqualTo("7");
         await Assert.That(headers["ce-locale"]).IsEqualTo("es-AR");
+        await Assert.That(headers["ce-initiatortype"]).IsEqualTo("person");
+        await Assert.That(headers["ce-initiatorid"]).IsEqualTo("0193b3a0-0000-7000-8000-000000000004");
     }
 
     [Test]
@@ -56,6 +60,7 @@ public sealed class MessageEnvelopeTests
                 AggregateVersion = null,
                 ExpiresAt = null,
                 Locale = null,
+                Initiator = null,
             }
         ).ToHeaders();
 
@@ -98,6 +103,20 @@ public sealed class MessageEnvelopeTests
 
         await Assert.That(read).IsFalse();
         await Assert.That(missing).IsEqualTo(attribute);
+    }
+
+    [Test]
+    public async Task Initiator_WithNoId_IsStillSomebody_AndAnIdOfNoKindIsNobody()
+    {
+        var operated = Full with { Initiator = new ActorReference("operator", Id: null) };
+        Dictionary<string, string> headers = new(Full.ToHeaders(), StringComparer.Ordinal);
+        headers.Remove(MessageHeaders.InitiatorType);
+
+        MessageEnvelope.TryRead(operated.ToHeaders(), isGlobal: false, out var read, out _);
+        MessageEnvelope.TryRead(headers, isGlobal: false, out var unknown, out _);
+
+        await Assert.That(read).IsEqualTo(operated);
+        await Assert.That(unknown!.Initiator).IsNull();
     }
 
     [Test]

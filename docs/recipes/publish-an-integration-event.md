@@ -21,6 +21,8 @@ the commit, at least once.
 - It carries ids and plain values: no value object and no personal data. Readers ask the facade for the rest.
 - Once released, a version changes only by adding an optional property. Anything else is `OrderPlacedV2`, published
   beside the first until nobody reads it.
+- Its envelope says who started the work, by kind and id and never by name, also in a global event. It is there to be
+  written down: a subscriber decides nothing with it.
 - The name in `[Event("...")]` is permanent, whatever happens to the class.
 
 ## An event of no business

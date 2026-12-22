@@ -89,6 +89,8 @@ public sealed class EndedSessionTests
 
         public PrincipalKind Kind => PrincipalKind.User;
 
+        public Actor Actor => Actor.Of(Kind, SubjectId);
+
         public string? SubjectId => Subject.Id.Value.ToString("D");
 
         public string? SessionId => Session.Id.Value.ToString("D");

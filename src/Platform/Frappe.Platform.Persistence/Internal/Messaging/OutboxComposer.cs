@@ -64,6 +64,7 @@ internal sealed class OutboxComposer(MessageCatalog catalog, TimeProvider time)
                 TraceParent = Activity.Current?.Id,
                 // Nor the language of whoever caused it: what a global subscriber writes is read by everyone.
                 Locale = message.IsGlobal ? null : trigger.Locale,
+                Initiator = trigger.Initiator,
             };
 
         foreach (var context in contexts)

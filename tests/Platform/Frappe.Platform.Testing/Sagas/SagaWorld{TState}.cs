@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Frappe.Platform.Application.Abstractions;
+using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Application.Abstractions.Messaging;
 using Frappe.Platform.Application.Abstractions.Sagas;
 using Frappe.Platform.Domain;
@@ -29,6 +30,10 @@ internal sealed class SagaWorld<TState> : ISagaStore, IMessageSender, IMessageSc
     public string? MessageId => null;
 
     public string? CorrelationId => null;
+
+    public Guid? OperationId => null;
+
+    public ActorReference? Initiator => null;
 
     public long? ExpectedVersion => null;
 

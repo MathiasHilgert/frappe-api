@@ -79,7 +79,8 @@ internal sealed class PostgresOutboxStore(NpgsqlDataSource dataSource, TimeProvi
         await using var command = new NpgsqlCommand(
             $"""
             SELECT id, tenant_id, subject, source, payload, occurred_at, correlation_id, causation_id, trace_parent,
-                   aggregate_id, aggregate_version, expires_at, deliver_at, locale
+                   aggregate_id, aggregate_version, expires_at, deliver_at, locale,
+                   initiator_type, initiator_id
             FROM {table}
             WHERE published_at IS NULL AND error IS NULL
             ORDER BY id
@@ -130,6 +131,8 @@ internal sealed class PostgresOutboxStore(NpgsqlDataSource dataSource, TimeProvi
         Add(MessageHeaders.ExpiresAt, 11, Time);
         Add(MessageHeaders.DeliverAt, 12, Time);
         Add(MessageHeaders.Locale, 13, row.GetString);
+        Add(MessageHeaders.InitiatorType, 14, row.GetString);
+        Add(MessageHeaders.InitiatorId, 15, row.GetString);
         return new OutgoingMessage(id, row.GetString(2), headers, row.GetString(4));
     }
 

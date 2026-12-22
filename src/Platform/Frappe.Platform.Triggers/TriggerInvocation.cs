@@ -17,6 +17,9 @@ public sealed record TriggerInvocation
     /// <summary>The correlation id of the incoming message, passed on to the messages this run sends.</summary>
     public string? CorrelationId { get; init; }
 
+    /// <summary>Who started the chain the incoming message belongs to, when it says so. A caller starts their own.</summary>
+    public ActorReference? Initiator { get; init; }
+
     /// <summary>The W3C trace context of whatever caused this run, when it arrived in a message rather than in-process.</summary>
     public string? TraceParent { get; init; }
 

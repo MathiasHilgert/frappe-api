@@ -1,3 +1,4 @@
+using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Application.Abstractions.Messaging;
 using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Contracts;
@@ -95,6 +96,18 @@ public sealed class OutboxComposerTests
 
         await Assert.That(entry.Envelope.TenantId).IsEqualTo(Tenant);
         await Assert.That(entry.Envelope.Locale).IsEqualTo(Work.Spanish);
+    }
+
+    [Test]
+    public async Task EveryEvent_SaysWhoStartedTheWork_AlsoAGlobalOne()
+    {
+        var trip = new Trip(Guid.CreateVersion7());
+        trip.Book();
+        var driver = new Driver(Guid.CreateVersion7());
+        driver.Move();
+
+        await Assert.That(Compose(trip, Tenant).Single().Envelope.Initiator).IsEqualTo(Work.Ana);
+        await Assert.That(Compose(driver, tenant: null).Single().Envelope.Initiator).IsEqualTo(Work.Ana);
     }
 
     [Test]
@@ -258,6 +271,8 @@ public sealed class OutboxComposerTests
     {
         public static readonly Locale Spanish = Locale.Create("es").Value;
 
+        public static readonly ActorReference Ana = new(Actor.PersonType, "7f3a");
+
         public string? ModuleName => "platform";
 
         public string? MessageId => null;
@@ -267,5 +282,9 @@ public sealed class OutboxComposerTests
         public long? ExpectedVersion => null;
 
         public Locale? Locale => Spanish;
+
+        public Guid? OperationId => null;
+
+        public ActorReference? Initiator => Ana;
     }
 }

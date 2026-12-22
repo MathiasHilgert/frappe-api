@@ -12,6 +12,8 @@ public sealed record TenantScopedPrincipal(ICurrentPrincipal Session, TenantId T
 {
     public PrincipalKind Kind => Session.Kind;
 
+    public Actor Actor => Session.Actor;
+
     public string? SubjectId => Session.SubjectId;
 
     public string? SessionId => Session.SessionId;

@@ -1,6 +1,7 @@
 using Frappe.Identity.Application;
 using Frappe.Identity.Domain.Sessions;
 using Frappe.Platform.Application.Abstractions.Authorization;
+using Frappe.Platform.Persistence;
 using Npgsql;
 
 namespace Frappe.Identity.Infrastructure.Sessions;
@@ -9,7 +10,8 @@ namespace Frappe.Identity.Infrastructure.Sessions;
 /// Reads who holds a token. Every request asks the database, so a session that was closed stops working on the next
 /// one: nothing is kept in memory. It runs before any unit of work, on a connection of its own.
 /// </summary>
-internal sealed class SessionAuthenticator(NpgsqlDataSource dataSource, TimeProvider time) : IAuthenticator
+internal sealed class SessionAuthenticator(NpgsqlDataSource dataSource, IPersonalReader personal, TimeProvider time)
+    : IAuthenticator
 {
     /// <summary>
     /// How old the last use may get before it is written again: a session that works all day is a few writes.
@@ -17,9 +19,10 @@ internal sealed class SessionAuthenticator(NpgsqlDataSource dataSource, TimeProv
     public static readonly TimeSpan Precision = TimeSpan.FromMinutes(5);
 
     private const string Find = """
-        SELECT session.id, session.subject_id, session.proven_at, session.last_used_at
+        SELECT session.id, session.subject_id, session.proven_at, session.last_used_at, account.given_name, account.family_name
         FROM identity.sessions AS session
         JOIN identity.subjects AS subject ON subject.id = session.subject_id
+        LEFT JOIN identity.accounts AS account ON account.id = session.subject_id
         WHERE session.token_hash = $1
           AND session.last_used_at > $2
           AND session.opened_at > $3
@@ -59,9 +62,11 @@ internal sealed class SessionAuthenticator(NpgsqlDataSource dataSource, TimeProv
             if (!await row.ReadAsync(cancellationToken))
                 return null;
 
+            var subject = row.GetGuid(1);
             principal = new(
-                row.GetGuid(1),
+                subject,
                 row.GetGuid(0),
+                await NameAsync(row, subject, cancellationToken),
                 await row.GetFieldValueAsync<DateTimeOffset>(2, cancellationToken)
             );
             lastUsedAt = await row.GetFieldValueAsync<DateTimeOffset>(3, cancellationToken);
@@ -77,5 +82,20 @@ internal sealed class SessionAuthenticator(NpgsqlDataSource dataSource, TimeProv
         }
 
         return principal;
+    }
+
+    /// <summary>How they call themselves; none when they have no account.</summary>
+    private async Task<string?> NameAsync(NpgsqlDataReader row, Guid subject, CancellationToken cancellationToken)
+    {
+        List<string> names = [];
+        foreach (var column in (string[])["given_name", "family_name"])
+        {
+            var ordinal = row.GetOrdinal(column);
+            var stored = await row.IsDBNullAsync(ordinal, cancellationToken) ? null : row.GetString(ordinal);
+            if (personal.ReadInNoTenant("identity.accounts", column, subject, stored) is { } name)
+                names.Add(name);
+        }
+
+        return names.Count == 0 ? null : string.Join(' ', names);
     }
 }

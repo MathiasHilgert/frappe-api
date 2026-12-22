@@ -8,6 +8,8 @@ internal sealed record SystemPrincipal(TenantId? Tenant) : ICurrentPrincipal
 {
     public PrincipalKind Kind => PrincipalKind.System;
 
+    public Actor Actor => Actor.System;
+
     public string? SubjectId => "system";
 
     public string? SessionId => null;
