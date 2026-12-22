@@ -2,6 +2,7 @@ using Frappe.Identity.Application.Codes;
 using Frappe.Identity.Application.Ports;
 using Frappe.Identity.Domain.Codes;
 using Frappe.Identity.Domain.EmailChanges;
+using Frappe.Identity.Domain.Sessions;
 using Frappe.Identity.Domain.Subjects;
 using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Application.Abstractions.Authorization;
@@ -16,6 +17,7 @@ namespace Frappe.Identity.Application.EmailChanges.RequestEmailChange;
 internal sealed class RequestEmailChangeHandler(
     IEmailChangeRepository changes,
     ISubjectRepository subjects,
+    ISessionRepository sessions,
     ICodeAllowance allowance,
     IOncePerRun once,
     IAfterCommit afterCommit,
@@ -37,9 +39,15 @@ internal sealed class RequestEmailChangeHandler(
         if (await changes.GetAsync(id, cancellationToken) is { } landed)
             return EmailChangeResponse.Of(landed);
 
-        var subject = await subjects.GetAsync(caller.Subject(), cancellationToken);
+        // Held, so the sessions of the person do not end while this goes on: a change asked for by one that ended would
+        // be dated after it, and count.
+        var subject = await subjects.GetHeldAsync(caller.Subject(), cancellationToken);
         if (subject is not { Account.Email: { } current })
             return AccountErrors.NotFound;
+
+        var session = await sessions.GetAsync(caller.Session(), cancellationToken);
+        if (session is null || !session.IsStillOf(subject))
+            return SessionErrors.NotFound;
 
         if (current == command.Email)
             return EmailChangeErrors.Same;

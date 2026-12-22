@@ -5,7 +5,8 @@ using Command = Frappe.Identity.Application.Housekeeping.DeleteOldRequests.Delet
 
 namespace Frappe.Identity.Presentation.Housekeeping.DeleteOldRequests;
 
-[Schedule("0 30 7 * * ?"), Global]
+/// <summary>Every hour, because each run deletes a batch and anybody can ask for registrations.</summary>
+[Schedule("0 50 * * * ?"), Global]
 internal sealed class DeleteOldRequestsJob(ICommandHandler<Command, Result> handler) : IJob
 {
     public ValueTask<Result> Run(JobContext context, CancellationToken cancellationToken)
