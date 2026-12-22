@@ -20,7 +20,8 @@ texts.Get(nameof(BackupNamedTexts.Title), technician);
 
 ## Rules
 
-- No text of the system is written in C#, and none in the database.
+- No text of the system is written in C#, and none in the database. The terms and the privacy policy are not one: whoever
+  runs the platform writes and publishes them.
 - A language that lacks a text takes it from the more general one, and at last from English. Somebody from Colombia reads
   `es`.
 - Values go in as `{0}`, and every language uses the same ones.

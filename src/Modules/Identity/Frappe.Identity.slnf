@@ -1,0 +1,14 @@
+{
+  "solution": {
+    "path": "../../../Frappe.slnx",
+    "projects": [
+      "src/Modules/Identity/Frappe.Identity.Application/Frappe.Identity.Application.csproj",
+      "src/Modules/Identity/Frappe.Identity.Contracts/Frappe.Identity.Contracts.csproj",
+      "src/Modules/Identity/Frappe.Identity.Domain/Frappe.Identity.Domain.csproj",
+      "src/Modules/Identity/Frappe.Identity.Infrastructure/Frappe.Identity.Infrastructure.csproj",
+      "src/Modules/Identity/Frappe.Identity.Presentation/Frappe.Identity.Presentation.csproj",
+      "tests/Modules/Identity/Frappe.Identity.IntegrationTests/Frappe.Identity.IntegrationTests.csproj",
+      "tests/Modules/Identity/Frappe.Identity.UnitTests/Frappe.Identity.UnitTests.csproj"
+    ]
+  }
+}

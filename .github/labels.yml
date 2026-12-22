@@ -8,6 +8,9 @@
 - name: 'module: geo'
   color: '8957e5'
   description: "The Geo module"
+- name: 'module: identity'
+  color: '8957e5'
+  description: "The Identity module"
 
 # Platform
 - name: 'platform: analyzers'
