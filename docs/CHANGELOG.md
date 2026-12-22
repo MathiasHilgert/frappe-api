@@ -2,6 +2,27 @@
 
 One version for the whole monolith. release-please writes this file from the titles of the merged pull requests.
 
+## [0.4.0](https://github.com/MathiasHilgert/frappe-api/compare/v0.3.0...v0.4.0) (2026-12-22)
+
+
+### Features
+
+* **http:** serve what is the caller's own, and ask again who is there before a delicate change ([#68](https://github.com/MathiasHilgert/frappe-api/issues/68)) ([a2f3c57](https://github.com/MathiasHilgert/frappe-api/commit/a2f3c572ecf36a822a83380c3c2c7cc342c7c881))
+* **identity:** change the email and the profile, and give an account back to its owner ([#74](https://github.com/MathiasHilgert/frappe-api/issues/74)) ([123604f](https://github.com/MathiasHilgert/frappe-api/commit/123604f6ddd3e5cc0dd9c665cb460ff94b818517))
+* **identity:** publish the terms and the privacy policy people accept ([#70](https://github.com/MathiasHilgert/frappe-api/issues/70)) ([0760c63](https://github.com/MathiasHilgert/frappe-api/commit/0760c63235b09441ce1df9f5f4cf7dfc2dfbffff))
+* **identity:** recover and change the password, and prove again who is there ([#73](https://github.com/MathiasHilgert/frappe-api/issues/73)) ([dfc8bef](https://github.com/MathiasHilgert/frappe-api/commit/dfc8befc33d4e663f89e6b709b967404d57d69b1))
+* **identity:** register with an email and a password, and open a session with the code ([#71](https://github.com/MathiasHilgert/frappe-api/issues/71)) ([b657a87](https://github.com/MathiasHilgert/frappe-api/commit/b657a87bb922726763da8f8227f91c204ac8e53f))
+* **identity:** sign in with a password, and list and close the sessions ([#72](https://github.com/MathiasHilgert/frappe-api/issues/72)) ([41783ae](https://github.com/MathiasHilgert/frappe-api/commit/41783ae84ce316bdb515ce45e199e68d8bb460d0))
+* **identity:** stop the codes of an address after twenty wrong ones in a row ([#77](https://github.com/MathiasHilgert/frappe-api/issues/77)) ([62d5911](https://github.com/MathiasHilgert/frappe-api/commit/62d591124d068b0a02f9e27511428e8206f95bf5))
+* **identity:** tell other modules what happens to an account, and measure and watch it ([#75](https://github.com/MathiasHilgert/frappe-api/issues/75)) ([1193c3b](https://github.com/MathiasHilgert/frappe-api/commit/1193c3ba4dd5c7537f28f745856037a26a419135))
+* **notifications:** send mails with a design, and keep the texts in files by language ([#69](https://github.com/MathiasHilgert/frappe-api/issues/69)) ([93e7dbd](https://github.com/MathiasHilgert/frappe-api/commit/93e7dbd77d1a352705511fb5c37da0d8a11f27a5))
+* **persistence:** keep people who belong to no business in private tables ([#67](https://github.com/MathiasHilgert/frappe-api/issues/67)) ([d1eb6b4](https://github.com/MathiasHilgert/frappe-api/commit/d1eb6b4d1a681e0d34d6a28b62f786ccc3e4f7d3))
+
+
+### Fixes
+
+* **platform:** close what the identity work found around it ([#76](https://github.com/MathiasHilgert/frappe-api/issues/76)) ([797a2df](https://github.com/MathiasHilgert/frappe-api/commit/797a2dfdafac96cc36548a51229b427e9e5583d3))
+
 ## [0.3.0](https://github.com/MathiasHilgert/frappe-api/compare/v0.2.0...v0.3.0) (2026-12-21)
 
 
