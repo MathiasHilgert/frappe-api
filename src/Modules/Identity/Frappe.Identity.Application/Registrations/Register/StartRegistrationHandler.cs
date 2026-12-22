@@ -23,17 +23,8 @@ internal sealed class StartRegistrationHandler(
         CancellationToken cancellationToken
     )
     {
-        var registrant = command.Registrant;
-        var current = await documents.ListAsync(time.GetUtcNow(), cancellationToken);
-        if (
-            !IsInForce(current, LegalDocumentKind.Terms, registrant.Terms)
-            || !IsInForce(current, LegalDocumentKind.Privacy, registrant.Privacy)
-        )
-            return LegalErrors.Outdated;
-
         // The commit may land and its answer be lost: the registration is there, and running again must not make
-        // another
-        // with another code.
+        // another with another code, nor judge again what was right when it was made.
         var id = await once.RunAsync(
             nameof(RegistrationId),
             _ => ValueTask.FromResult(RegistrationId.New()),
@@ -41,6 +32,14 @@ internal sealed class StartRegistrationHandler(
         );
         if (await registrations.GetAsync(id, cancellationToken) is { } landed)
             return RegistrationResponse.Of(landed);
+
+        var registrant = command.Registrant;
+        var current = await documents.ListAsync(time.GetUtcNow(), cancellationToken);
+        if (
+            !IsInForce(current, LegalDocumentKind.Terms, registrant.Terms)
+            || !IsInForce(current, LegalDocumentKind.Privacy, registrant.Privacy)
+        )
+            return LegalErrors.Outdated;
 
         // Last, so whoever has to correct something does not have to wait to send it again.
         var refused = await once.RunAsync(

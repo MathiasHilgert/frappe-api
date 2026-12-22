@@ -28,6 +28,27 @@ public sealed class RetriedRegistrationTests
     }
 
     [Test]
+    public async Task RegistrationWhoseCommitLanded_IsAnsweredAgain_ThoughTheTermsChangedMeanwhile()
+    {
+        World world = new();
+        StartRegistrationHandler handler = new(world, world, world, world, world, world.Time);
+        StartRegistration command = new(Fixtures.Martina, new PasswordHash("$argon2id$hash"));
+
+        var lost = await handler.Handle(command, CancellationToken.None);
+        world.Terms = DocumentVersion.Create("another").Value;
+        var answered = await handler.Handle(command, CancellationToken.None);
+        World late = new() { Terms = world.Terms };
+        var outdated = await new StartRegistrationHandler(late, late, late, late, late, late.Time).Handle(
+            command,
+            CancellationToken.None
+        );
+
+        await Assert.That(answered.Value).IsEqualTo(lost.Value);
+        await Assert.That(world.Kept.Count).IsEqualTo(1);
+        await Assert.That(outdated.Error.Code).IsEqualTo(LegalErrors.OutdatedCode);
+    }
+
+    [Test]
     public async Task RegistrationThatWasRolledBack_IsMade_WithTheCodeItAlreadyTook()
     {
         World world = new();
@@ -89,6 +110,8 @@ public sealed class RetriedRegistrationTests
 
         public List<Registration> Kept { get; } = [];
 
+        public DocumentVersion Terms { get; set; } = Fixtures.Martina.Terms;
+
         public Registration Keep(RegistrationId? id = null)
         {
             var registration = Registration.Start(
@@ -111,7 +134,7 @@ public sealed class RetriedRegistrationTests
             CancellationToken cancellationToken
         ) =>
             Task.FromResult<IReadOnlyList<CurrentLegalDocument>>([
-                new(LegalDocumentKind.Terms, Fixtures.Martina.Terms, Fixtures.Noon),
+                new(LegalDocumentKind.Terms, Terms, Fixtures.Noon),
                 new(LegalDocumentKind.Privacy, Fixtures.Martina.Privacy, Fixtures.Noon),
             ]);
 
