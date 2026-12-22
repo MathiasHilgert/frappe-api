@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Globalization;
 using System.Resources;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace Frappe.ArchitectureTests;
@@ -83,8 +84,24 @@ public sealed partial class SystemTextTests
         }
     }
 
-    private static HashSet<string> Holes(string text) =>
-        Hole().Matches(text).Select(hole => hole.Value).ToHashSet(StringComparer.Ordinal);
+    [Test]
+    public async Task Hole_IsWhatIsFilledIn_AndNotWhatIsWrittenBetweenBraces()
+    {
+        await Assert.That(Holes("Hi {0}, {1:N0} of {1}")).IsEquivalentTo(["{0", "{1"]);
+        await Assert.That(Holes("Write {{0}}")).IsEmpty();
+        await Assert.That(Holes("{{{0}}}")).IsEquivalentTo(["{0"]);
+        await Assert.That(() => Holes("Hi {0")).Throws<FormatException>();
+    }
+
+    /// <summary>What <see cref="string.Format(string, object[])"/> fills in. A text it cannot read throws here too.</summary>
+    private static HashSet<string> Holes(string text)
+    {
+        CompositeFormat.Parse(text);
+        return Hole()
+            .Matches(text.Replace("{{", string.Empty, StringComparison.Ordinal))
+            .Select(hole => hole.Value)
+            .ToHashSet(StringComparer.Ordinal);
+    }
 
     private static Dictionary<string, string>? Read(ResourceManager file, string language) =>
         file.GetResourceSet(CultureInfo.GetCultureInfo(language), createIfNotExists: true, tryParents: false)
