@@ -183,9 +183,19 @@ public sealed class EmailChangeTests(IdentityApp app)
         using var changed = await person.Client.ChangePasswordAsync();
 
         using var refused = await person.Client.ConfirmEmailAsync(change, code);
+        await app.ExecuteAsOwnerAsync(
+            $"UPDATE identity.email_changes SET code_sent_at = code_sent_at - interval '2 minutes' WHERE id = '{change}'"
+        );
+        using var again = await person.Client.PostAsync(
+            RegistrationSteps.At($"v1/me/email-changes/{change}/codes"),
+            content: null
+        );
+        await app.MovedAsync(person, RegistrationSteps.NewAddress());
 
         await Assert.That(changed.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
         await Assert.That(await refused.CodeOfProblemAsync()).IsEqualTo("identity.code.rejected");
+        await Assert.That(again.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
+        await Assert.That((await app.Mailbox.ReadAsync(email)).Count).IsEqualTo(1);
     }
 
     [Test]

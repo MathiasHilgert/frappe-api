@@ -10,6 +10,7 @@ namespace Frappe.Identity.Application.EmailChanges.SendEmailChangeCode;
 
 internal sealed class SendEmailChangeCodeHandler(
     IEmailChangeRepository changes,
+    ISubjectRepository subjects,
     ICodeAllowance allowance,
     IOncePerRun once,
     IAfterCommit afterCommit,
@@ -24,6 +25,11 @@ internal sealed class SendEmailChangeCodeHandler(
     {
         var change = await changes.GetAsync(caller.Subject(), command.EmailChangeId, cancellationToken);
         if (change is not { ConfirmedAt: null })
+            return EmailChangeErrors.NotFound;
+
+        // Its code would be refused: the console asks for another change.
+        var subject = await subjects.GetAsync(change.SubjectId, cancellationToken);
+        if (subject is null || !subject.StillCounts(change.RequestedAt))
             return EmailChangeErrors.NotFound;
 
         // The commit may land and its answer be lost: the code was sent then, a moment ago, and it was this request.

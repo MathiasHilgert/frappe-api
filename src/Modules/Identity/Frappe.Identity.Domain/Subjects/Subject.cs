@@ -66,10 +66,11 @@ internal sealed class Subject : AggregateRoot<SubjectId>
     }
 
     /// <summary>
-    /// Another password, by somebody who gave the code sent to the address. No session counts any more, nor the one of
-    /// whoever may have been in.
+    /// Whether what a session asked for at that moment still counts. Once every session ended it does not: whoever
+    /// asked may have been somebody else, whose mail is still a genuine one that the owner may answer.
     /// </summary>
-    public void ResetPassword(PasswordHash hash, DateTimeOffset now)
+    public bool StillCounts(DateTimeOffset askedAt) => askedAt >= SessionsValidFrom;
+
     {
         SetPassword(hash, now);
         SessionsValidFrom = now;

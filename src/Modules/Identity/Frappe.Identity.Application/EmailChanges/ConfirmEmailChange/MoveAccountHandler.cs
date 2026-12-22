@@ -22,9 +22,7 @@ internal sealed class MoveAccountHandler(ISubjectRepository subjects, ISessionRe
         if (session is null || !session.IsStillOf(subject))
             return SessionErrors.NotFound;
 
-        // Asked for before every session ended: by whoever was in the account then, and not by its owner. Its mail is
-        // still a genuine one, and the owner may press its button.
-        if (command.RequestedAt < subject.SessionsValidFrom)
+        if (!subject.StillCounts(command.RequestedAt))
             return CodeErrors.Rejected;
 
         account.MoveTo(command.Email);
