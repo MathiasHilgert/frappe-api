@@ -69,6 +69,13 @@ internal sealed class Subject : AggregateRoot<SubjectId>
         Raise(new PasswordChanged(Id));
     }
 
+    /// <summary>Whether a reset still counts: neither it nor one asked for later was used.</summary>
+    public bool Takes(PasswordReset reset)
+    {
+        ArgumentNullException.ThrowIfNull(reset);
+        return Password?.ProvenByMailAt is not { } used || reset.RequestedAt > used;
+    }
+
     /// <summary>
     /// Another password, by somebody who gave the code sent to the address. A reset is used once, and with it the ones
     /// asked for before. One the owner asked for goes on when the password changes from a session: whoever holds a
@@ -76,8 +83,7 @@ internal sealed class Subject : AggregateRoot<SubjectId>
     /// </summary>
     public Result ResetPassword(PasswordReset reset, PasswordHash hash, DateTimeOffset now)
     {
-        ArgumentNullException.ThrowIfNull(reset);
-        if (reset.RequestedAt <= Password?.ProvenByMailAt)
+        if (!Takes(reset))
             return CodeErrors.Rejected;
 
         if (Password is null)

@@ -67,7 +67,6 @@ internal sealed class ConfirmPasswordResetHandler(
             token => reset.Handle(new(command.PasswordResetId, hash), token),
             SignInMethod.EmailCode,
             command.Device,
-            provenAt: null,
             cancellationToken
         );
     }

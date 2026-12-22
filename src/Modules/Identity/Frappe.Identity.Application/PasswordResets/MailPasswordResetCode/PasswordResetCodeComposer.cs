@@ -4,7 +4,10 @@ using Frappe.Platform.Primitives;
 
 namespace Frappe.Identity.Application.PasswordResets.MailPasswordResetCode;
 
-/// <summary>An address with no account gets no mail, and whoever asked is not told.</summary>
+/// <summary>
+/// An address with no account gets no mail, and a reset that was used already sends no code that would be refused.
+/// Whoever asked is not told.
+/// </summary>
 internal sealed class PasswordResetCodeComposer(
     IPasswordResetRepository resets,
     ISubjectRepository subjects,
@@ -22,7 +25,10 @@ internal sealed class PasswordResetCodeComposer(
         if (reset is not { Email: { } email } || reset.Code.IsExpired(time.GetUtcNow()))
             return Result.Of<Notification?>(null);
 
-        if (await subjects.FindByEmailAsync(email, cancellationToken) is not { Account: { } account })
+        if (await subjects.FindByEmailAsync(email, cancellationToken) is not { Account: { } account } subject)
+            return Result.Of<Notification?>(null);
+
+        if (!subject.Takes(reset))
             return Result.Of<Notification?>(null);
 
         var code = codes.Of(reset.Id, reset.Code.Number);
