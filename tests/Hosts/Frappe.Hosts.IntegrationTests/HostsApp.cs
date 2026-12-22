@@ -20,17 +20,5 @@ public sealed class HostsApp() : FrappeApp([new WidgetsModule()]), IAsyncInitial
 
     public Task InitializeAsync() => StartAsync();
 
-    protected override void ConfigureSettings(IDictionary<string, string?> settings)
-    {
-        settings["Widgets:Acme:WebhookSecret"] = "acme-signing-secret";
-        settings["Widgets:Calibrator:BaseAddress"] = "https://calibrator.test/";
-        settings["Widgets:Calibrator:ApiKey"] = "calibrator-key";
-        settings["Geo:Holidays:Official:BaseAddress"] = "https://ministry.test/";
-        settings["Geo:Addresses:Google:BaseAddress"] = "https://google.test/";
-        settings["Geo:Addresses:Google:GeocodingAddress"] = "https://geocoding.test/";
-        settings["Geo:Addresses:Georef:BaseAddress"] = "https://georef.test/api/";
-        settings["Identity:CodeKey"] = Convert.ToBase64String(new byte[32]);
-        settings["Identity:Console"] = "https://console.test/";
-        settings["Identity:LeakedPasswords:BaseAddress"] = "https://leaks.test/";
-    }
+    protected override void ConfigureSettings(IDictionary<string, string?> settings) => HostSettings.AddTo(settings);
 }

@@ -9,8 +9,8 @@ using Microsoft.Extensions.Hosting;
 namespace Frappe.Hosts.IntegrationTests;
 
 /// <summary>Nothing starts until the Migrator ends, so one that cannot start stops a whole deployment.</summary>
-[ClassDataSource<HostsApp>(Shared = SharedType.PerTestSession)]
-public sealed class MigratorHostTests(HostsApp app)
+[ClassDataSource<EmptyDatabase>(Shared = SharedType.PerClass)]
+public sealed class MigratorHostTests(EmptyDatabase app)
 {
     [Test]
     public async Task Migrator_StartsWithEveryModule_AndMigrates()

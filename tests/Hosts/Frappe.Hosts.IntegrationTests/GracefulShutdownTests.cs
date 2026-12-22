@@ -35,7 +35,12 @@ public sealed class GracefulShutdownTests(HostsApp app)
         // ...and once that message is acknowledged, it stops.
         app.Faults.ReleaseConsumer(tenant);
         await stopping.WaitAsync(TimeSpan.FromSeconds(20));
-        await Assert.That(await app.Broker.IsSettledAsync("widgets", Consumer)).IsTrue();
+
+        // The server is told on one connection and asked on another: it may hear the question first.
+        await FrappeApp.WaitUntilAsync(
+            () => app.Broker.IsSettledAsync("widgets", Consumer),
+            "the server takes note of the acknowledgement"
+        );
         await Assert.That(await LedgerAsync(tenant, widget)).IsEqualTo(1);
     }
 
