@@ -76,6 +76,7 @@ public sealed class AuditStoreTests(WidgetsApp app)
     [Arguments("SELECT platform.audit_add_periods(1)::bigint")]
     [Arguments("SELECT platform.audit_drop_period('access', '2020-01-01')::int::bigint")]
     [Arguments("SELECT platform.audit_erase_actor('person', 'ana')")]
+    [Arguments("SELECT 1::bigint FROM platform.audit_take_all()")]
     public async Task Application_NeitherChangesTheAudit_NorGoesAroundIt(string statement)
     {
         var tenant = await app.NewTenantAsync();
@@ -315,7 +316,17 @@ public sealed class AuditStoreTests(WidgetsApp app)
             await CreatePeriodsAsync(2023, month);
 
         using var stop = new CancellationTokenSource();
-        var writers = Enumerable.Range(0, 12).Select(_ => WriteUntilAsync(tenant, stop.Token)).ToArray();
+        // What reads all day names the entries first, as whoever writes does. A query somebody types does as it likes.
+        const string ordered =
+            "SELECT count(*) FROM platform.audit_entries AS entry JOIN platform.audit_targets AS target ON entry.id = target.entry_id";
+        const string typed =
+            "SELECT count(*) FROM platform.audit_targets AS target JOIN platform.audit_entries AS entry ON entry.id = target.entry_id";
+        Task<int>[] writers =
+        [
+            .. Enumerable.Range(0, 12).Select(_ => WriteUntilAsync(tenant, stop.Token)),
+            .. Enumerable.Range(0, 6).Select(_ => ReadUntilAsync(ordered, TimeSpan.Zero, stop.Token)),
+            .. Enumerable.Range(0, 2).Select(_ => ReadUntilAsync(typed, TimeSpan.FromMilliseconds(150), stop.Token)),
+        ];
         try
         {
             foreach (var month in Enumerable.Range(1, 8))
@@ -337,7 +348,7 @@ public sealed class AuditStoreTests(WidgetsApp app)
     public async Task PeriodOfWhatPointsToAnEntry_GoesAlsoWithoutTheOneOfTheEntries()
     {
         await app.ExecuteAsOwnerAsync(
-            "CREATE TABLE platform.audit_targets_access_202201 PARTITION OF platform.audit_targets_access FOR VALUES FROM ('2022-01-01 00:00+00') TO ('2022-02-01 00:00+00')"
+            "BEGIN; SELECT platform.audit_take_all(); CREATE TABLE platform.audit_targets_access_202201 PARTITION OF platform.audit_targets_access FOR VALUES FROM ('2022-01-01 00:00+00') TO ('2022-02-01 00:00+00'); COMMIT;"
         );
 
         await app.ScalarAsAuditorAsync<bool>("SELECT platform.audit_drop_period('access', '2022-01-01')");
@@ -417,6 +428,21 @@ public sealed class AuditStoreTests(WidgetsApp app)
         return id;
     }
 
+    private async Task<int> ReadUntilAsync(string query, TimeSpan pause, CancellationToken stop)
+    {
+        var read = 0;
+        while (!stop.IsCancellationRequested)
+        {
+            await app.ScalarAsAuditorAsync<long>(query);
+            read++;
+#pragma warning disable RS0030 // The pause of somebody who types: it is no wait for anything.
+            await Task.Delay(pause, CancellationToken.None);
+#pragma warning restore RS0030
+        }
+
+        return read;
+    }
+
     /// <summary>Writes entry by entry, as a unit of work does: first what happened, and then what it touched.</summary>
     private async Task<int> WriteUntilAsync(TenantId tenant, CancellationToken stop)
     {
@@ -455,21 +481,24 @@ public sealed class AuditStoreTests(WidgetsApp app)
     {
         var starts = new DateOnly(year, month, 1);
         return app.ExecuteAsOwnerAsync(
-            string.Join(
-                ' ',
-                (
-                    (string[])
-                        [
-                            "audit_entries_activity",
-                            "audit_entries_access",
-                            "audit_targets_activity",
-                            "audit_targets_access",
-                            "audit_origins_device",
-                        ]
-                ).Select(branch =>
-                    $"CREATE TABLE platform.{branch}_{starts:yyyyMM} PARTITION OF platform.{branch} FOR VALUES FROM ('{starts:yyyy-MM-dd} 00:00+00') TO ('{starts.AddMonths(1):yyyy-MM-dd} 00:00+00');"
+            // Other tests are writing and reading: the tables are taken as the audit itself does.
+            "BEGIN; SELECT platform.audit_take_all(); "
+                + string.Join(
+                    ' ',
+                    (
+                        (string[])
+                            [
+                                "audit_entries_activity",
+                                "audit_entries_access",
+                                "audit_targets_activity",
+                                "audit_targets_access",
+                                "audit_origins_device",
+                            ]
+                    ).Select(branch =>
+                        $"CREATE TABLE platform.{branch}_{starts:yyyyMM} PARTITION OF platform.{branch} FOR VALUES FROM ('{starts:yyyy-MM-dd} 00:00+00') TO ('{starts.AddMonths(1):yyyy-MM-dd} 00:00+00');"
+                    )
                 )
-            )
+                + " COMMIT;"
         );
     }
 }

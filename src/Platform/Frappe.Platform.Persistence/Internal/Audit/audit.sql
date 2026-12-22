@@ -103,6 +103,28 @@ $$;
 -- The functions run as the owner. Their search path names pg_temp and names it last: left out, it is searched first, and
 -- a type somebody makes there with the name of one used here would run what they want as the owner.
 
+-- Takes every table of the audit for itself, and cancels nobody. It waits for the entries with nothing in its hands: whoever
+-- writes starts there, and so does every query of the platform, so once they are given the rest is free. A query somebody
+-- types may name another table first and hold it while it waits for the entries. The rest is therefore waited for a moment
+-- only, much less than the second PostgreSQL lets pass before it cancels somebody, and then all is given back and asked again.
+CREATE OR REPLACE FUNCTION platform.audit_take_all() RETURNS void
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp SET lock_timeout = '2s' AS $$
+BEGIN
+    FOR attempt IN 1..50 LOOP
+        BEGIN
+            PERFORM set_config('lock_timeout', '2s', true);
+            LOCK TABLE platform.audit_entries IN ACCESS EXCLUSIVE MODE;
+            PERFORM set_config('lock_timeout', '100ms', true);
+            LOCK TABLE platform.audit_targets, platform.audit_origins IN ACCESS EXCLUSIVE MODE;
+            RETURN;
+        EXCEPTION WHEN lock_not_available THEN
+            PERFORM pg_sleep(0.02);
+        END;
+    END LOOP;
+    RAISE lock_not_available USING MESSAGE = 'The audit is in use without a pause: its periods are left for the next run.';
+END;
+$$;
+
 -- Creates the periods from now until so many months ahead, and says how many were missing. A period whose rows are in
 -- the spare partition already stays there: they are kept and found, and only their end is another one.
 CREATE OR REPLACE FUNCTION platform.audit_add_periods(months integer) RETURNS integer
@@ -129,9 +151,8 @@ BEGIN
         ORDER BY 1, 3
     LOOP
         CONTINUE WHEN to_regclass(format('platform.%I', missing.name)) IS NOT NULL;
-        -- In the order whoever writes takes them, and all before the first change: one by one, each would wait for the other.
         IF NOT locked THEN
-            LOCK TABLE platform.audit_entries, platform.audit_targets, platform.audit_origins IN ACCESS EXCLUSIVE MODE;
+            PERFORM platform.audit_take_all();
             locked := true;
         END IF;
 
@@ -172,6 +193,7 @@ BEGIN
         RAISE EXCEPTION 'The period % of % ended less than thirty days ago: it is not dropped.', starts, branch;
     END IF;
 
+    PERFORM platform.audit_take_all();
     IF branch IN ('address', 'device') THEN
         IF to_regclass(format('platform.%I', 'audit_origins_' || suffix)) IS NULL THEN
             RETURN false;
@@ -181,8 +203,6 @@ BEGIN
         RETURN true;
     END IF;
 
-    -- In the order whoever writes takes them, or each would wait for the other.
-    EXECUTE format('LOCK TABLE platform.%I, platform.%I IN ACCESS EXCLUSIVE MODE', 'audit_entries_' || branch, 'audit_targets_' || branch);
     -- What points to an entry goes first, or the reference between them refuses. It may be the only one there is.
     EXECUTE format('DROP TABLE IF EXISTS platform.%I', 'audit_targets_' || suffix);
     IF to_regclass(format('platform.%I', 'audit_entries_' || suffix)) IS NULL THEN

@@ -7,6 +7,10 @@ namespace Frappe.Platform.Persistence.Internal.Audit;
 /// and reads those of the tenant it works in; the auditor, which only the Jobs host is, reads them all and runs the
 /// functions that end a period or empty a person. Neither changes nor deletes a row.
 /// </summary>
+/// <remarks>
+/// A query names <see cref="Entries"/> first. Whoever writes starts there and so does what creates or drops a period, and
+/// only the same order for all lets a period end while somebody reads.
+/// </remarks>
 internal static class AuditSchema
 {
     public const string Entries = "audit_entries";

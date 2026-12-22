@@ -63,6 +63,12 @@ internal static class AuditMigrator
         foreach (var table in AuditSchema.Tables)
             await ProtectAsync(connection, table, runtime, auditor, cancellationToken);
 
+        // The one the others use to take the tables: nobody calls it but the owner.
+        await ExecuteAsync(
+            connection,
+            $"REVOKE ALL ON FUNCTION {PlatformSchema.Name}.audit_take_all() FROM PUBLIC, {runtime}, {auditor}",
+            cancellationToken
+        );
         foreach (var function in AuditSchema.Functions)
         {
             await ExecuteAsync(
