@@ -29,6 +29,6 @@ internal sealed class Technician : AggregateRoot<TechnicianId>
     public void NameBackup(ContactEmail email)
     {
         Backup = TechnicianBackup.At(email);
-        Raise(new BackupNamed(Id));
+        Raise(new BackupNamed(Id, Backup.Naming!.Value));
     }
 }

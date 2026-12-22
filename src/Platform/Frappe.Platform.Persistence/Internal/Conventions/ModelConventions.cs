@@ -47,6 +47,31 @@ internal static class ModelConventions
         }
 
         EnsureNoTableIsBothGlobalAndOfATenant(modelBuilder);
+        EnsureNoTwoPersonalValuesShareAColumn(modelBuilder);
+    }
+
+    /// <summary>
+    /// The column of a personal value takes the name of its property. A part of an entity kept in the same table,
+    /// with a property of the same name, would be written over it.
+    /// </summary>
+    private static void EnsureNoTwoPersonalValuesShareAColumn(ModelBuilder modelBuilder)
+    {
+        var shared = modelBuilder
+            .Model.GetEntityTypes()
+            .Where(entity => entity.GetTableName() is not null)
+            .SelectMany(entity =>
+                PersonalProperty
+                    .Of(entity.ClrType)
+                    .Select(personal => (Table: entity.GetSchemaQualifiedTableName(), Entity: entity, personal.Name))
+            )
+            .GroupBy(value => (value.Table, value.Name))
+            .FirstOrDefault(column => column.Count() > 1);
+        if (shared is not null)
+        {
+            throw new InvalidOperationException(
+                $"{string.Join(" and ", shared.Select(value => $"{value.Entity.ClrType.Name}.{value.Name}"))} are personal and share a column of '{shared.Key.Table}': give one another name, or a table of its own."
+            );
+        }
     }
 
     /// <summary>

@@ -22,7 +22,7 @@ internal sealed class ConfirmPasswordResetHandler(
     IOncePerRun once,
     ICodes codes,
     ICommandHandler<CountPasswordResetTry, Result<CountedTry>> count,
-    ICommandHandler<ResetPassword, Result<SubjectId>> reset,
+    ICommandHandler<ResetPassword, Result<SessionHolder>> reset,
     ICommandHandler<UsePasswordReset, Result> use,
     SessionOpener sessions
 ) : ICommandHandler<ConfirmPasswordReset, Result<SessionResponse>>

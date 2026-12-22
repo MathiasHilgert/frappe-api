@@ -1,6 +1,5 @@
 using Frappe.Identity.Application.Ports;
 using Frappe.Identity.Domain.Sessions;
-using Frappe.Identity.Domain.Subjects;
 using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Primitives;
 
@@ -14,7 +13,7 @@ internal sealed class SignInWithPasswordHandler(
     IUnitOfWorkScope unitOfWork,
     IOncePerRun once,
     ISubjectRepository subjects,
-    ICommandHandler<KeepPassword, Result<SubjectId>> keep,
+    ICommandHandler<KeepPassword, Result<SessionHolder>> keep,
     SessionOpener sessions
 ) : ICommandHandler<SignInWithPassword, Result<SessionResponse>>
 {

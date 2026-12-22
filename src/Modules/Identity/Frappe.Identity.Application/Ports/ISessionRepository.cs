@@ -17,4 +17,7 @@ internal interface ISessionRepository
 
     /// <summary>Closes every session of the subject but one.</summary>
     Task RemoveOthersAsync(SubjectId subject, SessionId kept, CancellationToken cancellationToken);
+
+    /// <summary>Closes every session of the subject.</summary>
+    Task RemoveAllAsync(SubjectId subject, CancellationToken cancellationToken);
 }

@@ -30,7 +30,8 @@ internal sealed class AddressFixtures(params FakeProvider[] chain)
 
     public TimeProvider Time { get; init; } = TimeProvider.System;
 
-    public AddressDesk Desk => new(this, this, this, Time);
+    /// <summary>The desk of one run: asked twice, it is a run that the platform started again.</summary>
+    public AddressDesk Desk => new(this, this, this, new RememberedRun(), Time);
 
     public IReadOnlyList<IAddressProvider> For(CountryCode country) => country == Zedland ? chain : [];
 

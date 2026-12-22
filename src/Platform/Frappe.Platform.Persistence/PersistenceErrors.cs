@@ -13,6 +13,13 @@ public static class PersistenceErrors
             "Some personal values cannot be decrypted with any configured key."
         );
 
+    /// <summary>Somebody held a row for so long that its personal value still has an older key.</summary>
+    public static Error PersonalDataHeld { get; } =
+        Error.Conflict(
+            "platform.persistence.personal_data_held",
+            "Some personal values still have an older key: their rows were being changed. The next run renews them."
+        );
+
     /// <summary>Another unit of work changed the aggregate first: its version no longer matches.</summary>
     public static Error ConcurrencyConflict { get; } =
         Error.Conflict(ConcurrencyConflictCode, "The resource was changed by someone else. Reload it and try again.");

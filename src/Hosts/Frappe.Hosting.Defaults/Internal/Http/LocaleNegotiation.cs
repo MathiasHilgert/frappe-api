@@ -20,7 +20,10 @@ internal static class LocaleNegotiation
         context.Features.Set(locale);
         context.Response.OnStarting(() =>
         {
-            context.Response.Headers.ContentLanguage = locale.Current.Value;
+            // The language the caller is answered in, unless the endpoint said which one its content is in.
+            if (context.Response.Headers.ContentLanguage.Count == 0)
+                context.Response.Headers.ContentLanguage = locale.Current.Value;
+
             context.Response.Headers.Append(HeaderNames.Vary, HeaderNames.AcceptLanguage);
             return Task.CompletedTask;
         });

@@ -1,6 +1,5 @@
 using Frappe.Identity.Application.Ports;
 using Frappe.Identity.Domain.Sessions;
-using Frappe.Identity.Domain.Subjects;
 using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Primitives;
 
@@ -23,7 +22,7 @@ internal sealed class SessionOpener(
     /// <param name="cancellationToken">Cancels the work.</param>
     /// <summary>Runs what earns the session, and opens it.</summary>
     public async ValueTask<Result<SessionResponse>> OpenAsync(
-        Func<CancellationToken, ValueTask<Result<SubjectId>>> earn,
+        Func<CancellationToken, ValueTask<Result<SessionHolder>>> earn,
         SignInMethod method,
         DeviceName? device,
         CancellationToken cancellationToken
@@ -42,13 +41,18 @@ internal sealed class SessionOpener(
                 if (await sessions.GetAsync(id, inner) is { } landed)
                     return SessionResponse.Of(landed, token);
 
-                // What earns it holds the person, and the clock is read after: whatever ended the sessions of before is
-                // older than this one, and whatever ends them next finds it.
-                var subject = await earn(inner);
-                if (subject.IsFailure)
-                    return subject.Error;
+                // What earns it holds the person, and the clock is read after: whatever ends the sessions next finds
+                // this one. What ended those of before may have done it by a clock ahead of this one: the session is
+                // not older than that either, or nobody could use it.
+                var holder = await earn(inner);
+                if (holder.IsFailure)
+                    return holder.Error;
 
-                var session = Session.Open(id, subject.Value, method, token, device, time.GetUtcNow());
+                var now = time.GetUtcNow();
+                if (now < holder.Value.SessionsValidFrom)
+                    now = holder.Value.SessionsValidFrom;
+
+                var session = Session.Open(id, holder.Value.Id, method, token, device, now);
                 sessions.Add(session);
                 return SessionResponse.Of(session, token);
             },

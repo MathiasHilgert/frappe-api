@@ -153,6 +153,21 @@ public sealed class LegalDocumentTests(LegalApp app)
         await Assert.That(english.GetProperty("text").GetString()).Contains("Sólo en español.");
     }
 
+    [Test]
+    [Arguments("v1/legal-documents/privacy", "es-MX", "es")]
+    [Arguments("v1/legal-documents/privacy", "fr", "en")]
+    [Arguments("v1/legal-documents/terms/versions/0", "es-MX", "es")]
+    [Arguments("v1/legal-documents/terms/versions/0", "fr", "en")]
+    public async Task ContentLanguage_IsTheOneOfTheText_AndNotTheOneAskedFor(string route, string asked, string written)
+    {
+        using var client = app.Http();
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd(asked);
+
+        using var response = await client.GetAsync(Uri(route));
+
+        await Assert.That(response.Content.Headers.ContentLanguage).IsEquivalentTo([written]);
+    }
+
     private static Uri Uri(string route) => new(route, UriKind.Relative);
 
     /// <summary>What whoever runs the platform does: adds a row, as the owner of the table.</summary>

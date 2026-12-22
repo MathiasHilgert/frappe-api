@@ -80,9 +80,14 @@ internal static class TelemetrySetup
                     )
                     // A probe every few seconds is noise, not a request.
                     .AddAspNetCoreInstrumentation(options =>
+                    {
                         options.Filter = context =>
-                            !context.Request.Path.StartsWithSegments("/health", StringComparison.Ordinal)
-                    )
+                            !context.Request.Path.StartsWithSegments("/health", StringComparison.Ordinal);
+
+                        // What a browser says of itself tells a person from another: where the platform keeps it, it is
+                        // encrypted.
+                        options.EnrichWithHttpRequest = (activity, _) => activity.SetTag("user_agent.original", null);
+                    })
             )
             .WithMetrics(metrics => metrics.AddMeter(Meters).AddNpgsqlInstrumentation());
 

@@ -20,7 +20,7 @@ internal sealed class ConfirmRegistrationHandler(
     IOncePerRun once,
     ICodes codes,
     ICommandHandler<CountRegistrationTry, Result<int>> count,
-    ICommandHandler<CreateAccount, Result<SubjectId>> create,
+    ICommandHandler<CreateAccount, Result<SessionHolder>> create,
     SessionOpener sessions
 ) : ICommandHandler<ConfirmRegistration, Result<SessionResponse>>
 {

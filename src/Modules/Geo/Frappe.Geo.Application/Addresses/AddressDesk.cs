@@ -8,12 +8,14 @@ namespace Frappe.Geo.Application.Addresses;
 /// <summary>
 /// Asks the address providers of a country, in order, until one answers. A provider that is not ready is skipped; one
 /// that reached its cap of the day, or cannot be reached, hands over to the next. Each call is counted before it is
-/// made, in a short unit of work of its own: no transaction is open while a provider is asked.
+/// made, in a short unit of work of its own: no transaction is open while a provider is asked. A request that runs
+/// again, because the database failed it, has the answer already: it neither pays for another nor counts it.
 /// </summary>
 internal sealed class AddressDesk(
     IAddressProviders providers,
     IAddressUsage usage,
     IUnitOfWorkScope unitOfWork,
+    IOncePerRun once,
     TimeProvider time
 )
 {
@@ -34,13 +36,17 @@ internal sealed class AddressDesk(
         var capped = false;
         foreach (var provider in chain.Where(one => one.IsReady))
         {
-            if (!await ReserveAsync(provider, operation, cancellationToken))
+            var answer = await once.RunAsync(
+                $"{operation} {provider.Name}",
+                async token => await ReserveAsync(provider, operation, token) ? await ask(provider) : null,
+                cancellationToken
+            );
+            if (answer is null)
             {
                 capped = true;
                 continue;
             }
 
-            var answer = await ask(provider);
             if (answer.Outcome == ProviderOutcome.Answered)
                 return (AddressOutcome.Answered, provider, answer.Value);
 

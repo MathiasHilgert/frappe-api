@@ -28,4 +28,7 @@ internal sealed class SessionRepository(IdentityDbContext context) : ISessionRep
         context
             .Sessions.Where(session => session.SubjectId == subject && session.Id != kept)
             .ExecuteDeleteAsync(cancellationToken);
+
+    public Task RemoveAllAsync(SubjectId subject, CancellationToken cancellationToken) =>
+        context.Sessions.Where(session => session.SubjectId == subject).ExecuteDeleteAsync(cancellationToken);
 }

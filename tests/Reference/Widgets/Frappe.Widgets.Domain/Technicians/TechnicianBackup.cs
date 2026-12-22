@@ -9,5 +9,8 @@ internal sealed class TechnicianBackup
 
     public ContactEmail? Email { get; private set; }
 
-    public static TechnicianBackup At(ContactEmail email) => new() { Email = email };
+    /// <summary>When they were named, so what is told of it is not told of whoever came after.</summary>
+    public BackupNamingId? Naming { get; private set; }
+
+    public static TechnicianBackup At(ContactEmail email) => new() { Email = email, Naming = BackupNamingId.New() };
 }

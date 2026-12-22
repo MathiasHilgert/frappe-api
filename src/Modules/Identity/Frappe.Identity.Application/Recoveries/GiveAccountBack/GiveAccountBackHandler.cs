@@ -11,6 +11,7 @@ namespace Frappe.Identity.Application.Recoveries.GiveAccountBack;
 internal sealed class GiveAccountBackHandler(
     IEmailChangeRepository changes,
     ISubjectRepository subjects,
+    ISessionRepository sessions,
     IAccountRecoveryRepository recoveries,
     IOncePerRun once,
     TimeProvider time
@@ -45,6 +46,7 @@ internal sealed class GiveAccountBackHandler(
 
         var now = time.GetKeptNow();
         subject.GiveBackTo(command.Previous, change.ConfirmedAt!.Value, now);
+        await sessions.RemoveAllAsync(subject.Id, cancellationToken);
         await changes.RemovePendingAsync(subject.Id, cancellationToken);
         recoveries.Add(AccountRecovery.Record(id, change, command.Reason, command.Operator, now));
         return Result.Success;

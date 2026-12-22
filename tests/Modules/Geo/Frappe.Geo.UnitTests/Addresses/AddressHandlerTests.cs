@@ -101,11 +101,10 @@ public sealed class AddressHandlerTests
     {
         FakeProvider only = new("only") { DailyCap = 2 };
         AddressFixtures fixtures = new(only);
-        var handler = Suggesting(fixtures);
 
-        var first = await handler.Handle(Typed, CancellationToken.None);
-        var second = await handler.Handle(Typed, CancellationToken.None);
-        var third = await handler.Handle(Typed, CancellationToken.None);
+        var first = await Suggesting(fixtures).Handle(Typed, CancellationToken.None);
+        var second = await Suggesting(fixtures).Handle(Typed, CancellationToken.None);
+        var third = await Suggesting(fixtures).Handle(Typed, CancellationToken.None);
         var resolved = await Resolving(fixtures)
             .Handle(new(AddressFixtures.Zedland, SuggestionId.Of("only", "ref")), CancellationToken.None);
 
@@ -223,6 +222,23 @@ public sealed class AddressHandlerTests
 
         await Assert.That(answer.IsSuccess).IsTrue();
         await Assert.That(only.Last!.Language).IsEqualTo("pt");
+    }
+
+    [Test]
+    public async Task RequestThatRunsAgain_HasTheAnswerAlready_AndNeitherPaysNorCountsAnother()
+    {
+        FakeProvider down = new("down") { DailyCap = 100, Outcome = ProviderOutcome.Unavailable };
+        FakeProvider only = new("only") { DailyCap = 100 };
+        AddressFixtures fixtures = new(down, only);
+        var run = Suggesting(fixtures);
+
+        var lost = await run.Handle(Typed, CancellationToken.None);
+        var answered = await run.Handle(Typed, CancellationToken.None);
+
+        await Assert.That(answered.Value.Suggestions).IsEquivalentTo(lost.Value.Suggestions);
+        await Assert.That(answered.Value.Attribution).IsEqualTo("by only");
+        await Assert.That((down.Asked, only.Asked)).IsEqualTo((1, 1));
+        await Assert.That(fixtures.Counts.Values).IsEquivalentTo([1, 1]);
     }
 
     [Test]

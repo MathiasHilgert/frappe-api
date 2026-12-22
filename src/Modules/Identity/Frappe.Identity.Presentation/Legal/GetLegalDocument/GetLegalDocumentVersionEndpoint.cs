@@ -21,6 +21,7 @@ internal sealed class GetLegalDocumentVersionEndpoint : IGlobalEndpoint
                 async Task<Results<Ok<LegalDocumentResponse>, ValidationProblem, ProblemHttpResult>> (
                     string document,
                     string version,
+                    HttpResponse response,
                     IQueryHandler<Query, Result<LegalDocumentResponse>> handler,
                     CancellationToken cancellationToken
                 ) =>
@@ -31,6 +32,9 @@ internal sealed class GetLegalDocumentVersionEndpoint : IGlobalEndpoint
                         return Result.Failure<LegalDocumentResponse>(LegalErrors.NotFound).ToOk();
 
                     var result = await handler.Handle(new Query(kind, named.Value), cancellationToken);
+                    if (result.IsSuccess)
+                        response.Headers.ContentLanguage = result.Value.Locale;
+
                     return result.ToOk();
                 }
             )

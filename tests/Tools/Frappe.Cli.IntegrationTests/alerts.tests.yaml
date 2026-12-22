@@ -79,6 +79,34 @@ tests:
         eval_time: 1h
         exp_samples: []
 
+  - name: everything fails with one run every ten minutes
+    interval: 1m
+    input_series:
+      - series: 'frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_fault="false"}'
+        values: "0x70"
+      - series: 'frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_fault="true"}'
+        values: "0x9 1x9 2x9 3x9 4x9 5x9 6x10"
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FrappeAvailabilityBurn",severity="page",window="1h"})
+        eval_time: 1h
+        exp_samples: [{ value: 1 }]
+
+  - name: one run of a quiet hour fails and is slow
+    interval: 1m
+    input_series:
+      - series: 'frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_fault="false"}'
+        values: "0x30 1x30 2x10"
+      - series: 'frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_fault="true"}'
+        values: "0x57 1x13"
+      - series: 'frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",le="0.3"}'
+        values: "0x30 1x40"
+      - series: 'frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}'
+        values: "0x30 1x26 2x14"
+    promql_expr_test:
+      - expr: count(ALERTS{alertname=~"FrappeAvailabilityBurn|FrappeLatencyBurn"})
+        eval_time: 1h
+        exp_samples: []
+
   - name: everything hangs and every caller gives up
     interval: 1m
     input_series:
@@ -275,6 +303,16 @@ tests:
     promql_expr_test:
       - expr: count(ALERTS{alertname="FrappeIdentityLeakCheckDown",alertstate="firing"})
         eval_time: 80m
+        exp_samples: []
+
+  - name: a job that failed long ago, and whose counter nobody read for a while
+    interval: 1m
+    input_series:
+      - series: 'frappe_platform_job_ticks_total{frappe_job_name="Orders.Purge",frappe_job_outcome="Failed"}'
+        values: "3x100 _x15 3x120"
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FrappeJobFailed",alertstate="firing"})
+        eval_time: 170m
         exp_samples: []
 
   - name: nobody ever heard from the service of leaked passwords, and few people register

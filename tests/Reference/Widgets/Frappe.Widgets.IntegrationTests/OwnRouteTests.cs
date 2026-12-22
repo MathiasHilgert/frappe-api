@@ -168,7 +168,9 @@ public sealed class OwnRouteTests(WidgetsApp app)
         client.ChangeAsync(
             (services, _) =>
             {
-                services.GetRequiredService<IMessageSender>().Send(new BackupNamedNotification(Guid.CreateVersion7()));
+                services
+                    .GetRequiredService<IMessageSender>()
+                    .Send(new BackupNamedNotification(Guid.CreateVersion7(), Guid.CreateVersion7()));
                 return ValueTask.FromResult(Result.Success);
             }
         );

@@ -23,8 +23,9 @@ internal sealed class ReencryptPersonalDataJob(
             return Result.Success;
 
         var unreadable = 0;
+        var isHeld = false;
         foreach (var column in catalog.Columns.Where(column => column.IsOfNoTenant))
-            unreadable += await reencryptor.ReencryptAsync(column, tenant: null, cancellationToken);
+            Add(await reencryptor.ReencryptAsync(column, tenant: null, cancellationToken));
 
         var ofTenants = catalog.Columns.Where(column => !column.IsOfNoTenant).ToList();
         TenantId? last = null;
@@ -33,7 +34,7 @@ internal sealed class ReencryptPersonalDataJob(
             var page = await tenants.ListActiveAsync(last, PageSize, cancellationToken);
             foreach (var tenant in page)
             foreach (var column in ofTenants)
-                unreadable += await reencryptor.ReencryptAsync(column, tenant, cancellationToken);
+                Add(await reencryptor.ReencryptAsync(column, tenant, cancellationToken));
 
             if (page.Count < PageSize)
                 break;
@@ -42,6 +43,15 @@ internal sealed class ReencryptPersonalDataJob(
         }
 
         // The rest was renewed. The failure keeps the old key from being retired and raises the alert of jobs.
-        return unreadable == 0 ? Result.Success : PersistenceErrors.PersonalDataUnreadable;
+        if (unreadable > 0)
+            return PersistenceErrors.PersonalDataUnreadable;
+
+        return isHeld ? PersistenceErrors.PersonalDataHeld : Result.Success;
+
+        void Add((int Unreadable, bool IsHeld) left)
+        {
+            unreadable += left.Unreadable;
+            isHeld |= left.IsHeld;
+        }
     }
 }
