@@ -1,3 +1,4 @@
+using Frappe.Identity.Application;
 using Frappe.Identity.Domain.Sessions;
 using Frappe.Platform.Application.Abstractions.Authorization;
 using Npgsql;
@@ -35,9 +36,15 @@ internal sealed class SessionAuthenticator(NpgsqlDataSource dataSource, TimeProv
     )
     {
         ArgumentNullException.ThrowIfNull(credential);
-        if (SessionToken.Read(credential.Value) is not { } token)
-            return null;
+        var principal = SessionToken.Read(credential.Value) is { } token
+            ? await FindAsync(token, cancellationToken)
+            : null;
+        IdentityTelemetry.TokenRead(good: principal is not null);
+        return principal;
+    }
 
+    private async Task<SessionPrincipal?> FindAsync(SessionToken token, CancellationToken cancellationToken)
+    {
         var now = time.GetUtcNow();
         var (usedAfter, openedAfter) = Session.LiveAt(now);
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);

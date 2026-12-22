@@ -10,7 +10,7 @@ using Frappe.Platform.Primitives;
 namespace Frappe.Identity.Application.PasswordResets.ConfirmPasswordReset;
 
 /// <summary>Somebody gives the code of the mail and chooses another password.</summary>
-[Public]
+[Public, Slo(Availability = 99.9, LatencyP95Ms = 2500)]
 internal sealed record ConfirmPasswordReset(
     PasswordResetId PasswordResetId,
     OneTimeCode Code,

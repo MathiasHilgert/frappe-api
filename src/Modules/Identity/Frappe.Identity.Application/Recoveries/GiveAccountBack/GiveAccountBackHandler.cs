@@ -44,7 +44,7 @@ internal sealed class GiveAccountBackHandler(
             return RecoveryErrors.NothingToGiveBack;
 
         var now = time.GetKeptNow();
-        subject.GiveBackTo(command.Previous, now);
+        subject.GiveBackTo(command.Previous, change.ConfirmedAt!.Value, now);
         await changes.RemovePendingAsync(subject.Id, cancellationToken);
         recoveries.Add(AccountRecovery.Record(id, change, command.Reason, command.Operator, now));
         return Result.Success;

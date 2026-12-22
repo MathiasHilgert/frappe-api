@@ -1,6 +1,10 @@
 using System.Net;
 using System.Text.Json;
 using Frappe.Identity.IntegrationTests.Registrations;
+using Frappe.Platform.Application.Abstractions.Authorization;
+using Frappe.Platform.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using TUnit.Assertions.Enums;
 
 namespace Frappe.Identity.IntegrationTests.Sessions;
 
@@ -10,6 +14,25 @@ public sealed class SessionTests(IdentityApp app)
 {
     private const string Phone = "Mozilla/5.0 (iPhone; CPU iPhone OS 19_1 like Mac OS X) Version/19.1 Safari/604.1";
     private const string Laptop = "Mozilla/5.0 (Windows NT 10.0) Chrome/143.0.0.0 Safari/537.36";
+
+    [Test]
+    public async Task TokenOfARequest_IsCounted_ByWhetherItIsGood()
+    {
+        var person = await app.SignedUpAsync();
+        var token = person.Client.DefaultRequestHeaders.Authorization!.Parameter!;
+        await using var scope = app.Services.CreateAsyncScope();
+        var authenticator = scope.ServiceProvider.GetRequiredService<IAuthenticator>();
+        using MetricRecorder tokens = new("frappe.identity.tokens");
+
+        var good = await authenticator.AuthenticateAsync(new("Bearer", token), CancellationToken.None);
+        var bad = await authenticator.AuthenticateAsync(new("Bearer", "nonsense"), CancellationToken.None);
+
+        await Assert.That(good!.SubjectId).IsEqualTo(person.Id.ToString("D"));
+        await Assert.That(bad).IsNull();
+        await Assert
+            .That(tokens.Measurements.Select(one => one.Labels["frappe.identity.token.good"]))
+            .IsEquivalentTo(["True", "False"], CollectionOrdering.Matching);
+    }
 
     [Test]
     public async Task List_SaysTheDeviceAndTheLastUse_AndWhichOneAsks()

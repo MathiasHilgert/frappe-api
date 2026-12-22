@@ -42,6 +42,18 @@ namespace Frappe.Identity.Application;
           > 3 * (sum(increase(frappe_identity_sign_ins_total{frappe_identity_sign_in_outcome=~"Opened|Proven"}[15m])) or vector(0))
         """
 )]
+// People ask for a code and use it within minutes. When many ask and nearly nobody does, the mails are not arriving, or
+// somebody asks for codes with addresses that are not theirs.
+[Alert(
+    "FrappeIdentityCodesUnused",
+    "Nearly nobody uses the codes they ask for: the mails do not arrive, or somebody asks with addresses of others.",
+    Expression = """
+        sum(increase(frappe_identity_codes_total{frappe_identity_code_outcome="Asked"}[1h] offset 15m)) > 20
+        and sum(increase(frappe_identity_codes_total{frappe_identity_code_outcome="Asked"}[1h] offset 15m))
+          > 10 * (sum(increase(frappe_identity_codes_total{frappe_identity_code_outcome="Accepted"}[75m])) or vector(0))
+        """,
+    For = "15m"
+)]
 internal static class IdentityTelemetry
 {
     public const string MeterName = "Frappe.Identity";
@@ -62,6 +74,14 @@ internal static class IdentityTelemetry
         "frappe.identity.sign_ins",
         description: "Sign-ins, by method and by how they ended."
     );
+
+    private static readonly Counter<long> Tokens = Meter.CreateCounter<long>(
+        "frappe.identity.tokens",
+        description: "Session tokens that came with a request, by whether they are good."
+    );
+
+    public static void TokenRead(bool good) =>
+        Tokens.Add(1, new KeyValuePair<string, object?>("frappe.identity.token.good", good));
 
     public static void SignedIn(SignInMethod method, SignInOutcome outcome) =>
         SignIns.Add(

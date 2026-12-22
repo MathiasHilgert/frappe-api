@@ -32,7 +32,9 @@ A change to data that belongs to no tenant, such as a new holiday, has no busine
 public sealed record MaterialRepricedV1(string Material, decimal PerKilo) : IIntegrationEvent;
 ```
 
-- Only an aggregate of a table every business reads publishes one: never a tenant's, and never a private one.
+- An aggregate of no tenant publishes one, never a tenant's. A private one says what happened to an id, and nothing of what
+  it holds: `AccountRegisteredV1`, in Identity. Its domain event carries value objects, never their text: the compiler
+  refuses a publisher that reads a personal type, and cannot tell a text that was one.
 - A global event never names a tenant or a language, even when a business caused it. Any other message with no tenant is refused,
   as before.
 - Becoming global, or stopping, is a breaking change: it is a new version.

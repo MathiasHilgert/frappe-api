@@ -47,15 +47,16 @@ public sealed class OutboxComposerTests
     }
 
     [Test]
-    public async Task GlobalEvent_OfAPrivateAggregate_IsRefused()
+    public async Task GlobalEvent_OfAPrivateAggregate_CarriesNoTenant_EvenWhenABusinessCausedIt()
     {
         var driver = new Driver(Guid.CreateVersion7());
         driver.Move();
 
-        var failure = await Assert.That(() => Compose(driver, tenant: null)).Throws<InvalidOperationException>();
+        var entry = Compose(driver, Tenant).Single();
 
-        await Assert.That(failure!.Message).Contains("is private");
-        await Assert.That(failure.Message).Contains(nameof(DriverMovedV1));
+        await Assert.That(entry.Envelope.TenantId).IsNull();
+        await Assert.That(entry.Envelope.Locale).IsNull();
+        await Assert.That(entry.Envelope.AggregateId).IsEqualTo(driver.Id.ToString("D"));
     }
 
     [Test]
@@ -74,7 +75,7 @@ public sealed class OutboxComposerTests
         Exception? refusal = null;
         try
         {
-            OutboxComposer.RefuseAGlobalMessageOfWhatIsNotShared(message, entry);
+            OutboxComposer.RefuseAGlobalMessageOfATenant(message, entry);
         }
         catch (InvalidOperationException exception)
         {

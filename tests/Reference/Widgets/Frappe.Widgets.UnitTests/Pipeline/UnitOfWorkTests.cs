@@ -1,4 +1,5 @@
 using Frappe.Platform.Application.Abstractions;
+using Frappe.Platform.Testing;
 using Frappe.Platform.Triggers;
 using Microsoft.Extensions.DependencyInjection;
 using TUnit.Assertions.Enums;
@@ -184,6 +185,42 @@ public sealed class UnitOfWorkTests
 
         await Assert.That(run).Throws<InvalidOperationException>();
         await Assert.That(harness.UnitOfWork.Entries).IsEquivalentTo(["begin"], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    [Arguments(TriggerKind.Endpoint, true, "Cancelled", "false")]
+    [Arguments(TriggerKind.Endpoint, false, "Exception", "true")]
+    [Arguments(TriggerKind.Subscriber, true, "Exception", "true")]
+    public async Task CallerThatLeaves_IsNoFaultOfOurs_AndAnythingElseThatIsCancelledIs(
+        TriggerKind kind,
+        bool leaves,
+        string outcome,
+        string fault
+    )
+    {
+        await using var harness = new PipelineHarness();
+        using MetricRecorder runs = new("frappe.platform.trigger.runs");
+        using CancellationTokenSource caller = new();
+
+        var run = async () =>
+            await harness.Pipeline.RunAsync<Result>(
+                PipelineHarness.Invocation<AssembleWidget, AssembleWidgetHandler>(kind: kind),
+                async (_, _) =>
+                {
+                    if (leaves)
+                        await caller.CancelAsync();
+
+                    throw new OperationCanceledException();
+                },
+                value => TriggerVerdict.Of(value),
+                caller.Token
+            );
+
+        await Assert.That(run).Throws<OperationCanceledException>();
+        await Assert.That(harness.UnitOfWork.Entries).DoesNotContain("commit");
+        var measured = runs.Measurements.Single();
+        await Assert.That(measured.Labels["frappe.trigger.outcome"]).IsEqualTo(outcome);
+        await Assert.That(measured.Labels["frappe.trigger.fault"]).IsEqualTo(fault);
     }
 
     [Test]

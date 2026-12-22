@@ -42,7 +42,10 @@ internal sealed class Subject : AggregateRoot<SubjectId>
             registration.Locale
         );
         subject.Password = Password.Set(registration.PasswordHash, now);
-        subject._acceptances.AddRange(registration.Acceptances());
+        subject.Raise(new AccountRegistered(subject.Id, now));
+        foreach (var acceptance in registration.Acceptances())
+            subject.Accept(acceptance.Kind, acceptance.Version, acceptance.AcceptedAt);
+
         return subject;
     }
 
@@ -60,7 +63,7 @@ internal sealed class Subject : AggregateRoot<SubjectId>
     {
         SetPassword(hash, now);
         SessionsValidFrom = now;
-        Raise(new PasswordChanged(Id));
+        Raise(new PasswordChanged(Id, now));
     }
 
     /// <summary>
@@ -71,24 +74,43 @@ internal sealed class Subject : AggregateRoot<SubjectId>
     {
         SetPassword(hash, now);
         SessionsValidFrom = now;
+        Raise(new PasswordRecovered(Id, now));
+    }
+
+    /// <summary>Changes what is given of the account and leaves the rest.</summary>
+    public void Describe(PersonName? givenName, FamilyNameChange familyName, Locale? locale, DateTimeOffset now)
+    {
+        if (Account!.Describe(givenName, familyName, locale))
+            Raise(new ProfileChanged(Id, now));
+    }
+
+    /// <summary>The account has another address from now on.</summary>
+    public void MoveTo(Email email, DateTimeOffset now)
+    {
+        Account!.MoveTo(email);
+        Raise(new AccountMoved(Id, now));
     }
 
     /// <summary>Keeps that they accepted that version. Accepting it again changes nothing.</summary>
     public void Accept(LegalDocumentKind kind, DocumentVersion version, DateTimeOffset now)
     {
-        if (!_acceptances.Exists(one => one.Kind == kind && one.Version == version))
-            _acceptances.Add(LegalAcceptance.Of(kind, version, now));
+        if (_acceptances.Exists(one => one.Kind == kind && one.Version == version))
+            return;
+
+        _acceptances.Add(LegalAcceptance.Of(kind, version, now));
+        Raise(new LegalDocumentAccepted(Id, kind, version, now));
     }
 
     /// <summary>
     /// Undoes a change of address that its owner did not make. Whoever made it knows the password, or chose it, and
     /// may be signed in: the password is gone and every session ends. The owner chooses another with a code.
     /// </summary>
-    public void GiveBackTo(Email previous, DateTimeOffset now)
+    public void GiveBackTo(Email previous, DateTimeOffset takenAt, DateTimeOffset now)
     {
-        Account!.MoveTo(previous);
+        MoveTo(previous, now);
         Password = null;
         SessionsValidFrom = now;
+        Raise(new AccountGivenBack(Id, takenAt, now));
     }
 
     private void SetPassword(PasswordHash hash, DateTimeOffset now)
