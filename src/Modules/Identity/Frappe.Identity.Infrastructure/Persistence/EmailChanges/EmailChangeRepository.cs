@@ -63,5 +63,10 @@ internal sealed class EmailChangeRepository(IdentityDbContext context, IPersonal
         DeleteAsync(change => change.SubjectId == subject && change.ConfirmedAt == null, cancellationToken);
 
     private Task<int> DeleteAsync(Expression<Func<EmailChange, bool>> which, CancellationToken cancellationToken) =>
-        context.DeleteAuditedAsync(context.EmailChanges.Where(which), change => change.Id, cancellationToken);
+        context.DeleteAuditedAsync(
+            context.EmailChanges.Where(which),
+            change => change.Id,
+            "changes of address nobody confirmed",
+            cancellationToken
+        );
 }

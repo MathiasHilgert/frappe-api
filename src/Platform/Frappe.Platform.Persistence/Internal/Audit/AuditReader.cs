@@ -1,7 +1,9 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Frappe.Platform.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
@@ -23,42 +25,51 @@ internal static class AuditReader
 
     private static readonly ConcurrentDictionary<IReadOnlyEntityType, IReadOnlyList<AuditField>> Plans = new();
 
+    /// <summary>Nothing of it reaches a page as it is, so a letter is written as a letter. A number may be none.</summary>
+    private static readonly JsonSerializerOptions Written = new()
+    {
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals,
+    };
+
     /// <summary>The name a thing is listed with when it is written in several languages.</summary>
     private static readonly Locale NameLocale = Locale.Create("en").Value;
 
     public static List<AuditTarget> Read(string module, IReadOnlyList<EntityEntry> entries)
     {
-        Dictionary<(IReadOnlyEntityType Root, string Id), List<EntityEntry>> changed = [];
+        var index = new Lazy<Dictionary<(IReadOnlyEntityType Type, string Key), EntityEntry>>(() => Index(entries));
+        Dictionary<(IReadOnlyEntityType Root, string Id), List<(EntityEntry Entry, string? Part)>> changed = [];
         foreach (var entry in entries)
         {
             if (entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted))
                 continue;
 
-            if (RootOf(entry, entries) is not { } root || !IsRecorded(root.Root))
+            if (PlaceOf(entry, index) is not { } place || !IsRecorded(place.Root))
                 continue;
 
+            var root = (place.Root, place.Id);
             if (!changed.TryGetValue(root, out var parts))
                 changed[root] = parts = [];
 
-            parts.Add(entry);
+            parts.Add((entry, place.Part));
         }
 
         List<AuditTarget> targets = [];
-        foreach (var ((type, id), parts) in changed)
+        foreach (var (key, parts) in changed)
         {
-            var root = parts.Find(entry => entry.Metadata == type) ?? FindRoot(entries, type, id);
-            var fields = FieldsOf(type, parts);
+            var root = index.Value.GetValueOrDefault(key);
+            var fields = FieldsOf(key.Root, parts);
+            // Only what is left out changed, or what the platform keeps for itself: there is nothing to tell.
+            if (fields is null && root?.State is not (EntityState.Added or EntityState.Deleted))
+                continue;
+
             var change = root?.State switch
             {
                 EntityState.Added => AuditTarget.Created,
                 EntityState.Deleted => AuditTarget.Deleted,
                 _ => AuditTarget.Changed,
             };
-            // Only what is left out changed, or what the platform keeps for itself: there is nothing to tell.
-            if (fields is null && root?.State is not (EntityState.Added or EntityState.Deleted))
-                continue;
-
-            targets.Add(new(TypeOf(module, type), id, root is null ? null : NameOf(root), change, fields));
+            targets.Add(new(TypeOf(module, key.Root), key.Id, root is null ? null : NameOf(root), change, fields));
         }
 
         return targets;
@@ -79,63 +90,105 @@ internal static class AuditReader
         return value is null || converter is null ? value : converter.ConvertToProvider(value);
     }
 
-    /// <summary>One field with a new value, for what changes rows without loading them; none when it is left out.</summary>
-    public static string? FieldOf(IReadOnlyEntityType entity, string property, object? value)
+    /// <summary>One field of a row that was changed without loading it; none when it is left out.</summary>
+    public static string? FieldOf(IReadOnlyEntityType entity, string property, object? before, object? after)
+    {
+        var (name, difference) = DifferenceOf(entity, property, before, after);
+        return difference.Field.Treatment == AuditTreatment.Excluded || difference.IsNone
+            ? null
+            : Write([(name, null, difference)]);
+    }
+
+    /// <summary>Rows that are too many to name: how many, which ones as whoever wrote it says, and what they got.</summary>
+    public static string CountOf(
+        IReadOnlyEntityType entity,
+        int count,
+        string which,
+        (string Property, object? Value)? set
+    )
+    {
+        var told = new Dictionary<string, object?>(StringComparer.Ordinal) { ["count"] = count, ["which"] = which };
+        var items = told.Select(one => JsonSerializer.Serialize(new { code = one.Key, after = one.Value }, Written));
+        if (set is { } given && FieldOf(entity, given.Property, before: null, given.Value) is { } field)
+            items = items.Append(field[1..^1]);
+
+        return $"[{string.Join(',', items)}]";
+    }
+
+    private static (string Name, Difference Difference) DifferenceOf(
+        IReadOnlyEntityType entity,
+        string property,
+        object? before,
+        object? after
+    )
     {
         var field = PlanOf(entity)
             .Single(field =>
                 field.Column.DeclaringType == entity
                 && string.Equals(field.Column.Name, property, StringComparison.Ordinal)
             );
-        return field.Treatment == AuditTreatment.Excluded
-            ? null
-            : Write([(field.Name, null, new(field, Before: null, Stored(field.Column, value)))]);
+        return (field.Name, new(field, Stored(field.Column, before), Stored(field.Column, after)));
     }
-
-    /// <summary>How many things were touched, when they are too many to name.</summary>
-    public static string CountOf(int count) =>
-        string.Create(CultureInfo.InvariantCulture, $$"""[{"code":"count","after":{{count}}}]""");
 
     private static IReadOnlyList<AuditField> PlanOf(IReadOnlyEntityType root) =>
         Plans.GetOrAdd(root, static type => [.. AuditFields.Of(type)]);
 
-    private static EntityEntry? FindRoot(IEnumerable<EntityEntry> entries, IReadOnlyEntityType type, string id) =>
-        entries.FirstOrDefault(entry =>
-            entry.Metadata == type && string.Equals(KeyOf(entry, place: null), id, StringComparison.Ordinal)
-        );
+    private static Dictionary<(IReadOnlyEntityType Type, string Key), EntityEntry> Index(
+        IReadOnlyList<EntityEntry> entries
+    )
+    {
+        Dictionary<(IReadOnlyEntityType Type, string Key), EntityEntry> index = [];
+        foreach (var entry in entries)
+        {
+            var key = entry.Metadata.FindPrimaryKey()!.Properties;
+            // One that is replaced is there twice, going and coming: both hang from the same place.
+            index.TryAdd((entry.Metadata, Text(key, [.. key.Select(property => Value(entry, property))])), entry);
+        }
+
+        return index;
+    }
 
     /// <summary>
-    /// The aggregate an entry is or belongs to. One whose aggregate was not loaded still says which it is, by the key it
-    /// points to it with.
+    /// Where an entry is: in which aggregate, and which part of it, by the key of each part down to it. One whose
+    /// aggregate was not loaded still says which it is, by the key it points to it with.
     /// </summary>
-    private static (IReadOnlyEntityType Root, string Id)? RootOf(EntityEntry entry, IReadOnlyList<EntityEntry> entries)
+    private static (IReadOnlyEntityType Root, string Id, string? Part)? PlaceOf(
+        EntityEntry entry,
+        Lazy<Dictionary<(IReadOnlyEntityType Type, string Key), EntityEntry>> index
+    )
     {
+        List<string> path = [];
         var current = entry;
         while (current.Entity is not IAggregateRoot)
         {
-            if (PlaceOf(current.Metadata) is not { } place)
+            if (AboveOf(current.Metadata) is not { } above)
                 return null;
 
-            var key = place.Properties.Select(property => Value(current, property)).ToArray();
-            var above = entries.FirstOrDefault(candidate =>
-                candidate.Metadata == place.PrincipalEntityType
-                && place.PrincipalKey.Properties.Select(property => Value(candidate, property)).SequenceEqual(key)
+            if (OwnKeyOf(current, above) is { } own)
+                path.Insert(0, own);
+
+            var key = Text(
+                above.PrincipalKey.Properties,
+                [.. above.Properties.Select(property => Value(current, property))]
             );
-            if (above is null)
+            if (!index.Value.TryGetValue((above.PrincipalEntityType, key), out var parent))
             {
-                return typeof(IAggregateRoot).IsAssignableFrom(place.PrincipalEntityType.ClrType)
-                    ? (place.PrincipalEntityType, Text(place.PrincipalKey.Properties, key))
+                return typeof(IAggregateRoot).IsAssignableFrom(above.PrincipalEntityType.ClrType)
+                    ? (above.PrincipalEntityType, key, PartOf(path))
                     : null;
             }
 
-            current = above;
+            current = parent;
         }
 
-        return (current.Metadata, KeyOf(current, place: null)!);
+        var id = current.Metadata.FindPrimaryKey()!.Properties;
+        return (current.Metadata, Text(id, [.. id.Select(property => Value(current, property))]), PartOf(path));
     }
 
+    private static string? PartOf(List<string> path) => path.Count == 0 ? null : string.Join('/', path);
+
     /// <summary>What a part hangs from; none for what is no part of anything.</summary>
-    private static IReadOnlyForeignKey? PlaceOf(IReadOnlyEntityType entity) =>
+    private static IReadOnlyForeignKey? AboveOf(IReadOnlyEntityType entity) =>
         entity
             .GetForeignKeys()
             .FirstOrDefault(key => key.PrincipalToDependent is { } navigation && AuditFields.IsPart(navigation));
@@ -147,12 +200,12 @@ internal static class AuditReader
         return entry.State == EntityState.Deleted ? value.OriginalValue : value.CurrentValue;
     }
 
-    /// <summary>The key of an entry, without what only says where it hangs from.</summary>
-    private static string? KeyOf(EntityEntry entry, IReadOnlyForeignKey? place)
+    /// <summary>What tells a part from the others in the same place; none when there is only one.</summary>
+    private static string? OwnKeyOf(EntityEntry entry, IReadOnlyForeignKey above)
     {
         var own = entry
             .Metadata.FindPrimaryKey()!
-            .Properties.Where(property => place?.Properties.Contains(property) is not true)
+            .Properties.Where(property => !above.Properties.Contains(property))
             .ToArray();
         return own.Length == 0 ? null : Text(own, [.. own.Select(property => Value(entry, property))]);
     }
@@ -166,14 +219,13 @@ internal static class AuditReader
         );
 
     /// <summary>The fields that changed, as a JSON array; <see langword="null"/> when none did.</summary>
-    private static string? FieldsOf(IReadOnlyEntityType root, IEnumerable<EntityEntry> parts)
+    private static string? FieldsOf(IReadOnlyEntityType root, IEnumerable<(EntityEntry Entry, string? Part)> parts)
     {
         var plan = PlanOf(root);
         // A part that is replaced goes away and comes back in one save: it is one change of the same field.
         Dictionary<(string Name, string? Part), Difference> changes = [];
-        foreach (var entry in parts)
+        foreach (var (entry, part) in parts)
         {
-            var part = entry.Metadata == root ? null : KeyOf(entry, PlaceOf(entry.Metadata));
             foreach (var field in plan.Where(field => field.Column.DeclaringType == entry.Metadata))
             {
                 if (field.Treatment == AuditTreatment.Excluded)
@@ -197,7 +249,7 @@ internal static class AuditReader
     private static string Write(IEnumerable<(string Name, string? Part, Difference Difference)> changes)
     {
         using var stream = new MemoryStream();
-        using (var json = new Utf8JsonWriter(stream))
+        using (var json = new Utf8JsonWriter(stream, new() { Encoder = Written.Encoder }))
         {
             json.WriteStartArray();
             foreach (var (name, part, difference) in changes)
@@ -250,9 +302,12 @@ internal static class AuditReader
         stored switch
         {
             null => null,
-            // A text in several languages is stored as JSON already.
-            string text when column.ClrType == typeof(LocalizedText) => Encoding.UTF8.GetBytes(text),
-            _ => JsonSerializer.SerializeToUtf8Bytes(stored, stored.GetType()),
+            // A text in several languages is stored as JSON already, with every letter that is not English escaped.
+            string text when column.ClrType == typeof(LocalizedText) => JsonSerializer.SerializeToUtf8Bytes(
+                JsonSerializer.Deserialize<Dictionary<string, string>>(text),
+                Written
+            ),
+            _ => JsonSerializer.SerializeToUtf8Bytes(stored, stored.GetType(), Written),
         };
 
     private static string? NameOf(EntityEntry root)
@@ -272,7 +327,11 @@ internal static class AuditReader
             LocalizedText text => text.For(NameLocale),
             var value => Stored(column, value) as string,
         };
-        return name?.Length > MaxNameLength ? name[..MaxNameLength] : name;
+        if (name is null || name.Length <= MaxNameLength)
+            return name;
+
+        // Half a character is no text, and PostgreSQL takes none.
+        return name[..(char.IsHighSurrogate(name[MaxNameLength - 1]) ? MaxNameLength - 1 : MaxNameLength)];
     }
 
     /// <summary>A field before and after, as its column stores it.</summary>

@@ -6,6 +6,7 @@ using Frappe.Platform.Triggers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Frappe.Platform.Persistence.Internal;
@@ -21,6 +22,19 @@ internal sealed class ModuleSaveInterceptor : SaveChangesInterceptor
 
     /// <summary>What a row every business reads says of a person who wrote it: that one did, and not which one.</summary>
     private const string UserActor = "user";
+
+    /// <summary>
+    /// Who a row says wrote it. A row every business reads never names a person: it says that one wrote it, and
+    /// the audit keeps which one.
+    /// </summary>
+    public static string ActorOf(ICurrentPrincipal? principal, IReadOnlyEntityType root) =>
+        principal switch
+        {
+            { Kind: PrincipalKind.User, SubjectId: not null } when root.IsReadByEveryone() => UserActor,
+            { Kind: PrincipalKind.User, SubjectId: { } subject } => subject,
+            { Kind: PrincipalKind.System } => SystemActor,
+            _ => AnonymousActor,
+        };
 
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
     {
@@ -61,7 +75,7 @@ internal sealed class ModuleSaveInterceptor : SaveChangesInterceptor
             IncrementVersion(root);
             // With no scope there is no caller: the Migrator, which creates the context itself, is loading
             // reference data.
-            var actor = context.Services is null ? SystemActor : ActorOf(principal, root);
+            var actor = context.Services is null ? SystemActor : ActorOf(principal, root.Metadata);
             Audit(root, now, actor);
         }
     }
@@ -223,17 +237,4 @@ internal sealed class ModuleSaveInterceptor : SaveChangesInterceptor
         root.Property(ShadowProperties.ModifiedAt).CurrentValue = now;
         root.Property(ShadowProperties.ModifiedBy).CurrentValue = actor;
     }
-
-    /// <summary>
-    /// Who a row says wrote it. A row every business reads never names a person: it says that one wrote it, and
-    /// the audit keeps which one.
-    /// </summary>
-    private static string ActorOf(ICurrentPrincipal? principal, EntityEntry root) =>
-        principal switch
-        {
-            { Kind: PrincipalKind.User, SubjectId: not null } when root.Metadata.IsReadByEveryone() => UserActor,
-            { Kind: PrincipalKind.User, SubjectId: { } subject } => subject,
-            { Kind: PrincipalKind.System } => SystemActor,
-            _ => AnonymousActor,
-        };
 }

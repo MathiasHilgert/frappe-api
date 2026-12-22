@@ -25,6 +25,7 @@ public sealed class AuditFieldsTests
     [Arguments("guest", AuditTreatment.Personal)]
     [Arguments("remark", AuditTreatment.Hidden)]
     [Arguments("photo", AuditTreatment.Hidden)]
+    [Arguments("motto", AuditTreatment.Kept)]
     [Arguments("visits", AuditTreatment.Excluded)]
     [Arguments("address.street", AuditTreatment.Kept)]
     [Arguments("address.holder", AuditTreatment.Personal)]
@@ -51,7 +52,7 @@ public sealed class AuditFieldsTests
         await Assert.That(names.Where(name => name.Contains("tenant", StringComparison.Ordinal))).IsEmpty();
         // The id of a part is one: it says which of them changed.
         await Assert.That(names).Contains("beds.id");
-        await Assert.That(names.Length).IsEqualTo(19);
+        await Assert.That(names.Length).IsEqualTo(20);
     }
 
     [Test]
@@ -77,6 +78,14 @@ public sealed class AuditFieldsTests
         var failure = await Assert.That(() => Fields<Diary>()).Throws<InvalidOperationException>();
 
         await Assert.That(failure!.Message).Contains("_note");
+    }
+
+    [Test]
+    public async Task KeyOfAPart_ThatMayNotBeShown_StopsTheModel()
+    {
+        var failure = await Assert.That(() => Fields<Phonebook>()).Throws<InvalidOperationException>();
+
+        await Assert.That(failure!.Message).Contains("Contact.Number");
     }
 
     private static IEntityType Entity<T>()
@@ -165,6 +174,9 @@ public sealed class AuditFieldsTests
 
         public byte[]? Photo { get; private set; }
 
+        [Auditable]
+        public string? Motto { get; private set; }
+
         [NotAudited("A counter.")]
         public int Visits { get; private set; }
 
@@ -191,6 +203,16 @@ public sealed class AuditFieldsTests
         public void Write(string note) => _note = note;
 
         public override string ToString() => _note ?? string.Empty;
+    }
+
+    internal sealed class Contact
+    {
+        public string Number { get; private set; } = string.Empty;
+    }
+
+    internal sealed class Phonebook(Guid id) : AggregateRoot<Guid>(id)
+    {
+        public List<Contact> Contacts { get; } = [];
     }
 
     internal sealed class Region(Guid id) : AggregateRoot<Guid>(id);
@@ -225,6 +247,22 @@ public sealed class AuditFieldsTests
         {
             builder.HasKey(diary => diary.Id);
             builder.Property<string?>("_note");
+        }
+    }
+
+    internal sealed class PhonebookConfiguration : IEntityTypeConfiguration<Phonebook>
+    {
+        public void Configure(EntityTypeBuilder<Phonebook> builder)
+        {
+            builder.HasKey(book => book.Id);
+            builder.OwnsMany(
+                book => book.Contacts,
+                contact =>
+                {
+                    contact.WithOwner().HasForeignKey("BookId");
+                    contact.HasKey("BookId", nameof(Contact.Number));
+                }
+            );
         }
     }
 

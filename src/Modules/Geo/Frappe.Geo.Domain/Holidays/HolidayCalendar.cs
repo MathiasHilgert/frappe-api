@@ -32,6 +32,7 @@ internal sealed class HolidayCalendar : AggregateRoot<HolidayCalendarId>
     public DivisionCode? Division { get; }
 
     /// <summary>The code of the place: the division's, or the country's for a national calendar.</summary>
+    [Auditable]
     public string Place { get; }
 
     public int Year { get; }
@@ -44,8 +45,10 @@ internal sealed class HolidayCalendar : AggregateRoot<HolidayCalendarId>
     /// </summary>
     public bool IsRetired { get; private set; }
 
+    [Auditable]
     public string Source { get; private set; }
 
+    [Auditable]
     public string? SourceVersion { get; private set; }
 
     /// <summary>When the job last compared it with its sources, whether or not anything changed.</summary>

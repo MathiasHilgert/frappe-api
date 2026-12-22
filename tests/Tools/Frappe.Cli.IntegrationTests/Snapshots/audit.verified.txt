@@ -1,19 +1,20 @@
-﻿geo.holiday_calendar checked_at: excluded. It moves every day, and says only that the job ran.
+﻿geo.address_usage: not audited. A counter of calls to a provider: nobody changes it, asking does.
+geo.holiday_calendar checked_at: excluded. It moves every day, and says only that the job ran.
 geo.holiday_calendar country: kept
 geo.holiday_calendar division: kept
-geo.holiday_calendar holidays.category: hidden
-geo.holiday_calendar holidays.community: hidden
+geo.holiday_calendar holidays.category: kept
+geo.holiday_calendar holidays.community: kept
 geo.holiday_calendar holidays.community_name: kept
 geo.holiday_calendar holidays.date: kept
 geo.holiday_calendar holidays.is_provisional: kept
-geo.holiday_calendar holidays.key: hidden
+geo.holiday_calendar holidays.key: kept
 geo.holiday_calendar holidays.name: kept
 geo.holiday_calendar holidays.original_date: kept
 geo.holiday_calendar is_retired: kept
-geo.holiday_calendar place: hidden
-geo.holiday_calendar source: hidden
+geo.holiday_calendar place: kept
+geo.holiday_calendar source: kept
 geo.holiday_calendar source_answered_at: excluded. It moves every day, and says only that the source answered.
-geo.holiday_calendar source_version: hidden
+geo.holiday_calendar source_version: kept
 geo.holiday_calendar status: kept
 geo.holiday_calendar year: kept
 identity.account_recovery email_change_id: kept
@@ -31,7 +32,7 @@ identity.email_change subject_id: kept
 identity.password_reset: not audited. Anybody can ask for one, and it is gone in a day. The password it changes is recorded.
 identity.registration: not audited. Anybody can ask for one, and it is gone in a day. The account it leads to is recorded.
 identity.session device: personal
-identity.session last_used_at: kept
+identity.session last_used_at: excluded. It moves while the session is used, and says nothing that anybody did.
 identity.session method: kept
 identity.session opened_at: kept
 identity.session proven_at: kept
@@ -39,6 +40,7 @@ identity.session subject_id: kept
 identity.session token_hash: secret
 identity.subject acceptances.accepted_at: kept
 identity.subject acceptances.kind: kept
+identity.subject acceptances.version: kept
 identity.subject account.email: personal
 identity.subject account.family_name: personal
 identity.subject account.given_name: personal
@@ -46,6 +48,7 @@ identity.subject account.locale: kept
 identity.subject password.changed_at: kept
 identity.subject password.hash: secret
 identity.subject sessions_valid_from: kept
+widgets.calibrate_widget_state: not audited. How far a process got. What each step changes is recorded.
 widgets.calibration cancel_requested: kept
 widgets.calibration revert_started: kept
 widgets.calibration status: kept

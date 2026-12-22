@@ -31,5 +31,10 @@ internal sealed class SessionRepository(IdentityDbContext context) : ISessionRep
         DeleteAsync(session => session.SubjectId == subject, cancellationToken);
 
     private Task<int> DeleteAsync(Expression<Func<Session, bool>> which, CancellationToken cancellationToken) =>
-        context.DeleteAuditedAsync(context.Sessions.Where(which), session => session.Id, cancellationToken);
+        context.DeleteAuditedAsync(
+            context.Sessions.Where(which),
+            session => session.Id,
+            "sessions of one account",
+            cancellationToken
+        );
 }

@@ -73,8 +73,11 @@ is `audit.verified.txt`: read its difference as what somebody will be able to se
 | A number, a date, an enum, a value object | Its value, before and after |
 | `[Personal]` | That it changed |
 | `[Secret]`: a hash, a token, a key. On the value object, or on the property | That it changed |
-| A plain text, some bytes, or anything else nobody classified | That it changed, until it gets a value object |
+| A plain text, some bytes, or anything else nobody classified | That it changed, until it gets a value object or `[Auditable]` |
 | `[NotAudited("why")]`, on the property or on the whole aggregate | Nothing |
+
+What tells one part of an aggregate from another is written too, so it cannot be hidden: the model does not pass until it is a
+value object or `[Auditable]`. A table that is no aggregate and no part of one is not audited, and says why.
 
 The name of a thing is copied into each entry, because a year later the thing may be gone. It is the property called `Name`, or
 the one marked `[AuditName]`.

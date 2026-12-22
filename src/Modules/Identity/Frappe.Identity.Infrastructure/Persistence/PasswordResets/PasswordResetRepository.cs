@@ -43,6 +43,7 @@ internal sealed class PasswordResetRepository(IdentityDbContext context, IPerson
             reset => reset.Id,
             reset => reset.ClosedAt,
             now,
+            "resets of one address that were still open",
             cancellationToken
         );
     }

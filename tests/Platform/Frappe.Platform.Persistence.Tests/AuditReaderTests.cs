@@ -1,0 +1,245 @@
+using System.Text.Json;
+using Frappe.Platform.Domain;
+using Frappe.Platform.Persistence.Internal.Audit;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Frappe.Platform.Persistence.Tests;
+
+/// <summary>What a save is about to change, as the audit tells it. The change tracker needs no database.</summary>
+public sealed class AuditReaderTests
+{
+    [Test]
+    public async Task PartsOfParts_AreToldApart_ByTheWholeWayToThem()
+    {
+        using var context = new DepotDbContext();
+        Depot depot = new(1);
+        depot.Shelves.Add(new() { Code = 1, Boxes = [new() { Number = 1, Weight = 10 }] });
+        depot.Shelves.Add(new() { Code = 2, Boxes = [new() { Number = 1, Weight = 20 }] });
+        context.Add(depot);
+
+        var weights = Fields(Read(context).Single())
+            .Where(field => field.Is("shelves.boxes.weight"))
+            .Select(field => $"{field.Part}={field.After}");
+
+        await Assert.That(weights).IsEquivalentTo(["1/1=10", "2/1=20"]);
+    }
+
+    [Test]
+    public async Task PartWhoseAggregateIsNotLoaded_SaysWhichItIs()
+    {
+        using var context = new DepotDbContext();
+        var pallet = new Pallet
+        {
+            Number = 7,
+            DepotId = 1,
+            Load = 1,
+        };
+        context.Attach(pallet);
+        pallet.Load = 2;
+
+        var target = Read(context).Single();
+
+        await Assert.That(target.Type).IsEqualTo("platform.depot");
+        await Assert.That(target.Id).IsEqualTo("1");
+        await Assert.That(target.Change).IsEqualTo(AuditTarget.Changed);
+        await Assert.That(target.Fields).IsEqualTo("""[{"code":"pallets.load","part":"7","before":1,"after":2}]""");
+    }
+
+    [Test]
+    public async Task PartThatIsReplaced_IsOneChange()
+    {
+        using var context = new DepotDbContext();
+        Depot depot = new(1) { Gate = new() { Width = 3 } };
+        context.Attach(depot);
+        depot.Gate = new() { Width = 4 };
+
+        await Assert.That(Read(context).Single().Fields).IsEqualTo("""[{"code":"gate.width","before":3,"after":4}]""");
+    }
+
+    [Test]
+    public async Task Name_IsCutWhereACharacterEnds()
+    {
+        using var context = new DepotDbContext();
+        context.Add(new Depot(1) { Name = new(new string('a', 199) + "😀 and more") });
+
+        await Assert.That(Read(context).Single().Name).IsEqualTo(new string('a', 199));
+    }
+
+    [Test]
+    [Arguments(500, false)]
+    [Arguments(600, true)]
+    public async Task Length_IsOfWhatIsWritten_AndALetterOfAnyLanguageIsOne(int letters, bool hides)
+    {
+        using var context = new DepotDbContext();
+        context.Add(new Depot(1) { Name = new(new string('ñ', letters)) });
+
+        var name = Fields(Read(context).Single()).Single(field => field.Is("name"));
+
+        await Assert.That(name.Hidden).IsEqualTo(hides ? "long" : null);
+        await Assert.That(name.After).IsEqualTo(hides ? null : new string('ñ', letters));
+    }
+
+    [Test]
+    [Arguments(double.NaN, "NaN")]
+    [Arguments(double.PositiveInfinity, "Infinity")]
+    [Arguments(1.5, "1.5")]
+    public async Task NumberThatIsNone_IsWrittenAsPostgreSqlWritesIt(double height, string written)
+    {
+        using var context = new DepotDbContext();
+        context.Add(new Depot(1) { Height = height });
+
+        await Assert.That(Fields(Read(context).Single()).Single(field => field.Is("height")).After).IsEqualTo(written);
+    }
+
+    [Test]
+    public async Task WhatStaysTheSame_IsNotTold()
+    {
+        using var context = new DepotDbContext();
+        Depot depot = new(1) { Height = 2 };
+        context.Attach(depot);
+        depot.Height = 3;
+        depot.Height = 2;
+        context.Entry(depot).Property(one => one.Height).IsModified = true;
+
+        await Assert.That(Read(context)).IsEmpty();
+    }
+
+    [Test]
+    public async Task ManyThings_AreReadInOnePass()
+    {
+        using var context = new DepotDbContext();
+        for (var one = 1; one <= 8_000; one++)
+        {
+            Depot depot = new(one);
+            depot.Shelves.Add(new() { Code = 1 });
+            context.Add(depot);
+        }
+
+        context.ChangeTracker.DetectChanges();
+        var entries = context.ChangeTracker.Entries().ToList();
+        var started = TimeProvider.System.GetTimestamp();
+        var read = AuditReader.Read("platform", entries);
+
+        // One pass takes a fraction of this, and one search for each thing several times as much.
+        await Assert.That(TimeProvider.System.GetElapsedTime(started)).IsLessThan(TimeSpan.FromSeconds(1));
+        await Assert.That(read.Count).IsEqualTo(8_000);
+    }
+
+    private static List<AuditTarget> Read(DepotDbContext context)
+    {
+        context.ChangeTracker.DetectChanges();
+        return AuditReader.Read("platform", [.. context.ChangeTracker.Entries()]);
+    }
+
+    private static List<Told> Fields(AuditTarget target)
+    {
+        using var read = JsonDocument.Parse(target.Fields!);
+        return
+        [
+            .. read
+                .RootElement.EnumerateArray()
+                .Select(field => new Told(
+                    field.GetProperty("code").GetString()!,
+                    Text(field, "part"),
+                    Text(field, "after"),
+                    Text(field, "hidden")
+                )),
+        ];
+    }
+
+    private static string? Text(JsonElement field, string name) =>
+        field.TryGetProperty(name, out var value) ? value.ToString() : null;
+
+    internal sealed record DepotName(string Value) : IValueObject<string>
+    {
+        public static DepotName FromStorage(string value) => new(value);
+    }
+
+    internal sealed class Box
+    {
+        public int Number { get; set; }
+
+        public int Weight { get; set; }
+    }
+
+    internal sealed class Shelf
+    {
+        public int Code { get; set; }
+
+        public List<Box> Boxes { get; set; } = [];
+    }
+
+    internal sealed class Gate
+    {
+        public int Width { get; set; }
+    }
+
+    internal sealed class Pallet
+    {
+        public int Number { get; set; }
+
+        public int DepotId { get; set; }
+
+        public int Load { get; set; }
+    }
+
+    internal sealed class Depot(int id) : AggregateRoot<int>(id)
+    {
+        public DepotName? Name { get; set; }
+
+        public double Height { get; set; }
+
+        public Gate? Gate { get; set; }
+
+        public List<Shelf> Shelves { get; } = [];
+
+        public List<Pallet> Pallets { get; } = [];
+    }
+
+    internal sealed class DepotConfiguration : IEntityTypeConfiguration<Depot>
+    {
+        public void Configure(EntityTypeBuilder<Depot> builder)
+        {
+            builder.HasKey(depot => depot.Id);
+            builder.Property(depot => depot.Id).ValueGeneratedNever();
+            builder.OwnsOne(depot => depot.Gate);
+            builder.OwnsMany(
+                depot => depot.Shelves,
+                shelf =>
+                {
+                    shelf.WithOwner().HasForeignKey("DepotId");
+                    shelf.HasKey("DepotId", nameof(Shelf.Code));
+                    shelf.Property(one => one.Code).ValueGeneratedNever();
+                    shelf.OwnsMany(
+                        one => one.Boxes,
+                        box =>
+                        {
+                            box.WithOwner().HasForeignKey("DepotId", "ShelfCode");
+                            box.HasKey("DepotId", "ShelfCode", nameof(Box.Number));
+                            box.Property(one => one.Number).ValueGeneratedNever();
+                        }
+                    );
+                }
+            );
+            builder.HasMany(depot => depot.Pallets).WithOne().HasForeignKey(pallet => pallet.DepotId);
+        }
+    }
+
+    internal sealed class PalletConfiguration : IEntityTypeConfiguration<Pallet>
+    {
+        public void Configure(EntityTypeBuilder<Pallet> builder)
+        {
+            builder.HasKey(pallet => pallet.Number);
+            builder.Property(pallet => pallet.Number).ValueGeneratedNever();
+        }
+    }
+
+    private sealed record Told(string Code, string? Part, string? After, string? Hidden)
+    {
+        public bool Is(string code) => string.Equals(Code, code, StringComparison.Ordinal);
+    }
+
+    private sealed class DepotDbContext()
+        : ModuleDbContext(new DbContextOptionsBuilder<DepotDbContext>().UseNpgsql("Host=unused").Options, "platform");
+}

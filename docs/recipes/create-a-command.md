@@ -42,7 +42,8 @@ again from the command as it is now: [add an endpoint](add-an-endpoint.md).
   with `[Audited(Name = "place_order")]`: the history is searched by it, and `actions.verified.txt` shows the change.
 - Why it is done, when somebody writes it, goes to `IAuditNote.Because`.
 - Many rows at once are changed with `DeleteAuditedAsync` and `UpdateAuditedAsync`. `ExecuteDelete`, `ExecuteUpdate` and SQL that
-  writes skip the audit, and do not compile without a reason.
+  writes skip the audit, and do not compile without a reason. A command of Npgsql does compile: a table written that way is
+  `[NotAudited]`, and says why.
 - What is counted outside the database, or committed before the last step, goes through `IOncePerRun`: when the connection
   is lost, the platform runs the handler again. It remembers within one run of one process. A message that is delivered
   again is another run, so a call to a provider still needs its key.

@@ -56,7 +56,7 @@ internal static class AuditFields
             return AuditTreatment.Personal;
 
         // Whoever writes a value object decides whether it is personal or secret, and the reviewed list shows it.
-        return single.IsEnum || Plain.Contains(single) || ValueObjectConventions.ValueTypeOf(single) is not null
+        return IsPlain(single) || property.IsDefined(typeof(AuditableAttribute))
             ? AuditTreatment.Kept
             : AuditTreatment.Hidden;
     }
@@ -85,6 +85,13 @@ internal static class AuditFields
         (AuditTreatment Treatment, string? Reason)? above
     )
     {
+        if (entity.GetComplexProperties().Any())
+        {
+            throw new InvalidOperationException(
+                $"{entity.ClrType.Name} has a complex property, which the audit does not read. Own it instead."
+            );
+        }
+
         var mapped = entity
             .GetProperties()
             // The key of the aggregate is what the entry is about, and what a part hangs from is its place in it.
@@ -99,7 +106,7 @@ internal static class AuditFields
                     Column: column
                 )
             )
-            .Where(field => !IsVersion(field.Property));
+            .Where(field => place is not null || !IsVersion(field.Property));
         // A personal property is not in the model. Its ciphertext is, and it is written again only when the value changes.
         var personal = PersonalProperty
             .Of(entity.ClrType)
@@ -110,6 +117,17 @@ internal static class AuditFields
         {
             // What is said of a whole part holds for each thing in it.
             var mark = above ?? MarkOf(property, SingleOf(property));
+            if (
+                place is not null
+                && column.IsPrimaryKey()
+                && (mark?.Treatment ?? TreatmentOf(property)) != AuditTreatment.Kept
+            )
+            {
+                throw new InvalidOperationException(
+                    $"{entity.ClrType.Name}.{property.Name} tells one part from another, so the audit writes it, and it may not be shown. Give it a value object, or [Auditable]."
+                );
+            }
+
             yield return new(
                 prefix + Naming.SnakeCase(property.Name),
                 mark?.Treatment ?? TreatmentOf(property),
@@ -127,6 +145,9 @@ internal static class AuditFields
                 yield return field;
         }
     }
+
+    private static bool IsPlain(Type type) =>
+        type.IsEnum || Plain.Contains(type) || ValueObjectConventions.ValueTypeOf(type) is not null;
 
     private static bool IsVersion(PropertyInfo property) =>
         string.Equals(property.Name, nameof(IAggregateRoot.Version), StringComparison.Ordinal);

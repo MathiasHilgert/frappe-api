@@ -30,6 +30,7 @@ internal sealed class Holiday
 
     public HolidayCalendarId Calendar { get; }
 
+    [Auditable]
     public string Key { get; }
 
     public DateOnly Date { get; private set; }
@@ -38,8 +39,10 @@ internal sealed class Holiday
 
     public LocalizedText Name { get; private set; }
 
+    [Auditable]
     public string Category { get; private set; }
 
+    [Auditable]
     public string? Community { get; private set; }
 
     public LocalizedText? CommunityName { get; private set; }

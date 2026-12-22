@@ -277,8 +277,28 @@ public sealed class AuditCaptureTests(WidgetsApp app)
             .That(told)
             .IsEqualTo(
                 string.Join(',', ids.Select(id => id.Value.ToString("D")).Order(StringComparer.Ordinal))
-                    + """ [{"code": "status", "after": "archived"}]"""
+                    + """ [{"code": "status", "after": "archived", "before": "active"}]"""
             );
+    }
+
+    [Test]
+    public async Task RowsChangedAtOnce_MoveTheirVersion_AndSayWhoAndWhen()
+    {
+        var tenant = await app.NewTenantAsync();
+        var client = app.WidgetsClientFor(tenant);
+        await client.AssembleAsync();
+        await app.ExecuteAsOwnerAsync(
+            $"UPDATE widgets.widgets SET modified_by = 'before', modified_at = '2020-01-01' WHERE tenant_id = '{tenant}'"
+        );
+
+        using var start = new Barrier(1);
+        await ArchiveAllAsync(client, start);
+
+        var row = await app.ScalarAsRuntimeAsync<string>(
+            tenant,
+            "SELECT concat_ws(' ', status, version, modified_by, modified_at > now() - interval '1 hour') FROM widgets.widgets"
+        );
+        await Assert.That(row).IsEqualTo("archived 2 user-1 t");
     }
 
     [Test]
@@ -297,7 +317,7 @@ public sealed class AuditCaptureTests(WidgetsApp app)
                 async (services, token) =>
                 {
                     var context = services.GetRequiredService<WidgetsDbContext>();
-                    await context.DeleteAuditedAsync(context.Widgets, widget => widget.Id, token);
+                    await context.DeleteAuditedAsync(context.Widgets, widget => widget.Id, "every widget", token);
                     return Result.Success;
                 }
             );
@@ -305,7 +325,9 @@ public sealed class AuditCaptureTests(WidgetsApp app)
         var told = await app.ScalarAsAuditorAsync<string>(
             $"SELECT string_agg(id || ' ' || change || ' ' || fields::text, ',') FROM platform.audit_targets WHERE tenant_id = '{tenant}'"
         );
-        await Assert.That(told).IsEqualTo("""* deleted [{"code": "count", "after": 1001}]""");
+        await Assert
+            .That(told)
+            .IsEqualTo("""* deleted [{"code": "count", "after": 1001}, {"code": "which", "after": "every widget"}]""");
         await Assert
             .That(await app.ScalarAsRuntimeAsync<long>(tenant, "SELECT count(*) FROM widgets.widgets"))
             .IsEqualTo(0);
@@ -324,6 +346,7 @@ public sealed class AuditCaptureTests(WidgetsApp app)
                     widget => widget.Id,
                     widget => widget.Status,
                     WidgetStatus.Archived,
+                    "active widgets",
                     token
                 );
                 return Result.Success;
