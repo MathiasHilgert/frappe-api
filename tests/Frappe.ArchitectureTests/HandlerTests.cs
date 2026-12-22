@@ -8,7 +8,7 @@ public sealed partial class HandlerTests
 {
     private const string Pipeline = "Frappe.Platform.Triggers.ITriggerPipeline";
 
-    /// <summary>Endpoints; subscribers and sagas, which are consumers alike; and jobs.</summary>
+    /// <summary>Endpoints and operator commands; subscribers and sagas, which are consumers alike; and jobs.</summary>
     private static readonly string[] Triggers =
     [
         "Frappe.Hosting.Defaults",

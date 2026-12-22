@@ -56,9 +56,15 @@ internal static partial class RegistrationSteps
         return mails;
     }
 
-    /// <summary>The code of the newest mail, as its reader sees it in the subject.</summary>
+    /// <summary>
+    /// The code of the newest mail that has one, as its reader sees it in the subject. A notice may arrive before or
+    /// after it.
+    /// </summary>
     public static async Task<string> CodeAsync(this FrappeApp app, string email, int mails = 1) =>
-        Digits().Match((await app.MailsAsync(email, mails))[0].Subject).Value;
+        (await app.MailsAsync(email, mails))
+            .Select(mail => Digits().Match(mail.Subject))
+            .First(code => code.Success)
+            .Value;
 
     /// <summary>Another code than that one.</summary>
     public static string Wrong(string code) =>

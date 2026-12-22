@@ -32,6 +32,14 @@ public sealed class RegistrationCodeComposerTests
         await Assert.That(await world.IsMailedAsync()).IsTrue();
     }
 
+    [Test]
+    public async Task RegistrationThatWasUsed_SendsNoCode_ThoughItsAddressIsFreeAgain()
+    {
+        World world = new() { WasUsed = true };
+
+        await Assert.That(await world.IsMailedAsync()).IsFalse();
+    }
+
     private sealed class World : IRegistrationRepository, ISubjectRepository
     {
         private static readonly IOptions<IdentityOptions> Options = Microsoft.Extensions.Options.Options.Create(
@@ -45,6 +53,8 @@ public sealed class RegistrationCodeComposerTests
         private readonly Registration _registration = Fixtures.Registration();
 
         public Subject? Owner { get; init; }
+
+        public bool WasUsed { get; init; }
 
         public void Try(int times)
         {
@@ -77,7 +87,9 @@ public sealed class RegistrationCodeComposerTests
             throw new NotSupportedException();
 
         public Task<Subject?> GetAsync(SubjectId id, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
+            Task.FromResult(
+                WasUsed && id.Value == _registration.Id.Value ? Subject.Register(_registration, Fixtures.Noon) : null
+            );
 
         public Task<Subject?> FindHeldByEmailAsync(Email email, CancellationToken cancellationToken) =>
             throw new NotSupportedException();

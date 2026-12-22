@@ -1,3 +1,4 @@
+using Frappe.Identity.Domain.Subjects;
 using Microsoft.Extensions.Options;
 
 namespace Frappe.Identity.Infrastructure;
@@ -20,6 +21,9 @@ internal sealed class IdentityOptionsValidator : IValidateOptions<IdentityOption
                 $"{IdentityOptions.Section}:{nameof(options.Console)} must be a whole HTTPS address ending in a slash; HTTP is only for localhost."
             );
         }
+
+        if (Email.Create(options.Support).IsFailure)
+            failures.Add($"{IdentityOptions.Section}:{nameof(options.Support)} must be an e-mail address.");
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }

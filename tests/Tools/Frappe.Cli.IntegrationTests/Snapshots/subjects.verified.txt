@@ -1,6 +1,8 @@
 ﻿frappe.geo.holiday.added.v1
 frappe.geo.holiday.moved.v1
 frappe.geo.holiday.removed.v1
+frappe.identity._internal.notification.email_change_code
+frappe.identity._internal.notification.email_changed
 frappe.identity._internal.notification.password_changed
 frappe.identity._internal.notification.password_reset_code
 frappe.identity._internal.notification.registration_code

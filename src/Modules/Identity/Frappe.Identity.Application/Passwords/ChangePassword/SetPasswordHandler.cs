@@ -5,8 +5,12 @@ using Frappe.Platform.Primitives;
 
 namespace Frappe.Identity.Application.Passwords.ChangePassword;
 
-internal sealed class SetPasswordHandler(ISubjectRepository subjects, ISessionRepository sessions, TimeProvider time)
-    : ICommandHandler<SetPassword, Result<DateTimeOffset>>
+internal sealed class SetPasswordHandler(
+    ISubjectRepository subjects,
+    ISessionRepository sessions,
+    IEmailChangeRepository changes,
+    TimeProvider time
+) : ICommandHandler<SetPassword, Result<DateTimeOffset>>
 {
     public async ValueTask<Result<DateTimeOffset>> Handle(SetPassword command, CancellationToken cancellationToken)
     {
@@ -26,8 +30,9 @@ internal sealed class SetPasswordHandler(ISubjectRepository subjects, ISessionRe
 
         // The moment is taken once nobody else is opening a session: one opened before it, with the password that goes
         // away, is older than it.
-        var now = time.GetUtcNow();
+        var now = time.GetKeptNow();
         subject.ChangePassword(command.Hash, now);
+        await changes.RemovePendingAsync(subject.Id, cancellationToken);
         return now;
     }
 }

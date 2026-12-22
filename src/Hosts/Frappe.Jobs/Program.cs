@@ -5,9 +5,16 @@ using Frappe.Platform.Modules;
 // The Clock role: the clock triggers of jobs. It maps no endpoint and consumes no message.
 await HealthProbe.RunIfRequestedAsync(args);
 
-var builder = WebApplication.CreateBuilder(args);
+// It also carries what whoever runs the platform does by hand: the command runs, and the process ends without starting.
+var isCommand = OperatorCommands.IsRequested(args);
+var builder = WebApplication.CreateBuilder(isCommand ? [] : args);
 builder.AddFrappeDefaults(HostRole.Jobs);
 builder.AddModules(FrappeModules.All);
 
-var app = builder.Build();
+// Disposed at the end, which is when what it logged leaves the process.
+await using var app = builder.Build();
+if (isCommand)
+    return await OperatorCommands.RunAsync(app, args, CancellationToken.None);
+
 await app.RunAsync();
+return 0;

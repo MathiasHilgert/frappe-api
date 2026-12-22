@@ -1,3 +1,4 @@
+using Frappe.Identity.Domain.Legal;
 using Frappe.Identity.Domain.Registrations;
 using Frappe.Identity.Domain.Subjects.Events;
 using Frappe.Platform.Domain;
@@ -69,6 +70,24 @@ internal sealed class Subject : AggregateRoot<SubjectId>
     public void ResetPassword(PasswordHash hash, DateTimeOffset now)
     {
         SetPassword(hash, now);
+        SessionsValidFrom = now;
+    }
+
+    /// <summary>Keeps that they accepted that version. Accepting it again changes nothing.</summary>
+    public void Accept(LegalDocumentKind kind, DocumentVersion version, DateTimeOffset now)
+    {
+        if (!_acceptances.Exists(one => one.Kind == kind && one.Version == version))
+            _acceptances.Add(LegalAcceptance.Of(kind, version, now));
+    }
+
+    /// <summary>
+    /// Undoes a change of address that its owner did not make. Whoever made it knows the password, or chose it, and
+    /// may be signed in: the password is gone and every session ends. The owner chooses another with a code.
+    /// </summary>
+    public void GiveBackTo(Email previous, DateTimeOffset now)
+    {
+        Account!.MoveTo(previous);
+        Password = null;
         SessionsValidFrom = now;
     }
 

@@ -33,4 +33,5 @@ Both hold 25 items by default and 100 at most. A list whose ids are not UUIDs us
 - A query reads through its query service. It never loads an aggregate and never changes anything.
 - A numbered list filters in one place, for its page and its total, and breaks ties by id.
 - The response is plain values. `Version` is what the caller sends back as `If-Match`.
+- A response that also says something its version does not tell is `IRevised`: its `ETag` changes with that too.
 - Both queries ask for the same permission, `orders.order.view`. Split it only when some people may see less.

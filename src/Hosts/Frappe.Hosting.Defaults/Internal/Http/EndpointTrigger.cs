@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Application.Abstractions.Tenancy;
@@ -22,6 +24,8 @@ internal static partial class EndpointTrigger
 {
     /// <summary>How long a client waits before it retries a 503, in seconds.</summary>
     private const string RetryAfterSeconds = "10";
+
+    private const char RevisionSeparator = '.';
 
     public static EndpointFilterDelegate Create(EndpointFilterFactoryContext factory, EndpointFilterDelegate next)
     {
@@ -205,14 +209,11 @@ internal static partial class EndpointTrigger
         if (value.Length < 3 || value[0] != '"' || value[^1] != '"')
             return false;
 
-        if (
-            !long.TryParse(
-                value.AsSpan(1, value.Length - 2),
-                NumberStyles.None,
-                CultureInfo.InvariantCulture,
-                out var parsed
-            )
-        )
+        // What follows the version, if anything, is the revision of the rest of the response: nobody changes it here.
+        var tag = value.AsSpan(1, value.Length - 2);
+        var end = tag.IndexOf(RevisionSeparator);
+
+        if (!long.TryParse(end < 0 ? tag : tag[..end], NumberStyles.None, CultureInfo.InvariantCulture, out var parsed))
             return false;
 
         version = parsed;
@@ -249,9 +250,18 @@ internal static partial class EndpointTrigger
 
     private static void SetETag(HttpContext http, object? result)
     {
-        if ((result as IValueHttpResult)?.Value is IVersioned versioned)
-            http.Response.Headers.ETag = string.Create(CultureInfo.InvariantCulture, $"\"{versioned.Version}\"");
+        if ((result as IValueHttpResult)?.Value is not IVersioned versioned)
+            return;
+
+        var version = versioned.Version.ToString(CultureInfo.InvariantCulture);
+        http.Response.Headers.ETag = versioned is IRevised revised
+            ? $"\"{version}{RevisionSeparator}{HashOf(revised.Revision)}\""
+            : $"\"{version}\"";
     }
+
+    /// <summary>Short, and of characters a header may carry, whatever the revision says.</summary>
+    private static string HashOf(string revision) =>
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(revision)).AsSpan(0, 8));
 
     private static object? Respond(HttpContext http, TriggerOutcome<object?> outcome)
     {

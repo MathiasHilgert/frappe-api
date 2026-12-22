@@ -16,7 +16,7 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222003607_PasswordResets";
+    public override string LastMigrationId => "20261222003900_EmailChanges";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,6 +27,71 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("Frappe.Identity.Domain.EmailChanges.EmailChange", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset?>("ConfirmedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("confirmed_at");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("CreatedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("created_by");
+
+                b.Property<DateTimeOffset>("ModifiedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("modified_at");
+
+                b.Property<string>("ModifiedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("modified_by");
+
+                b.Property<string>("NewEmailProtected")
+                    .HasColumnType("text")
+                    .HasColumnName("new_email");
+
+                b.Property<byte[]>("PreviousEmailLookup")
+                    .HasColumnType("bytea")
+                    .HasColumnName("previous_email_lookup");
+
+                b.Property<string>("PreviousEmailProtected")
+                    .HasColumnType("text")
+                    .HasColumnName("previous_email");
+
+                b.Property<Guid>("SubjectId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("subject_id");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_email_changes");
+
+                b.HasIndex("PreviousEmailLookup")
+                    .HasDatabaseName("ix_email_changes_previous_email_lookup");
+
+                b.HasIndex("SubjectId")
+                    .HasDatabaseName("ix_email_changes_subject_id");
+
+                b.ToTable("email_changes", "identity");
+
+                b
+                    .HasAnnotation("Frappe:GlobalAccess", "Private")
+                    .HasAnnotation("Frappe:PersonalLookup:PreviousEmail", true);
+            });
 
         modelBuilder.Entity("Frappe.Identity.Domain.Legal.LegalDocument", b =>
             {
@@ -116,6 +181,67 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b
                     .HasAnnotation("Frappe:GlobalAccess", "Private")
                     .HasAnnotation("Frappe:PersonalLookup:Email", true);
+            });
+
+        modelBuilder.Entity("Frappe.Identity.Domain.Recoveries.AccountRecovery", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("CreatedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("created_by");
+
+                b.Property<Guid>("EmailChangeId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("email_change_id");
+
+                b.Property<DateTimeOffset>("ModifiedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("modified_at");
+
+                b.Property<string>("ModifiedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("modified_by");
+
+                b.Property<string>("OperatorProtected")
+                    .HasColumnType("text")
+                    .HasColumnName("operator");
+
+                b.Property<string>("ReasonProtected")
+                    .HasColumnType("text")
+                    .HasColumnName("reason");
+
+                b.Property<DateTimeOffset>("RecoveredAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("recovered_at");
+
+                b.Property<Guid>("SubjectId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("subject_id");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_account_recoveries");
+
+                b.HasIndex("EmailChangeId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_account_recoveries_email_change_id");
+
+                b.ToTable("account_recoveries", "identity");
+
+                b.HasAnnotation("Frappe:GlobalAccess", "Private");
             });
 
         modelBuilder.Entity("Frappe.Identity.Domain.Registrations.Registration", b =>
@@ -500,6 +626,47 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_webhook_inbox_received_at");
 
                 b.ToTable("webhook_inbox", "identity");
+            });
+
+        modelBuilder.Entity("Frappe.Identity.Domain.EmailChanges.EmailChange", b =>
+            {
+                b.HasOne("Frappe.Identity.Domain.Subjects.Subject", null)
+                    .WithMany()
+                    .HasForeignKey("SubjectId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_email_changes_subjects_subject_id");
+
+                b.OwnsOne("Frappe.Identity.Domain.Codes.EmailCode", "Code", b1 =>
+                    {
+                        b1.Property<Guid>("EmailChangeId")
+                            .HasColumnType("uuid")
+                            .HasColumnName("id");
+
+                        b1.Property<int>("Number")
+                            .HasColumnType("integer")
+                            .HasColumnName("code_number");
+
+                        b1.Property<DateTimeOffset>("SentAt")
+                            .HasColumnType("timestamp with time zone")
+                            .HasColumnName("code_sent_at");
+
+                        b1.PrimitiveCollection<Guid[]>("Tries")
+                            .IsRequired()
+                            .HasColumnType("uuid[]")
+                            .HasColumnName("code_tries");
+
+                        b1.HasKey("EmailChangeId");
+
+                        b1.ToTable("email_changes", "identity");
+
+                        b1.WithOwner()
+                            .HasForeignKey("EmailChangeId")
+                            .HasConstraintName("fk_email_changes_email_changes_id");
+                    });
+
+                b.Navigation("Code")
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Frappe.Identity.Domain.PasswordResets.PasswordReset", b =>

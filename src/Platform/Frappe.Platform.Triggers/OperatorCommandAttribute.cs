@@ -1,0 +1,9 @@
+namespace Frappe.Platform.Triggers;
+
+/// <summary>What an <see cref="IOperatorCommand"/> is called on the command line.</summary>
+/// <param name="name">Words in lower case, with hyphens: <c>give-account-back</c>.</param>
+[AttributeUsage(AttributeTargets.Class, Inherited = false)]
+public sealed class OperatorCommandAttribute(string name) : Attribute
+{
+    public string Name { get; } = name;
+}

@@ -1,5 +1,7 @@
+using Frappe.Identity.Domain.EmailChanges;
 using Frappe.Identity.Domain.Legal;
 using Frappe.Identity.Domain.PasswordResets;
+using Frappe.Identity.Domain.Recoveries;
 using Frappe.Identity.Domain.Registrations;
 using Frappe.Identity.Domain.Sessions;
 using Frappe.Identity.Domain.Subjects;
@@ -20,4 +22,8 @@ internal sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> opti
     public DbSet<Session> Sessions => Set<Session>();
 
     public DbSet<PasswordReset> PasswordResets => Set<PasswordReset>();
+
+    public DbSet<EmailChange> EmailChanges => Set<EmailChange>();
+
+    public DbSet<AccountRecovery> AccountRecoveries => Set<AccountRecovery>();
 }

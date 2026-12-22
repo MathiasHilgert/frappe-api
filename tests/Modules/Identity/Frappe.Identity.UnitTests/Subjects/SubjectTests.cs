@@ -1,5 +1,7 @@
+using Frappe.Identity.Domain.Legal;
 using Frappe.Identity.Domain.Subjects;
 using Frappe.Identity.Domain.Subjects.Events;
+using Frappe.Platform.Domain;
 
 namespace Frappe.Identity.UnitTests.Subjects;
 
@@ -59,6 +61,52 @@ public sealed class SubjectTests
         await Assert.That(subject.Password!.Hash).IsEqualTo(Another);
         await Assert.That(subject.SessionsValidFrom).IsEqualTo(Fixtures.Noon.AddMinutes(2));
         await Assert.That(subject.DomainEvents.OfType<PasswordChanged>()).IsEmpty();
+    }
+
+    [Test]
+    public async Task AccountThatIsGivenBack_HasItsAddress_AndNothingOfWhoeverTookIt()
+    {
+        var subject = Subject.Register(Fixtures.Registration(), Fixtures.Noon);
+        subject.Account!.MoveTo(Email.Create("thief@example.com").Value);
+
+        subject.GiveBackTo(Fixtures.Martina.Email, Fixtures.Noon.AddDays(3));
+
+        await Assert.That(subject.Account.Email).IsEqualTo(Fixtures.Martina.Email);
+        await Assert.That(subject.Password).IsNull();
+        await Assert.That(subject.SessionsValidFrom).IsEqualTo(Fixtures.Noon.AddDays(3));
+    }
+
+    [Test]
+    public async Task Acceptance_IsKeptOnce_WithTheMomentOfTheFirst()
+    {
+        var subject = Subject.Create(SubjectId.New(), Fixtures.Noon);
+
+        subject.Accept(LegalDocumentKind.Terms, Fixtures.Martina.Terms, Fixtures.Noon);
+        subject.Accept(LegalDocumentKind.Terms, Fixtures.Martina.Terms, Fixtures.Noon.AddDays(1));
+        subject.Accept(LegalDocumentKind.Privacy, Fixtures.Martina.Privacy, Fixtures.Noon.AddDays(1));
+
+        await Assert
+            .That(subject.Acceptances.Select(one => $"{one.Kind} {one.AcceptedAt:dd}"))
+            .IsEquivalentTo(["Terms 21", "Privacy 22"]);
+    }
+
+    [Test]
+    public async Task Description_ChangesOnlyWhatIsGiven()
+    {
+        var account = Subject.Register(Fixtures.Registration(), Fixtures.Noon).Account!;
+        var gomez = PersonName.Create("Gómez").Value;
+
+        account.Describe(givenName: null, FamilyNameChange.To(gomez), locale: null);
+        await Assert.That(account.FamilyName).IsEqualTo(gomez);
+        await Assert.That(account.GivenName).IsEqualTo(Fixtures.Martina.GivenName);
+
+        account.Describe(PersonName.Create("Tina").Value, FamilyNameChange.None, Locale.Create("en").Value);
+        await Assert.That(account.FamilyName).IsEqualTo(gomez);
+        await Assert.That(account.GivenName!.Value).IsEqualTo("Tina");
+        await Assert.That(account.Locale.Value).IsEqualTo("en");
+
+        account.Describe(givenName: null, FamilyNameChange.Remove, locale: null);
+        await Assert.That(account.FamilyName).IsNull();
     }
 
     [Test]
