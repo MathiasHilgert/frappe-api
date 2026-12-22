@@ -21,6 +21,7 @@ internal sealed class ConfirmEmailChangeHandler(
     ICommandHandler<CountEmailChangeTry, Result<CountedTry>> count,
     ICommandHandler<MoveAccount, Result<MovedAccount>> move,
     ICommandHandler<SettleEmailChange, Result> settle,
+    ISubjectRepository subjects,
     IEmailChangeRepository changes,
     ICurrentPrincipal caller
 ) : ICommandHandler<ConfirmEmailChange, Result>
@@ -62,11 +63,16 @@ internal sealed class ConfirmEmailChangeHandler(
 
     private async ValueTask<Result> MoveAsync(EmailChangeId id, CancellationToken cancellationToken)
     {
-        // Confirmed already, by this same code: the commit landed and its answer was lost, or somebody pressed twice.
-        var change = await changes.GetAsync(caller.Subject(), id, cancellationToken);
+        // The person first and then the change, as everybody who holds both. Whoever ends the sessions, tries another code
+        // or presses twice waits their turn, and what is read is what the last of them left.
+        if (await subjects.GetHeldAsync(caller.Subject(), cancellationToken) is null)
+            return AccountErrors.NotFound;
+
+        var change = await changes.GetHeldAsync(caller.Subject(), id, cancellationToken);
         if (change is not { NewEmail: { } email })
             return EmailChangeErrors.NotFound;
 
+        // By this same code: the commit landed and its answer was lost, or somebody pressed twice.
         if (change.ConfirmedAt is not null)
             return Result.Success;
 

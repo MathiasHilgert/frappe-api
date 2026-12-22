@@ -10,7 +10,6 @@ internal sealed class SettleEmailChangeHandler(IEmailChangeRepository changes)
 {
     public async ValueTask<Result> Handle(SettleEmailChange command, CancellationToken cancellationToken)
     {
-        // Read once the person is held. It is gone if every session of theirs ended while this one waited.
         if (await changes.GetAsync(command.EmailChangeId, cancellationToken) is not { } change)
             return EmailChangeErrors.NotFound;
 

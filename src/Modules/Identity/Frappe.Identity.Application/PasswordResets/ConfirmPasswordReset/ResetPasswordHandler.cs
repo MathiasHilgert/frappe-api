@@ -18,7 +18,7 @@ internal sealed class ResetPasswordHandler(
         if (await subjects.FindHeldByEmailAsync(command.Address, cancellationToken) is not { } subject)
             return CodeErrors.Rejected;
 
-        subject.ResetPassword(command.Hash, time.GetUtcNow());
+        subject.ResetPassword(command.Hash, time.GetKeptNow());
         await changes.RemovePendingAsync(subject.Id, cancellationToken);
         return subject.Id;
     }

@@ -240,6 +240,32 @@ public sealed class EmailChangeTests(IdentityApp app)
     }
 
     [Test]
+    public async Task RightCodeGivenTwiceAtOnce_MovesTheAccount_AndBothAreToldSo()
+    {
+        var person = await app.SignedUpAsync();
+        var email = RegistrationSteps.NewAddress();
+        var other = await person.Client.AskedForAsync(RegistrationSteps.NewAddress());
+        var change = await person.Client.AskedForAsync(email);
+        var code = await app.CodeAsync(email);
+
+        // The other change is forgotten after this one is read, and before it is written.
+        await app.SlowDownAsync("email_changes", "DELETE", other);
+        var answers = await Task.WhenAll(person.Client.ConfirmEmailAsync(change, code), AgainMeanwhileAsync());
+
+        foreach (var answer in answers)
+        {
+            await Assert.That(answer.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+            answer.Dispose();
+        }
+
+        async Task<HttpResponseMessage> AgainMeanwhileAsync()
+        {
+            await app.SlowWriteBeganAsync();
+            return await person.Client.ConfirmEmailAsync(change, code);
+        }
+    }
+
+    [Test]
     public async Task ManyWrongCodesAtOnce_GetFiveTries_AndNobodyIsToldToTryAgain()
     {
         var person = await app.SignedUpAsync();
