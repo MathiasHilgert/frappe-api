@@ -26,7 +26,8 @@ internal sealed partial class ValkeySharedWindows(
     private const int Segments = 60;
 
     // KEYS: the windows. ARGV: now, then for each window its limit, how long a segment is, and how many before the
-    // current one still count. Answers zero when one was taken from each, or how long to wait for the last of them.
+    // current one still count, and at last whether to take one. Answers zero when there was one in each, or how long to
+    // wait for the last of them.
     private const string Take = """
         local now = tonumber(ARGV[1])
         local wait = 0
@@ -58,7 +59,7 @@ internal sealed partial class ValkeySharedWindows(
                 end
             end
         end
-        if wait > 0 then
+        if wait > 0 or ARGV[#KEYS * 3 + 2] == '0' then
             return wait
         end
         for w, key in ipairs(KEYS) do
@@ -86,12 +87,23 @@ internal sealed partial class ValkeySharedWindows(
         ArgumentException.ThrowIfNullOrEmpty(name);
         ArgumentNullException.ThrowIfNull(windows);
         cancellationToken.ThrowIfCancellationRequested();
-        var (keys, values) = Arguments(name, windows);
-        var wait = await AskAsync(
-            async database => (long)await database.ScriptEvaluateAsync(Take, keys, values),
-            cancellationToken
-        );
-        return wait is { } left ? new WindowAnswer(IsTaken: left == 0, TimeSpan.FromMilliseconds(left)) : null;
+        return await EvaluateAsync(name, windows, takes: true, cancellationToken) is { } left
+            ? new WindowAnswer(IsTaken: left == 0, TimeSpan.FromMilliseconds(left))
+            : null;
+    }
+
+    public async ValueTask<TimeSpan?> WaitAsync(
+        string name,
+        IReadOnlyList<SharedWindow> windows,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentException.ThrowIfNullOrEmpty(name);
+        ArgumentNullException.ThrowIfNull(windows);
+        cancellationToken.ThrowIfCancellationRequested();
+        return await EvaluateAsync(name, windows, takes: false, cancellationToken) is { } left and > 0
+            ? TimeSpan.FromMilliseconds(left)
+            : null;
     }
 
     public async ValueTask ForgetAsync(
@@ -113,6 +125,20 @@ internal sealed partial class ValkeySharedWindows(
     /// </summary>
     private static string Hash(string name) =>
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(name)).AsSpan(0, 16));
+
+    private ValueTask<long?> EvaluateAsync(
+        string name,
+        IReadOnlyList<SharedWindow> windows,
+        bool takes,
+        CancellationToken cancellationToken
+    )
+    {
+        var (keys, values) = Arguments(name, windows);
+        return AskAsync(
+            async database => (long)await database.ScriptEvaluateAsync(Take, keys, [.. values, takes ? 1 : 0]),
+            cancellationToken
+        );
+    }
 
     /// <summary>What the store answers, or <see langword="null"/> while it is out of reach.</summary>
     private async ValueTask<long?> AskAsync(Func<IDatabase, Task<long>> ask, CancellationToken cancellationToken)

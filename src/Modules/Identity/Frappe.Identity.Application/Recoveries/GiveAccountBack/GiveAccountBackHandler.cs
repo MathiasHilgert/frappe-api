@@ -13,12 +13,21 @@ internal sealed class GiveAccountBackHandler(
     ISubjectRepository subjects,
     ISessionRepository sessions,
     IAccountRecoveryRepository recoveries,
+    ICodeFailures failures,
     IOncePerRun once,
+    IAfterCommit afterCommit,
     TimeProvider time
 ) : ICommandHandler<GiveAccountBack, Result>
 {
     public async ValueTask<Result> Handle(GiveAccountBack command, CancellationToken cancellationToken)
     {
+        // With no password left a code is the only way in. Whoever had the account may have spent the tries of the
+        // address, to keep its owner out.
+        await afterCommit.RunAsync(
+            async token => await failures.ForgetAsync(command.Previous, token),
+            cancellationToken
+        );
+
         // The commit may land and its answer be lost: it was done, and whoever ran it must not be told otherwise.
         var id = await once.RunAsync(
             nameof(AccountRecoveryId),

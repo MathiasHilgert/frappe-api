@@ -1,3 +1,4 @@
+using Frappe.Identity.Application.Ports;
 using Frappe.Identity.Domain.Subjects;
 using Frappe.Identity.Infrastructure.Codes;
 using Frappe.Platform.Caching;
@@ -14,7 +15,7 @@ public sealed class CodeAllowanceTests
     {
         Store store = new(new WindowAnswer(IsTaken: true, TimeSpan.Zero));
 
-        var wait = await new CodeAllowance(store, store).TakeAsync(Ana, CancellationToken.None);
+        var wait = await new CodeAllowance(store, store, store).TakeAsync(Ana, CancellationToken.None);
 
         await Assert.That(wait).IsNull();
         await Assert.That(store.Name).IsEqualTo("identity:codes:0102");
@@ -29,7 +30,7 @@ public sealed class CodeAllowanceTests
     {
         Store store = new(new WindowAnswer(IsTaken: false, TimeSpan.FromMinutes(20)));
 
-        var wait = await new CodeAllowance(store, store).TakeAsync(Ana, CancellationToken.None);
+        var wait = await new CodeAllowance(store, store, store).TakeAsync(Ana, CancellationToken.None);
 
         await Assert.That(wait).IsEqualTo(TimeSpan.FromMinutes(20));
     }
@@ -42,9 +43,20 @@ public sealed class CodeAllowanceTests
     {
         Store store = new(new WindowAnswer(IsTaken: true, TimeSpan.Zero));
 
-        await new CodeAllowance(store, store).TakeAsync(Email.Create(typed).Value, CancellationToken.None);
+        await new CodeAllowance(store, store, store).TakeAsync(Email.Create(typed).Value, CancellationToken.None);
 
         await Assert.That(store.Hashed).IsEqualTo(counted);
+    }
+
+    [Test]
+    public async Task AddressThatWaitsForItsWrongCodes_IsSentNone_AndSpendsNothing()
+    {
+        Store store = new(new WindowAnswer(IsTaken: true, TimeSpan.Zero)) { Wrong = TimeSpan.FromHours(3) };
+
+        var wait = await new CodeAllowance(store, store, store).TakeAsync(Ana, CancellationToken.None);
+
+        await Assert.That(wait).IsEqualTo(TimeSpan.FromHours(3));
+        await Assert.That(store.Asked).IsEmpty();
     }
 
     [Test]
@@ -52,11 +64,13 @@ public sealed class CodeAllowanceTests
     {
         Store store = new(answer: null);
 
-        await Assert.That(await new CodeAllowance(store, store).TakeAsync(Ana, CancellationToken.None)).IsNull();
+        await Assert.That(await new CodeAllowance(store, store, store).TakeAsync(Ana, CancellationToken.None)).IsNull();
     }
 
-    private sealed class Store(WindowAnswer? answer) : ISharedWindows, IPersonalLookup
+    private sealed class Store(WindowAnswer? answer) : ISharedWindows, IPersonalLookup, ICodeFailures
     {
+        public TimeSpan? Wrong { get; init; }
+
         public string? Name { get; private set; }
 
         public string? Hashed { get; private set; }
@@ -73,11 +87,25 @@ public sealed class CodeAllowanceTests
             return ValueTask.FromResult(answer);
         }
 
+        public ValueTask<TimeSpan?> WaitAsync(
+            string name,
+            IReadOnlyList<SharedWindow> windows,
+            CancellationToken cancellationToken
+        ) => throw new NotSupportedException();
+
         public ValueTask ForgetAsync(
             string name,
             IReadOnlyList<SharedWindow> windows,
             CancellationToken cancellationToken
         ) => throw new NotSupportedException();
+
+        public Task<TimeSpan?> WaitAsync(Email address, CancellationToken cancellationToken) => Task.FromResult(Wrong);
+
+        public Task<TimeSpan?> CountAsync(Email address, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task ForgetAsync(Email address, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
 
         public byte[] Hash(string value) => throw new NotSupportedException();
 

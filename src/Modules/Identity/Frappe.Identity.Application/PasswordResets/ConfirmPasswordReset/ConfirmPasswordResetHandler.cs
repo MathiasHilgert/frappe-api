@@ -21,6 +21,7 @@ internal sealed class ConfirmPasswordResetHandler(
     IUnitOfWorkScope unitOfWork,
     IOncePerRun once,
     ICodes codes,
+    ICodeFailures failures,
     ICommandHandler<CountPasswordResetTry, Result<CountedTry>> count,
     ICommandHandler<ResetPassword, Result<SessionHolder>> reset,
     ICommandHandler<UsePasswordReset, Result> use,
@@ -65,7 +66,7 @@ internal sealed class ConfirmPasswordResetHandler(
             return CodeErrors.Rejected;
 
         var hash = await hasher.HashAsync(command.Password, cancellationToken);
-        return await sessions.OpenAsync(
+        var opened = await sessions.OpenAsync(
             async token =>
             {
                 var holder = await reset.Handle(new(tried.Value.Address, hash), token);
@@ -79,5 +80,9 @@ internal sealed class ConfirmPasswordResetHandler(
             command.Device,
             cancellationToken
         );
+        if (opened.IsSuccess)
+            await failures.ForgetAsync(tried.Value.Address, cancellationToken);
+
+        return opened;
     }
 }

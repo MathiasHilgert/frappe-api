@@ -14,6 +14,7 @@ internal sealed class RegistrationCodeComposer(
     IRegistrationRepository registrations,
     ISubjectRepository subjects,
     ICodes codes,
+    ICodeFailures failures,
     IConsoleLinks console,
     TimeProvider time
 ) : INotificationComposer<RegistrationCodeNotification>
@@ -39,6 +40,10 @@ internal sealed class RegistrationCodeComposer(
 
         // Somebody spent its tries while the mail waited.
         if (!registration.Code.IsGood(now))
+            return Result.Of<Notification?>(null);
+
+        // The address may have run out of tries while the mail waited: whoever typed the code would be told to wait.
+        if (await failures.WaitAsync(email, cancellationToken) is not null)
             return Result.Of<Notification?>(null);
 
         var code = codes.Of(registration.Id, registration.Code.Number);

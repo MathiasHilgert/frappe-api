@@ -12,6 +12,7 @@ internal sealed class EmailChangeCodeComposer(
     IEmailChangeRepository changes,
     ISubjectRepository subjects,
     ICodes codes,
+    ICodeFailures failures,
     IConsoleLinks console,
     TimeProvider time
 ) : INotificationComposer<EmailChangeCodeNotification>
@@ -29,6 +30,10 @@ internal sealed class EmailChangeCodeComposer(
             return Result.Of<Notification?>(null);
 
         if (await subjects.GetAsync(change.SubjectId, cancellationToken) is not { Account: { } account })
+            return Result.Of<Notification?>(null);
+
+        // The address may have run out of tries while the mail waited: whoever typed the code would be told to wait.
+        if (await failures.WaitAsync(email, cancellationToken) is not null)
             return Result.Of<Notification?>(null);
 
         var code = codes.Of(change.Id, change.Code.Number);
