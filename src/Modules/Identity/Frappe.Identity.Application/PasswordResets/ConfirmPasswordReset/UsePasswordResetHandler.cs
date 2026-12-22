@@ -10,7 +10,8 @@ internal sealed class UsePasswordResetHandler(IPasswordResetRepository resets, T
 {
     public async ValueTask<Result> Handle(UsePasswordReset command, CancellationToken cancellationToken)
     {
-        if (await resets.GetAsync(command.PasswordResetId, cancellationToken) is not { } reset)
+        // After the person, as everybody who holds both: another code of it, or a mail asked for again, waits its turn.
+        if (await resets.GetHeldAsync(command.PasswordResetId, cancellationToken) is not { } reset)
             return PasswordResetErrors.NotFound;
 
         var now = time.GetUtcNow();

@@ -95,6 +95,32 @@ public sealed class PasswordResetTests(IdentityApp app)
     }
 
     [Test]
+    public async Task RightCode_ChangesThePassword_ThoughSomebodyTriesAnotherMeanwhile()
+    {
+        var person = await app.SignedUpAsync(PatientAllowance.Prefix);
+        using var client = app.Http();
+        var other = await client.ForgottenAsync(person.Email);
+        await app.MailsAsync(person.Email, count: 2);
+        var reset = await client.ForgottenAsync(person.Email);
+        var code = await app.CodeAsync(person.Email, mails: 3);
+
+        // The other reset is closed after this one is read, and before it is written.
+        await app.SlowDownAsync("password_resets", "UPDATE", other);
+        var answers = await Task.WhenAll(client.ResetAsync(reset, code), WrongMeanwhileAsync());
+
+        using var confirmed = answers[0];
+        using var wrong = answers[1];
+        await Assert.That(confirmed.StatusCode).IsEqualTo(HttpStatusCode.Created);
+        await Assert.That(await wrong.CodeOfProblemAsync()).IsEqualTo("identity.code.rejected");
+
+        async Task<HttpResponseMessage> WrongMeanwhileAsync()
+        {
+            await app.SlowWriteBeganAsync();
+            return await client.ResetAsync(reset, RegistrationSteps.Wrong(code));
+        }
+    }
+
+    [Test]
     public async Task ManyWrongCodesAtOnce_GetFiveTries_AndNobodyIsToldToTryAgain()
     {
         using var client = app.Http();
