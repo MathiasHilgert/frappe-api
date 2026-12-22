@@ -23,6 +23,15 @@ internal sealed class SendRegistrationCodeHandler(
         if (await registrations.GetAsync(command.RegistrationId, cancellationToken) is not { } registration)
             return RegistrationErrors.NotFound;
 
+        // The commit may land and its answer be lost: the code was sent then, a moment ago, and it was this request.
+        var before = await once.RunAsync(
+            nameof(EmailCode.SentAt),
+            _ => ValueTask.FromResult(registration.Code.SentAt),
+            cancellationToken
+        );
+        if (registration.Code.SentAt != before)
+            return RegistrationResponse.Of(registration);
+
         var sent = registration.SendCodeAgain(time.GetUtcNow());
         if (sent.IsFailure)
             return sent.Error;

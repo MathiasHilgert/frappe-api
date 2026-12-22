@@ -60,6 +60,21 @@ public sealed class RetriedRegistrationTests
         await Assert.That(answered.IsSuccess).IsTrue();
     }
 
+    [Test]
+    public async Task CodeWhoseCommitLanded_IsAnsweredAgain_AndNotToldToWait()
+    {
+        World world = new();
+        SendRegistrationCodeHandler handler = new(world, world, world, world, world.Time);
+        var registration = world.Keep();
+        world.Time.Advance(TimeSpan.FromMinutes(2));
+
+        var lost = await handler.Handle(new(registration.Id), CancellationToken.None);
+        var answered = await handler.Handle(new(registration.Id), CancellationToken.None);
+
+        await Assert.That(answered.Value).IsEqualTo(lost.Value);
+        await Assert.That(registration.DomainEvents.Count).IsEqualTo(2);
+    }
+
     private sealed class World
         : IRegistrationRepository,
             ICurrentLegalDocuments,
