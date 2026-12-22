@@ -4,6 +4,7 @@ using Frappe.Identity.Domain.PasswordResets;
 using Frappe.Identity.Domain.Subjects;
 using Frappe.Identity.Infrastructure;
 using Frappe.Identity.Infrastructure.Codes;
+using Frappe.Identity.UnitTests.Codes;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 
@@ -51,6 +52,16 @@ public sealed class PasswordResetCodeComposerTests
         await Assert.That(await world.IsMailedAsync(asked)).IsTrue();
     }
 
+    [Test]
+    [Arguments(false, true)]
+    [Arguments(true, false)]
+    public async Task AddressThatWaitsForItsWrongCodes_IsSentNone(bool waits, bool mailed)
+    {
+        World world = new() { Waits = waits };
+
+        await Assert.That(await world.IsMailedAsync(world.Ask())).IsEqualTo(mailed);
+    }
+
     private sealed class World : IPasswordResetRepository, ISubjectRepository
     {
         private static readonly IOptions<IdentityOptions> Options = Microsoft.Extensions.Options.Options.Create(
@@ -65,6 +76,8 @@ public sealed class PasswordResetCodeComposerTests
         private readonly FakeTimeProvider _time = new(Fixtures.Noon);
 
         public Subject Subject { get; } = Subject.Register(Fixtures.Registration(), Fixtures.Noon);
+
+        public bool Waits { get; init; }
 
         public DateTimeOffset Next()
         {
@@ -85,6 +98,7 @@ public sealed class PasswordResetCodeComposerTests
                 this,
                 this,
                 new KeyedCodes(Options),
+                new WaitingAddress(Waits),
                 new ConsoleLinks(Options),
                 _time
             ).ComposeAsync(new(reset.Id.Value), CancellationToken.None);

@@ -32,6 +32,7 @@ public sealed class IdentityModule : IModule
             .ValidateOnStart();
         module.Services.TryAddSingleton<ICodes, KeyedCodes>();
         module.Services.TryAddScoped<ICodeAllowance, CodeAllowance>();
+        module.Services.TryAddScoped<ICodeFailures, CodeFailures>();
         module.Services.TryAddScoped<SessionOpener>();
         module.Services.TryAddScoped<ISignInFailures, SignInFailures>();
         module.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IAuthenticator, SessionAuthenticator>());

@@ -4,6 +4,7 @@ using Frappe.Identity.Domain.EmailChanges;
 using Frappe.Identity.Domain.Subjects;
 using Frappe.Identity.Infrastructure;
 using Frappe.Identity.Infrastructure.Codes;
+using Frappe.Identity.UnitTests.Codes;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 
@@ -13,11 +14,12 @@ namespace Frappe.Identity.UnitTests.EmailChanges;
 public sealed class EmailChangeCodeComposerTests
 {
     [Test]
-    [Arguments(0, 14, true)]
-    [Arguments(4, 14, true)]
-    [Arguments(5, 14, false)]
-    [Arguments(0, 15, false)]
-    public async Task CodeThatWouldBeRefused_IsNotSent(int tries, int minutes, bool mailed)
+    [Arguments(0, 14, false, true)]
+    [Arguments(4, 14, false, true)]
+    [Arguments(5, 14, false, false)]
+    [Arguments(0, 15, false, false)]
+    [Arguments(0, 14, true, false)]
+    public async Task CodeThatWouldBeRefused_IsNotSent(int tries, int minutes, bool waits, bool mailed)
     {
         World world = new();
         var counted = Enumerable
@@ -28,6 +30,7 @@ public sealed class EmailChangeCodeComposerTests
             world,
             world,
             new KeyedCodes(World.Options),
+            new WaitingAddress(waits),
             new ConsoleLinks(World.Options),
             new FakeTimeProvider(Fixtures.Noon.AddMinutes(minutes))
         ).ComposeAsync(new(world.Change.Id.Value), CancellationToken.None);

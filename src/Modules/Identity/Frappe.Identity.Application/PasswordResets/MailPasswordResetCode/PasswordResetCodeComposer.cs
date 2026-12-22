@@ -12,6 +12,7 @@ internal sealed class PasswordResetCodeComposer(
     IPasswordResetRepository resets,
     ISubjectRepository subjects,
     ICodes codes,
+    ICodeFailures failures,
     IConsoleLinks console,
     TimeProvider time
 ) : INotificationComposer<PasswordResetCodeNotification>
@@ -26,6 +27,10 @@ internal sealed class PasswordResetCodeComposer(
             return Result.Of<Notification?>(null);
 
         if (await subjects.FindByEmailAsync(email, cancellationToken) is not { Account: { } account })
+            return Result.Of<Notification?>(null);
+
+        // The address may have run out of tries while the mail waited: whoever typed the code would be told to wait.
+        if (await failures.WaitAsync(email, cancellationToken) is not null)
             return Result.Of<Notification?>(null);
 
         var code = codes.Of(reset.Id, reset.Code.Number);

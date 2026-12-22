@@ -1,13 +1,18 @@
 using Frappe.Identity.Application.Codes;
 using Frappe.Identity.Application.Ports;
+using Frappe.Identity.Domain.Codes;
 using Frappe.Identity.Domain.PasswordResets;
 using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Primitives;
 
 namespace Frappe.Identity.Application.PasswordResets.ConfirmPasswordReset;
 
-internal sealed class CountPasswordResetTryHandler(IPasswordResetRepository resets, IOncePerRun once, TimeProvider time)
-    : ICommandHandler<CountPasswordResetTry, Result<CountedTry>>
+internal sealed class CountPasswordResetTryHandler(
+    IPasswordResetRepository resets,
+    ICodeFailures failures,
+    IOncePerRun once,
+    TimeProvider time
+) : ICommandHandler<CountPasswordResetTry, Result<CountedTry>>
 {
     public async ValueTask<Result<CountedTry>> Handle(
         CountPasswordResetTry command,
@@ -19,6 +24,14 @@ internal sealed class CountPasswordResetTryHandler(IPasswordResetRepository rese
 
         var attempt = await once.NameTryAsync(cancellationToken);
         var counted = reset.CountTry(attempt, time.GetUtcNow());
-        return counted.IsFailure ? counted.Error : new CountedTry(reset.Code.Number, reset.Email!);
+        if (counted.IsFailure)
+            return counted.Error;
+
+        var refused = await once.RunAsync(
+            nameof(ICodeFailures),
+            async token => await failures.CountAsync(reset.Email!, token),
+            cancellationToken
+        );
+        return refused is { } wait ? CodeErrors.TooManyFailures(wait) : new CountedTry(reset.Code.Number, reset.Email!);
     }
 }

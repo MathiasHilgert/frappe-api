@@ -19,7 +19,8 @@ internal sealed class ConfirmRegistrationHandler(
     IUnitOfWorkScope unitOfWork,
     IOncePerRun once,
     ICodes codes,
-    ICommandHandler<CountRegistrationTry, Result<int>> count,
+    ICodeFailures failures,
+    ICommandHandler<CountRegistrationTry, Result<CountedTry>> count,
     ICommandHandler<CreateAccount, Result<SessionHolder>> create,
     SessionOpener sessions
 ) : ICommandHandler<ConfirmRegistration, Result<SessionResponse>>
@@ -39,7 +40,7 @@ internal sealed class ConfirmRegistrationHandler(
         CancellationToken cancellationToken
     )
     {
-        var number = await once.RunAsync(
+        var tried = await once.RunAsync(
             nameof(CountRegistrationTry),
             token =>
                 unitOfWork.RunAsync(
@@ -49,10 +50,10 @@ internal sealed class ConfirmRegistrationHandler(
                 ),
             cancellationToken
         );
-        if (number.IsFailure)
-            return number.Error;
+        if (tried.IsFailure)
+            return tried.Error;
 
-        var sent = codes.Of(command.RegistrationId, number.Value);
+        var sent = codes.Of(command.RegistrationId, tried.Value.Number);
         if (!command.Code.IsSameAs(sent))
             return CodeErrors.Rejected;
 
@@ -62,6 +63,9 @@ internal sealed class ConfirmRegistrationHandler(
             command.Device,
             cancellationToken
         );
+
+        if (opened.IsSuccess)
+            await failures.ForgetAsync(tried.Value.Address, cancellationToken);
 
         // The registration was used already, or the address got an account in the meantime. Whoever holds the code is
         // told no more than somebody who guesses.

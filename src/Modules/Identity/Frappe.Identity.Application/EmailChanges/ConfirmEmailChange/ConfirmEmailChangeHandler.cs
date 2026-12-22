@@ -18,6 +18,7 @@ internal sealed class ConfirmEmailChangeHandler(
     IUnitOfWorkScope unitOfWork,
     IOncePerRun once,
     ICodes codes,
+    ICodeFailures failures,
     ICommandHandler<CountEmailChangeTry, Result<CountedTry>> count,
     ICommandHandler<MoveAccount, Result<MovedAccount>> move,
     ICommandHandler<SettleEmailChange, Result> settle,
@@ -56,6 +57,9 @@ internal sealed class ConfirmEmailChangeHandler(
             writesInbox: false,
             cancellationToken
         );
+
+        if (moved.IsSuccess)
+            await failures.ForgetAsync(tried.Value.Address, cancellationToken);
 
         // Another account took the address in the meantime. Whoever holds the code learns no more than one who guesses.
         return moved is { IsFailure: true, Error.Code: SubjectErrors.EmailTakenCode } ? CodeErrors.Rejected : moved;

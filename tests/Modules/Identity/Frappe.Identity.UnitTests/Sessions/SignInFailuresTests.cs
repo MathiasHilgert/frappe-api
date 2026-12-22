@@ -69,6 +69,12 @@ public sealed class SignInFailuresTests
             return ValueTask.FromResult<WindowAnswer?>(new(IsTaken: true, TimeSpan.Zero));
         }
 
+        public ValueTask<TimeSpan?> WaitAsync(
+            string name,
+            IReadOnlyList<SharedWindow> windows,
+            CancellationToken cancellationToken
+        ) => throw new NotSupportedException();
+
         public ValueTask ForgetAsync(
             string name,
             IReadOnlyList<SharedWindow> windows,

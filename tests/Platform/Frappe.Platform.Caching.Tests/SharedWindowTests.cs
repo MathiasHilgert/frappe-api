@@ -45,6 +45,23 @@ public sealed class SharedWindowTests(Valkey valkey)
     }
 
     [Test]
+    public async Task Wait_SaysHowLong_AndTakesNothing()
+    {
+        await using var replica = Replica(new Clock(Noon));
+        var windows = replica.GetRequiredService<ISharedWindows>();
+        var window = Window(limit: 1);
+
+        var free = await windows.WaitAsync(window.Name, [window.Window], CancellationToken.None);
+        var taken = await TakeAsync(replica, window);
+        var wait = await windows.WaitAsync(window.Name, [window.Window], CancellationToken.None);
+        var refused = await TakeAsync(replica, window);
+
+        await Assert.That(free).IsNull();
+        await Assert.That(taken!.Value.IsTaken).IsTrue();
+        await Assert.That(wait).IsEqualTo(refused!.Value.RetryAfter);
+    }
+
+    [Test]
     public async Task WindowThatIsForgotten_StartsAgain_AndTheOthersDoNot()
     {
         await using var replica = Replica(new Clock(Noon));

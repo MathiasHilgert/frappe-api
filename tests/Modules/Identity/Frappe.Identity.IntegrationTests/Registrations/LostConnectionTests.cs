@@ -1,4 +1,5 @@
 using System.Net;
+using Frappe.Identity.Application.Ports;
 using Frappe.Identity.Application.Recoveries.GiveAccountBack;
 using Frappe.Identity.Domain.Recoveries;
 using Frappe.Identity.Domain.Subjects;
@@ -8,6 +9,7 @@ using Frappe.Identity.IntegrationTests.Sessions;
 using Frappe.Platform.Primitives;
 using Frappe.Platform.Testing;
 using Frappe.Platform.Triggers;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Frappe.Identity.IntegrationTests.Registrations;
 
@@ -118,6 +120,27 @@ public sealed class LostConnectionTests(LostConnectionApp app)
             else
                 await LoseOnceAsync("registrations", write);
         }
+    }
+
+    [Test]
+    public async Task TryWhoseAnswerIsLost_IsCountedOnce_AmongTheWrongOnesOfTheAddress()
+    {
+        var email = RegistrationSteps.NewAddress();
+        using var client = app.Http();
+        var registration = await client.RegisteredAsync(email);
+        var code = await app.CodeAsync(email);
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            // One is left: counted twice, the right code would be refused.
+            var failures = scope.ServiceProvider.GetRequiredService<ICodeFailures>();
+            for (var index = 0; index < 19; index++)
+                await failures.CountAsync(Email.Create(email).Value, CancellationToken.None);
+        }
+
+        app.LoseTheAnswerOf(commit: 1);
+        using var confirmed = await client.ConfirmAsync(registration, code);
+
+        await Assert.That(confirmed.StatusCode).IsEqualTo(HttpStatusCode.Created);
     }
 
     [Test]

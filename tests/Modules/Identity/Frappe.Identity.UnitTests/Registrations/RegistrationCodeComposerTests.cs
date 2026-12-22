@@ -4,6 +4,7 @@ using Frappe.Identity.Domain.Registrations;
 using Frappe.Identity.Domain.Subjects;
 using Frappe.Identity.Infrastructure;
 using Frappe.Identity.Infrastructure.Codes;
+using Frappe.Identity.UnitTests.Codes;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 
@@ -26,7 +27,7 @@ public sealed class RegistrationCodeComposerTests
     [Test]
     public async Task OwnerOfTheAddress_IsToldAllTheSame_ForThatMailHasNoCode()
     {
-        World world = new() { Owner = Subject.Register(Fixtures.Registration(), Fixtures.Noon) };
+        World world = new() { Owner = Subject.Register(Fixtures.Registration(), Fixtures.Noon), Waits = true };
         world.Try(5);
 
         await Assert.That(await world.IsMailedAsync()).IsTrue();
@@ -38,6 +39,16 @@ public sealed class RegistrationCodeComposerTests
         World world = new() { WasUsed = true };
 
         await Assert.That(await world.IsMailedAsync()).IsFalse();
+    }
+
+    [Test]
+    [Arguments(false, true)]
+    [Arguments(true, false)]
+    public async Task AddressThatWaitsForItsWrongCodes_IsSentNone(bool waits, bool mailed)
+    {
+        World world = new() { Waits = waits };
+
+        await Assert.That(await world.IsMailedAsync()).IsEqualTo(mailed);
     }
 
     private sealed class World : IRegistrationRepository, ISubjectRepository
@@ -56,6 +67,8 @@ public sealed class RegistrationCodeComposerTests
 
         public bool WasUsed { get; init; }
 
+        public bool Waits { get; init; }
+
         public void Try(int times)
         {
             for (var index = 0; index < times; index++)
@@ -71,6 +84,7 @@ public sealed class RegistrationCodeComposerTests
                 this,
                 this,
                 new KeyedCodes(Options),
+                new WaitingAddress(Waits),
                 new ConsoleLinks(Options),
                 new FakeTimeProvider(Fixtures.Noon.AddMinutes(1))
             ).ComposeAsync(new(_registration.Id.Value), CancellationToken.None);

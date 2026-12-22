@@ -11,6 +11,12 @@ internal sealed class NoWindows : ISharedWindows
         CancellationToken cancellationToken
     ) => ValueTask.FromResult<WindowAnswer?>(null);
 
+    public ValueTask<TimeSpan?> WaitAsync(
+        string name,
+        IReadOnlyList<SharedWindow> windows,
+        CancellationToken cancellationToken
+    ) => ValueTask.FromResult<TimeSpan?>(null);
+
     public ValueTask ForgetAsync(
         string name,
         IReadOnlyList<SharedWindow> windows,

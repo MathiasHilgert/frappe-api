@@ -8,6 +8,7 @@ internal static class CodeErrors
     public const string ExpiredCode = "identity.code.expired";
     public const string SpentCode = "identity.code.spent";
     public const string TooSoonCode = "identity.code.too_soon";
+    public const string TooManyCode = "identity.code.too_many_failures";
 
     public static readonly Error Rejected = Error.BusinessRule(RejectedCode, "It is not the code that was sent.");
 
@@ -22,5 +23,13 @@ internal static class CodeErrors
     );
 
     public static Error TooSoon(TimeSpan wait) =>
-        Error.TooSoon(TooSoonCode, "A code was sent to this address a moment ago, or too many were.", wait);
+        Error.TooSoon(
+            TooSoonCode,
+            "This address has to wait for another code: one was sent a moment ago, or there were too many.",
+            wait
+        );
+
+    /// <summary>The same for an address with no account.</summary>
+    public static Error TooManyFailures(TimeSpan wait) =>
+        Error.TooSoon(TooManyCode, "There were too many wrong codes for this address.", wait);
 }
