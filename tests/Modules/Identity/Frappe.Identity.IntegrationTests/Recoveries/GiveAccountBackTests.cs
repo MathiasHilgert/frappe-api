@@ -111,7 +111,11 @@ public sealed class GiveAccountBackTests(IdentityApp app)
         var recorded = await app.ScalarAsOwnerAsync<long>(
             $"SELECT count(*) FROM identity.account_recoveries WHERE subject_id = '{person.Id}'"
         );
+        var told = await app.ScalarAsOwnerAsync<long>(
+            $"SELECT count(*) FROM identity.outbox_messages WHERE aggregate_id = '{person.Id}' AND subject LIKE '%given_back%'"
+        );
         await Assert.That(recorded).IsEqualTo(1);
+        await Assert.That(told).IsEqualTo(1);
     }
 
     [Test]

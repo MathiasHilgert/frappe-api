@@ -63,7 +63,14 @@ public sealed class AccountEventTests(IdentityApp app)
         var taken = await app.ScalarAsOwnerAsync<DateTime>(
             $"SELECT confirmed_at FROM identity.email_changes WHERE subject_id = '{person.Id}'"
         );
-        await Assert.That(ToMicrosecond(givenBack, "takenAt")).IsEqualTo(taken);
+        // The first change of address is the one that was undone, and the second one undoes it.
+        var moved = events
+            .Where(one => IsNamed(one, "account.email_changed"))
+            .Select(one => MomentOf(JsonElement.Parse(one.Payload), "changedAt"))
+            .ToList();
+        await Assert.That(MomentOf(givenBack, "takenAt")).IsEqualTo(taken);
+        await Assert.That(moved[0]).IsEqualTo(taken);
+        await Assert.That(moved[1]).IsEqualTo(MomentOf(givenBack, "givenBackAt"));
         foreach (var personal in new[] { person.Email, email, "Tina", "Martina", "Eva", "Called" })
             await Assert.That(said).DoesNotContain(personal);
     }
@@ -122,11 +129,8 @@ public sealed class AccountEventTests(IdentityApp app)
     private static bool IsNamed((string Name, string Payload) one, string name) =>
         string.Equals(one.Name, name, StringComparison.Ordinal);
 
-    private static DateTime ToMicrosecond(JsonElement payload, string name)
-    {
-        var moment = payload.GetProperty(name).GetDateTimeOffset().UtcDateTime;
-        return moment.AddTicks(-(moment.Ticks % TimeSpan.TicksPerMicrosecond));
-    }
+    private static DateTime MomentOf(JsonElement payload, string name) =>
+        payload.GetProperty(name).GetDateTimeOffset().UtcDateTime;
 
     private static async Task ChangeAsync(SessionSteps.Person person, object change)
     {
