@@ -11,6 +11,6 @@ namespace Frappe.Identity.Application.Sessions.SignInWithPassword;
 /// <param name="Password">What proves it.</param>
 /// <param name="Device">What they are on.</param>
 /// <param name="Origin">Where the request comes from. It is counted for a while and never kept.</param>
-[Public]
+[Public, Slo(Availability = 99.9, LatencyP95Ms = 500)]
 internal sealed record SignInWithPassword(Email Email, TypedPassword Password, DeviceName? Device, Origin Origin)
     : ICommand<Result<SessionResponse>>;

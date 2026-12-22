@@ -97,21 +97,16 @@ internal sealed class OutboxComposer(MessageCatalog catalog, TimeProvider time)
     }
 
     /// <summary>
-    /// A global event reaches every module: only a row every business may read has something to tell them all. A
-    /// global module-private message stays in its module, so a private row may send one; a tenant's never does.
+    /// A global message leaves whoever it is about: no aggregate of a tenant publishes one. One of a private row may:
+    /// that something happened is not what the row holds. No publisher compiles that reads a personal type, and a
+    /// domain event carries value objects, never their text, so that holds.
     /// </summary>
-    internal static void RefuseAGlobalMessageOfWhatIsNotShared(MessageDescriptor message, EntityEntry aggregate)
+    internal static void RefuseAGlobalMessageOfATenant(MessageDescriptor message, EntityEntry aggregate)
     {
-        var access = aggregate.Metadata.GetGlobalAccess();
-        var isAllowed =
-            !message.IsGlobal
-            || aggregate.Metadata.IsReadByEveryone()
-            || (access == GlobalAccess.Private && message.Kind == MessageKind.Internal);
-        if (!isAllowed)
+        if (message.IsGlobal && aggregate.Metadata.GetGlobalAccess() is null)
         {
-            var whose = access is null ? "belongs to a tenant" : "is private";
             throw new InvalidOperationException(
-                $"{message.ClrType.Name} is a global message, and {aggregate.Metadata.ClrType.Name} {whose}: only an aggregate every business reads publishes a global event."
+                $"{message.ClrType.Name} is a global message, and {aggregate.Metadata.ClrType.Name} belongs to a tenant: only an aggregate of no tenant publishes one."
             );
         }
     }
@@ -170,7 +165,7 @@ internal sealed class OutboxComposer(MessageCatalog catalog, TimeProvider time)
             Activity.Current?.AddEvent(new ActivityEvent(domainEvent.GetType().Name));
             foreach (var publisher in catalog.PublishersOf(domainEvent.GetType()))
             {
-                RefuseAGlobalMessageOfWhatIsNotShared(publisher.Message, aggregate);
+                RefuseAGlobalMessageOfATenant(publisher.Message, aggregate);
                 var stamped = envelope(publisher.Message, context.Schema) with
                 {
                     AggregateId = KeyOf(aggregate),

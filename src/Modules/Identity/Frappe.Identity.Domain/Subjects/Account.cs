@@ -24,12 +24,14 @@ internal sealed class Account
             Email = email,
         };
 
-    /// <summary>Changes what is given and leaves the rest.</summary>
-    public void Describe(PersonName? givenName, FamilyNameChange familyName, Locale? locale)
+    /// <summary>Changes what is given and leaves the rest. Says whether anything is another thing now.</summary>
+    public bool Describe(PersonName? givenName, FamilyNameChange familyName, Locale? locale)
     {
+        var before = (GivenName, FamilyName, Locale);
         GivenName = givenName ?? GivenName;
         FamilyName = familyName.Apply(FamilyName);
         Locale = locale ?? Locale;
+        return before != (GivenName, FamilyName, Locale);
     }
 
     public void MoveTo(Email email) => Email = email;

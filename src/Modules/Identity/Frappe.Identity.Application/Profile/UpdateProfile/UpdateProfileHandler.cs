@@ -6,15 +6,15 @@ using Frappe.Platform.Primitives;
 
 namespace Frappe.Identity.Application.Profile.UpdateProfile;
 
-internal sealed class UpdateProfileHandler(ISubjectRepository subjects, ICurrentPrincipal caller)
+internal sealed class UpdateProfileHandler(ISubjectRepository subjects, ICurrentPrincipal caller, TimeProvider time)
     : ICommandHandler<UpdateProfile, Result>
 {
     public async ValueTask<Result> Handle(UpdateProfile command, CancellationToken cancellationToken)
     {
-        if (await subjects.GetAsync(caller.Subject(), cancellationToken) is not { Account: { } account })
+        if (await subjects.GetAsync(caller.Subject(), cancellationToken) is not { Account: not null } subject)
             return AccountErrors.NotFound;
 
-        account.Describe(command.GivenName, command.FamilyName, command.Locale);
+        subject.Describe(command.GivenName, command.FamilyName, command.Locale, time.GetUtcNow());
         return Result.Success;
     }
 }

@@ -29,7 +29,8 @@ internal sealed class SetPasswordHandler(
             return SessionErrors.NotFound;
 
         // The moment is taken once nobody else is opening a session: one opened before it, with the password that goes
-        // away, is older than it.
+        // away, is older than it. It is one the database keeps: a finer one told to other modules would be later than the
+        // session that goes on.
         var now = time.GetKeptNow();
         subject.ChangePassword(command.Hash, now);
         await changes.RemovePendingAsync(subject.Id, cancellationToken);

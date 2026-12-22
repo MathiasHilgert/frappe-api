@@ -13,7 +13,7 @@ internal sealed class MoveAccountHandler(ISubjectRepository subjects, ISessionRe
     {
         // Held, so of two changes at once the second one keeps the address the first one left.
         var subject = await subjects.GetHeldAsync(command.SubjectId, cancellationToken);
-        if (subject is not { Account: { Email: { } previous } account })
+        if (subject is not { Account.Email: { } previous })
             return AccountErrors.NotFound;
 
         // Its owner may have recovered the account since this request began: a session that ended moves nothing.
@@ -21,7 +21,8 @@ internal sealed class MoveAccountHandler(ISubjectRepository subjects, ISessionRe
         if (session is null || !session.IsStillOf(subject))
             return SessionErrors.NotFound;
 
-        account.MoveTo(command.Email);
-        return new MovedAccount(previous, time.GetKeptNow());
+        var now = time.GetKeptNow();
+        subject.MoveTo(command.Email, now);
+        return new MovedAccount(previous, now);
     }
 }

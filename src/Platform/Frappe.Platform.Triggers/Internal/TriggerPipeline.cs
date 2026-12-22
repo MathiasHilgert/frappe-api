@@ -58,6 +58,14 @@ internal sealed class TriggerPipeline(
             Log.Ended(logger, descriptor.Name, outcome.Status, errorCode, isFault);
             return outcome;
         }
+        catch (OperationCanceledException)
+            when (descriptor.Kind == TriggerKind.Endpoint && cancellationToken.IsCancellationRequested)
+        {
+            // Whoever asked left before the answer. Nothing of ours failed, and no objective pays for it.
+            activity?.SetTag("frappe.trigger.outcome", "Cancelled");
+            Telemetry.Record(descriptor, "Cancelled", errorCode: null, isFault: false, time.GetElapsedTime(started));
+            throw;
+        }
         catch (Exception exception)
         {
             activity?.SetStatus(ActivityStatusCode.Error, exception.GetType().Name);

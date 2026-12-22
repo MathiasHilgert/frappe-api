@@ -316,3 +316,35 @@ tests:
       - expr: count(ALERTS{alertname="FrappeIdentitySignInFailuresRise",alertstate="firing"})
         eval_time: 50m
         exp_samples: []
+
+  - name: many ask for a code and the mails do not arrive
+    interval: 1m
+    input_series:
+      - series: 'frappe_identity_codes_total{frappe_identity_code_outcome="Asked"}'
+        values: "0+1x150"
+      - series: 'frappe_identity_codes_total{frappe_identity_code_outcome="Accepted"}'
+        values: "0+1x30 30x120"
+      - series: 'frappe_widgets_heartbeats_total'
+        values: "0+1x150"
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FrappeIdentityCodesUnused",alertstate="firing"})
+        eval_time: 60m
+        exp_samples: []
+      - expr: count(ALERTS{alertname="FrappeIdentityCodesUnused",alertstate="firing"})
+        eval_time: 145m
+        exp_samples: [{ value: 1 }]
+
+  - name: a few ask for a code at night and leave, and in the day most use theirs
+    interval: 1m
+    input_series:
+      - series: 'frappe_identity_codes_total{frappe_identity_code_outcome="Asked"}'
+        values: "0x20 5x100 5+2x100"
+      - series: 'frappe_identity_codes_total{frappe_identity_code_outcome="Accepted"}'
+        values: "0x120 0+1x100"
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FrappeIdentityCodesUnused",alertstate="firing"})
+        eval_time: 80m
+        exp_samples: []
+      - expr: count(ALERTS{alertname="FrappeIdentityCodesUnused",alertstate="firing"})
+        eval_time: 215m
+        exp_samples: []

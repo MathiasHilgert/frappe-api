@@ -67,11 +67,11 @@ public sealed class SubjectTests
     public async Task AccountThatIsGivenBack_HasItsAddress_AndNothingOfWhoeverTookIt()
     {
         var subject = Subject.Register(Fixtures.Registration(), Fixtures.Noon);
-        subject.Account!.MoveTo(Email.Create("thief@example.com").Value);
+        subject.MoveTo(Email.Create("thief@example.com").Value, Fixtures.Noon);
 
-        subject.GiveBackTo(Fixtures.Martina.Email, Fixtures.Noon.AddDays(3));
+        subject.GiveBackTo(Fixtures.Martina.Email, Fixtures.Noon, Fixtures.Noon.AddDays(3));
 
-        await Assert.That(subject.Account.Email).IsEqualTo(Fixtures.Martina.Email);
+        await Assert.That(subject.Account!.Email).IsEqualTo(Fixtures.Martina.Email);
         await Assert.That(subject.Password).IsNull();
         await Assert.That(subject.SessionsValidFrom).IsEqualTo(Fixtures.Noon.AddDays(3));
     }
@@ -88,25 +88,36 @@ public sealed class SubjectTests
         await Assert
             .That(subject.Acceptances.Select(one => $"{one.Kind} {one.AcceptedAt:dd}"))
             .IsEquivalentTo(["Terms 21", "Privacy 22"]);
+        await Assert.That(subject.DomainEvents.OfType<LegalDocumentAccepted>().Count()).IsEqualTo(2);
     }
 
     [Test]
     public async Task Description_ChangesOnlyWhatIsGiven()
     {
-        var account = Subject.Register(Fixtures.Registration(), Fixtures.Noon).Account!;
+        var subject = Subject.Register(Fixtures.Registration(), Fixtures.Noon);
+        var account = subject.Account!;
         var gomez = PersonName.Create("Gómez").Value;
 
-        account.Describe(givenName: null, FamilyNameChange.To(gomez), locale: null);
+        subject.Describe(givenName: null, FamilyNameChange.To(gomez), locale: null, Fixtures.Noon);
         await Assert.That(account.FamilyName).IsEqualTo(gomez);
         await Assert.That(account.GivenName).IsEqualTo(Fixtures.Martina.GivenName);
 
-        account.Describe(PersonName.Create("Tina").Value, FamilyNameChange.None, Locale.Create("en").Value);
+        subject.Describe(
+            PersonName.Create("Tina").Value,
+            FamilyNameChange.None,
+            Locale.Create("en").Value,
+            Fixtures.Noon
+        );
         await Assert.That(account.FamilyName).IsEqualTo(gomez);
         await Assert.That(account.GivenName!.Value).IsEqualTo("Tina");
         await Assert.That(account.Locale.Value).IsEqualTo("en");
 
-        account.Describe(givenName: null, FamilyNameChange.Remove, locale: null);
+        subject.Describe(givenName: null, FamilyNameChange.Remove, locale: null, Fixtures.Noon);
         await Assert.That(account.FamilyName).IsNull();
+
+        // What changes nothing is nothing to tell.
+        subject.Describe(PersonName.Create("Tina").Value, FamilyNameChange.None, locale: null, Fixtures.Noon);
+        await Assert.That(subject.DomainEvents.OfType<ProfileChanged>().Count()).IsEqualTo(3);
     }
 
     [Test]

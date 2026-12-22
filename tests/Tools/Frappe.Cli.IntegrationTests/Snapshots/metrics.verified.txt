@@ -1,4 +1,11 @@
-﻿frappe.widgets.calibration.cancelled
+﻿frappe.identity.account.email_changed
+frappe.identity.account.given_back
+frappe.identity.account.password_changed
+frappe.identity.account.password_recovered
+frappe.identity.account.profile_changed
+frappe.identity.account.registered
+frappe.identity.legal_document.accepted [kind]
+frappe.widgets.calibration.cancelled
 frappe.widgets.calibration.completed
 frappe.widgets.calibration.expired
 frappe.widgets.calibration.rejected

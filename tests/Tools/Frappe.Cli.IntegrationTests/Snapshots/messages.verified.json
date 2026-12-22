@@ -121,6 +121,145 @@
       ]
     }
   },
+  "frappe.identity.account.email_changed.v1": {
+    "kind": "event",
+    "global": true,
+    "schema": {
+      "type": "object",
+      "properties": {
+        "accountId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "changedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "accountId",
+        "changedAt"
+      ]
+    }
+  },
+  "frappe.identity.account.given_back.v1": {
+    "kind": "event",
+    "global": true,
+    "schema": {
+      "type": "object",
+      "properties": {
+        "accountId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "takenAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "givenBackAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "accountId",
+        "takenAt",
+        "givenBackAt"
+      ]
+    }
+  },
+  "frappe.identity.account.password_changed.v1": {
+    "kind": "event",
+    "global": true,
+    "schema": {
+      "type": "object",
+      "properties": {
+        "accountId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "changedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "accountId",
+        "changedAt"
+      ]
+    }
+  },
+  "frappe.identity.account.profile_changed.v1": {
+    "kind": "event",
+    "global": true,
+    "schema": {
+      "type": "object",
+      "properties": {
+        "accountId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "changedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "accountId",
+        "changedAt"
+      ]
+    }
+  },
+  "frappe.identity.account.registered.v1": {
+    "kind": "event",
+    "global": true,
+    "schema": {
+      "type": "object",
+      "properties": {
+        "accountId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "registeredAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "accountId",
+        "registeredAt"
+      ]
+    }
+  },
+  "frappe.identity.legal_document.accepted.v1": {
+    "kind": "event",
+    "global": true,
+    "schema": {
+      "type": "object",
+      "properties": {
+        "accountId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "document": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "acceptedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "accountId",
+        "document",
+        "version",
+        "acceptedAt"
+      ]
+    }
+  },
   "frappe.widgets.calibration.cancel.v1": {
     "kind": "command",
     "schema": {

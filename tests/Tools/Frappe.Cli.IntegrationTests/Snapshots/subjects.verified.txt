@@ -6,6 +6,12 @@ frappe.identity._internal.notification.email_changed
 frappe.identity._internal.notification.password_changed
 frappe.identity._internal.notification.password_reset_code
 frappe.identity._internal.notification.registration_code
+frappe.identity.account.email_changed.v1
+frappe.identity.account.given_back.v1
+frappe.identity.account.password_changed.v1
+frappe.identity.account.profile_changed.v1
+frappe.identity.account.registered.v1
+frappe.identity.legal_document.accepted.v1
 frappe.widgets._internal.calibration.cancellation_timed_out
 frappe.widgets._internal.calibration.requested
 frappe.widgets._internal.calibration.revert_due

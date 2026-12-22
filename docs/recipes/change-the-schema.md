@@ -56,7 +56,7 @@ builder.HasPersonalLookup(technician => technician.Email, isUnique: true); // on
    the reviewer approves that its queries ask for one person, never for a list.
 2. Find a row by its value with `IPersonalLookup.HashInNoTenant`, which gives the same hash in every business. It is
    the hash of the exact text: the value object writes `Ana@` and `ana@` the same way, or they are two people.
-3. A row every business reads never points to a private one, a private aggregate publishes no global event, and nothing
+3. A row every business reads never points to a private one, a private aggregate publishes only ids and what happened, and nothing
    private is cached.
 4. A value refused because it is taken says that the person exists. A route anybody can call answers the same either way.
 
