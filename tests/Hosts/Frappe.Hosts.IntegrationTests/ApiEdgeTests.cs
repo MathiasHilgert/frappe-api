@@ -4,6 +4,7 @@ using System.Net;
 using System.Text.Json;
 using Frappe.Hosting.Defaults;
 using Frappe.Platform.Dependencies;
+using Frappe.Platform.Testing;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -280,6 +281,33 @@ public sealed class ApiEdgeTests
         await Assert
             .That(calls.Select(call => call.GetTagItem("url.template") as string))
             .Contains("traced/people/{person}");
+    }
+
+    [Test]
+    public async Task Request_IsTraced_WithoutWhatItsBrowserSaysOfItself()
+    {
+        await using var api = await ApiEdge.StartAsync();
+        const string Browser = "Mozilla/5.0 (traced; one-of-a-kind)";
+        ConcurrentBag<Activity> requests = [];
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = source => string.Equals(source.Name, "Microsoft.AspNetCore", StringComparison.Ordinal),
+            Sample = (ref _) => ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = requests.Add,
+        };
+        ActivitySource.AddActivityListener(listener);
+
+        // The path tells it from the requests of the tests at its side.
+        using var request = new HttpRequestMessage(HttpMethod.Get, Path("/traced/browser"));
+        request.Headers.UserAgent.ParseAdd(Browser);
+        using var response = await api.Client.SendAsync(request);
+        await FrappeApp.WaitUntilAsync(() => Task.FromResult(Traced().Any()), "the request is traced");
+
+        await Assert
+            .That(Traced().SelectMany(one => one.TagObjects).Select(tag => tag.Value?.ToString()))
+            .DoesNotContain(Browser);
+
+        IEnumerable<Activity> Traced() => requests.Where(one => one.GetTagItem("url.path") is "/traced/browser");
     }
 
     [Test]

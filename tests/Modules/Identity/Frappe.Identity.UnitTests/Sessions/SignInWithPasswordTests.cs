@@ -226,6 +226,9 @@ public sealed class SignInWithPasswordTests
         public Task<bool> RemoveAsync(SubjectId subject, SessionId id, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
+        public Task RemoveAllAsync(SubjectId subject, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public Task RemoveOthersAsync(SubjectId subject, SessionId kept, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
     }

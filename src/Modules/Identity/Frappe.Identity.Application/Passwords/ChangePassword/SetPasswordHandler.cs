@@ -33,6 +33,9 @@ internal sealed class SetPasswordHandler(
         // session that goes on.
         var now = time.GetKeptNow();
         subject.ChangePassword(command.Hash, now);
+
+        // Moments tell them apart too, as long as every replica has the same time. This does not need that.
+        await sessions.RemoveOthersAsync(subject.Id, session.Id, cancellationToken);
         await changes.RemovePendingAsync(subject.Id, cancellationToken);
         return now;
     }

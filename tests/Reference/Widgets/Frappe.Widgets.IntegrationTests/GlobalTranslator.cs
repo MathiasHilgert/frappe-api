@@ -11,5 +11,8 @@ internal sealed class GlobalTranslator : IWebhookTranslator
     public string Provider => ProviderName;
 
     public WebhookTranslation Translate(ReadOnlySpan<byte> payload) =>
-        WebhookTranslation.For(new TenantId(Guid.CreateVersion7()), new BackupNamedNotification(Guid.CreateVersion7()));
+        WebhookTranslation.For(
+            new TenantId(Guid.CreateVersion7()),
+            new BackupNamedNotification(Guid.CreateVersion7(), Guid.CreateVersion7())
+        );
 }

@@ -18,7 +18,7 @@ internal sealed class ProveWithPasswordHandler(
     IUnitOfWorkScope unitOfWork,
     IOncePerRun once,
     ISubjectRepository subjects,
-    ICommandHandler<KeepPassword, Result<SubjectId>> keep,
+    ICommandHandler<KeepPassword, Result<SessionHolder>> keep,
     ICommandHandler<ProveSession, Result> prove,
     ICurrentPrincipal caller,
     TimeProvider time

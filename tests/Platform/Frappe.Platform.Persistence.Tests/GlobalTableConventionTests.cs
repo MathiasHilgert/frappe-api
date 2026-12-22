@@ -127,6 +127,32 @@ public sealed class GlobalTableConventionTests
     }
 
     [Test]
+    [Arguments("guests", true)]
+    [Arguments("companions", false)]
+    public async Task TwoPersonalValuesOfOneName_AreRefused_InOneTable(string table, bool refused)
+    {
+        var act = () =>
+            Model(model =>
+            {
+                model.Ignore<Email>();
+                model
+                    .Entity<Guest>()
+                    .IsGlobal(GlobalAccess.Private)
+                    .ToTable("guests")
+                    .OwnsOne(guest => guest.Companion, companion => companion.ToTable(table));
+            });
+
+        if (!refused)
+        {
+            await Assert.That(act().Count).IsEqualTo(2);
+            return;
+        }
+
+        var exception = await Assert.That(act).Throws<InvalidOperationException>();
+        await Assert.That(exception!.Message).Contains("Companion.Email and Guest.Email");
+    }
+
+    [Test]
     public async Task GlobalEntity_ThatInherits_IsRefused()
     {
         var act = () =>
@@ -320,6 +346,20 @@ public sealed class GlobalTableConventionTests
     {
         public Guid Id { get; init; }
 
+        public Email? Email { get; init; }
+    }
+
+    private sealed class Guest
+    {
+        public Guid Id { get; init; }
+
+        public Email? Email { get; init; }
+
+        public Companion? Companion { get; init; }
+    }
+
+    private sealed class Companion
+    {
         public Email? Email { get; init; }
     }
 

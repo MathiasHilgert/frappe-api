@@ -19,6 +19,10 @@ internal static class AlertRules
     // Five percent of the runs may be slower than a 95th percentile.
     private const decimal LatencyBudget = 0.05m;
 
+    // With little traffic one bad run is a large part of them, and nobody is woken up for one. Fewer than these in
+    // the window of an hour still add up in the longer ones.
+    private const int EnoughBadRuns = 5;
+
     public static string Write(IReadOnlyList<Objective> objectives, IReadOnlyList<ModuleAlert> alerts)
     {
         ArgumentNullException.ThrowIfNull(objectives);
@@ -170,6 +174,8 @@ internal static class AlertRules
                     range =>
                         $"sum(rate(frappe_platform_trigger_runs_total{{{operation},frappe_trigger_fault=\"true\"}}[{range}]))"
                         + $" / sum(rate(frappe_platform_trigger_runs_total{{{Stayed},{operation}}}[{range}]))",
+                    range =>
+                        $"sum(increase(frappe_platform_trigger_runs_total{{{operation},frappe_trigger_fault=\"true\"}}[{range}]))",
                     $"fails more often than its objective of {Text(availability)} % allows"
                 );
 
@@ -184,6 +190,9 @@ internal static class AlertRules
                         + $" - sum(rate(frappe_platform_trigger_duration_seconds_bucket{{{operation},{Bucket(latency)}}}[{range}])))"
                         + $" / (sum(rate(frappe_platform_trigger_duration_seconds_count{{{operation}}}[{range}]))"
                         + $" - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{{{Left},{operation},{Bucket(latency)}}}[{range}])) or vector(0)))",
+                    range =>
+                        $"sum(increase(frappe_platform_trigger_duration_seconds_count{{{operation}}}[{range}]))"
+                        + $" - sum(increase(frappe_platform_trigger_duration_seconds_bucket{{{operation},{Bucket(latency)}}}[{range}]))",
                     $"takes more than {Text((decimal)latency)} s in over 5 % of its runs"
                 );
         }
@@ -195,11 +204,12 @@ internal static class AlertRules
         BurnWindow window,
         decimal threshold,
         Func<string, string> ratio,
+        Func<string, string> bad,
         string problem
     ) =>
         new(
             alert,
-            $"({ratio(window.Long)}) > {Text(threshold)}\n  and ({ratio(window.Short)}) > {Text(threshold)}",
+            $"({ratio(window.Long)}) > {Text(threshold)}\n  and ({ratio(window.Short)}) > {Text(threshold)}\n  and ({bad(window.Long)}) >= {EnoughBadRuns}",
             "0m",
             window.Severity,
             $"{objective.Message} {problem}: its budget burns {Text(window.Rate)} times too fast over {window.Long}."

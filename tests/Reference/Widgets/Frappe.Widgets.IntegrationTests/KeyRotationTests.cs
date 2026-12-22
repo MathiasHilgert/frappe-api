@@ -1,6 +1,7 @@
 using Frappe.Platform.Domain;
 using Frappe.Platform.Scheduling;
 using Frappe.Widgets.Domain.Technicians;
+using Npgsql;
 
 namespace Frappe.Widgets.IntegrationTests;
 
@@ -81,6 +82,47 @@ public sealed class KeyRotationTests(RetentionApp app)
     }
 
     [Test]
+    public async Task ValueOfARowSomebodyIsChanging_IsWaitedFor_AndNotLeftBehind()
+    {
+        var (tenant, id) = await ArrangeAsync();
+        await using var connection = new NpgsqlConnection(app.OwnerConnectionString);
+        await connection.OpenAsync();
+        await using var transaction = await HoldAsync(connection, id);
+
+        var running = app.Launcher.RunAsync(Job, Tick.AddDays(3), CancellationToken.None);
+        await FrappeApp.WaitUntilAsync(
+            async () =>
+                await app.ScalarAsOwnerAsync<long>(
+                    $"SELECT count(*) FROM pg_stat_activity WHERE {connection.ProcessID} = ANY(pg_blocking_pids(pid))"
+                ) > 0,
+            "the job waits for the row"
+        );
+        await transaction.CommitAsync();
+
+        await Assert.That(await running).IsEqualTo(JobOutcome.Completed);
+        await Assert.That(await ReadAsync(tenant, id, "contact")).StartsWith("k1:");
+    }
+
+    [Test]
+    public async Task ValueOfARowHeldForLong_FailsTheRun_AndStopsNothingElse()
+    {
+        var held = await ArrangeAsync();
+        await using var connection = new NpgsqlConnection(app.OwnerConnectionString);
+        await connection.OpenAsync();
+        await using var transaction = await HoldAsync(connection, held.Id);
+        var free = await ArrangeAsync();
+
+        var outcome = await app.Launcher.RunAsync(Job, Tick.AddDays(4), CancellationToken.None);
+        await transaction.CommitAsync();
+        var next = await app.Launcher.RunAsync(Job, Tick.AddDays(5), CancellationToken.None);
+
+        await Assert.That(outcome).IsEqualTo(JobOutcome.Failed);
+        await Assert.That(await ReadAsync(free.Tenant, free.Id, "contact")).StartsWith("k1:");
+        await Assert.That(next).IsEqualTo(JobOutcome.Completed);
+        await Assert.That(await ReadAsync(held.Tenant, held.Id, "contact")).StartsWith("k1:");
+    }
+
+    [Test]
     public async Task ValueNoKeyCanRead_IsLeftAlone_FailsTheRun_AndStopsNothingElse()
     {
         var broken = await ArrangeAsync();
@@ -93,6 +135,19 @@ public sealed class KeyRotationTests(RetentionApp app)
         await Assert.That(await ReadAsync(broken.Tenant, broken.Id, "contact")).StartsWith("k0:");
         await Assert.That(await ReadAsync(healthy.Tenant, healthy.Id, "contact")).StartsWith("k1:");
         await app.ExecuteAsOwnerAsync($"DELETE FROM widgets.widgets WHERE id = '{broken.Id.Value:D}'");
+    }
+
+    private static async Task<NpgsqlTransaction> HoldAsync(NpgsqlConnection connection, WidgetId id)
+    {
+        var transaction = await connection.BeginTransactionAsync();
+        await using var hold = new NpgsqlCommand(
+            "SELECT 1 FROM widgets.widgets WHERE id = $1 FOR UPDATE",
+            connection,
+            transaction
+        );
+        hold.Parameters.Add(new() { Value = id.Value });
+        await hold.ExecuteNonQueryAsync();
+        return transaction;
     }
 
     private async Task<(TenantId Tenant, WidgetId Id)> ArrangeAsync()
