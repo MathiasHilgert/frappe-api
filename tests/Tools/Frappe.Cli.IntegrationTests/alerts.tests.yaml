@@ -35,6 +35,64 @@ tests:
         eval_time: 1h
         exp_samples: [{ value: 1 }]
 
+  - name: as many callers leave at once as stay, and hide neither the failures nor the slowness of the rest
+    interval: 1m
+    input_series:
+      - series: 'frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_outcome="Succeeded",frappe_trigger_fault="false"}'
+        values: "0+98x60"
+      - series: 'frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_outcome="Exception",frappe_trigger_fault="true"}'
+        values: "0+2x60"
+      - series: 'frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_outcome="Cancelled",frappe_trigger_fault="false"}'
+        values: "0+100x60"
+      - series: 'frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_outcome="Succeeded",le="0.3"}'
+        values: "0+20x60"
+      - series: 'frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_outcome="Succeeded"}'
+        values: "0+100x60"
+      - series: 'frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_outcome="Cancelled",le="0.3"}'
+        values: "0+100x60"
+      - series: 'frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_outcome="Cancelled"}'
+        values: "0+100x60"
+    promql_expr_test:
+      - expr: count by (alertname) (ALERTS{severity="page",window="1h"})
+        eval_time: 1h
+        exp_samples:
+          - { labels: '{alertname="FrappeAvailabilityBurn"}', value: 1 }
+          - { labels: '{alertname="FrappeLatencyBurn"}', value: 1 }
+
+  - name: many callers leave at once and the rest are served well
+    interval: 1m
+    input_series:
+      - series: 'frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_outcome="Succeeded",frappe_trigger_fault="false"}'
+        values: "0+100x60"
+      - series: 'frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_outcome="Cancelled",frappe_trigger_fault="false"}'
+        values: "0+900x60"
+      - series: 'frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_outcome="Succeeded",le="0.3"}'
+        values: "0+99x60"
+      - series: 'frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_outcome="Succeeded"}'
+        values: "0+100x60"
+      - series: 'frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_outcome="Cancelled",le="0.3"}'
+        values: "0+900x60"
+      - series: 'frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_outcome="Cancelled"}'
+        values: "0+900x60"
+    promql_expr_test:
+      - expr: count(ALERTS{alertname=~"FrappeAvailabilityBurn|FrappeLatencyBurn"})
+        eval_time: 1h
+        exp_samples: []
+
+  - name: everything hangs and every caller gives up
+    interval: 1m
+    input_series:
+      - series: 'frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_outcome="Cancelled",frappe_trigger_fault="false"}'
+        values: "0+10x60"
+      - series: 'frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_outcome="Cancelled",le="0.3"}'
+        values: "0x60"
+      - series: 'frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_outcome="Cancelled"}'
+        values: "0+10x60"
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FrappeLatencyBurn",severity="page",window="1h"})
+        eval_time: 1h
+        exp_samples: [{ value: 1 }]
+
   - name: the failures stopped ten minutes ago
     interval: 1m
     input_series:

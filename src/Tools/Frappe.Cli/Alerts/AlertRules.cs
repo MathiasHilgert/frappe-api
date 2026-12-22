@@ -149,9 +149,16 @@ internal static class AlertRules
         );
     }
 
+    /// <summary>
+    /// A caller who left at once says nothing of the platform, so those runs are in no total: they would hide the
+    /// failures of the rest. One who left after the latency promised had waited too long already, and counts as slow:
+    /// when everything hangs, nobody else is left to tell.
+    /// </summary>
     private static IEnumerable<AlertRule> BurnRates(Objective objective)
     {
         var operation = $"frappe_trigger_module=\"{objective.Module}\",frappe_trigger_message=\"{objective.Message}\"";
+        const string Left = "frappe_trigger_outcome=\"Cancelled\"";
+        const string Stayed = "frappe_trigger_outcome!=\"Cancelled\"";
         foreach (var window in BurnWindow.All)
         {
             if (objective.Availability is { } availability)
@@ -162,7 +169,7 @@ internal static class AlertRules
                     window.Rate * (100 - availability) / 100,
                     range =>
                         $"sum(rate(frappe_platform_trigger_runs_total{{{operation},frappe_trigger_fault=\"true\"}}[{range}]))"
-                        + $" / sum(rate(frappe_platform_trigger_runs_total{{{operation}}}[{range}]))",
+                        + $" / sum(rate(frappe_platform_trigger_runs_total{{{Stayed},{operation}}}[{range}]))",
                     $"fails more often than its objective of {Text(availability)} % allows"
                 );
 
@@ -173,8 +180,10 @@ internal static class AlertRules
                     window,
                     window.Rate * LatencyBudget,
                     range =>
-                        $"1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{{{operation},{Bucket(latency)}}}[{range}]))"
-                        + $" / sum(rate(frappe_platform_trigger_duration_seconds_count{{{operation}}}[{range}]))",
+                        $"(sum(rate(frappe_platform_trigger_duration_seconds_count{{{operation}}}[{range}]))"
+                        + $" - sum(rate(frappe_platform_trigger_duration_seconds_bucket{{{operation},{Bucket(latency)}}}[{range}])))"
+                        + $" / (sum(rate(frappe_platform_trigger_duration_seconds_count{{{operation}}}[{range}]))"
+                        + $" - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{{{Left},{operation},{Bucket(latency)}}}[{range}])) or vector(0)))",
                     $"takes more than {Text((decimal)latency)} s in over 5 % of its runs"
                 );
         }

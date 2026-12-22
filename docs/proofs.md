@@ -32,7 +32,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | No `Result` is discarded | `FRAPPE1005` |
 | Handlers return expected failures instead of throwing | `FRAPPE1016` |
 | Commit on success, roll back on failure | `UnitOfWorkTests.SuccessfulCommand_RunsTheStepsInTheDeclaredOrderAndCommitsOnce`, `UnitOfWorkTests.FailedCommand_RollsBackAndCommitsNothing` |
-| A caller who leaves before the answer is no fault, and burns no objective | `UnitOfWorkTests.CallerThatLeaves_IsNoFaultOfOurs_AndAnythingElseThatIsCancelledIs` |
+| A caller who leaves before the answer is no fault, burns no objective and hides no failure of the rest | `UnitOfWorkTests.CallerThatLeaves_IsNoFaultOfOurs_AndAnythingElseThatIsCancelledIs`, `AlertRuleTests` |
 | An already handled failure still records its inbox row | `MessageTriggerTests.FailureDeclaredAsAlreadyHandled_RollsBackButRecordsTheInboxRowSeparately` |
 | A retry runs in a fresh scope | `UnitOfWorkTests.RetriedAttempt_GetsAFreshScopeAndLeavesNothingBehind` |
 | Inner calls join the open unit of work | `UnitOfWorkTests.HandlerCallingOtherHandlers_JoinsOneUnitOfWork` |

@@ -81,8 +81,8 @@ groups:
     rules:
       - alert: FrappeAvailabilityBurn
         expr: |-
-          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",frappe_trigger_fault="true"}[1h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[1h]))) > 0.0144
-            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",frappe_trigger_fault="true"}[5m])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[5m]))) > 0.0144
+          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",frappe_trigger_fault="true"}[1h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[1h]))) > 0.0144
+            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",frappe_trigger_fault="true"}[5m])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[5m]))) > 0.0144
         for: 0m
         labels:
           severity: page
@@ -93,8 +93,8 @@ groups:
           summary: "ConfirmPasswordReset fails more often than its objective of 99.9 % allows: its budget burns 14.4 times too fast over 1h."
       - alert: FrappeLatencyBurn
         expr: |-
-          (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",le="2.5"}[1h])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[1h]))) > 0.72
-            and (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",le="2.5"}[5m])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[5m]))) > 0.72
+          ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[1h])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",le="2.5"}[1h]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[1h])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",le="2.5"}[1h])) or vector(0)))) > 0.72
+            and ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[5m])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",le="2.5"}[5m]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[5m])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",le="2.5"}[5m])) or vector(0)))) > 0.72
         for: 0m
         labels:
           severity: page
@@ -105,8 +105,8 @@ groups:
           summary: "ConfirmPasswordReset takes more than 2.5 s in over 5 % of its runs: its budget burns 14.4 times too fast over 1h."
       - alert: FrappeAvailabilityBurn
         expr: |-
-          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",frappe_trigger_fault="true"}[6h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[6h]))) > 0.006
-            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",frappe_trigger_fault="true"}[30m])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[30m]))) > 0.006
+          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",frappe_trigger_fault="true"}[6h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[6h]))) > 0.006
+            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",frappe_trigger_fault="true"}[30m])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[30m]))) > 0.006
         for: 0m
         labels:
           severity: page
@@ -117,8 +117,8 @@ groups:
           summary: "ConfirmPasswordReset fails more often than its objective of 99.9 % allows: its budget burns 6 times too fast over 6h."
       - alert: FrappeLatencyBurn
         expr: |-
-          (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",le="2.5"}[6h])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[6h]))) > 0.3
-            and (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",le="2.5"}[30m])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[30m]))) > 0.3
+          ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[6h])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",le="2.5"}[6h]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[6h])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",le="2.5"}[6h])) or vector(0)))) > 0.3
+            and ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[30m])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",le="2.5"}[30m]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[30m])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",le="2.5"}[30m])) or vector(0)))) > 0.3
         for: 0m
         labels:
           severity: page
@@ -129,8 +129,8 @@ groups:
           summary: "ConfirmPasswordReset takes more than 2.5 s in over 5 % of its runs: its budget burns 6 times too fast over 6h."
       - alert: FrappeAvailabilityBurn
         expr: |-
-          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",frappe_trigger_fault="true"}[1d])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[1d]))) > 0.003
-            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",frappe_trigger_fault="true"}[2h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[2h]))) > 0.003
+          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",frappe_trigger_fault="true"}[1d])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[1d]))) > 0.003
+            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",frappe_trigger_fault="true"}[2h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[2h]))) > 0.003
         for: 0m
         labels:
           severity: ticket
@@ -141,8 +141,8 @@ groups:
           summary: "ConfirmPasswordReset fails more often than its objective of 99.9 % allows: its budget burns 3 times too fast over 1d."
       - alert: FrappeLatencyBurn
         expr: |-
-          (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",le="2.5"}[1d])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[1d]))) > 0.15
-            and (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",le="2.5"}[2h])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[2h]))) > 0.15
+          ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[1d])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",le="2.5"}[1d]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[1d])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",le="2.5"}[1d])) or vector(0)))) > 0.15
+            and ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[2h])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",le="2.5"}[2h]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[2h])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",le="2.5"}[2h])) or vector(0)))) > 0.15
         for: 0m
         labels:
           severity: ticket
@@ -153,8 +153,8 @@ groups:
           summary: "ConfirmPasswordReset takes more than 2.5 s in over 5 % of its runs: its budget burns 3 times too fast over 1d."
       - alert: FrappeAvailabilityBurn
         expr: |-
-          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",frappe_trigger_fault="true"}[3d])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[3d]))) > 0.001
-            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",frappe_trigger_fault="true"}[6h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[6h]))) > 0.001
+          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",frappe_trigger_fault="true"}[3d])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[3d]))) > 0.001
+            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",frappe_trigger_fault="true"}[6h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[6h]))) > 0.001
         for: 0m
         labels:
           severity: ticket
@@ -165,8 +165,8 @@ groups:
           summary: "ConfirmPasswordReset fails more often than its objective of 99.9 % allows: its budget burns 1 times too fast over 3d."
       - alert: FrappeLatencyBurn
         expr: |-
-          (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",le="2.5"}[3d])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[3d]))) > 0.05
-            and (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",le="2.5"}[6h])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[6h]))) > 0.05
+          ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[3d])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",le="2.5"}[3d]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[3d])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",le="2.5"}[3d])) or vector(0)))) > 0.05
+            and ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[6h])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",le="2.5"}[6h]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset"}[6h])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="ConfirmPasswordReset",le="2.5"}[6h])) or vector(0)))) > 0.05
         for: 0m
         labels:
           severity: ticket
@@ -177,8 +177,8 @@ groups:
           summary: "ConfirmPasswordReset takes more than 2.5 s in over 5 % of its runs: its budget burns 1 times too fast over 3d."
       - alert: FrappeAvailabilityBurn
         expr: |-
-          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",frappe_trigger_fault="true"}[1h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[1h]))) > 0.0144
-            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",frappe_trigger_fault="true"}[5m])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[5m]))) > 0.0144
+          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",frappe_trigger_fault="true"}[1h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[1h]))) > 0.0144
+            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",frappe_trigger_fault="true"}[5m])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[5m]))) > 0.0144
         for: 0m
         labels:
           severity: page
@@ -189,8 +189,8 @@ groups:
           summary: "ConfirmRegistration fails more often than its objective of 99.9 % allows: its budget burns 14.4 times too fast over 1h."
       - alert: FrappeLatencyBurn
         expr: |-
-          (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",le="0.5"}[1h])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[1h]))) > 0.72
-            and (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",le="0.5"}[5m])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[5m]))) > 0.72
+          ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[1h])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",le="0.5"}[1h]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[1h])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",le="0.5"}[1h])) or vector(0)))) > 0.72
+            and ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[5m])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",le="0.5"}[5m]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[5m])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",le="0.5"}[5m])) or vector(0)))) > 0.72
         for: 0m
         labels:
           severity: page
@@ -201,8 +201,8 @@ groups:
           summary: "ConfirmRegistration takes more than 0.5 s in over 5 % of its runs: its budget burns 14.4 times too fast over 1h."
       - alert: FrappeAvailabilityBurn
         expr: |-
-          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",frappe_trigger_fault="true"}[6h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[6h]))) > 0.006
-            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",frappe_trigger_fault="true"}[30m])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[30m]))) > 0.006
+          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",frappe_trigger_fault="true"}[6h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[6h]))) > 0.006
+            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",frappe_trigger_fault="true"}[30m])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[30m]))) > 0.006
         for: 0m
         labels:
           severity: page
@@ -213,8 +213,8 @@ groups:
           summary: "ConfirmRegistration fails more often than its objective of 99.9 % allows: its budget burns 6 times too fast over 6h."
       - alert: FrappeLatencyBurn
         expr: |-
-          (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",le="0.5"}[6h])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[6h]))) > 0.3
-            and (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",le="0.5"}[30m])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[30m]))) > 0.3
+          ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[6h])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",le="0.5"}[6h]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[6h])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",le="0.5"}[6h])) or vector(0)))) > 0.3
+            and ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[30m])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",le="0.5"}[30m]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[30m])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",le="0.5"}[30m])) or vector(0)))) > 0.3
         for: 0m
         labels:
           severity: page
@@ -225,8 +225,8 @@ groups:
           summary: "ConfirmRegistration takes more than 0.5 s in over 5 % of its runs: its budget burns 6 times too fast over 6h."
       - alert: FrappeAvailabilityBurn
         expr: |-
-          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",frappe_trigger_fault="true"}[1d])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[1d]))) > 0.003
-            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",frappe_trigger_fault="true"}[2h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[2h]))) > 0.003
+          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",frappe_trigger_fault="true"}[1d])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[1d]))) > 0.003
+            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",frappe_trigger_fault="true"}[2h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[2h]))) > 0.003
         for: 0m
         labels:
           severity: ticket
@@ -237,8 +237,8 @@ groups:
           summary: "ConfirmRegistration fails more often than its objective of 99.9 % allows: its budget burns 3 times too fast over 1d."
       - alert: FrappeLatencyBurn
         expr: |-
-          (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",le="0.5"}[1d])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[1d]))) > 0.15
-            and (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",le="0.5"}[2h])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[2h]))) > 0.15
+          ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[1d])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",le="0.5"}[1d]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[1d])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",le="0.5"}[1d])) or vector(0)))) > 0.15
+            and ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[2h])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",le="0.5"}[2h]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[2h])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",le="0.5"}[2h])) or vector(0)))) > 0.15
         for: 0m
         labels:
           severity: ticket
@@ -249,8 +249,8 @@ groups:
           summary: "ConfirmRegistration takes more than 0.5 s in over 5 % of its runs: its budget burns 3 times too fast over 1d."
       - alert: FrappeAvailabilityBurn
         expr: |-
-          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",frappe_trigger_fault="true"}[3d])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[3d]))) > 0.001
-            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",frappe_trigger_fault="true"}[6h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[6h]))) > 0.001
+          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",frappe_trigger_fault="true"}[3d])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[3d]))) > 0.001
+            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",frappe_trigger_fault="true"}[6h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[6h]))) > 0.001
         for: 0m
         labels:
           severity: ticket
@@ -261,8 +261,8 @@ groups:
           summary: "ConfirmRegistration fails more often than its objective of 99.9 % allows: its budget burns 1 times too fast over 3d."
       - alert: FrappeLatencyBurn
         expr: |-
-          (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",le="0.5"}[3d])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[3d]))) > 0.05
-            and (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",le="0.5"}[6h])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[6h]))) > 0.05
+          ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[3d])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",le="0.5"}[3d]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[3d])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",le="0.5"}[3d])) or vector(0)))) > 0.05
+            and ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[6h])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",le="0.5"}[6h]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration"}[6h])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="ConfirmRegistration",le="0.5"}[6h])) or vector(0)))) > 0.05
         for: 0m
         labels:
           severity: ticket
@@ -273,8 +273,8 @@ groups:
           summary: "ConfirmRegistration takes more than 0.5 s in over 5 % of its runs: its budget burns 1 times too fast over 3d."
       - alert: FrappeAvailabilityBurn
         expr: |-
-          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="Register",frappe_trigger_fault="true"}[1h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="Register"}[1h]))) > 0.0144
-            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="Register",frappe_trigger_fault="true"}[5m])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="Register"}[5m]))) > 0.0144
+          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="Register",frappe_trigger_fault="true"}[1h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="Register"}[1h]))) > 0.0144
+            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="Register",frappe_trigger_fault="true"}[5m])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="Register"}[5m]))) > 0.0144
         for: 0m
         labels:
           severity: page
@@ -285,8 +285,8 @@ groups:
           summary: "Register fails more often than its objective of 99.9 % allows: its budget burns 14.4 times too fast over 1h."
       - alert: FrappeLatencyBurn
         expr: |-
-          (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="Register",le="2.5"}[1h])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="Register"}[1h]))) > 0.72
-            and (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="Register",le="2.5"}[5m])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="Register"}[5m]))) > 0.72
+          ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="Register"}[1h])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="Register",le="2.5"}[1h]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="Register"}[1h])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="Register",le="2.5"}[1h])) or vector(0)))) > 0.72
+            and ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="Register"}[5m])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="Register",le="2.5"}[5m]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="Register"}[5m])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="Register",le="2.5"}[5m])) or vector(0)))) > 0.72
         for: 0m
         labels:
           severity: page
@@ -297,8 +297,8 @@ groups:
           summary: "Register takes more than 2.5 s in over 5 % of its runs: its budget burns 14.4 times too fast over 1h."
       - alert: FrappeAvailabilityBurn
         expr: |-
-          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="Register",frappe_trigger_fault="true"}[6h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="Register"}[6h]))) > 0.006
-            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="Register",frappe_trigger_fault="true"}[30m])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="Register"}[30m]))) > 0.006
+          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="Register",frappe_trigger_fault="true"}[6h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="Register"}[6h]))) > 0.006
+            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="Register",frappe_trigger_fault="true"}[30m])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="Register"}[30m]))) > 0.006
         for: 0m
         labels:
           severity: page
@@ -309,8 +309,8 @@ groups:
           summary: "Register fails more often than its objective of 99.9 % allows: its budget burns 6 times too fast over 6h."
       - alert: FrappeLatencyBurn
         expr: |-
-          (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="Register",le="2.5"}[6h])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="Register"}[6h]))) > 0.3
-            and (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="Register",le="2.5"}[30m])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="Register"}[30m]))) > 0.3
+          ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="Register"}[6h])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="Register",le="2.5"}[6h]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="Register"}[6h])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="Register",le="2.5"}[6h])) or vector(0)))) > 0.3
+            and ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="Register"}[30m])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="Register",le="2.5"}[30m]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="Register"}[30m])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="Register",le="2.5"}[30m])) or vector(0)))) > 0.3
         for: 0m
         labels:
           severity: page
@@ -321,8 +321,8 @@ groups:
           summary: "Register takes more than 2.5 s in over 5 % of its runs: its budget burns 6 times too fast over 6h."
       - alert: FrappeAvailabilityBurn
         expr: |-
-          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="Register",frappe_trigger_fault="true"}[1d])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="Register"}[1d]))) > 0.003
-            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="Register",frappe_trigger_fault="true"}[2h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="Register"}[2h]))) > 0.003
+          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="Register",frappe_trigger_fault="true"}[1d])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="Register"}[1d]))) > 0.003
+            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="Register",frappe_trigger_fault="true"}[2h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="Register"}[2h]))) > 0.003
         for: 0m
         labels:
           severity: ticket
@@ -333,8 +333,8 @@ groups:
           summary: "Register fails more often than its objective of 99.9 % allows: its budget burns 3 times too fast over 1d."
       - alert: FrappeLatencyBurn
         expr: |-
-          (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="Register",le="2.5"}[1d])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="Register"}[1d]))) > 0.15
-            and (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="Register",le="2.5"}[2h])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="Register"}[2h]))) > 0.15
+          ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="Register"}[1d])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="Register",le="2.5"}[1d]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="Register"}[1d])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="Register",le="2.5"}[1d])) or vector(0)))) > 0.15
+            and ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="Register"}[2h])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="Register",le="2.5"}[2h]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="Register"}[2h])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="Register",le="2.5"}[2h])) or vector(0)))) > 0.15
         for: 0m
         labels:
           severity: ticket
@@ -345,8 +345,8 @@ groups:
           summary: "Register takes more than 2.5 s in over 5 % of its runs: its budget burns 3 times too fast over 1d."
       - alert: FrappeAvailabilityBurn
         expr: |-
-          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="Register",frappe_trigger_fault="true"}[3d])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="Register"}[3d]))) > 0.001
-            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="Register",frappe_trigger_fault="true"}[6h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="Register"}[6h]))) > 0.001
+          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="Register",frappe_trigger_fault="true"}[3d])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="Register"}[3d]))) > 0.001
+            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="Register",frappe_trigger_fault="true"}[6h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="Register"}[6h]))) > 0.001
         for: 0m
         labels:
           severity: ticket
@@ -357,8 +357,8 @@ groups:
           summary: "Register fails more often than its objective of 99.9 % allows: its budget burns 1 times too fast over 3d."
       - alert: FrappeLatencyBurn
         expr: |-
-          (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="Register",le="2.5"}[3d])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="Register"}[3d]))) > 0.05
-            and (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="Register",le="2.5"}[6h])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="Register"}[6h]))) > 0.05
+          ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="Register"}[3d])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="Register",le="2.5"}[3d]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="Register"}[3d])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="Register",le="2.5"}[3d])) or vector(0)))) > 0.05
+            and ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="Register"}[6h])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="Register",le="2.5"}[6h]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="Register"}[6h])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="Register",le="2.5"}[6h])) or vector(0)))) > 0.05
         for: 0m
         labels:
           severity: ticket
@@ -369,8 +369,8 @@ groups:
           summary: "Register takes more than 2.5 s in over 5 % of its runs: its budget burns 1 times too fast over 3d."
       - alert: FrappeAvailabilityBurn
         expr: |-
-          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",frappe_trigger_fault="true"}[1h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[1h]))) > 0.0144
-            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",frappe_trigger_fault="true"}[5m])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[5m]))) > 0.0144
+          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",frappe_trigger_fault="true"}[1h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[1h]))) > 0.0144
+            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",frappe_trigger_fault="true"}[5m])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[5m]))) > 0.0144
         for: 0m
         labels:
           severity: page
@@ -381,8 +381,8 @@ groups:
           summary: "SignInWithPassword fails more often than its objective of 99.9 % allows: its budget burns 14.4 times too fast over 1h."
       - alert: FrappeLatencyBurn
         expr: |-
-          (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",le="0.5"}[1h])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[1h]))) > 0.72
-            and (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",le="0.5"}[5m])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[5m]))) > 0.72
+          ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[1h])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",le="0.5"}[1h]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[1h])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",le="0.5"}[1h])) or vector(0)))) > 0.72
+            and ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[5m])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",le="0.5"}[5m]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[5m])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",le="0.5"}[5m])) or vector(0)))) > 0.72
         for: 0m
         labels:
           severity: page
@@ -393,8 +393,8 @@ groups:
           summary: "SignInWithPassword takes more than 0.5 s in over 5 % of its runs: its budget burns 14.4 times too fast over 1h."
       - alert: FrappeAvailabilityBurn
         expr: |-
-          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",frappe_trigger_fault="true"}[6h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[6h]))) > 0.006
-            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",frappe_trigger_fault="true"}[30m])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[30m]))) > 0.006
+          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",frappe_trigger_fault="true"}[6h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[6h]))) > 0.006
+            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",frappe_trigger_fault="true"}[30m])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[30m]))) > 0.006
         for: 0m
         labels:
           severity: page
@@ -405,8 +405,8 @@ groups:
           summary: "SignInWithPassword fails more often than its objective of 99.9 % allows: its budget burns 6 times too fast over 6h."
       - alert: FrappeLatencyBurn
         expr: |-
-          (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",le="0.5"}[6h])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[6h]))) > 0.3
-            and (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",le="0.5"}[30m])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[30m]))) > 0.3
+          ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[6h])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",le="0.5"}[6h]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[6h])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",le="0.5"}[6h])) or vector(0)))) > 0.3
+            and ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[30m])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",le="0.5"}[30m]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[30m])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",le="0.5"}[30m])) or vector(0)))) > 0.3
         for: 0m
         labels:
           severity: page
@@ -417,8 +417,8 @@ groups:
           summary: "SignInWithPassword takes more than 0.5 s in over 5 % of its runs: its budget burns 6 times too fast over 6h."
       - alert: FrappeAvailabilityBurn
         expr: |-
-          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",frappe_trigger_fault="true"}[1d])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[1d]))) > 0.003
-            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",frappe_trigger_fault="true"}[2h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[2h]))) > 0.003
+          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",frappe_trigger_fault="true"}[1d])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[1d]))) > 0.003
+            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",frappe_trigger_fault="true"}[2h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[2h]))) > 0.003
         for: 0m
         labels:
           severity: ticket
@@ -429,8 +429,8 @@ groups:
           summary: "SignInWithPassword fails more often than its objective of 99.9 % allows: its budget burns 3 times too fast over 1d."
       - alert: FrappeLatencyBurn
         expr: |-
-          (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",le="0.5"}[1d])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[1d]))) > 0.15
-            and (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",le="0.5"}[2h])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[2h]))) > 0.15
+          ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[1d])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",le="0.5"}[1d]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[1d])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",le="0.5"}[1d])) or vector(0)))) > 0.15
+            and ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[2h])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",le="0.5"}[2h]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[2h])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",le="0.5"}[2h])) or vector(0)))) > 0.15
         for: 0m
         labels:
           severity: ticket
@@ -441,8 +441,8 @@ groups:
           summary: "SignInWithPassword takes more than 0.5 s in over 5 % of its runs: its budget burns 3 times too fast over 1d."
       - alert: FrappeAvailabilityBurn
         expr: |-
-          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",frappe_trigger_fault="true"}[3d])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[3d]))) > 0.001
-            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",frappe_trigger_fault="true"}[6h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[6h]))) > 0.001
+          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",frappe_trigger_fault="true"}[3d])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[3d]))) > 0.001
+            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",frappe_trigger_fault="true"}[6h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[6h]))) > 0.001
         for: 0m
         labels:
           severity: ticket
@@ -453,8 +453,8 @@ groups:
           summary: "SignInWithPassword fails more often than its objective of 99.9 % allows: its budget burns 1 times too fast over 3d."
       - alert: FrappeLatencyBurn
         expr: |-
-          (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",le="0.5"}[3d])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[3d]))) > 0.05
-            and (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",le="0.5"}[6h])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[6h]))) > 0.05
+          ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[3d])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",le="0.5"}[3d]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[3d])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",le="0.5"}[3d])) or vector(0)))) > 0.05
+            and ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[6h])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",le="0.5"}[6h]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[6h])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",le="0.5"}[6h])) or vector(0)))) > 0.05
         for: 0m
         labels:
           severity: ticket
@@ -465,8 +465,8 @@ groups:
           summary: "SignInWithPassword takes more than 0.5 s in over 5 % of its runs: its budget burns 1 times too fast over 3d."
       - alert: FrappeAvailabilityBurn
         expr: |-
-          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_fault="true"}[1h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[1h]))) > 0.0144
-            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_fault="true"}[5m])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[5m]))) > 0.0144
+          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_fault="true"}[1h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[1h]))) > 0.0144
+            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_fault="true"}[5m])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[5m]))) > 0.0144
         for: 0m
         labels:
           severity: page
@@ -477,8 +477,8 @@ groups:
           summary: "AssembleWidget fails more often than its objective of 99.9 % allows: its budget burns 14.4 times too fast over 1h."
       - alert: FrappeLatencyBurn
         expr: |-
-          (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",le="0.3"}[1h])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[1h]))) > 0.72
-            and (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",le="0.3"}[5m])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[5m]))) > 0.72
+          ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[1h])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",le="0.3"}[1h]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[1h])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",le="0.3"}[1h])) or vector(0)))) > 0.72
+            and ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[5m])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",le="0.3"}[5m]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[5m])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",le="0.3"}[5m])) or vector(0)))) > 0.72
         for: 0m
         labels:
           severity: page
@@ -489,8 +489,8 @@ groups:
           summary: "AssembleWidget takes more than 0.3 s in over 5 % of its runs: its budget burns 14.4 times too fast over 1h."
       - alert: FrappeAvailabilityBurn
         expr: |-
-          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_fault="true"}[6h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[6h]))) > 0.006
-            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_fault="true"}[30m])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[30m]))) > 0.006
+          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_fault="true"}[6h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[6h]))) > 0.006
+            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_fault="true"}[30m])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[30m]))) > 0.006
         for: 0m
         labels:
           severity: page
@@ -501,8 +501,8 @@ groups:
           summary: "AssembleWidget fails more often than its objective of 99.9 % allows: its budget burns 6 times too fast over 6h."
       - alert: FrappeLatencyBurn
         expr: |-
-          (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",le="0.3"}[6h])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[6h]))) > 0.3
-            and (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",le="0.3"}[30m])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[30m]))) > 0.3
+          ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[6h])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",le="0.3"}[6h]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[6h])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",le="0.3"}[6h])) or vector(0)))) > 0.3
+            and ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[30m])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",le="0.3"}[30m]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[30m])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",le="0.3"}[30m])) or vector(0)))) > 0.3
         for: 0m
         labels:
           severity: page
@@ -513,8 +513,8 @@ groups:
           summary: "AssembleWidget takes more than 0.3 s in over 5 % of its runs: its budget burns 6 times too fast over 6h."
       - alert: FrappeAvailabilityBurn
         expr: |-
-          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_fault="true"}[1d])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[1d]))) > 0.003
-            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_fault="true"}[2h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[2h]))) > 0.003
+          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_fault="true"}[1d])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[1d]))) > 0.003
+            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_fault="true"}[2h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[2h]))) > 0.003
         for: 0m
         labels:
           severity: ticket
@@ -525,8 +525,8 @@ groups:
           summary: "AssembleWidget fails more often than its objective of 99.9 % allows: its budget burns 3 times too fast over 1d."
       - alert: FrappeLatencyBurn
         expr: |-
-          (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",le="0.3"}[1d])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[1d]))) > 0.15
-            and (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",le="0.3"}[2h])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[2h]))) > 0.15
+          ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[1d])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",le="0.3"}[1d]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[1d])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",le="0.3"}[1d])) or vector(0)))) > 0.15
+            and ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[2h])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",le="0.3"}[2h]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[2h])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",le="0.3"}[2h])) or vector(0)))) > 0.15
         for: 0m
         labels:
           severity: ticket
@@ -537,8 +537,8 @@ groups:
           summary: "AssembleWidget takes more than 0.3 s in over 5 % of its runs: its budget burns 3 times too fast over 1d."
       - alert: FrappeAvailabilityBurn
         expr: |-
-          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_fault="true"}[3d])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[3d]))) > 0.001
-            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_fault="true"}[6h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[6h]))) > 0.001
+          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_fault="true"}[3d])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[3d]))) > 0.001
+            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",frappe_trigger_fault="true"}[6h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[6h]))) > 0.001
         for: 0m
         labels:
           severity: ticket
@@ -549,8 +549,8 @@ groups:
           summary: "AssembleWidget fails more often than its objective of 99.9 % allows: its budget burns 1 times too fast over 3d."
       - alert: FrappeLatencyBurn
         expr: |-
-          (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",le="0.3"}[3d])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[3d]))) > 0.05
-            and (1 - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",le="0.3"}[6h])) / sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[6h]))) > 0.05
+          ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[3d])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",le="0.3"}[3d]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[3d])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",le="0.3"}[3d])) or vector(0)))) > 0.05
+            and ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[6h])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",le="0.3"}[6h]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget"}[6h])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="widgets",frappe_trigger_message="AssembleWidget",le="0.3"}[6h])) or vector(0)))) > 0.05
         for: 0m
         labels:
           severity: ticket
