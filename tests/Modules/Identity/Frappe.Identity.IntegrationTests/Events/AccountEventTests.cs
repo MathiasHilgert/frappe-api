@@ -126,6 +126,22 @@ public sealed class AccountEventTests(IdentityApp app)
             .IsEqualTo(proven);
     }
 
+    [Test]
+    public async Task RecoveredPassword_IsToldWithTheMomentThatIsKept()
+    {
+        var person = await app.SignedUpAsync(PatientAllowance.Prefix);
+        using var client = app.Http();
+        var reset = await client.ForgottenAsync(person.Email);
+        using var recovered = await client.ResetAsync(reset, await app.CodeAsync(person.Email, mails: 2));
+        recovered.EnsureSuccessStatusCode();
+
+        var said = (await EventsAsync(person.Id)).Single(one => IsNamed(one, "account.password_changed"));
+        var kept = await app.ScalarAsOwnerAsync<DateTime>(
+            $"SELECT changed_at FROM identity.passwords WHERE id = '{person.Id}'"
+        );
+        await Assert.That(MomentOf(JsonElement.Parse(said.Payload), "changedAt")).IsEqualTo(kept);
+    }
+
     private static bool IsNamed((string Name, string Payload) one, string name) =>
         string.Equals(one.Name, name, StringComparison.Ordinal);
 
