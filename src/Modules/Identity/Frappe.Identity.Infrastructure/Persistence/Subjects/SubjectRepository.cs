@@ -7,6 +7,9 @@ namespace Frappe.Identity.Infrastructure.Persistence.Subjects;
 
 internal sealed class SubjectRepository(IdentityDbContext context, IPersonalLookup lookup) : ISubjectRepository
 {
+    public Task<Subject?> GetAsync(SubjectId id, CancellationToken cancellationToken) =>
+        context.Subjects.FirstOrDefaultAsync(subject => subject.Id == id, cancellationToken);
+
     public async Task<Subject?> GetHeldAsync(SubjectId id, CancellationToken cancellationToken)
     {
         // Read after the row is held, so it is what the last one to change it left.
@@ -15,6 +18,21 @@ internal sealed class SubjectRepository(IdentityDbContext context, IPersonalLook
             cancellationToken
         );
         return await context.Subjects.FirstOrDefaultAsync(subject => subject.Id == id, cancellationToken);
+    }
+
+    public async Task<Subject?> FindHeldByEmailAsync(Email email, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(email);
+        await context.Database.ExecuteSqlAsync(
+            $"""
+            SELECT 1 FROM identity.subjects AS subject
+            JOIN identity.accounts AS account ON account.id = subject.id
+            WHERE account.email_lookup = {lookup.HashInNoTenant(email.Value)}
+            FOR UPDATE OF subject
+            """,
+            cancellationToken
+        );
+        return await FindByEmailAsync(email, cancellationToken);
     }
 
     public Task<KeptPassword?> FindPasswordAsync(Email email, CancellationToken cancellationToken)

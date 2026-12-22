@@ -1,4 +1,5 @@
 using Frappe.Identity.Application.Codes;
+using Frappe.Identity.Domain.PasswordResets;
 using Frappe.Identity.Domain.Registrations;
 using Frappe.Identity.Infrastructure;
 using Frappe.Identity.Infrastructure.Codes;
@@ -29,11 +30,20 @@ public sealed class KeyedCodesTests
         [
             With(2).Of(Request, 1).Value,
             With(1).Of(Request, 2).Value,
-            With(1).Of(new(Guid.Parse("0198c1d2-0000-7000-8000-000000000002")), 1).Value,
+            With(1).Of(new RegistrationId(Guid.Parse("0198c1d2-0000-7000-8000-000000000002")), 1).Value,
         ];
 
         await Assert.That(others).DoesNotContain(code.Value);
         await Assert.That(others.Distinct(StringComparer.Ordinal).Count()).IsEqualTo(3);
+    }
+
+    [Test]
+    public async Task SameId_HasAnotherCode_ForAnotherPurpose()
+    {
+        var registration = With(1).Of(Request, 1);
+        var reset = With(1).Of(new PasswordResetId(Request.Value), 1);
+
+        await Assert.That(reset.Value).IsNotEqualTo(registration.Value);
     }
 
     [Test]

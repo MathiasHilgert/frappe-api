@@ -15,6 +15,13 @@ internal sealed class Password
 
     public static Password Set(PasswordHash hash, DateTimeOffset now) => new(hash, now);
 
+    /// <summary>Another password.</summary>
+    public void Change(PasswordHash hash, DateTimeOffset now)
+    {
+        Hash = hash;
+        ChangedAt = now;
+    }
+
     /// <summary>The same password, kept in the way it is done today.</summary>
     public void Renew(PasswordHash hash) => Hash = hash;
 }

@@ -1,9 +1,12 @@
 using Frappe.Identity.Domain.Subjects;
+using Frappe.Identity.Domain.Subjects.Events;
 
 namespace Frappe.Identity.UnitTests.Subjects;
 
 public sealed class SubjectTests
 {
+    private static readonly PasswordHash Another = new("$argon2id$another");
+
     [Test]
     public async Task Subject_NeedsNoEmail_NoPasswordAndNoName()
     {
@@ -30,5 +33,41 @@ public sealed class SubjectTests
         await Assert
             .That(subject.Acceptances.Select(one => $"{one.Kind} {one.Version.Value} {one.AcceptedAt:HH:mm}"))
             .IsEquivalentTo(["Terms t-1 12:00", "Privacy p-1 12:00"]);
+    }
+
+    [Test]
+    public async Task AnotherPassword_EndsEverySession_AndItsOwnerIsTold()
+    {
+        var subject = Subject.Register(Fixtures.Registration(), Fixtures.Noon);
+        var later = Fixtures.Noon.AddHours(1);
+
+        subject.ChangePassword(Another, later);
+
+        await Assert.That(subject.Password!.Hash).IsEqualTo(Another);
+        await Assert.That(subject.Password.ChangedAt).IsEqualTo(later);
+        await Assert.That(subject.SessionsValidFrom).IsEqualTo(later);
+        await Assert.That(subject.DomainEvents.OfType<PasswordChanged>().Single().SubjectId).IsEqualTo(subject.Id);
+    }
+
+    [Test]
+    public async Task PasswordReset_EndsEverySession_AndTellsNobodyByMail()
+    {
+        var subject = Subject.Register(Fixtures.Registration(), Fixtures.Noon);
+
+        subject.ResetPassword(Another, Fixtures.Noon.AddMinutes(2));
+
+        await Assert.That(subject.Password!.Hash).IsEqualTo(Another);
+        await Assert.That(subject.SessionsValidFrom).IsEqualTo(Fixtures.Noon.AddMinutes(2));
+        await Assert.That(subject.DomainEvents.OfType<PasswordChanged>()).IsEmpty();
+    }
+
+    [Test]
+    public async Task PersonWithNoPassword_GetsOne_WithAReset()
+    {
+        var subject = Subject.Create(SubjectId.New(), Fixtures.Noon);
+
+        subject.ResetPassword(Another, Fixtures.Noon.AddMinutes(1));
+
+        await Assert.That(subject.Password!.Hash).IsEqualTo(Another);
     }
 }

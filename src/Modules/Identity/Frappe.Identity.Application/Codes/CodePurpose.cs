@@ -4,4 +4,5 @@ namespace Frappe.Identity.Application.Codes;
 internal enum CodePurpose
 {
     Registration = 0,
+    PasswordReset = 1,
 }

@@ -7,6 +7,9 @@ internal interface ISessionRepository
 {
     Task<Session?> GetAsync(SessionId id, CancellationToken cancellationToken);
 
+    /// <summary>That session, when it is of that subject.</summary>
+    Task<Session?> GetAsync(SubjectId subject, SessionId id, CancellationToken cancellationToken);
+
     void Add(Session session);
 
     /// <summary>Closes that session, when it is of that subject. Says whether there was one.</summary>

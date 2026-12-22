@@ -23,6 +23,46 @@ public sealed class SessionTests
     }
 
     [Test]
+    public async Task Proof_OnlyMovesForward()
+    {
+        var session = Session.Open(
+            SessionId.New(),
+            SubjectId.New(),
+            SignInMethod.Password,
+            SessionToken.New(),
+            device: null,
+            Fixtures.Noon
+        );
+
+        session.Prove(Fixtures.Noon.AddMinutes(10));
+        session.Prove(Fixtures.Noon.AddMinutes(5));
+
+        await Assert.That(session.ProvenAt).IsEqualTo(Fixtures.Noon.AddMinutes(10));
+        await Assert.That(session.OpenedAt).IsEqualTo(Fixtures.Noon);
+    }
+
+    [Test]
+    public async Task Session_IsNoLongerOfASubject_WhoEndedThemAllAfterItsLastProof()
+    {
+        var subject = Subject.Register(Fixtures.Registration(), Fixtures.Noon);
+        var session = Session.Open(
+            SessionId.New(),
+            subject.Id,
+            SignInMethod.Password,
+            SessionToken.New(),
+            device: null,
+            Fixtures.Noon
+        );
+
+        await Assert.That(session.IsStillOf(subject)).IsTrue();
+        await Assert.That(session.IsStillOf(Subject.Create(SubjectId.New(), Fixtures.Noon))).IsFalse();
+
+        subject.ChangePassword(new("$argon2id$another"), Fixtures.Noon.AddMinutes(1));
+
+        await Assert.That(session.IsStillOf(subject)).IsFalse();
+    }
+
+    [Test]
     public async Task Token_IsLongAndNew_AndOnlyItsHashIsKept()
     {
         var token = SessionToken.New();

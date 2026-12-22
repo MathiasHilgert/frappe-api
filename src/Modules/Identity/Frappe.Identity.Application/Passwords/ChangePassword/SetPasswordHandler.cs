@@ -1,0 +1,33 @@
+using Frappe.Identity.Application.Ports;
+using Frappe.Identity.Domain.Sessions;
+using Frappe.Platform.Application.Abstractions;
+using Frappe.Platform.Primitives;
+
+namespace Frappe.Identity.Application.Passwords.ChangePassword;
+
+internal sealed class SetPasswordHandler(ISubjectRepository subjects, ISessionRepository sessions, TimeProvider time)
+    : ICommandHandler<SetPassword, Result<DateTimeOffset>>
+{
+    public async ValueTask<Result<DateTimeOffset>> Handle(SetPassword command, CancellationToken cancellationToken)
+    {
+        var subject = await subjects.GetHeldAsync(command.SubjectId, cancellationToken);
+        var session = await sessions.GetAsync(command.SessionId, cancellationToken);
+        if (subject is null || session is null)
+            return SessionErrors.NotFound;
+
+        // The commit landed and its answer was lost: the password is this one, from that moment.
+        if (subject.Password is { } current && current.Hash == command.Hash)
+            return current.ChangedAt;
+
+        // The request took a while. When its owner recovered the account meanwhile, this session is one of those that
+        // ended, and proving it now would bring it back.
+        if (!session.IsStillOf(subject))
+            return SessionErrors.NotFound;
+
+        // The moment is taken once nobody else is opening a session: one opened before it, with the password that goes
+        // away, is older than it.
+        var now = time.GetUtcNow();
+        subject.ChangePassword(command.Hash, now);
+        return now;
+    }
+}

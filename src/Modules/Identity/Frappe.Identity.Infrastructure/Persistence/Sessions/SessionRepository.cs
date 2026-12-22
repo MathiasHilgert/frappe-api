@@ -10,6 +10,12 @@ internal sealed class SessionRepository(IdentityDbContext context) : ISessionRep
     public Task<Session?> GetAsync(SessionId id, CancellationToken cancellationToken) =>
         context.Sessions.FirstOrDefaultAsync(session => session.Id == id, cancellationToken);
 
+    public Task<Session?> GetAsync(SubjectId subject, SessionId id, CancellationToken cancellationToken) =>
+        context.Sessions.FirstOrDefaultAsync(
+            session => session.Id == id && session.SubjectId == subject,
+            cancellationToken
+        );
+
     public void Add(Session session) => context.Sessions.Add(session);
 
     // Deleted where they are: two requests that close the same one at once are not a conflict to anybody.

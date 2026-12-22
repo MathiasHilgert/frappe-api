@@ -32,13 +32,14 @@ namespace Frappe.Identity.Application;
         """
 )]
 // One person who forgets is a few. Three wrong for each right one, and many, is somebody trying lists of passwords.
+// Whoever is signed in and proves it again counts on both sides.
 [Alert(
     "FrappeIdentitySignInFailuresRise",
     "Most sign-ins fail: somebody may be trying passwords.",
     Expression = """
-        sum(increase(frappe_identity_sign_ins_total{frappe_identity_sign_in_outcome!="Opened"}[15m])) > 100
-        and sum(increase(frappe_identity_sign_ins_total{frappe_identity_sign_in_outcome!="Opened"}[15m]))
-          > 3 * (sum(increase(frappe_identity_sign_ins_total{frappe_identity_sign_in_outcome="Opened"}[15m])) or vector(0))
+        sum(increase(frappe_identity_sign_ins_total{frappe_identity_sign_in_outcome=~"Rejected|Limited"}[15m])) > 100
+        and sum(increase(frappe_identity_sign_ins_total{frappe_identity_sign_in_outcome=~"Rejected|Limited"}[15m]))
+          > 3 * (sum(increase(frappe_identity_sign_ins_total{frappe_identity_sign_in_outcome=~"Opened|Proven"}[15m])) or vector(0))
         """
 )]
 internal static class IdentityTelemetry

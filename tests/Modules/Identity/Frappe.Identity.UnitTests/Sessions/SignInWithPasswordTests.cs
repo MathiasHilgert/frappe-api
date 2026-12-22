@@ -30,6 +30,22 @@ public sealed class SignInWithPasswordTests
     }
 
     [Test]
+    public async Task PasswordThatChangesWhileItIsChecked_OpensNothing()
+    {
+        World world = new();
+        world.Checking = () =>
+        {
+            world.Time.Advance(TimeSpan.FromSeconds(3));
+            world.Subject.ChangePassword(new("$argon2id$another"), world.Time.GetUtcNow());
+        };
+
+        var opened = await world.SignInAsync();
+
+        await Assert.That(opened.Error.Code).IsEqualTo(SessionErrors.RejectedCode);
+        await Assert.That(world.Sessions).IsEmpty();
+    }
+
+    [Test]
     public async Task HashMadeInAnOlderWay_IsKeptAsItIsMadeToday()
     {
         World world = new() { Verdict = new(IsRight: true, new("$argon2id$today")) };
@@ -191,6 +207,15 @@ public sealed class SignInWithPasswordTests
         public void Add(Session session) => Sessions.Add(session);
 
         public Task<PasswordHash> HashAsync(NewPassword password, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<Subject?> GetAsync(SubjectId id, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<Subject?> FindHeldByEmailAsync(Email email, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<Session?> GetAsync(SubjectId subject, SessionId id, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
         public Task<Subject?> FindByEmailAsync(Email email, CancellationToken cancellationToken) =>

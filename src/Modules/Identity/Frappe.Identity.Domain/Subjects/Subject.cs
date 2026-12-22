@@ -1,4 +1,5 @@
 using Frappe.Identity.Domain.Registrations;
+using Frappe.Identity.Domain.Subjects.Events;
 using Frappe.Platform.Domain;
 
 namespace Frappe.Identity.Domain.Subjects;
@@ -49,4 +50,33 @@ internal sealed class Subject : AggregateRoot<SubjectId>
     /// it in the meantime. The same password kept in another way is the same one.
     /// </summary>
     public bool StillHasPasswordOf(DateTimeOffset changedAt) => Password?.ChangedAt == changedAt;
+
+    /// <summary>
+    /// Another password, by somebody who is signed in. No session counts any more, in this same change: the one they
+    /// use goes on because they prove who they are at that moment.
+    /// </summary>
+    public void ChangePassword(PasswordHash hash, DateTimeOffset now)
+    {
+        SetPassword(hash, now);
+        SessionsValidFrom = now;
+        Raise(new PasswordChanged(Id));
+    }
+
+    /// <summary>
+    /// Another password, by somebody who gave the code sent to the address. No session counts any more, nor the one of
+    /// whoever may have been in.
+    /// </summary>
+    public void ResetPassword(PasswordHash hash, DateTimeOffset now)
+    {
+        SetPassword(hash, now);
+        SessionsValidFrom = now;
+    }
+
+    private void SetPassword(PasswordHash hash, DateTimeOffset now)
+    {
+        if (Password is null)
+            Password = Password.Set(hash, now);
+        else
+            Password.Change(hash, now);
+    }
 }

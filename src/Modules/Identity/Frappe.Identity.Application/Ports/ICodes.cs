@@ -1,4 +1,5 @@
 using Frappe.Identity.Domain.Codes;
+using Frappe.Identity.Domain.PasswordResets;
 using Frappe.Identity.Domain.Registrations;
 
 namespace Frappe.Identity.Application.Ports;
@@ -13,4 +14,9 @@ internal interface ICodes
     /// <param name="registration">What the code is for.</param>
     /// <param name="number">Which code of that registration.</param>
     OneTimeCode Of(RegistrationId registration, int number);
+
+    /// <summary>The same reset and number always give the same code.</summary>
+    /// <param name="reset">What the code is for.</param>
+    /// <param name="number">Which code of that reset.</param>
+    OneTimeCode Of(PasswordResetId reset, int number);
 }

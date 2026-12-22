@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
@@ -10,10 +11,15 @@ internal sealed class LeaksServer : HttpMessageHandler
     public const string Address = "https://leaks.test/";
     public const string Leaked = "contraseña filtrada";
 
-    /// <summary>It is in a leak from the second time somebody asks for it.</summary>
-    public const string LeakedLater = "contraseña por filtrarse";
+    private static readonly ConcurrentDictionary<string, int> Later = new(StringComparer.Ordinal);
 
-    private static int _askedForLater;
+    /// <summary>A password that is in a leak from the second time somebody asks for it.</summary>
+    public static string LeakedLater()
+    {
+        var password = $"por filtrarse {Guid.NewGuid():N}";
+        Later[Hash(password)] = 0;
+        return password;
+    }
 
     protected override Task<HttpResponseMessage> SendAsync(
         HttpRequestMessage request,
@@ -28,11 +34,14 @@ internal sealed class LeaksServer : HttpMessageHandler
 
     private static string FoundOf(string asked)
     {
-        var (leaked, later) = (Hash(Leaked), Hash(LeakedLater));
+        var leaked = Hash(Leaked);
         if (IsOf(leaked, asked))
             return $"{leaked[5..]}:7";
 
-        return IsOf(later, asked) && Interlocked.Increment(ref _askedForLater) > 1 ? $"{later[5..]}:7" : string.Empty;
+        var later = Later.Keys.FirstOrDefault(hash => IsOf(hash, asked));
+        return later is not null && Later.AddOrUpdate(later, 1, (_, times) => times + 1) > 1
+            ? $"{later[5..]}:7"
+            : string.Empty;
     }
 
     private static bool IsOf(string hash, string asked) => string.Equals(asked, hash[..5], StringComparison.Ordinal);
