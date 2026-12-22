@@ -6,6 +6,7 @@ frappe.widgets._internal.calibration.requested
 frappe.widgets._internal.calibration.revert_due
 frappe.widgets._internal.calibration.timed_out
 frappe.widgets._internal.inspection.requested
+frappe.widgets._internal.notification.backup_named
 frappe.widgets._internal.notification.widget_calibrated
 frappe.widgets.calibration.cancel.v1
 frappe.widgets.calibration.cancelled.v1

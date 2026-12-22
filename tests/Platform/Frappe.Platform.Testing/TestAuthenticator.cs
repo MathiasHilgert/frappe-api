@@ -26,7 +26,8 @@ internal sealed class TestAuthenticator : IAuthenticator
             )
             {
                 Memberships = session.Memberships.ToHashSet(),
-                SteppedUp = session.SteppedUp,
+                SessionId = session.SessionId,
+                ProvenAt = session.ProvenAt,
             }
         );
     }

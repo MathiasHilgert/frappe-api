@@ -50,6 +50,29 @@ public sealed class MessageCatalogTests
     }
 
     [Test]
+    public async Task PrivateMessageWithNoPublisher_IsGlobal_WhenItSaysSo()
+    {
+        MessageDescriptor greeting = new(typeof(GreetVisitor), MessageKind.Internal, "gadgets", "frappe.gadgets.greet")
+        {
+            IsGlobal = true,
+        };
+        var consumer = new SubscriberDescriptor
+        {
+            Subscriber = typeof(GreetVisitorSubscriber),
+            Message = greeting,
+            Module = "gadgets",
+            Consumer = "gadgets-Greet",
+            Trigger = TriggerDescriptor.Dispatching(TriggerKind.Subscriber, typeof(GreetVisitorSubscriber), []),
+            RetryCodes = new HashSet<string>(StringComparer.Ordinal),
+            LatestStateOnly = false,
+        };
+
+        MessageCatalog catalog = new(Array.Empty<(string Name, Type Type)>(), [new OneSubscriber(consumer)]);
+
+        await Assert.That(catalog.IsGlobal("frappe.gadgets.greet")).IsTrue();
+    }
+
+    [Test]
     public async Task Subject_IsGlobal_OnlyWhenAGlobalEventIsPublishedOnIt()
     {
         var catalog = Catalog(
@@ -96,4 +119,9 @@ public sealed class MessageCatalogTests
     }
 
     private static MessageCatalog Catalog(params (string Name, Type Type)[] types) => new(types);
+
+    private sealed class OneSubscriber(SubscriberDescriptor subscriber) : ISubscriberSource
+    {
+        public IEnumerable<SubscriberDescriptor> Subscribers => [subscriber];
+    }
 }

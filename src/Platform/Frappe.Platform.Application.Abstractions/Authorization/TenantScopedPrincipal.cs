@@ -14,5 +14,9 @@ public sealed record TenantScopedPrincipal(ICurrentPrincipal Session, TenantId T
 
     public string? SubjectId => Session.SubjectId;
 
+    public string? SessionId => Session.SessionId;
+
+    public DateTimeOffset? ProvenAt => Session.ProvenAt;
+
     public TenantId? TenantId => Tenant;
 }

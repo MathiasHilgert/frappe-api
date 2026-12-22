@@ -8,6 +8,9 @@ namespace Frappe.Widgets.Infrastructure.Persistence.Technicians;
 
 internal sealed class TechnicianRepository(WidgetsDbContext context, IPersonalLookup lookup) : ITechnicianRepository
 {
+    public Task<Technician?> GetAsync(TechnicianId id, CancellationToken cancellationToken) =>
+        context.Technicians.FirstOrDefaultAsync(technician => technician.Id == id, cancellationToken);
+
     public Task<Technician?> FindByEmailAsync(ContactEmail email, CancellationToken cancellationToken)
     {
         var hash = lookup.HashInNoTenant(email.Value);

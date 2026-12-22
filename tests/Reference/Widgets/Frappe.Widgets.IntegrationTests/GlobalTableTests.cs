@@ -489,7 +489,9 @@ public sealed class GlobalTableTests(WidgetsApp app)
     {
         public Task LoadAsync(WidgetsDbContext context, CancellationToken cancellationToken)
         {
-            context.Technicians.Add(Technician.Enroll(ContactEmail.Create("shipped@example.com").Value));
+            context.Technicians.Add(
+                Technician.Enroll(TechnicianId.New(), ContactEmail.Create("shipped@example.com").Value)
+            );
             return Task.CompletedTask;
         }
     }

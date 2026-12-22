@@ -11,7 +11,10 @@ public sealed class DevelopmentOptions
     /// <summary>The scheme of the development authenticator: <c>Authorization: Development alice</c>.</summary>
     public const string Scheme = "Development";
 
-    /// <summary>Accept <c>Authorization: Development &lt;subject&gt;[@&lt;tenant&gt;]</c> as a session.</summary>
+    /// <summary>
+    /// Accept <c>Authorization: Development &lt;subject&gt;[@&lt;tenant&gt;]</c> as a session. A route of the caller's
+    /// own needs a UUID as the subject, as every real one is.
+    /// </summary>
     public bool Authentication { get; set; }
 
     /// <summary>Allow every authenticated user everything, in every tenant.</summary>

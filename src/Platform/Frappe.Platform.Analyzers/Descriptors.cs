@@ -106,6 +106,12 @@ internal static class Descriptors
         "'{0}' is read with change tracking; start the query with AsNoTracking()"
     );
 
+    public static readonly DiagnosticDescriptor StepUpOffTheMessage = Create(
+        "FRAPPE1018",
+        "[StepUp] goes on the message",
+        "[StepUp] on '{0}' does nothing: only the one on the command or the query itself is read"
+    );
+
     private static DiagnosticDescriptor Create(string id, string title, string message) =>
         new(id, title, message, "Frappe", DiagnosticSeverity.Error, isEnabledByDefault: true);
 }

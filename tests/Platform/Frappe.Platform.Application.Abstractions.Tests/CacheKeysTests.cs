@@ -94,6 +94,10 @@ public sealed class CacheKeysTests
         public PrincipalKind Kind => PrincipalKind.User;
 
         public string? SubjectId => "user-1";
+
+        public string? SessionId => null;
+
+        public DateTimeOffset? ProvenAt => null;
     }
 
     private sealed record Speaks(Locale Locale) : ICurrentLocale;

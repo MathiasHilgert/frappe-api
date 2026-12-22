@@ -1,8 +1,9 @@
 namespace Frappe.Platform.Application.Abstractions.Authorization;
 
-/// <summary>Only the caller's own data: the named property must hold the caller's id.</summary>
-public sealed class SelfAttribute(string property) : PolicyAttribute
-{
-    /// <summary>The name of the message property that carries the subject's id.</summary>
-    public string Property { get; } = property;
-}
+/// <summary>
+/// Anybody who signed in, on what is their own. The message names nobody: its handler takes the person from
+/// <see cref="ICurrentPrincipal"/>. One that names a thing, such as a session to close, looks for it by its id and
+/// the person's together, so somebody else's is not found.
+/// A session whose subject is no UUID has no account, and is refused as no session is.
+/// </summary>
+public sealed class SelfAttribute : PolicyAttribute;

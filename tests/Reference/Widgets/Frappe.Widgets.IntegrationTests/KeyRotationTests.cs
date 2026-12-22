@@ -41,7 +41,10 @@ public sealed class KeyRotationTests(RetentionApp app)
     [Test]
     public async Task ValueOfNoTenant_IsProtectedWithTheCurrentKeyToo()
     {
-        var technician = Technician.Enroll(ContactEmail.Create($"{Guid.NewGuid():N}@example.com").Value);
+        var technician = Technician.Enroll(
+            TechnicianId.New(),
+            ContactEmail.Create($"{Guid.NewGuid():N}@example.com").Value
+        );
         await app.SystemInNoTenant()
             .ChangeAsync(
                 (services, _) =>

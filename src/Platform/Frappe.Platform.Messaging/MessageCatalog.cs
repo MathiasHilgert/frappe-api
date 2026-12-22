@@ -36,10 +36,6 @@ public sealed class MessageCatalog
                     .Select(contract => Publisher(found.Name, found.Type, contract))
             )
             .ToLookup(publisher => publisher.DomainEvent);
-        _globalSubjects = new(
-            Publishers.Where(publisher => publisher.Message.IsGlobal).Select(publisher => publisher.Message.Subject),
-            StringComparer.Ordinal
-        );
         Subscribers =
         [
             .. types.SelectMany(found =>
@@ -51,6 +47,20 @@ public sealed class MessageCatalog
                 .SelectMany(found => SagaScanner.Subscribers(found.Name, found.Type, Describe)),
             .. (sources ?? []).SelectMany(source => source.Subscribers),
         ];
+
+        // A module-private message can be sent with no publisher; whoever handles it is in its own module.
+        _globalSubjects = new(
+            Publishers
+                .Select(publisher => publisher.Message)
+                .Concat(
+                    Subscribers
+                        .Select(subscriber => subscriber.Message)
+                        .Where(message => message.Kind == MessageKind.Internal)
+                )
+                .Where(message => message.IsGlobal)
+                .Select(message => message.Subject),
+            StringComparer.Ordinal
+        );
         Validate();
     }
 
@@ -69,7 +79,7 @@ public sealed class MessageCatalog
         return $"{module}-{subscriber.Name}";
     }
 
-    /// <summary>Whether the subject is one of the global events the loaded modules publish.</summary>
+    /// <summary>Whether the subject is one of the global events or global module-private messages of the loaded modules.</summary>
     public bool IsGlobal(string subject) => _globalSubjects.Contains(subject);
 
     public MessageDescriptor Describe(Type message) => _messages.GetOrAdd(message, MessageDescriptor.Of);
@@ -195,7 +205,7 @@ public sealed class MessageCatalog
         );
         if (global is not null)
             throw new InvalidOperationException(
-                $"{global.Subscriber.Name} handles the global event {global.Message.ClrType.Name}: a saga keeps its state inside a tenant."
+                $"{global.Subscriber.Name} handles the global message {global.Message.ClrType.Name}: a saga keeps its state inside a tenant."
             );
 
         var shared = Subscribers

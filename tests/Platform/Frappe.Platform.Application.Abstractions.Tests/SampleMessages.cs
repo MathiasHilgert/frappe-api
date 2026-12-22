@@ -12,8 +12,8 @@ internal static class SampleMessages
     [System, Requires<IFormatProvider>]
     internal sealed record GetSampleSummary(Guid SampleId) : IQuery<Result<string>>;
 
-    [Self(nameof(UserId))]
-    internal sealed record GetMySamples(Guid UserId) : IQuery<Result<string>>;
+    [Self]
+    internal sealed record GetMySamples : IQuery<Result<string>>;
 
     internal sealed class RenameSampleHandler : ICommandHandler<RenameSample, Result>
     {

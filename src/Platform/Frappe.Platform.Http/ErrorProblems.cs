@@ -29,6 +29,9 @@ public static class ErrorProblems
 
     public const string ForbiddenCode = "platform.request.forbidden";
 
+    /// <summary>The code of the 403 that goes away once the person proves who they are again.</summary>
+    public const string ReauthenticationRequiredCode = "platform.request.reauthentication_required";
+
     public const string NotFoundCode = "platform.request.not_found";
 
     public const string PreconditionFailedCode = "platform.request.precondition_failed";

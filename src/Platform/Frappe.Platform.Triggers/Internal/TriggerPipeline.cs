@@ -369,11 +369,24 @@ internal sealed class TriggerPipeline(
         if (principal.Kind == PrincipalKind.Anonymous && policy is not (PublicAttribute or WebhookAttribute))
             return TriggerStatus.Unauthenticated;
 
+        // What is one's own is found by the id of an account, which is a UUID. A made-up session of development may
+        // hold a name instead: it is nobody's.
+        if (policy is SelfAttribute && !Guid.TryParse(principal.SubjectId, out _))
+            return TriggerStatus.Unauthenticated;
+
         try
         {
-            var request = new AuthorizationRequest(principal, policy, descriptor.Message, descriptor.RequiresStepUp);
-            var allowed = await services.GetRequiredService<IAuthorizer>().IsAllowedAsync(request, cancellationToken);
-            return allowed ? null : TriggerStatus.Forbidden;
+            // What is one's own needs no permission, so nobody is asked.
+            var allowed =
+                policy is SelfAttribute
+                || await services
+                    .GetRequiredService<IAuthorizer>()
+                    .IsAllowedAsync(new(principal, policy, descriptor.Message), cancellationToken);
+            if (!allowed)
+                return TriggerStatus.Forbidden;
+
+            // Asked last: whoever may not do it is not sent to prove who they are for nothing.
+            return descriptor.RequiresStepUp && !IsProven(principal) ? TriggerStatus.ReauthenticationRequired : null;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -381,6 +394,10 @@ internal sealed class TriggerPipeline(
             return TriggerStatus.Forbidden;
         }
     }
+
+    /// <summary>Another replica's clock may run a little ahead, so a proof of the near future counts, and no other.</summary>
+    private bool IsProven(ICurrentPrincipal principal) =>
+        principal.ProvenAt is { } provenAt && (time.GetUtcNow() - provenAt).Duration() < StepUpAttribute.Window;
 
     /// <summary>The idempotency reservation of one run, shared by its attempts.</summary>
     private sealed class Reservation

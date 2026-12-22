@@ -8,7 +8,7 @@ namespace Frappe.Hosting.Defaults.Internal.Identity;
 /// Believes whoever the caller says it is. It exists so the API can be used before an identity module does, and
 /// only where <see cref="DevelopmentOptions.Authentication"/> is on.
 /// </summary>
-internal sealed class DevelopmentAuthenticator(IOptions<DevelopmentOptions> options) : IAuthenticator
+internal sealed class DevelopmentAuthenticator(IOptions<DevelopmentOptions> options, TimeProvider time) : IAuthenticator
 {
     public string Scheme => DevelopmentOptions.Scheme;
 
@@ -32,6 +32,12 @@ internal sealed class DevelopmentAuthenticator(IOptions<DevelopmentOptions> opti
             pinned = new TenantId(tenant);
         }
 
-        return ValueTask.FromResult<ICurrentPrincipal?>(new SessionPrincipal(PrincipalKind.User, parts[0], pinned));
+        return ValueTask.FromResult<ICurrentPrincipal?>(
+            new SessionPrincipal(PrincipalKind.User, parts[0], pinned)
+            {
+                SessionId = parts[0],
+                ProvenAt = time.GetUtcNow(),
+            }
+        );
     }
 }

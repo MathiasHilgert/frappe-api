@@ -147,21 +147,19 @@ public sealed class WebhookRelayTests(WidgetsApp app)
     }
 
     [Test]
-    public async Task MessageThatCannotBeWritten_IsRefused_AndBlocksNoOther()
+    [Arguments(UnserializableTranslator.ProviderName, "NotSupportedException")]
+    [Arguments(GlobalTranslator.ProviderName, "belongs to no tenant")]
+    public async Task MessageThatCannotLeave_IsRefused_KeepsItsPayload_AndBlocksNoOther(string provider, string reason)
     {
         var id = NewId();
         await using (var scope = app.Services.CreateAsyncScope())
         {
             await scope
                 .ServiceProvider.GetRequiredService<IWebhookInbox>()
-                .StoreAsync(
-                    new WebhookNotification("widgets", UnserializableTranslator.ProviderName, id),
-                    "{}"u8.ToArray(),
-                    CancellationToken.None
-                );
+                .StoreAsync(new WebhookNotification("widgets", provider, id), "{}"u8.ToArray(), CancellationToken.None);
         }
 
-        await WaitForAsync(id, "error LIKE '%NotSupportedException%'");
+        await WaitForAsync(id, $"error LIKE '%{reason}%'");
         await ProcessAnotherAsync();
 
         await Assert.That(await CountAsync(id, "payload IS NOT NULL AND processed_at IS NULL")).IsEqualTo(1);

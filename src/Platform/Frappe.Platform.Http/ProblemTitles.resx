@@ -57,6 +57,9 @@
   <data name="status.503" xml:space="preserve">
     <value>Service unavailable</value>
   </data>
+  <data name="platform.request.reauthentication_required" xml:space="preserve">
+    <value>Confirm who you are</value>
+  </data>
   <data name="platform.request.idempotency_in_progress" xml:space="preserve">
     <value>Request in progress</value>
   </data>

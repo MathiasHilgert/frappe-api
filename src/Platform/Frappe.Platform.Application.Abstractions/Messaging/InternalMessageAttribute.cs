@@ -5,4 +5,10 @@ namespace Frappe.Platform.Application.Abstractions.Messaging;
 public sealed class InternalMessageAttribute(string name) : Attribute
 {
     public string Name { get; } = name;
+
+    /// <summary>
+    /// Whether the message belongs to no tenant, such as a mail to somebody who has no business yet. It carries no
+    /// language either: whoever handles it reads it from the row it is about.
+    /// </summary>
+    public bool IsGlobal { get; init; }
 }

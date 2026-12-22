@@ -211,6 +211,25 @@ public sealed class HttpConventionsTests
     }
 
     [Test]
+    public async Task EndpointOfABusiness_ThatAsksForNoPermission_FailsTheStart()
+    {
+        var module = new ModuleDescriptor(
+            "hosts",
+            [new OnlyTheseTypes(typeof(OwnInABusinessEndpoint), typeof(ReadOwnHandler))]
+        );
+
+        var failure = await Assert
+            .That(() =>
+                ApiEdge.StartAsync(services: services =>
+                    services.AddSingleton(module).AddScoped<IQueryHandler<ReadOwn, Result<string>>, ReadOwnHandler>()
+                )
+            )
+            .Throws<InvalidOperationException>();
+
+        await Assert.That(failure!.Message).Contains(nameof(OwnInABusinessEndpoint)).And.Contains("[Self]");
+    }
+
+    [Test]
     public async Task GlobalResource_WithSeveralRoutesInOneModule_Starts()
     {
         var module = new ModuleDescriptor(

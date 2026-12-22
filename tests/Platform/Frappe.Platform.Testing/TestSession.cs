@@ -15,6 +15,8 @@ public sealed record TestSession
 
     public IReadOnlyList<string> Permissions { get; init; } = [];
 
-    /// <summary>Whether the person has just authenticated again.</summary>
-    public bool SteppedUp { get; init; }
+    public string SessionId { get; init; } = "session-1";
+
+    /// <summary>When the person last proved who they are; never, unless the test says so.</summary>
+    public DateTimeOffset? ProvenAt { get; init; }
 }

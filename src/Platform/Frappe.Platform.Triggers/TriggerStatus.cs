@@ -19,4 +19,7 @@ public enum TriggerStatus
 
     /// <summary>The body failed with a code the trigger declared as already handled; it counts as success.</summary>
     AlreadyHandled = 5,
+
+    /// <summary>The caller may do it, and has to prove who they are again first (403, with a code of its own).</summary>
+    ReauthenticationRequired = 6,
 }

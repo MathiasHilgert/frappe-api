@@ -148,7 +148,11 @@ internal static partial class EndpointTrigger
     private static SessionPrincipal WithoutTenant(HttpContext http)
     {
         var session = http.Features.Get<RequestSession>()?.Principal ?? SessionPrincipal.Anonymous;
-        return new SessionPrincipal(session.Kind, session.SubjectId, TenantId: null);
+        return new SessionPrincipal(session.Kind, session.SubjectId, TenantId: null)
+        {
+            SessionId = session.SessionId,
+            ProvenAt = session.ProvenAt,
+        };
     }
 
     /// <summary>The caller acting in the tenant of the URL, or nothing when the caller may not know that tenant.</summary>
@@ -256,6 +260,12 @@ internal static partial class EndpointTrigger
                 return Problems.Of(StatusCodes.Status401Unauthorized);
             case TriggerStatus.Forbidden:
                 return Problems.Of(StatusCodes.Status403Forbidden);
+            case TriggerStatus.ReauthenticationRequired:
+                return Problems.Of(
+                    StatusCodes.Status403Forbidden,
+                    ErrorProblems.ReauthenticationRequiredCode,
+                    "The person has to prove who they are again before this. Then send the request again."
+                );
             default:
                 break;
         }

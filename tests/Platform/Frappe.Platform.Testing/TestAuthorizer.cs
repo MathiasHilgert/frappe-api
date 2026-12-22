@@ -14,8 +14,7 @@ internal sealed class TestAuthorizer : IAuthorizer
         {
             PublicAttribute or WebhookAttribute => true,
             PermissionAttribute permission => session is TestPrincipal principal
-                && principal.Permissions.Contains(permission.Name)
-                && (principal.SteppedUp || !request.RequiresStepUp),
+                && principal.Permissions.Contains(permission.Name),
             _ => false,
         };
         return ValueTask.FromResult(allowed);

@@ -14,6 +14,7 @@ public sealed record TestPrincipal(
     /// <summary>The tenants an unpinned session is a member of.</summary>
     public IReadOnlySet<TenantId> Memberships { get; init; } = new HashSet<TenantId>();
 
-    /// <summary>Whether the person has just authenticated again.</summary>
-    public bool SteppedUp { get; init; }
+    public string? SessionId { get; init; }
+
+    public DateTimeOffset? ProvenAt { get; init; }
 }

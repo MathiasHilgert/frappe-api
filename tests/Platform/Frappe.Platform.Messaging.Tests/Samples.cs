@@ -33,6 +33,15 @@ internal sealed record BadlyNamedV1(Guid GadgetId) : IIntegrationEvent;
 [Event("gadgets.gadget.shipped")]
 internal sealed record NotAnEventV1(Guid GadgetId);
 
+[InternalMessage("greet", IsGlobal = true)]
+internal sealed record GreetVisitor : IInternalMessage;
+
+internal sealed class GreetVisitorSubscriber : ISubscriber<GreetVisitor>
+{
+    public ValueTask<Result> Handle(IncomingMessage<GreetVisitor> incoming, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Result.Success);
+}
+
 [InternalMessage("reconcile")]
 internal sealed record ReconcileGadgets : IInternalMessage;
 

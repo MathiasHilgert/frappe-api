@@ -34,10 +34,12 @@ public sealed class OpenApiTests(WidgetsApp app)
         {
             foreach (var operation in path.Value.EnumerateObject())
             {
+                // A route that takes nothing but a body, or nothing at all, declares no parameters.
+                IEnumerable<JsonElement> parameters = operation.Value.TryGetProperty("parameters", out var listed)
+                    ? listed.EnumerateArray()
+                    : [];
                 HashSet<string> declared = new(
-                    operation
-                        .Value.GetProperty("parameters")
-                        .EnumerateArray()
+                    parameters
                         .Where(parameter =>
                             string.Equals(parameter.GetProperty("in").GetString(), "path", StringComparison.Ordinal)
                         )

@@ -7,4 +7,8 @@ namespace Frappe.Hosting.Defaults.Internal.Identity;
 internal sealed record SessionPrincipal(PrincipalKind Kind, string? SubjectId, TenantId? TenantId) : ICurrentPrincipal
 {
     public static SessionPrincipal Anonymous { get; } = new(PrincipalKind.Anonymous, SubjectId: null, TenantId: null);
+
+    public string? SessionId { get; init; }
+
+    public DateTimeOffset? ProvenAt { get; init; }
 }
