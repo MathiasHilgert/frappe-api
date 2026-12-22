@@ -71,7 +71,7 @@ internal static class AlertRules
     /// first because <c>increase</c> also answers for it, with zero.
     /// </summary>
     public static string Grew(string counter, string by, string window) =>
-        $"sum by ({by}) (({counter} unless {counter} offset {window}) or increase({counter}[{window}])) > 0";
+        $"sum by ({by}) (({counter} unless last_over_time({counter}[{window}] offset {window})) or increase({counter}[{window}])) > 0";
 
     /// <summary>What happens with no one waiting for an answer: messages, sagas and jobs.</summary>
     private static IEnumerable<AlertRule> Work()

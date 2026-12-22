@@ -305,6 +305,16 @@ tests:
         eval_time: 80m
         exp_samples: []
 
+  - name: a job that failed long ago, and whose counter nobody read for a while
+    interval: 1m
+    input_series:
+      - series: 'frappe_platform_job_ticks_total{frappe_job_name="Orders.Purge",frappe_job_outcome="Failed"}'
+        values: "3x100 _x15 3x120"
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FrappeJobFailed",alertstate="firing"})
+        eval_time: 170m
+        exp_samples: []
+
   - name: nobody ever heard from the service of leaked passwords, and few people register
     interval: 1m
     input_series:

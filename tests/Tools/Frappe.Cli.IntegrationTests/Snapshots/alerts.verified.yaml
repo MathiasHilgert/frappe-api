@@ -4,7 +4,7 @@ groups:
     rules:
       - alert: FrappeDeadLetters
         expr: |-
-          sum by (frappe_module, frappe_messaging_consumer) ((frappe_platform_dead_letters_added_total unless frappe_platform_dead_letters_added_total offset 15m) or increase(frappe_platform_dead_letters_added_total[15m])) > 0
+          sum by (frappe_module, frappe_messaging_consumer) ((frappe_platform_dead_letters_added_total unless last_over_time(frappe_platform_dead_letters_added_total[15m] offset 15m)) or increase(frappe_platform_dead_letters_added_total[15m])) > 0
         for: 0m
         labels:
           severity: ticket
@@ -28,7 +28,7 @@ groups:
           summary: "Messages of {{ $labels.frappe_module }} wait in the outbox for more than a minute."
       - alert: FrappeSagaExpired
         expr: |-
-          sum by (frappe_saga_name) ((frappe_platform_saga_expired_total unless frappe_platform_saga_expired_total offset 15m) or increase(frappe_platform_saga_expired_total[15m])) > 0
+          sum by (frappe_saga_name) ((frappe_platform_saga_expired_total unless last_over_time(frappe_platform_saga_expired_total[15m] offset 15m)) or increase(frappe_platform_saga_expired_total[15m])) > 0
         for: 0m
         labels:
           severity: ticket
@@ -36,7 +36,7 @@ groups:
           summary: "{{ $labels.frappe_saga_name }} ran out of time and was left open: someone must decide."
       - alert: FrappeJobFailed
         expr: |-
-          sum by (frappe_job_name) ((frappe_platform_job_ticks_total{frappe_job_outcome="Failed"} unless frappe_platform_job_ticks_total{frappe_job_outcome="Failed"} offset 1h) or increase(frappe_platform_job_ticks_total{frappe_job_outcome="Failed"}[1h])) > 0
+          sum by (frappe_job_name) ((frappe_platform_job_ticks_total{frappe_job_outcome="Failed"} unless last_over_time(frappe_platform_job_ticks_total{frappe_job_outcome="Failed"}[1h] offset 1h)) or increase(frappe_platform_job_ticks_total{frappe_job_outcome="Failed"}[1h])) > 0
         for: 0m
         labels:
           severity: ticket
@@ -44,7 +44,7 @@ groups:
           summary: "{{ $labels.frappe_job_name }} failed."
       - alert: FrappeRetentionBehind
         expr: |-
-          sum by (frappe_table) ((frappe_platform_retention_behind_total unless frappe_platform_retention_behind_total offset 90m) or increase(frappe_platform_retention_behind_total[90m])) > 0
+          sum by (frappe_table) ((frappe_platform_retention_behind_total unless last_over_time(frappe_platform_retention_behind_total[90m] offset 90m)) or increase(frappe_platform_retention_behind_total[90m])) > 0
         for: 6h
         labels:
           severity: ticket
@@ -71,7 +71,7 @@ groups:
           summary: "Denied requests are far above the usual of the last day: a broken client or someone probing."
       - alert: FrappeRateLimitNotShared
         expr: |-
-          sum by () ((frappe_platform_rate_limit_fallbacks_total unless frappe_platform_rate_limit_fallbacks_total offset 15m) or increase(frappe_platform_rate_limit_fallbacks_total[15m])) > 0
+          sum by () ((frappe_platform_rate_limit_fallbacks_total unless last_over_time(frappe_platform_rate_limit_fallbacks_total[15m] offset 15m)) or increase(frappe_platform_rate_limit_fallbacks_total[15m])) > 0
         for: 0m
         labels:
           severity: ticket
@@ -603,7 +603,7 @@ groups:
     rules:
       - alert: FrappeGeoAddressCapNear
         expr: |-
-          sum by (frappe_geo_address_operation) ((frappe_geo_address_cap_near_total unless frappe_geo_address_cap_near_total offset 1h) or increase(frappe_geo_address_cap_near_total[1h])) > 0
+          sum by (frappe_geo_address_operation) ((frappe_geo_address_cap_near_total unless last_over_time(frappe_geo_address_cap_near_total[1h] offset 1h)) or increase(frappe_geo_address_cap_near_total[1h])) > 0
         for: 0m
         labels:
           severity: ticket
@@ -657,7 +657,7 @@ groups:
     rules:
       - alert: FrappeWidgetsCancellationUnconfirmed
         expr: |-
-          sum by () ((frappe_widgets_calibration_cancellation_unconfirmed_total unless frappe_widgets_calibration_cancellation_unconfirmed_total offset 15m) or increase(frappe_widgets_calibration_cancellation_unconfirmed_total[15m])) > 0
+          sum by () ((frappe_widgets_calibration_cancellation_unconfirmed_total unless last_over_time(frappe_widgets_calibration_cancellation_unconfirmed_total[15m] offset 15m)) or increase(frappe_widgets_calibration_cancellation_unconfirmed_total[15m])) > 0
         for: 0m
         labels:
           severity: ticket
