@@ -1,7 +1,9 @@
+using System.Collections;
 using System.Text.Json;
 using Frappe.Platform.Domain;
 using Frappe.Platform.Persistence.Internal.Audit;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Frappe.Platform.Persistence.Tests;
@@ -106,10 +108,10 @@ public sealed class AuditReaderTests
     }
 
     [Test]
-    public async Task ManyThings_AreReadInOnePass()
+    public async Task ManyThings_AreReadInOnePass_AndNotOnceForEachOne()
     {
         using var context = new DepotDbContext();
-        for (var one = 1; one <= 8_000; one++)
+        for (var one = 1; one <= 500; one++)
         {
             Depot depot = new(one);
             depot.Shelves.Add(new() { Code = 1 });
@@ -117,13 +119,12 @@ public sealed class AuditReaderTests
         }
 
         context.ChangeTracker.DetectChanges();
-        var entries = context.ChangeTracker.Entries().ToList();
-        var started = TimeProvider.System.GetTimestamp();
+        Counted entries = new([.. context.ChangeTracker.Entries()]);
         var read = AuditReader.Read("platform", entries);
 
-        // One pass takes a fraction of this, and one search for each thing several times as much.
-        await Assert.That(TimeProvider.System.GetElapsedTime(started)).IsLessThan(TimeSpan.FromSeconds(1));
-        await Assert.That(read.Count).IsEqualTo(8_000);
+        await Assert.That(read.Count).IsEqualTo(500);
+        // Once to see what changed, and once to find each thing by its key.
+        await Assert.That(entries.Seen).IsLessThanOrEqualTo(2 * entries.Count);
     }
 
     private static List<AuditTarget> Read(DepotDbContext context)
@@ -233,6 +234,34 @@ public sealed class AuditReaderTests
             builder.HasKey(pallet => pallet.Number);
             builder.Property(pallet => pallet.Number).ValueGeneratedNever();
         }
+    }
+
+    /// <summary>A list that knows how many times somebody looked at one of its entries.</summary>
+    private sealed class Counted(List<EntityEntry> entries) : IReadOnlyList<EntityEntry>
+    {
+        public int Seen { get; private set; }
+
+        public int Count => entries.Count;
+
+        public EntityEntry this[int index]
+        {
+            get
+            {
+                Seen++;
+                return entries[index];
+            }
+        }
+
+        public IEnumerator<EntityEntry> GetEnumerator()
+        {
+            foreach (var entry in entries)
+            {
+                Seen++;
+                yield return entry;
+            }
+        }
+
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
     private sealed record Told(string Code, string? Part, string? After, string? Hidden)

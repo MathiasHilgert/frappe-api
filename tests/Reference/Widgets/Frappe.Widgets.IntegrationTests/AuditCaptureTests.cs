@@ -199,12 +199,13 @@ public sealed class AuditCaptureTests(WidgetsApp app)
                 }
             );
 
+        // What the subscribers of those widgets write is of operations of their own.
         await Assert.That(await CountAsync(tenant)).IsEqualTo(2);
         var operations = await app.ScalarAsAuditorAsync<long>(
-            $"SELECT count(DISTINCT operation_id) FROM platform.audit_entries WHERE tenant_id = '{tenant}'"
+            $"SELECT count(DISTINCT operation_id) FROM platform.audit_entries WHERE tenant_id = '{tenant}' AND action = 'widgets.run_calibration'"
         );
         var touched = await app.ScalarAsAuditorAsync<long>(
-            $"SELECT count(*) FROM platform.audit_targets WHERE tenant_id = '{tenant}'"
+            $"SELECT count(*) FROM platform.audit_entries AS entry JOIN platform.audit_targets AS target ON target.entry_id = entry.id WHERE entry.tenant_id = '{tenant}' AND entry.action = 'widgets.run_calibration'"
         );
         await Assert.That(operations).IsEqualTo(1);
         await Assert.That(touched).IsEqualTo(2);
@@ -243,7 +244,7 @@ public sealed class AuditCaptureTests(WidgetsApp app)
             );
 
         var row = await app.ScalarAsAuditorAsync<string>(
-            $"SELECT row_to_json(one)::text FROM platform.audit_entries AS one WHERE tenant_id = '{tenant}'"
+            $"SELECT row_to_json(one)::text FROM platform.audit_entries AS one WHERE tenant_id = '{tenant}' AND actor_type = 'person'"
         );
 
         await Assert.That(row).DoesNotContain("Ada");
