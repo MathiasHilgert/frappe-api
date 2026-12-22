@@ -7,24 +7,24 @@ namespace Frappe.Identity.Application;
 /// <summary>The module's own metrics, and the alerts on them.</summary>
 // People keep registering without it: the alert says that leaked passwords are being accepted. One call that takes
 // too long is not an outage, so it has to fail in both halves of the hour and never answer. What is counted
-// on a counter that did not exist counts too.
+// on a counter that did not exist counts too; one that nobody read for a while did exist.
 [Alert(
     "FrappeIdentityLeakCheckDown",
     "The service of leaked passwords has not answered for an hour: passwords are accepted unchecked.",
     Expression = """
         sum(
           (frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}
-            unless frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"} offset 30m)
+            unless last_over_time(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[30m] offset 30m))
           or increase(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[30m])
         ) > 0
         and sum(
           (frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"} offset 30m
-            unless frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"} offset 1h)
+            unless last_over_time(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[30m] offset 1h))
           or increase(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[30m] offset 30m)
         ) > 0
         unless sum(
           (frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"}
-            unless frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"} offset 1h)
+            unless last_over_time(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"}[1h] offset 1h))
           or increase(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"}[1h])
         ) > 0
         """

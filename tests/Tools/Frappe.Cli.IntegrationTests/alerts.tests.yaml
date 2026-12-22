@@ -242,6 +242,18 @@ tests:
         eval_time: 100m
         exp_samples: []
 
+  - name: the service of leaked passwords failed once, and nobody read its counters for a while after
+    interval: 1m
+    input_series:
+      - series: 'frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"}'
+        values: "50x110 _x9 50x60"
+      - series: 'frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}'
+        values: "0x99 1x10 _x9 1x60"
+    promql_expr_test:
+      - expr: count_over_time(ALERTS{alertname="FrappeIdentityLeakCheckDown",alertstate="firing"}[3h])
+        eval_time: 180m
+        exp_samples: []
+
   - name: the service of leaked passwords has been down for more than an hour
     interval: 1m
     input_series:
