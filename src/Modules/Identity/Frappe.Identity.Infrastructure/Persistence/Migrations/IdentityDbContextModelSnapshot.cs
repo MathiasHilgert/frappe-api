@@ -70,6 +70,10 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
+                b.Property<DateTimeOffset?>("ClosedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("closed_at");
+
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
@@ -78,6 +82,10 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text")
                     .HasColumnName("created_by");
+
+                b.Property<byte[]>("EmailLookup")
+                    .HasColumnType("bytea")
+                    .HasColumnName("email_lookup");
 
                 b.Property<string>("EmailProtected")
                     .HasColumnType("text")
@@ -92,10 +100,6 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("text")
                     .HasColumnName("modified_by");
 
-                b.Property<DateTimeOffset>("RequestedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("requested_at");
-
                 b.Property<long>("Version")
                     .IsConcurrencyToken()
                     .HasColumnType("bigint")
@@ -104,9 +108,14 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id")
                     .HasName("pk_password_resets");
 
+                b.HasIndex("EmailLookup")
+                    .HasDatabaseName("ix_password_resets_email_lookup");
+
                 b.ToTable("password_resets", "identity");
 
-                b.HasAnnotation("Frappe:GlobalAccess", "Private");
+                b
+                    .HasAnnotation("Frappe:GlobalAccess", "Private")
+                    .HasAnnotation("Frappe:PersonalLookup:Email", true);
             });
 
         modelBuilder.Entity("Frappe.Identity.Domain.Registrations.Registration", b =>
@@ -509,8 +518,9 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                             .HasColumnType("timestamp with time zone")
                             .HasColumnName("code_sent_at");
 
-                        b1.Property<int>("Tries")
-                            .HasColumnType("integer")
+                        b1.PrimitiveCollection<Guid[]>("Tries")
+                            .IsRequired()
+                            .HasColumnType("uuid[]")
                             .HasColumnName("code_tries");
 
                         b1.HasKey("PasswordResetId");
@@ -669,10 +679,6 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                             .HasMaxLength(256)
                             .HasColumnType("character varying(256)")
                             .HasColumnName("hash");
-
-                        b1.Property<DateTimeOffset?>("ProvenByMailAt")
-                            .HasColumnType("timestamp with time zone")
-                            .HasColumnName("proven_by_mail_at");
 
                         b1.HasKey("SubjectId")
                             .HasName("pk_passwords");

@@ -8,22 +8,26 @@ namespace Frappe.Identity.Domain.PasswordResets;
 
 /// <summary>
 /// Somebody says they forgot the password of an address. It is made for any address, with an account or without one, so
-/// that asking tells nothing. It stops counting once it is used, or another one is after it was asked for.
+/// that asking tells nothing. It stops counting once it is used, and with it every other one of the address there is by
+/// then. It says so itself: neither the clocks of two replicas nor what becomes of the password bring it back. A password
+/// that changes from a session closes none: whoever holds a session that is not theirs would otherwise keep the owner
+/// out by changing it again and again.
 /// </summary>
 internal sealed class PasswordReset : AggregateRoot<PasswordResetId>
 {
-    private PasswordReset(PasswordResetId id, DateTimeOffset requestedAt)
-        : base(id) => RequestedAt = requestedAt;
+    private PasswordReset(PasswordResetId id)
+        : base(id) { }
 
     public Email? Email { get; private set; }
 
-    public DateTimeOffset RequestedAt { get; private set; }
+    /// <summary>From when it no longer counts; none while it does.</summary>
+    public DateTimeOffset? ClosedAt { get; private set; }
 
     public EmailCode Code { get; private set; } = null!;
 
     public static PasswordReset Request(PasswordResetId id, Email email, DateTimeOffset now)
     {
-        PasswordReset reset = new(id, now) { Email = email, Code = EmailCode.First(now) };
+        PasswordReset reset = new(id) { Email = email, Code = EmailCode.First(now) };
         reset.Raise(new PasswordResetCodeDue(id));
         return reset;
     }
@@ -37,5 +41,15 @@ internal sealed class PasswordReset : AggregateRoot<PasswordResetId>
         return sent;
     }
 
-    public Result CountTry(DateTimeOffset now) => Code.CountTry(now);
+    public Result CountTry(Guid attempt, DateTimeOffset now) => Code.CountTry(attempt, now);
+
+    /// <summary>Somebody chooses a password with it, and nobody does again.</summary>
+    public Result Use(DateTimeOffset now)
+    {
+        if (ClosedAt is not null)
+            return CodeErrors.Rejected;
+
+        ClosedAt = now;
+        return Result.Success;
+    }
 }

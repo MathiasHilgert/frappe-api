@@ -13,20 +13,32 @@ namespace Frappe.Identity.UnitTests.PasswordResets;
 public sealed class PasswordResetCodeComposerTests
 {
     [Test]
-    public async Task ResetThatWasUsed_AndTheOnesAskedForBefore_SendNoMoreCodes()
+    public async Task ResetThatWasUsed_SendsNoMoreCodes()
     {
         World world = new();
-        var older = world.Ask();
         var used = world.Ask();
-        var reset = world.Subject.ResetPassword(used, new("$argon2id$another"), world.Next());
+        var reset = used.Use(world.Next());
+
         var again = used.SendCodeAgain(world.Next());
-        var olderAgain = older.SendCodeAgain(world.Next());
         var later = world.Ask();
 
-        await Assert.That(new[] { reset, again, olderAgain }.All(one => one.IsSuccess)).IsTrue();
+        await Assert.That(reset.IsSuccess).IsTrue();
+        await Assert.That(again.IsSuccess).IsTrue();
         await Assert.That(await world.IsMailedAsync(used)).IsFalse();
-        await Assert.That(await world.IsMailedAsync(older)).IsFalse();
         await Assert.That(await world.IsMailedAsync(later)).IsTrue();
+    }
+
+    [Test]
+    [Arguments(4, true)]
+    [Arguments(5, false)]
+    public async Task CodeWithNoTryLeft_IsNotSent(int tries, bool mailed)
+    {
+        World world = new();
+        var asked = world.Ask();
+        var counted = Enumerable.Range(0, tries).Count(_ => asked.CountTry(Guid.NewGuid(), Fixtures.Noon).IsSuccess);
+
+        await Assert.That(counted).IsEqualTo(tries);
+        await Assert.That(await world.IsMailedAsync(asked)).IsEqualTo(mailed);
     }
 
     [Test]
@@ -37,7 +49,6 @@ public sealed class PasswordResetCodeComposerTests
         world.Subject.ChangePassword(new("$argon2id$another"), world.Next());
 
         await Assert.That(await world.IsMailedAsync(asked)).IsTrue();
-        await Assert.That(world.Subject.ResetPassword(asked, new("$argon2id$hers"), world.Next()).IsSuccess).IsTrue();
     }
 
     private sealed class World : IPasswordResetRepository, ISubjectRepository
@@ -85,6 +96,16 @@ public sealed class PasswordResetCodeComposerTests
 
         public Task<Subject?> FindByEmailAsync(Email email, CancellationToken cancellationToken) =>
             Task.FromResult(email == Subject.Account!.Email ? Subject : null);
+
+        public Task<PasswordReset?> GetHeldAsync(PasswordResetId id, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task CloseOthersAsync(
+            Email address,
+            PasswordResetId used,
+            DateTimeOffset now,
+            CancellationToken cancellationToken
+        ) => throw new NotSupportedException();
 
         public void Add(PasswordReset reset) => throw new NotSupportedException();
 

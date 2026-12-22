@@ -22,13 +22,10 @@ internal sealed class PasswordResetCodeComposer(
     )
     {
         var reset = await resets.GetAsync(new(notification.PasswordResetId), cancellationToken);
-        if (reset is not { Email: { } email } || reset.Code.IsExpired(time.GetUtcNow()))
+        if (reset is not { Email: { } email, ClosedAt: null } || !reset.Code.IsGood(time.GetUtcNow()))
             return Result.Of<Notification?>(null);
 
-        if (await subjects.FindByEmailAsync(email, cancellationToken) is not { Account: { } account } subject)
-            return Result.Of<Notification?>(null);
-
-        if (!subject.Takes(reset))
+        if (await subjects.FindByEmailAsync(email, cancellationToken) is not { Account: { } account })
             return Result.Of<Notification?>(null);
 
         var code = codes.Of(reset.Id, reset.Code.Number);

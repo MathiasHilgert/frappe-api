@@ -52,6 +52,16 @@ public sealed class RetriedPasswordResetTests
         public Task<PasswordReset?> GetAsync(PasswordResetId id, CancellationToken cancellationToken) =>
             Task.FromResult(Kept.SingleOrDefault(one => one.Id == id));
 
+        public Task<PasswordReset?> GetHeldAsync(PasswordResetId id, CancellationToken cancellationToken) =>
+            GetAsync(id, cancellationToken);
+
+        public Task CloseOthersAsync(
+            Email address,
+            PasswordResetId used,
+            DateTimeOffset now,
+            CancellationToken cancellationToken
+        ) => throw new NotSupportedException();
+
         public void Add(PasswordReset reset) => Kept.Add(reset);
 
         public Task<TimeSpan?> TakeAsync(Email address, CancellationToken cancellationToken) =>

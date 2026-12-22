@@ -24,7 +24,7 @@ internal sealed class ChangePasswordHandler(
 {
     public async ValueTask<Result> Handle(ChangePassword command, CancellationToken cancellationToken)
     {
-        if (await leaked.HasAsync(command.Password, cancellationToken))
+        if (await once.IsLeakedAsync(leaked, command.Password, cancellationToken))
             return NewPassword.Leaked;
 
         // Made once: with the same hash, a second run knows the password it finds is the one it set.

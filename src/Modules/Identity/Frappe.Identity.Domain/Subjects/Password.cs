@@ -13,28 +13,13 @@ internal sealed class Password
 
     public DateTimeOffset ChangedAt { get; private set; }
 
-    /// <summary>
-    /// When it was last chosen with a code of a mail, as they registered or with a reset; none when it never was.
-    /// </summary>
-    public DateTimeOffset? ProvenByMailAt { get; private set; }
-
     public static Password Set(PasswordHash hash, DateTimeOffset now) => new(hash, now);
-
-    /// <summary>The first one, by whoever reads the mail of the account.</summary>
-    public static Password SetByMail(PasswordHash hash, DateTimeOffset now) => new(hash, now) { ProvenByMailAt = now };
 
     /// <summary>Another password.</summary>
     public void Change(PasswordHash hash, DateTimeOffset now)
     {
         Hash = hash;
         ChangedAt = now;
-    }
-
-    /// <summary>Another password, by whoever reads the mail of the account.</summary>
-    public void Reset(PasswordHash hash, DateTimeOffset now)
-    {
-        Change(hash, now);
-        ProvenByMailAt = now;
     }
 
     /// <summary>The same password, kept in the way it is done today.</summary>

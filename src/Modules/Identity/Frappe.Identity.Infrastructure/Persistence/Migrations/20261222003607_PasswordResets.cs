@@ -12,25 +12,19 @@ internal sealed partial class _20261222003607_PasswordResets : Migration
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.AddColumn<DateTimeOffset>(
-            name: "proven_by_mail_at",
-            schema: "identity",
-            table: "passwords",
-            type: "timestamp with time zone",
-            nullable: true);
-
         migrationBuilder.CreateTable(
             name: "password_resets",
             schema: "identity",
             columns: table => new
             {
                 id = table.Column<Guid>(type: "uuid", nullable: false),
-                requested_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                closed_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                 code_number = table.Column<int>(type: "integer", nullable: false),
-                code_tries = table.Column<int>(type: "integer", nullable: false),
+                code_tries = table.Column<Guid[]>(type: "uuid[]", nullable: false),
                 code_sent_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                 created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                 created_by = table.Column<string>(type: "text", nullable: false),
+                email_lookup = table.Column<byte[]>(type: "bytea", nullable: true),
                 email = table.Column<string>(type: "text", nullable: true),
                 modified_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                 modified_by = table.Column<string>(type: "text", nullable: false),
@@ -46,6 +40,12 @@ internal sealed partial class _20261222003607_PasswordResets : Migration
             schema: "identity",
             table: "password_resets",
             column: "code_sent_at");
+
+        migrationBuilder.CreateIndex(
+            name: "ix_password_resets_email_lookup",
+            schema: "identity",
+            table: "password_resets",
+            column: "email_lookup");
     }
 
     /// <inheritdoc />
@@ -54,10 +54,5 @@ internal sealed partial class _20261222003607_PasswordResets : Migration
         migrationBuilder.DropTable(
             name: "password_resets",
             schema: "identity");
-
-        migrationBuilder.DropColumn(
-            name: "proven_by_mail_at",
-            schema: "identity",
-            table: "passwords");
     }
 }

@@ -76,6 +76,12 @@ public sealed class RegistrationCodeComposerTests
         public Task<Registration?> GetHeldAsync(RegistrationId id, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
+        public Task<Subject?> GetAsync(SubjectId id, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<Subject?> FindHeldByEmailAsync(Email email, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public Task<Subject?> GetHeldAsync(SubjectId id, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 

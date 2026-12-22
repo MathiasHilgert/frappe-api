@@ -1,4 +1,5 @@
 using Frappe.Identity.Application.Codes;
+using Frappe.Identity.Application.Passwords;
 using Frappe.Identity.Application.Ports;
 using Frappe.Identity.Application.Sessions;
 using Frappe.Identity.Domain.Codes;
@@ -20,8 +21,9 @@ internal sealed class ConfirmPasswordResetHandler(
     IUnitOfWorkScope unitOfWork,
     IOncePerRun once,
     ICodes codes,
-    ICommandHandler<CountPasswordResetTry, Result<int>> count,
+    ICommandHandler<CountPasswordResetTry, Result<CountedTry>> count,
     ICommandHandler<ResetPassword, Result<SubjectId>> reset,
+    ICommandHandler<UsePasswordReset, Result> use,
     SessionOpener sessions
 ) : ICommandHandler<ConfirmPasswordReset, Result<SessionResponse>>
 {
@@ -30,7 +32,7 @@ internal sealed class ConfirmPasswordResetHandler(
         CancellationToken cancellationToken
     )
     {
-        if (await leaked.HasAsync(command.Password, cancellationToken))
+        if (await once.IsLeakedAsync(leaked, command.Password, cancellationToken))
             return NewPassword.Leaked;
 
         var result = await ConfirmAsync(command, cancellationToken);
@@ -46,7 +48,7 @@ internal sealed class ConfirmPasswordResetHandler(
         CancellationToken cancellationToken
     )
     {
-        var number = await once.RunAsync(
+        var tried = await once.RunAsync(
             nameof(CountPasswordResetTry),
             token =>
                 unitOfWork.RunAsync(
@@ -56,15 +58,23 @@ internal sealed class ConfirmPasswordResetHandler(
                 ),
             cancellationToken
         );
-        if (number.IsFailure)
-            return number.Error;
+        if (tried.IsFailure)
+            return tried.Error;
 
-        if (!command.Code.IsSameAs(codes.Of(command.PasswordResetId, number.Value)))
+        if (!command.Code.IsSameAs(codes.Of(command.PasswordResetId, tried.Value.Number)))
             return CodeErrors.Rejected;
 
         var hash = await hasher.HashAsync(command.Password, cancellationToken);
         return await sessions.OpenAsync(
-            token => reset.Handle(new(command.PasswordResetId, hash), token),
+            async token =>
+            {
+                var holder = await reset.Handle(new(tried.Value.Address, hash), token);
+                if (holder.IsFailure)
+                    return holder;
+
+                var used = await use.Handle(new(command.PasswordResetId, tried.Value.Address), token);
+                return used.IsFailure ? used.Error : holder;
+            },
             SignInMethod.EmailCode,
             command.Device,
             cancellationToken

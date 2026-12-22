@@ -12,6 +12,7 @@ internal sealed class PasswordResetConfiguration : IEntityTypeConfiguration<Pass
         builder.ToTable("password_resets");
         builder.IsGlobal(GlobalAccess.Private);
         builder.HasKey(reset => reset.Id);
+        builder.HasPersonalLookup(reset => reset.Email);
         builder.OwnsOne(reset => reset.Code, code => code.HasIndex(one => one.SentAt));
         builder.Navigation(reset => reset.Code).IsRequired();
     }

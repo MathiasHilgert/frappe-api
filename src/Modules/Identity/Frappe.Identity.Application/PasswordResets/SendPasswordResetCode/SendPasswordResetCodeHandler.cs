@@ -20,7 +20,7 @@ internal sealed class SendPasswordResetCodeHandler(
         CancellationToken cancellationToken
     )
     {
-        if (await resets.GetAsync(command.PasswordResetId, cancellationToken) is not { } reset)
+        if (await resets.GetHeldAsync(command.PasswordResetId, cancellationToken) is not { } reset)
             return PasswordResetErrors.NotFound;
 
         // The commit may land and its answer be lost: the code was sent then, a moment ago, and it was this request.
@@ -30,7 +30,10 @@ internal sealed class SendPasswordResetCodeHandler(
             cancellationToken
         );
         if (reset.Code.SentAt != before)
+        {
+            afterCommit.MeasureAsked(CodePurpose.PasswordReset);
             return PasswordResetResponse.Of(reset);
+        }
 
         var sent = reset.SendCodeAgain(time.GetUtcNow());
         if (sent.IsFailure)
@@ -44,7 +47,7 @@ internal sealed class SendPasswordResetCodeHandler(
         if (refused is { } wait)
             return CodeErrors.TooSoon(wait);
 
-        afterCommit.Run(() => IdentityTelemetry.Code(CodePurpose.PasswordReset, CodeOutcome.Asked));
+        afterCommit.MeasureAsked(CodePurpose.PasswordReset);
         return PasswordResetResponse.Of(reset);
     }
 }

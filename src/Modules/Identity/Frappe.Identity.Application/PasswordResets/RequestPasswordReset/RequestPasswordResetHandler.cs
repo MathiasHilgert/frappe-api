@@ -31,7 +31,10 @@ internal sealed class RequestPasswordResetHandler(
             cancellationToken
         );
         if (await resets.GetAsync(id, cancellationToken) is { } landed)
+        {
+            afterCommit.MeasureAsked(CodePurpose.PasswordReset);
             return PasswordResetResponse.Of(landed);
+        }
 
         var refused = await once.RunAsync(
             nameof(ICodeAllowance),
@@ -43,7 +46,7 @@ internal sealed class RequestPasswordResetHandler(
 
         var reset = PasswordReset.Request(id, command.Email, time.GetUtcNow());
         resets.Add(reset);
-        afterCommit.Run(() => IdentityTelemetry.Code(CodePurpose.PasswordReset, CodeOutcome.Asked));
+        afterCommit.MeasureAsked(CodePurpose.PasswordReset);
         return PasswordResetResponse.Of(reset);
     }
 }

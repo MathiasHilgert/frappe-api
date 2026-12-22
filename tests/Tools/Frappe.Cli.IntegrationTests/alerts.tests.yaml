@@ -293,6 +293,18 @@ tests:
         eval_time: 40m
         exp_samples: [{ value: 1 }]
 
+  - name: people who are signed in prove it again, and one in four gets it wrong first
+    interval: 1m
+    input_series:
+      - series: 'frappe_identity_sign_ins_total{frappe_identity_sign_in_outcome="Proven"}'
+        values: "0+24x60"
+      - series: 'frappe_identity_sign_ins_total{frappe_identity_sign_in_outcome="Rejected"}'
+        values: "0+8x60"
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FrappeIdentitySignInFailuresRise",alertstate="firing"})
+        eval_time: 50m
+        exp_samples: []
+
   - name: many people sign in on a busy morning, and one in three gets it wrong first
     interval: 1m
     input_series:

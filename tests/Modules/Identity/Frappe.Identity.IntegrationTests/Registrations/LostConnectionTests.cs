@@ -73,11 +73,12 @@ public sealed class LostConnectionTests(LostConnectionApp app)
     [Test]
     public async Task PasswordOfARegistrationThatLanded_IsNotJudgedAgain()
     {
+        var password = LeaksServer.LeakedLater();
         using var client = app.Http();
         app.LoseTheAnswerOf(commit: 1);
 
-        using var landed = await client.RegisterAsync(RegistrationSteps.NewAddress(), LeaksServer.LeakedLater);
-        using var another = await client.RegisterAsync(RegistrationSteps.NewAddress(), LeaksServer.LeakedLater);
+        using var landed = await client.RegisterAsync(RegistrationSteps.NewAddress(), password);
+        using var another = await client.RegisterAsync(RegistrationSteps.NewAddress(), password);
 
         await Assert.That(landed.StatusCode).IsEqualTo(HttpStatusCode.Accepted);
         await Assert.That(await another.CodeOfProblemAsync()).IsEqualTo("identity.password.leaked");
@@ -175,6 +176,69 @@ public sealed class LostConnectionTests(LostConnectionApp app)
                 $"SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = '{FrappeApp.RuntimeRole}'"
             );
             await Assert.That(await person.Client.IsSignedInAsync()).IsTrue();
+        }
+    }
+
+    [Test]
+    public async Task ResetWhoseTryLosesItsAnswer_IsCountedOnce_AndItsPasswordIsNotJudgedAgain()
+    {
+        var person = await app.SignedUpAsync(PatientAllowance.Prefix);
+        using var client = app.Http();
+        var reset = await client.ForgottenAsync(person.Email);
+        var code = await app.CodeAsync(person.Email, mails: 2);
+        for (var index = 0; index < 4; index++)
+        {
+            using var wrong = await client.ResetAsync(reset, RegistrationSteps.Wrong(code));
+            await Assert.That(await wrong.CodeOfProblemAsync()).IsEqualTo("identity.code.rejected");
+        }
+
+        app.LoseTheAnswerOf(commit: 1);
+        using var confirmed = await client.ResetAsync(reset, code, LeaksServer.LeakedLater());
+
+        await Assert.That(confirmed.StatusCode).IsEqualTo(HttpStatusCode.Created);
+    }
+
+    [Test]
+    public async Task PasswordThatLanded_IsNotJudgedAgain()
+    {
+        var person = await app.SignedUpAsync();
+
+        app.LoseTheAnswerOf(commit: 1);
+        using var changed = await person.Client.ChangePasswordAsync(LeaksServer.LeakedLater());
+
+        await Assert.That(changed.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task ResetAskedFor_IsMeasuredOnce_WhetherTheWriteLandedOrNot(bool lands)
+    {
+        using var client = app.Http();
+        using MetricRecorder codes = new("frappe.identity.codes", everywhere: true);
+
+        await LoseAsync("INSERT");
+        var reset = await client.ForgottenAsync(RegistrationSteps.NewAddress(PatientAllowance.Prefix));
+        var asked = codes.Measurements.Count;
+        await app.ExecuteAsOwnerAsync(
+            $"UPDATE identity.password_resets SET code_sent_at = code_sent_at - interval '2 minutes' WHERE id = '{reset}'"
+        );
+        await LoseAsync("UPDATE");
+        using var again = await client.PostAsync(
+            RegistrationSteps.At($"v1/password-resets/{reset}/codes"),
+            content: null
+        );
+
+        await Assert.That(asked).IsEqualTo(1);
+        await Assert.That(again.StatusCode).IsEqualTo(HttpStatusCode.Accepted);
+        await Assert.That(codes.Measurements.Count).IsEqualTo(2);
+
+        async Task LoseAsync(string write)
+        {
+            if (lands)
+                app.LoseTheAnswerOf(commit: 1);
+            else
+                await LoseOnceAsync("password_resets", write);
         }
     }
 

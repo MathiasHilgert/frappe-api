@@ -73,6 +73,47 @@ public sealed class PasswordResetTests(IdentityApp app)
     }
 
     [Test]
+    public async Task TwoResetsOfAnAddress_GivenAtOnce_ChangeThePasswordOnce()
+    {
+        var person = await app.SignedUpAsync(PatientAllowance.Prefix);
+        using var client = app.Http();
+        var first = await client.ForgottenAsync(person.Email);
+        var firstCode = await app.CodeAsync(person.Email, mails: 2);
+        var second = await client.ForgottenAsync(person.Email);
+        var secondCode = await app.CodeAsync(person.Email, mails: 3);
+
+        var answers = await Task.WhenAll(
+            client.ResetAsync(first, firstCode),
+            client.ResetAsync(second, secondCode, "una tercera frase")
+        );
+
+        await Assert.That(answers.Count(answer => answer.StatusCode is HttpStatusCode.Created)).IsEqualTo(1);
+        var refused = answers.Single(answer => answer.StatusCode is not HttpStatusCode.Created);
+        await Assert.That(await refused.CodeOfProblemAsync()).IsEqualTo("identity.code.rejected");
+        foreach (var answer in answers)
+            answer.Dispose();
+    }
+
+    [Test]
+    public async Task ManyWrongCodesAtOnce_GetFiveTries_AndNobodyIsToldToTryAgain()
+    {
+        using var client = app.Http();
+        var reset = await client.ForgottenAsync(RegistrationSteps.NewAddress(PatientAllowance.Prefix));
+
+        var answers = await Task.WhenAll(Enumerable.Range(0, 12).Select(_ => client.ResetAsync(reset, "000000")));
+
+        List<string> codes = [];
+        foreach (var answer in answers)
+        {
+            codes.Add(await answer.CodeOfProblemAsync());
+            answer.Dispose();
+        }
+
+        await Assert.That(codes.Count(code => code is "identity.code.rejected")).IsEqualTo(5);
+        await Assert.That(codes.Count(code => code is "identity.code.spent")).IsEqualTo(7);
+    }
+
+    [Test]
     public async Task FiveWrongCodes_SpendIt_AndALeakedPasswordSpendsNone()
     {
         var person = await app.SignedUpAsync(PatientAllowance.Prefix);

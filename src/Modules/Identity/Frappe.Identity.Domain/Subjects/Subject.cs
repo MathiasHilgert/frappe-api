@@ -1,9 +1,6 @@
-using Frappe.Identity.Domain.Codes;
-using Frappe.Identity.Domain.PasswordResets;
 using Frappe.Identity.Domain.Registrations;
 using Frappe.Identity.Domain.Subjects.Events;
 using Frappe.Platform.Domain;
-using Frappe.Platform.Primitives;
 
 namespace Frappe.Identity.Domain.Subjects;
 
@@ -43,7 +40,7 @@ internal sealed class Subject : AggregateRoot<SubjectId>
             registration.Email!,
             registration.Locale
         );
-        subject.Password = Password.SetByMail(registration.PasswordHash, now);
+        subject.Password = Password.Set(registration.PasswordHash, now);
         subject._acceptances.AddRange(registration.Acceptances());
         return subject;
     }
@@ -60,38 +57,26 @@ internal sealed class Subject : AggregateRoot<SubjectId>
     /// </summary>
     public void ChangePassword(PasswordHash hash, DateTimeOffset now)
     {
-        if (Password is null)
-            Password = Password.Set(hash, now);
-        else
-            Password.Change(hash, now);
-
+        SetPassword(hash, now);
         SessionsValidFrom = now;
         Raise(new PasswordChanged(Id));
     }
 
-    /// <summary>Whether a reset still counts: neither it nor one asked for later was used.</summary>
-    public bool Takes(PasswordReset reset)
+    /// <summary>
+    /// Another password, by somebody who gave the code sent to the address. No session counts any more, nor the one of
+    /// whoever may have been in.
+    /// </summary>
+    public void ResetPassword(PasswordHash hash, DateTimeOffset now)
     {
-        ArgumentNullException.ThrowIfNull(reset);
-        return Password?.ProvenByMailAt is not { } used || reset.RequestedAt > used;
+        SetPassword(hash, now);
+        SessionsValidFrom = now;
     }
 
-    /// <summary>
-    /// Another password, by somebody who gave the code sent to the address. A reset is used once, and with it the ones
-    /// asked for before. One the owner asked for goes on when the password changes from a session: whoever holds a
-    /// session that is not theirs would otherwise keep the owner out by changing it again and again.
-    /// </summary>
-    public Result ResetPassword(PasswordReset reset, PasswordHash hash, DateTimeOffset now)
+    private void SetPassword(PasswordHash hash, DateTimeOffset now)
     {
-        if (!Takes(reset))
-            return CodeErrors.Rejected;
-
         if (Password is null)
-            Password = Password.SetByMail(hash, now);
+            Password = Password.Set(hash, now);
         else
-            Password.Reset(hash, now);
-
-        SessionsValidFrom = now;
-        return Result.Success;
+            Password.Change(hash, now);
     }
 }
