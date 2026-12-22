@@ -43,7 +43,7 @@ internal sealed class Subject : AggregateRoot<SubjectId>
             registration.Email!,
             registration.Locale
         );
-        subject.Password = Password.Set(registration.PasswordHash, now);
+        subject.Password = Password.SetByMail(registration.PasswordHash, now);
         subject._acceptances.AddRange(registration.Acceptances());
         return subject;
     }
@@ -60,31 +60,32 @@ internal sealed class Subject : AggregateRoot<SubjectId>
     /// </summary>
     public void ChangePassword(PasswordHash hash, DateTimeOffset now)
     {
-        SetPassword(hash, now);
-        Raise(new PasswordChanged(Id));
-    }
-
-    /// <summary>
-    /// Another password, by somebody who gave the code sent to the address. A reset asked for before the password last
-    /// changed was used already, or is of somebody who no longer needs it.
-    /// </summary>
-    public Result ResetPassword(PasswordReset reset, PasswordHash hash, DateTimeOffset now)
-    {
-        ArgumentNullException.ThrowIfNull(reset);
-        if (Password is { } current && reset.RequestedAt <= current.ChangedAt)
-            return CodeErrors.Rejected;
-
-        SetPassword(hash, now);
-        return Result.Success;
-    }
-
-    private void SetPassword(PasswordHash hash, DateTimeOffset now)
-    {
         if (Password is null)
             Password = Password.Set(hash, now);
         else
             Password.Change(hash, now);
 
         SessionsValidFrom = now;
+        Raise(new PasswordChanged(Id));
+    }
+
+    /// <summary>
+    /// Another password, by somebody who gave the code sent to the address. A reset is used once, and with it the ones
+    /// asked for before. One the owner asked for goes on when the password changes from a session: whoever holds a
+    /// session that is not theirs would otherwise keep the owner out by changing it again and again.
+    /// </summary>
+    public Result ResetPassword(PasswordReset reset, PasswordHash hash, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(reset);
+        if (reset.RequestedAt <= Password?.ProvenByMailAt)
+            return CodeErrors.Rejected;
+
+        if (Password is null)
+            Password = Password.SetByMail(hash, now);
+        else
+            Password.Reset(hash, now);
+
+        SessionsValidFrom = now;
+        return Result.Success;
     }
 }

@@ -30,6 +30,8 @@ internal sealed class ChangePasswordEndpoint : IGlobalEndpoint
             )
             .RequireRateLimiting(RateLimitPolicies.Strict)
             .WithMetadata(
+                ProblemBody.Response(StatusCodes.Status403Forbidden),
+                ProblemBody.Response(StatusCodes.Status404NotFound),
                 ProblemBody.Response(StatusCodes.Status409Conflict),
                 ProblemBody.Response(StatusCodes.Status422UnprocessableEntity)
             );

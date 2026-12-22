@@ -8,7 +8,7 @@ namespace Frappe.Identity.Domain.PasswordResets;
 
 /// <summary>
 /// Somebody says they forgot the password of an address. It is made for any address, with an account or without one, so
-/// that asking tells nothing. It stops counting once the password changes, with it or in another way.
+/// that asking tells nothing. It stops counting once it is used, or another one is after it was asked for.
 /// </summary>
 internal sealed class PasswordReset : AggregateRoot<PasswordResetId>
 {

@@ -68,6 +68,19 @@ public sealed class SubjectTests
     }
 
     [Test]
+    public async Task ResetTheOwnerAskedFor_SurvivesAChangeMadeFromASession()
+    {
+        var subject = Subject.Register(Fixtures.Registration(), Fixtures.Noon);
+        var reset = PasswordReset.Request(PasswordResetId.New(), subject.Account!.Email!, Fixtures.Noon.AddMinutes(1));
+        subject.ChangePassword(new("$argon2id$thief"), Fixtures.Noon.AddMinutes(2));
+
+        var recovered = subject.ResetPassword(reset, Another, Fixtures.Noon.AddMinutes(3));
+
+        await Assert.That(recovered.IsSuccess).IsTrue();
+        await Assert.That(subject.Password!.Hash).IsEqualTo(Another);
+    }
+
+    [Test]
     public async Task PersonWithNoPassword_GetsOne_WithAReset()
     {
         var subject = Subject.Create(SubjectId.New(), Fixtures.Noon);

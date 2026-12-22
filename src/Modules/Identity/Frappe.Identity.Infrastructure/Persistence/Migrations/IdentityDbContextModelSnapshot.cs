@@ -16,7 +16,7 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221232858_PasswordResets";
+    public override string LastMigrationId => "20261222003607_PasswordResets";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -515,6 +515,9 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
 
                         b1.HasKey("PasswordResetId");
 
+                        b1.HasIndex("SentAt")
+                            .HasDatabaseName("ix_password_resets_code_sent_at");
+
                         b1.ToTable("password_resets", "identity");
 
                         b1.WithOwner()
@@ -548,6 +551,9 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                             .HasColumnName("code_tries");
 
                         b1.HasKey("RegistrationId");
+
+                        b1.HasIndex("SentAt")
+                            .HasDatabaseName("ix_registrations_code_sent_at");
 
                         b1.ToTable("registrations", "identity");
 
@@ -663,6 +669,10 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                             .HasMaxLength(256)
                             .HasColumnType("character varying(256)")
                             .HasColumnName("hash");
+
+                        b1.Property<DateTimeOffset?>("ProvenByMailAt")
+                            .HasColumnType("timestamp with time zone")
+                            .HasColumnName("proven_by_mail_at");
 
                         b1.HasKey("SubjectId")
                             .HasName("pk_passwords");

@@ -23,6 +23,15 @@ internal sealed class SendPasswordResetCodeHandler(
         if (await resets.GetAsync(command.PasswordResetId, cancellationToken) is not { } reset)
             return PasswordResetErrors.NotFound;
 
+        // The commit may land and its answer be lost: the code was sent then, a moment ago, and it was this request.
+        var before = await once.RunAsync(
+            nameof(EmailCode.SentAt),
+            _ => ValueTask.FromResult(reset.Code.SentAt),
+            cancellationToken
+        );
+        if (reset.Code.SentAt != before)
+            return PasswordResetResponse.Of(reset);
+
         var sent = reset.SendCodeAgain(time.GetUtcNow());
         if (sent.IsFailure)
             return sent.Error;

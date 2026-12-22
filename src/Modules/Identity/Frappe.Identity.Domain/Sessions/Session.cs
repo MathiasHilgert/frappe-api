@@ -77,6 +77,15 @@ internal sealed class Session : AggregateRoot<SessionId>
         return new(id, subjectId, method, token.Hash(), now, now, now) { Device = device };
     }
 
+    /// <summary>
+    /// Whether it is of that subject and nothing ended it since. A request may take longer than its session.
+    /// </summary>
+    public bool IsStillOf(Subject subject)
+    {
+        ArgumentNullException.ThrowIfNull(subject);
+        return SubjectId == subject.Id && ProvenAt >= subject.SessionsValidFrom;
+    }
+
     /// <summary>Whoever holds it proved again who they are.</summary>
     public void Prove(DateTimeOffset at) => ProvenAt = at > ProvenAt ? at : ProvenAt;
 }

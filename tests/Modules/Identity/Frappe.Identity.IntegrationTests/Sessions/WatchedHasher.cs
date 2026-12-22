@@ -8,8 +8,14 @@ namespace Frappe.Identity.IntegrationTests.Sessions;
 internal sealed class WatchedHasher(IPasswordHasher real, ConcurrentDictionary<string, Func<Task>> during)
     : IPasswordHasher
 {
-    public Task<PasswordHash> HashAsync(NewPassword password, CancellationToken cancellationToken) =>
-        real.HashAsync(password, cancellationToken);
+    public async Task<PasswordHash> HashAsync(NewPassword password, CancellationToken cancellationToken)
+    {
+        var hash = await real.HashAsync(password, cancellationToken);
+        if (during.TryRemove(password.Value, out var happens))
+            await happens();
+
+        return hash;
+    }
 
     public async Task<PasswordVerdict> VerifyAsync(
         PasswordHash? hash,

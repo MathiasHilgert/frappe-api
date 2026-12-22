@@ -7,11 +7,18 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Frappe.Identity.Infrastructure.Persistence.Migrations;
 
 /// <inheritdoc />
-internal sealed partial class _20261221232858_PasswordResets : Migration
+internal sealed partial class _20261222003607_PasswordResets : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
     {
+        migrationBuilder.AddColumn<DateTimeOffset>(
+            name: "proven_by_mail_at",
+            schema: "identity",
+            table: "passwords",
+            type: "timestamp with time zone",
+            nullable: true);
+
         migrationBuilder.CreateTable(
             name: "password_resets",
             schema: "identity",
@@ -33,6 +40,12 @@ internal sealed partial class _20261221232858_PasswordResets : Migration
             {
                 table.PrimaryKey("pk_password_resets", x => x.id);
             });
+
+        migrationBuilder.CreateIndex(
+            name: "ix_password_resets_code_sent_at",
+            schema: "identity",
+            table: "password_resets",
+            column: "code_sent_at");
     }
 
     /// <inheritdoc />
@@ -41,5 +54,10 @@ internal sealed partial class _20261221232858_PasswordResets : Migration
         migrationBuilder.DropTable(
             name: "password_resets",
             schema: "identity");
+
+        migrationBuilder.DropColumn(
+            name: "proven_by_mail_at",
+            schema: "identity",
+            table: "passwords");
     }
 }

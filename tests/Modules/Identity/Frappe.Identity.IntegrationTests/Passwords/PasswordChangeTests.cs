@@ -1,6 +1,9 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using Frappe.Identity.IntegrationTests.Registrations;
 using Frappe.Identity.IntegrationTests.Sessions;
+using Frappe.Platform.Testing;
+using Npgsql;
 
 namespace Frappe.Identity.IntegrationTests.Passwords;
 
@@ -118,6 +121,82 @@ public sealed class PasswordChangeTests(IdentityApp app)
     }
 
     [Test]
+    public async Task SessionThatEndsDuringTheChange_DoesNotComeBack_NorTakesTheAccount()
+    {
+        // Somebody else holds a session of hers and changes the password. She recovers the account while they do.
+        var person = await app.SignedUpAsync(PatientAllowance.Prefix);
+        using var hers = app.Http();
+        var reset = await hers.ForgottenAsync(person.Email);
+        var code = await app.CodeAsync(person.Email, mails: 2);
+        var theirs = $"la frase de otra persona {Guid.NewGuid():N}";
+        app.WhileChecking[theirs] = async () =>
+        {
+            using var recovered = await hers.ResetAsync(reset, code);
+            recovered.EnsureSuccessStatusCode();
+        };
+
+        using var changed = await person.Client.ChangePasswordAsync(theirs);
+        using var signedIn = await hers.SignInAsync(person.Email, PasswordSteps.Another);
+
+        await Assert.That(changed.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
+        await Assert.That(await person.Client.IsSignedInAsync()).IsFalse();
+        await Assert.That(signedIn.StatusCode).IsEqualTo(HttpStatusCode.Created);
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task SessionBeingOpened_IsOlderThanTheChangeThatWaitsForIt(bool isReset)
+    {
+        var person = await app.SignedUpAsync(PatientAllowance.Prefix);
+        using var laptop = await app.SignedInAsync(person, Laptop);
+        using var client = app.Http();
+        var reset = isReset ? await client.ForgottenAsync(person.Email) : Guid.Empty;
+        var code = isReset ? await app.CodeAsync(person.Email, mails: 2) : string.Empty;
+
+        // As a sign-in does: it holds the person, and its session is proven while it does.
+        await using var connection = new NpgsqlConnection(app.OwnerConnectionString);
+        await connection.OpenAsync();
+        await using var transaction = await connection.BeginTransactionAsync();
+        await RunAsync(transaction, $"SELECT 1 FROM identity.subjects WHERE id = '{person.Id}' FOR UPDATE");
+#pragma warning disable CA2025 // It is awaited below, before the client is disposed.
+        var changing = isReset ? client.ResetAsync(reset, code) : person.Client.ChangePasswordAsync();
+#pragma warning restore CA2025
+        await FrappeApp.WaitUntilAsync(
+            async () =>
+                await app.ScalarAsOwnerAsync<long>(
+                    $"SELECT count(*) FROM pg_stat_activity WHERE {connection.ProcessID} = ANY(pg_blocking_pids(pid))"
+                ) > 0,
+            "the change waits for the person"
+        );
+        await RunAsync(
+            transaction,
+            $"UPDATE identity.sessions SET proven_at = clock_timestamp() WHERE subject_id = '{person.Id}' AND device IS NOT NULL"
+        );
+        await transaction.CommitAsync();
+        using var changed = await changing;
+
+        await Assert.That(changed.IsSuccessStatusCode).IsTrue();
+        await Assert.That(await laptop.IsSignedInAsync()).IsFalse();
+    }
+
+    [Test]
+    public async Task ResetSheAskedFor_SurvivesAChangeMadeFromASession()
+    {
+        var person = await app.SignedUpAsync(PatientAllowance.Prefix);
+        using var hers = app.Http();
+        var reset = await hers.ForgottenAsync(person.Email);
+        var code = await app.CodeAsync(person.Email, mails: 2);
+
+        using var changed = await person.Client.ChangePasswordAsync("la frase de otra persona");
+        using var recovered = await hers.ResetAsync(reset, code);
+
+        await Assert.That(changed.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await Assert.That(recovered.StatusCode).IsEqualTo(HttpStatusCode.Created);
+        await Assert.That(await person.Client.IsSignedInAsync()).IsFalse();
+    }
+
+    [Test]
     public async Task ManySignInsAndAChangeAtOnce_LeaveNoSessionOfTheOldPassword()
     {
         var person = await app.SignedUpAsync();
@@ -154,6 +233,17 @@ public sealed class PasswordChangeTests(IdentityApp app)
 
         await Assert.That(changed.StatusCode).IsEqualTo(HttpStatusCode.Unauthorized);
         await Assert.That(proven.StatusCode).IsEqualTo(HttpStatusCode.Unauthorized);
+    }
+
+    [SuppressMessage(
+        "Security",
+        "CA2100:Review SQL queries for security vulnerabilities",
+        Justification = "The SQL is written by the test itself."
+    )]
+    private static async Task RunAsync(NpgsqlTransaction transaction, string sql)
+    {
+        await using var command = new NpgsqlCommand(sql, transaction.Connection, transaction);
+        await command.ExecuteNonQueryAsync();
     }
 
     /// <summary>As if they had signed in ten minutes ago.</summary>

@@ -52,18 +52,18 @@ public sealed class PasswordResetTests(IdentityApp app)
     }
 
     [Test]
-    public async Task Reset_IsUsedOnce_AndStopsCountingWhenThePasswordChangesAnotherWay()
+    public async Task Reset_IsUsedOnce_AndTheOlderOnesWithIt()
     {
         var person = await app.SignedUpAsync(PatientAllowance.Prefix);
         using var client = app.Http();
-        var used = await client.ForgottenAsync(person.Email);
-        var usedCode = await app.CodeAsync(person.Email, mails: 2);
+        var older = await client.ForgottenAsync(person.Email);
+        var olderCode = await app.CodeAsync(person.Email, mails: 2);
         var other = await client.ForgottenAsync(person.Email);
         var otherCode = await app.CodeAsync(person.Email, mails: 3);
 
-        using var first = await client.ResetAsync(used, usedCode);
-        using var again = await client.ResetAsync(used, usedCode, "una tercera frase");
-        using var late = await client.ResetAsync(other, otherCode, "una cuarta frase");
+        using var first = await client.ResetAsync(other, otherCode);
+        using var again = await client.ResetAsync(other, otherCode, "una tercera frase");
+        using var late = await client.ResetAsync(older, olderCode, "una cuarta frase");
         using var signedIn = await client.SignInAsync(person.Email, PasswordSteps.Another);
 
         await Assert.That(first.StatusCode).IsEqualTo(HttpStatusCode.Created);

@@ -17,7 +17,10 @@ public class IdentityApp() : FrappeApp([new IdentityModule()]), IAsyncInitialize
 {
     public const string Console = "https://console.test/";
 
-    /// <summary>What happens while the password of that hash is being checked, once.</summary>
+    /// <summary>
+    /// What happens while a password is being checked against that hash, or while the hash of that password is made. It
+    /// happens once.
+    /// </summary>
     public ConcurrentDictionary<string, Func<Task>> WhileChecking { get; } = new(StringComparer.Ordinal);
 
     public Task InitializeAsync() => StartAsync();

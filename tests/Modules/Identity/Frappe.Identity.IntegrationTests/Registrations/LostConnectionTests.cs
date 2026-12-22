@@ -1,4 +1,5 @@
 using System.Net;
+using Frappe.Identity.IntegrationTests.Passwords;
 using Frappe.Identity.IntegrationTests.Sessions;
 using Frappe.Platform.Testing;
 
@@ -143,6 +144,23 @@ public sealed class LostConnectionTests(LostConnectionApp app)
             $"SELECT count(*) FROM identity.sessions WHERE subject_id = '{registration}'"
         );
         await Assert.That(sessions).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task PasswordWhoseAnswerIsLost_IsChangedOnce_AndToldOnce()
+    {
+        var person = await app.SignedUpAsync();
+
+        app.LoseTheAnswerOf(commit: 1);
+        using var changed = await person.Client.ChangePasswordAsync();
+
+        // What asks for the mail commits with the password.
+        var asked = await app.ScalarAsOwnerAsync<long>(
+            $"SELECT count(*) FROM identity.outbox_messages WHERE payload LIKE '%{person.Id}%' AND subject LIKE '%password_changed'"
+        );
+        await Assert.That(changed.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await Assert.That(asked).IsEqualTo(1);
+        await Assert.That(await person.Client.IsSignedInAsync()).IsTrue();
     }
 
     [Test]

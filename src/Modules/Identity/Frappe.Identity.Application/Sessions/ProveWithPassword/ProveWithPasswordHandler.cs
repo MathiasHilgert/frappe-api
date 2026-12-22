@@ -17,7 +17,7 @@ internal sealed class ProveWithPasswordHandler(
     IPasswordHasher hasher,
     IUnitOfWorkScope unitOfWork,
     IOncePerRun once,
-    ICommandHandler<FindOwnPassword, Result<OwnPassword?>> find,
+    ISubjectRepository subjects,
     ICommandHandler<KeepPassword, Result<SubjectId>> keep,
     ICommandHandler<ProveSession, Result> prove,
     ICurrentPrincipal caller,
@@ -28,19 +28,20 @@ internal sealed class ProveWithPasswordHandler(
     {
         var readAt = time.GetUtcNow();
         var read = await unitOfWork.RunAsync(
-            token => find.Handle(new(caller.Subject()), token),
+            async token => Result.Of(await subjects.GetAsync(caller.Subject(), token)),
             writesInbox: false,
             cancellationToken
         );
         if (read.IsFailure)
             return read.Error;
 
-        if (read.Value is not { } own)
+        // Whoever signs in another way has no password to prove it with.
+        if (read.Value is not { Password: { } password, Account.Email: { } email })
             return SessionErrors.Rejected;
 
         var refused = await once.RunAsync(
             nameof(ISignInFailures),
-            async token => await failures.CountAsync(own.Email, command.Origin, token),
+            async token => await failures.CountAsync(email, command.Origin, token),
             cancellationToken
         );
         if (refused is { } wait)
@@ -49,9 +50,9 @@ internal sealed class ProveWithPasswordHandler(
             return SessionErrors.TooManyFailures(wait);
         }
 
-        var proven = await ProveAsync(command, own, readAt, cancellationToken);
+        var proven = await ProveAsync(command, password, readAt, cancellationToken);
         if (proven.IsSuccess)
-            await failures.ForgetAsync(own.Email, command.Origin, cancellationToken);
+            await failures.ForgetAsync(email, command.Origin, cancellationToken);
 
         IdentityTelemetry.SignedIn(
             SignInMethod.Password,
@@ -62,19 +63,19 @@ internal sealed class ProveWithPasswordHandler(
 
     private async ValueTask<Result> ProveAsync(
         ProveWithPassword command,
-        OwnPassword own,
+        Password password,
         DateTimeOffset readAt,
         CancellationToken cancellationToken
     )
     {
-        var verdict = await hasher.VerifyAsync(own.Hash, command.Password, cancellationToken);
+        var verdict = await hasher.VerifyAsync(password.Hash, command.Password, cancellationToken);
         if (!verdict.IsRight)
             return SessionErrors.Rejected;
 
         return await unitOfWork.RunAsync(
             async token =>
             {
-                var kept = await keep.Handle(new(caller.Subject(), own.ChangedAt, verdict.Renewed), token);
+                var kept = await keep.Handle(new(caller.Subject(), password.ChangedAt, verdict.Renewed), token);
                 return kept.IsFailure
                     ? kept.Error
                     : await prove.Handle(new(caller.Subject(), caller.Session(), readAt), token);

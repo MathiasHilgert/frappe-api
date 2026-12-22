@@ -10,10 +10,6 @@ internal static class SubjectErrors
     public const string EmailTakenCode = "identity.subject.email_taken";
     public const string ExistsCode = "identity.subject.exists";
 
-    public const string NotFoundCode = "identity.subject.not_found";
-
-    public static readonly Error NotFound = Error.NotFound(NotFoundCode, "There is no such subject.");
-
     public static readonly Error EmailTaken = Error.Conflict(EmailTakenCode, "Another account has this address.");
 
     public static readonly Error Exists = Error.Conflict(ExistsCode, "This subject exists already.");

@@ -31,6 +31,7 @@ internal sealed class ProveWithPasswordEndpoint : IGlobalEndpoint
             )
             .RequireRateLimiting(RateLimitPolicies.Strict)
             .WithMetadata(
+                ProblemBody.Response(StatusCodes.Status404NotFound),
                 ProblemBody.Response(StatusCodes.Status409Conflict),
                 ProblemBody.Response(StatusCodes.Status422UnprocessableEntity)
             );
