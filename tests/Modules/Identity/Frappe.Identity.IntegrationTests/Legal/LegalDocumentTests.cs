@@ -104,6 +104,8 @@ public sealed class LegalDocumentTests(LegalApp app)
     [Arguments("terms", "1", "en", "")]
     [Arguments("terms", "1", "en", " ")]
     [Arguments("terms", "1", "es_AR", "Texto")]
+    [Arguments("terms", "1", "es-x", "Texto")]
+    [Arguments("terms", "1", "es-abcdefgh-abcdefgh-abcdefgh-abcdefgh", "Texto")]
     public async Task RowTheApplicationCouldNotRead_IsRefusedByTheDatabase(
         string kind,
         string version,

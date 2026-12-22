@@ -54,7 +54,7 @@ partial class _20261221223211_LegalDocuments
                     {
                         t.HasCheckConstraint("ck_legal_documents_kind", "kind IN ('terms', 'privacy')");
 
-                        t.HasCheckConstraint("ck_legal_documents_text", "jsonb_typeof(text) = 'object' AND text <> '{}' AND NOT jsonb_path_exists(text, 'strict $.keyvalue() ? (@.value.type() != \"string\" || !(@.value like_regex \"\\\\S\") || !(@.key like_regex \"^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$\"))')");
+                        t.HasCheckConstraint("ck_legal_documents_text", "jsonb_typeof(text) = 'object' AND text <> '{}' AND NOT jsonb_path_exists(text, 'strict $.keyvalue() ? (@.value.type() != \"string\" || !(@.value like_regex \"\\\\S\") || !(@.key like_regex \"^(?=.{2,35}$)[A-Za-z]{2,3}((-[A-Za-z0-9]{1,8})*-[A-Za-z0-9]{2,8})?$\"))')");
 
                         t.HasCheckConstraint("ck_legal_documents_version", "version ~ '^[0-9A-Za-z][0-9A-Za-z.-]*$'");
                     });

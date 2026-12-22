@@ -9,7 +9,7 @@ internal sealed class LegalDocumentConfiguration : IEntityTypeConfiguration<Lega
 {
     /// <summary>At least one language, each under its tag and with something written: what a localized text is.</summary>
     private const string TextByLanguage = """
-        jsonb_typeof(text) = 'object' AND text <> '{}' AND NOT jsonb_path_exists(text, 'strict $.keyvalue() ? (@.value.type() != "string" || !(@.value like_regex "\\S") || !(@.key like_regex "^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$"))')
+        jsonb_typeof(text) = 'object' AND text <> '{}' AND NOT jsonb_path_exists(text, 'strict $.keyvalue() ? (@.value.type() != "string" || !(@.value like_regex "\\S") || !(@.key like_regex "^(?=.{2,35}$)[A-Za-z]{2,3}((-[A-Za-z0-9]{1,8})*-[A-Za-z0-9]{2,8})?$"))')
         """;
 
     public void Configure(EntityTypeBuilder<LegalDocument> builder)
