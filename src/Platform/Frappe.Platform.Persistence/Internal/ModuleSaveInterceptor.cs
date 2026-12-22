@@ -73,18 +73,24 @@ internal sealed class ModuleSaveInterceptor : SaveChangesInterceptor
 
     /// <summary>
     /// The caller named the version it means to change: an aggregate at another version is left alone, whether the
-    /// change edits it or deletes it.
+    /// change edits it or deletes it. A change that turns out to change nothing is judged by what was read for it: the
+    /// caller's copy is as old.
     /// </summary>
     private static void EnsureVersion(List<EntityEntry> entries, List<EntityEntry> roots, long version)
     {
         var deleted = entries.Where(entry => entry is { Entity: IAggregateRoot, State: EntityState.Deleted });
-        var stale = roots
-            .Where(root => root.State != EntityState.Added)
-            .Concat(deleted)
-            .Any(root => (long)root.Property(nameof(IAggregateRoot.Version)).OriginalValue! != version);
+        List<EntityEntry> changed = [.. roots.Where(root => root.State != EntityState.Added), .. deleted];
+        var read = entries.Where(entry => entry.Entity is IAggregateRoot).ToList();
+        var stale =
+            changed.Count > 0
+                ? changed.Exists(root => !IsAt(root, version))
+                : roots.Count == 0 && read.Count > 0 && !read.Exists(root => IsAt(root, version));
         if (stale)
             throw new VersionMismatchException();
     }
+
+    private static bool IsAt(EntityEntry root, long version) =>
+        (long)root.Property(nameof(IAggregateRoot.Version)).OriginalValue! == version;
 
     private static void StampTenant(ModuleDbContext context, List<EntityEntry> entries)
     {

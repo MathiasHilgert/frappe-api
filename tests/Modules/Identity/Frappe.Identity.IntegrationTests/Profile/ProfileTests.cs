@@ -70,6 +70,38 @@ public sealed class ProfileTests(LegalApp app)
     }
 
     [Test]
+    public async Task OldVersion_IsRefused_ThoughNothingWouldChange()
+    {
+        var person = await SignedUpAsync();
+        using var read = await person.Client.GetAsync(RegistrationSteps.At("v1/me"));
+        using var first = await ChangeAsync(person, new { givenName = "Tina" });
+
+        using var nothing = await ChangeAsync(person, new { }, read.Headers.ETag!.Tag);
+        using var same = await ChangeAsync(person, new { givenName = "Tina" }, read.Headers.ETag!.Tag);
+        using var current = await ChangeAsync(person, new { }, "\"2\"");
+
+        await Assert.That(nothing.StatusCode).IsEqualTo(HttpStatusCode.PreconditionFailed);
+        await Assert.That(same.StatusCode).IsEqualTo(HttpStatusCode.PreconditionFailed);
+        await Assert.That(current.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+    }
+
+    [Test]
+    public async Task NewVersionOfADocument_ChangesTheETag_AndNotWhatMayBeEdited()
+    {
+        var person = await SignedUpAsync();
+        using var before = await person.Client.GetAsync(RegistrationSteps.At("v1/me"));
+        using var same = await person.Client.GetAsync(RegistrationSteps.At("v1/me"));
+
+        await PublishAsync($"v-{Guid.NewGuid():N}"[..20]);
+        using var after = await person.Client.GetAsync(RegistrationSteps.At("v1/me"));
+        using var changed = await ChangeAsync(person, new { givenName = "Tina" }, before.Headers.ETag!.Tag);
+
+        await Assert.That(same.Headers.ETag!.Tag).IsEqualTo(before.Headers.ETag!.Tag);
+        await Assert.That(after.Headers.ETag!.Tag).IsNotEqualTo(before.Headers.ETag!.Tag);
+        await Assert.That(changed.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+    }
+
+    [Test]
     public async Task WhatIsNotANameNorALanguage_IsNamed()
     {
         var person = await SignedUpAsync();
@@ -98,12 +130,7 @@ public sealed class ProfileTests(LegalApp app)
     {
         var person = await SignedUpAsync();
         var version = $"v-{Guid.NewGuid():N}"[..20];
-        await app.ExecuteAsOwnerAsync(
-            $$"""
-            INSERT INTO identity.legal_documents (kind, version, text, published_at)
-            VALUES ('terms', '{{version}}', '{"en":"New"}', now())
-            """
-        );
+        await PublishAsync(version);
 
         var pending = (await ReadAsync(person)).GetProperty("pendingDocuments");
         await Assert.That(pending.GetRawText()).IsEqualTo($$"""[{"document":"terms","version":"{{version}}"}]""");
@@ -152,6 +179,14 @@ public sealed class ProfileTests(LegalApp app)
         person.Client.PostAsJsonAsync(
             RegistrationSteps.At("v1/me/legal-acceptances"),
             new { document = "terms", version }
+        );
+
+    private Task PublishAsync(string version) =>
+        app.ExecuteAsOwnerAsync(
+            $$"""
+            INSERT INTO identity.legal_documents (kind, version, text, published_at)
+            VALUES ('terms', '{{version}}', '{"en":"New"}', now())
+            """
         );
 
     /// <summary>Other tests of this database publish versions: a person accepts the ones in force.</summary>

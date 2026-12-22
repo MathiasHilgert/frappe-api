@@ -23,8 +23,8 @@ public sealed class EndedSessionTests
     {
         World world = new(ended);
 
-        var moved = await new MoveAccountHandler(world, world).Handle(
-            new(world.Subject.Id, world.Session.Id, Theirs, Fixtures.Noon.AddHours(1)),
+        var moved = await new MoveAccountHandler(world, world, world.Time).Handle(
+            new(world.Subject.Id, world.Session.Id, Theirs),
             CancellationToken.None
         );
 
@@ -159,6 +159,15 @@ public sealed class EndedSessionTests
             DateTimeOffset after,
             CancellationToken cancellationToken
         ) => throw new NotSupportedException();
+
+        public Task<EmailChange?> GetHeldAsync(
+            SubjectId subject,
+            EmailChangeId id,
+            CancellationToken cancellationToken
+        ) => throw new NotSupportedException();
+
+        public Task RemovePendingAsync(SubjectId subject, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
 
         public Task RemovePendingAsync(SubjectId subject, EmailChangeId kept, CancellationToken cancellationToken) =>
             throw new NotSupportedException();

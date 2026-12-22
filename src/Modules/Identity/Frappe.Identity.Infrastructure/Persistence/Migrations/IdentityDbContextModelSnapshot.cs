@@ -68,10 +68,6 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("text")
                     .HasColumnName("previous_email");
 
-                b.Property<DateTimeOffset>("RequestedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("requested_at");
-
                 b.Property<Guid>("SubjectId")
                     .HasColumnType("uuid")
                     .HasColumnName("subject_id");
@@ -238,6 +234,10 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id")
                     .HasName("pk_account_recoveries");
+
+                b.HasIndex("EmailChangeId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_account_recoveries_email_change_id");
 
                 b.ToTable("account_recoveries", "identity");
 
@@ -651,8 +651,9 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                             .HasColumnType("timestamp with time zone")
                             .HasColumnName("code_sent_at");
 
-                        b1.Property<int>("Tries")
-                            .HasColumnType("integer")
+                        b1.PrimitiveCollection<Guid[]>("Tries")
+                            .IsRequired()
+                            .HasColumnType("uuid[]")
                             .HasColumnName("code_tries");
 
                         b1.HasKey("EmailChangeId");

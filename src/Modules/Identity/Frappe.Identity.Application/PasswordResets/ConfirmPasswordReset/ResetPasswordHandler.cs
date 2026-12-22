@@ -6,8 +6,11 @@ using Frappe.Platform.Primitives;
 
 namespace Frappe.Identity.Application.PasswordResets.ConfirmPasswordReset;
 
-internal sealed class ResetPasswordHandler(ISubjectRepository subjects, TimeProvider time)
-    : ICommandHandler<ResetPassword, Result<SubjectId>>
+internal sealed class ResetPasswordHandler(
+    ISubjectRepository subjects,
+    IEmailChangeRepository changes,
+    TimeProvider time
+) : ICommandHandler<ResetPassword, Result<SubjectId>>
 {
     public async ValueTask<Result<SubjectId>> Handle(ResetPassword command, CancellationToken cancellationToken)
     {
@@ -16,6 +19,7 @@ internal sealed class ResetPasswordHandler(ISubjectRepository subjects, TimeProv
             return CodeErrors.Rejected;
 
         subject.ResetPassword(command.Hash, time.GetUtcNow());
+        await changes.RemovePendingAsync(subject.Id, cancellationToken);
         return subject.Id;
     }
 }

@@ -17,6 +17,20 @@ internal sealed class EmailChangeRepository(IdentityDbContext context, IPersonal
             cancellationToken
         );
 
+    public async Task<EmailChange?> GetHeldAsync(
+        SubjectId subject,
+        EmailChangeId id,
+        CancellationToken cancellationToken
+    )
+    {
+        // Read after the row is held, so it is what the last one to change it left.
+        await context.Database.ExecuteSqlAsync(
+            $"SELECT 1 FROM identity.email_changes WHERE id = {id.Value} AND subject_id = {subject.Value} FOR UPDATE",
+            cancellationToken
+        );
+        return await GetAsync(subject, id, cancellationToken);
+    }
+
     public Task<EmailChange?> FindByPreviousAsync(
         Email previous,
         DateTimeOffset after,
@@ -41,5 +55,10 @@ internal sealed class EmailChangeRepository(IdentityDbContext context, IPersonal
             .EmailChanges.Where(change =>
                 change.SubjectId == subject && change.Id != kept && change.ConfirmedAt == null
             )
+            .ExecuteDeleteAsync(cancellationToken);
+
+    public Task RemovePendingAsync(SubjectId subject, CancellationToken cancellationToken) =>
+        context
+            .EmailChanges.Where(change => change.SubjectId == subject && change.ConfirmedAt == null)
             .ExecuteDeleteAsync(cancellationToken);
 }

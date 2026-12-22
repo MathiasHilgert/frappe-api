@@ -1,3 +1,4 @@
+using Frappe.Identity.Application.Codes;
 using Frappe.Identity.Domain.EmailChanges;
 using Frappe.Identity.Domain.Subjects;
 using Frappe.Platform.Application.Abstractions;
@@ -8,4 +9,5 @@ namespace Frappe.Identity.Application.EmailChanges.ConfirmEmailChange;
 
 /// <summary>Says which code of the change is being tried.</summary>
 [System]
-internal sealed record CountEmailChangeTry(SubjectId SubjectId, EmailChangeId EmailChangeId) : ICommand<Result<int>>;
+internal sealed record CountEmailChangeTry(SubjectId SubjectId, EmailChangeId EmailChangeId)
+    : ICommand<Result<CountedTry>>;

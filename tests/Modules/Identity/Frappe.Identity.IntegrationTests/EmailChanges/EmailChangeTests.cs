@@ -1,7 +1,11 @@
 using System.Net;
+using Frappe.Identity.Application.Ports;
+using Frappe.Identity.Domain.Registrations;
 using Frappe.Identity.IntegrationTests.Passwords;
 using Frappe.Identity.IntegrationTests.Registrations;
 using Frappe.Identity.IntegrationTests.Sessions;
+using Frappe.Platform.Testing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Frappe.Identity.IntegrationTests.EmailChanges;
 
@@ -193,9 +197,69 @@ public sealed class EmailChangeTests(IdentityApp app)
         await app.MovedAsync(person, RegistrationSteps.NewAddress());
 
         await Assert.That(changed.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
-        await Assert.That(await refused.CodeOfProblemAsync()).IsEqualTo("identity.code.rejected");
+        await Assert.That(refused.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
         await Assert.That(again.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
         await Assert.That((await app.Mailbox.ReadAsync(email)).Count).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task ChangeAskedForAfterAReplicaAheadEndedTheSessions_Works()
+    {
+        var person = await app.SignedUpAsync();
+        var email = RegistrationSteps.NewAddress();
+        await app.ExecuteAsOwnerAsync(
+            $"""
+            UPDATE identity.subjects SET sessions_valid_from = now() + interval '1 minute' WHERE id = '{person.Id}';
+            UPDATE identity.sessions SET proven_at = now() + interval '2 minutes' WHERE subject_id = '{person.Id}';
+            """
+        );
+
+        await app.MovedAsync(person, email);
+
+        using var client = app.Http();
+        using var after = await client.SignInAsync(email, RegistrationSteps.Password);
+        await Assert.That(after.StatusCode).IsEqualTo(HttpStatusCode.Created);
+    }
+
+    [Test]
+    public async Task ChangeAskedForBeforeTheAccountWasRecovered_NoLongerWorks()
+    {
+        var person = await app.SignedUpAsync(PatientAllowance.Prefix);
+        var email = RegistrationSteps.NewAddress();
+        var change = await person.Client.AskedForAsync(email);
+        var code = await app.CodeAsync(email);
+        using var client = app.Http();
+        var reset = await client.ForgottenAsync(person.Email);
+        using var recovered = await client.ResetAsync(reset, await app.CodeAsync(person.Email, mails: 2));
+        using var owner = app.With(await recovered.TokenAsync());
+
+        using var refused = await owner.ConfirmEmailAsync(change, code);
+
+        await Assert.That(await owner.IsSignedInAsync()).IsTrue();
+        await Assert.That(refused.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
+    }
+
+    [Test]
+    public async Task ManyWrongCodesAtOnce_GetFiveTries_AndNobodyIsToldToTryAgain()
+    {
+        var person = await app.SignedUpAsync();
+        var email = RegistrationSteps.NewAddress();
+        var change = await person.Client.AskedForAsync(email);
+        var wrong = RegistrationSteps.Wrong(await app.CodeAsync(email));
+
+        var answers = await Task.WhenAll(
+            Enumerable.Range(0, 12).Select(_ => person.Client.ConfirmEmailAsync(change, wrong))
+        );
+
+        List<string> codes = [];
+        foreach (var answer in answers)
+        {
+            codes.Add(await answer.CodeOfProblemAsync());
+            answer.Dispose();
+        }
+
+        await Assert.That(codes.Count(code => code is "identity.code.rejected")).IsEqualTo(5);
+        await Assert.That(codes.Count(code => code is "identity.code.spent")).IsEqualTo(7);
     }
 
     [Test]
@@ -224,5 +288,32 @@ public sealed class EmailChangeTests(IdentityApp app)
         using var refused = await client.ResetAsync(reset, code);
 
         await Assert.That(await refused.CodeOfProblemAsync()).IsEqualTo("identity.code.rejected");
+    }
+
+    [Test]
+    public async Task RegistrationThatWasUsed_SendsNoCode_OnceItsOwnerHasAnotherAddress()
+    {
+        var person = await app.SignedUpAsync(PatientAllowance.Prefix);
+        var used = await app.CodeAsync(person.Email);
+        await app.MovedAsync(person, RegistrationSteps.NewAddress());
+        await app.ExecuteAsOwnerAsync(
+            $"UPDATE identity.registrations SET code_sent_at = code_sent_at - interval '2 minutes' WHERE id = '{person.Id}'"
+        );
+        using var client = app.Http();
+
+        using var again = await client.AskAgainAsync(person.Id);
+        var other = app
+            .Services.GetRequiredService<ICodes>()
+            .Of(new RegistrationId(await client.RegisteredAsync(person.Email)), 1);
+
+        // The mail of the second registration is there, so the one asked for before was not going to arrive.
+        await FrappeApp.WaitUntilAsync(async () => await MailsWithAsync(other.Value) == 1, "the other code arrives");
+        await Assert.That(again.StatusCode).IsEqualTo(HttpStatusCode.Accepted);
+        await Assert.That(await MailsWithAsync(used)).IsEqualTo(1);
+
+        async Task<int> MailsWithAsync(string code) =>
+            (await app.Mailbox.ReadAsync(person.Email)).Count(mail =>
+                mail.Subject.Contains(code, StringComparison.Ordinal)
+            );
     }
 }

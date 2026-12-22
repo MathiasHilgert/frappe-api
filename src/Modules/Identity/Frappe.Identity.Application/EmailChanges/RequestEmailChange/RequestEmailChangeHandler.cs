@@ -37,10 +37,13 @@ internal sealed class RequestEmailChangeHandler(
             cancellationToken
         );
         if (await changes.GetAsync(id, cancellationToken) is { } landed)
+        {
+            afterCommit.MeasureAsked(CodePurpose.EmailChange);
             return EmailChangeResponse.Of(landed);
+        }
 
-        // Held, so the sessions of the person do not end while this goes on: a change asked for by one that ended would
-        // be dated after it, and count.
+        // Held, so the sessions of the person do not end while this goes on: the changes there are go with them, and one
+        // asked for by a session that ended would be made after that, and count.
         var subject = await subjects.GetHeldAsync(caller.Subject(), cancellationToken);
         if (subject is not { Account.Email: { } current })
             return AccountErrors.NotFound;
@@ -62,7 +65,7 @@ internal sealed class RequestEmailChangeHandler(
 
         var change = EmailChange.Request(id, subject.Id, command.Email, time.GetUtcNow());
         changes.Add(change);
-        afterCommit.Run(() => IdentityTelemetry.Code(CodePurpose.EmailChange, CodeOutcome.Asked));
+        afterCommit.MeasureAsked(CodePurpose.EmailChange);
         return EmailChangeResponse.Of(change);
     }
 }

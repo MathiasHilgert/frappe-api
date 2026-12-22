@@ -289,6 +289,58 @@ public sealed class LostConnectionTests(LostConnectionApp app)
         }
     }
 
+    [Test]
+    public async Task ChangeOfAddressWhoseTryLosesItsAnswer_IsCountedOnce()
+    {
+        var person = await app.SignedUpAsync();
+        var email = RegistrationSteps.NewAddress();
+        var change = await person.Client.AskedForAsync(email);
+        var code = await app.CodeAsync(email);
+        for (var index = 0; index < 4; index++)
+        {
+            using var wrong = await person.Client.ConfirmEmailAsync(change, RegistrationSteps.Wrong(code));
+            await Assert.That(await wrong.CodeOfProblemAsync()).IsEqualTo("identity.code.rejected");
+        }
+
+        app.LoseTheAnswerOf(commit: 1);
+        using var confirmed = await person.Client.ConfirmEmailAsync(change, code);
+
+        await Assert.That(confirmed.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task ChangeOfAddressAskedFor_IsMeasuredOnce_WhetherTheWriteLandedOrNot(bool lands)
+    {
+        var person = await app.SignedUpAsync();
+        using MetricRecorder codes = new("frappe.identity.codes", everywhere: true);
+
+        await LoseAsync("INSERT");
+        var change = await person.Client.AskedForAsync(RegistrationSteps.NewAddress(PatientAllowance.Prefix));
+        var asked = codes.Measurements.Count;
+        await app.ExecuteAsOwnerAsync(
+            $"UPDATE identity.email_changes SET code_sent_at = code_sent_at - interval '2 minutes' WHERE id = '{change}'"
+        );
+        await LoseAsync("UPDATE");
+        using var again = await person.Client.PostAsync(
+            RegistrationSteps.At($"v1/me/email-changes/{change}/codes"),
+            content: null
+        );
+
+        await Assert.That(asked).IsEqualTo(1);
+        await Assert.That(again.StatusCode).IsEqualTo(HttpStatusCode.Accepted);
+        await Assert.That(codes.Measurements.Count).IsEqualTo(2);
+
+        async Task LoseAsync(string write)
+        {
+            if (lands)
+                app.LoseTheAnswerOf(commit: 1);
+            else
+                await LoseOnceAsync("email_changes", write);
+        }
+    }
+
     /// <summary>The database ends the connection of the first write of that kind.</summary>
     private Task LoseOnceAsync(string table, string write) =>
         app.ExecuteAsOwnerAsync(

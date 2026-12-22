@@ -20,8 +20,12 @@ internal sealed record ProfileResponse(
     string Locale,
     IReadOnlyList<ProfileResponse.PendingDocument> PendingDocuments,
     long Version
-) : IVersioned
+) : IRevised
 {
+    // A version of the terms that is published leaves the account as it was, and changes what this says.
+    string IRevised.Revision =>
+        string.Join(',', PendingDocuments.Select(pending => $"{pending.Document}:{pending.Version}"));
+
     /// <summary>A version to show and to accept.</summary>
     internal sealed record PendingDocument(LegalDocumentKind Document, string Version);
 }

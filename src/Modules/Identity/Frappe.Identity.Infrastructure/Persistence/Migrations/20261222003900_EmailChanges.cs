@@ -41,10 +41,9 @@ internal sealed partial class _20261222003900_EmailChanges : Migration
             {
                 id = table.Column<Guid>(type: "uuid", nullable: false),
                 subject_id = table.Column<Guid>(type: "uuid", nullable: false),
-                requested_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                 confirmed_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                 code_number = table.Column<int>(type: "integer", nullable: false),
-                code_tries = table.Column<int>(type: "integer", nullable: false),
+                code_tries = table.Column<Guid[]>(type: "uuid[]", nullable: false),
                 code_sent_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                 created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                 created_by = table.Column<string>(type: "text", nullable: false),
@@ -66,6 +65,13 @@ internal sealed partial class _20261222003900_EmailChanges : Migration
                     principalColumn: "id",
                     onDelete: ReferentialAction.Cascade);
             });
+
+        migrationBuilder.CreateIndex(
+            name: "ix_account_recoveries_email_change_id",
+            schema: "identity",
+            table: "account_recoveries",
+            column: "email_change_id",
+            unique: true);
 
         migrationBuilder.CreateIndex(
             name: "ix_email_changes_previous_email_lookup",

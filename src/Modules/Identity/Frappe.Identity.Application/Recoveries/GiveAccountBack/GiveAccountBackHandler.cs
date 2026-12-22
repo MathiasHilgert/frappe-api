@@ -39,8 +39,13 @@ internal sealed class GiveAccountBackHandler(
         if (await subjects.GetHeldAsync(change.SubjectId, cancellationToken) is not { } subject)
             return AccountErrors.NotFound;
 
-        var now = time.GetUtcNow();
+        // Somebody else gave it back while this waited for its turn.
+        if (subject.Account?.Email == command.Previous)
+            return RecoveryErrors.NothingToGiveBack;
+
+        var now = time.GetKeptNow();
         subject.GiveBackTo(command.Previous, now);
+        await changes.RemovePendingAsync(subject.Id, cancellationToken);
         recoveries.Add(AccountRecovery.Record(id, change, command.Reason, command.Operator, now));
         return Result.Success;
     }

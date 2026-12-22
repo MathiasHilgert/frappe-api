@@ -6,6 +6,7 @@ using Frappe.Platform.Primitives;
 
 namespace Frappe.Identity.Application.EmailChanges.ConfirmEmailChange;
 
-/// <summary>Keeps that the change was made, and the address the account had.</summary>
+/// <summary>Keeps that the change was made, when, and the address the account had.</summary>
 [System]
-internal sealed record SettleEmailChange(EmailChangeId EmailChangeId, Email Previous) : ICommand<Result>;
+internal sealed record SettleEmailChange(EmailChangeId EmailChangeId, Email Previous, DateTimeOffset At)
+    : ICommand<Result>;

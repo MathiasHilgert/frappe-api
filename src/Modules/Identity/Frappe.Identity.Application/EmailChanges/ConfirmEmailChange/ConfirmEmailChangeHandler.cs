@@ -18,8 +18,8 @@ internal sealed class ConfirmEmailChangeHandler(
     IUnitOfWorkScope unitOfWork,
     IOncePerRun once,
     ICodes codes,
-    ICommandHandler<CountEmailChangeTry, Result<int>> count,
-    ICommandHandler<MoveAccount, Result<Email>> move,
+    ICommandHandler<CountEmailChangeTry, Result<CountedTry>> count,
+    ICommandHandler<MoveAccount, Result<MovedAccount>> move,
     ICommandHandler<SettleEmailChange, Result> settle,
     IEmailChangeRepository changes,
     ICurrentPrincipal caller
@@ -34,7 +34,7 @@ internal sealed class ConfirmEmailChangeHandler(
 
     private async ValueTask<Result> ConfirmAsync(ConfirmEmailChange command, CancellationToken cancellationToken)
     {
-        var number = await once.RunAsync(
+        var tried = await once.RunAsync(
             nameof(CountEmailChangeTry),
             token =>
                 unitOfWork.RunAsync(
@@ -44,10 +44,10 @@ internal sealed class ConfirmEmailChangeHandler(
                 ),
             cancellationToken
         );
-        if (number.IsFailure)
-            return number.Error;
+        if (tried.IsFailure)
+            return tried.Error;
 
-        if (!command.Code.IsSameAs(codes.Of(command.EmailChangeId, number.Value)))
+        if (!command.Code.IsSameAs(codes.Of(command.EmailChangeId, tried.Value.Number)))
             return CodeErrors.Rejected;
 
         var moved = await unitOfWork.RunAsync(
@@ -70,10 +70,9 @@ internal sealed class ConfirmEmailChangeHandler(
         if (change.ConfirmedAt is not null)
             return Result.Success;
 
-        var previous = await move.Handle(
-            new(caller.Subject(), caller.Session(), email, change.RequestedAt),
-            cancellationToken
-        );
-        return previous.IsFailure ? previous.Error : await settle.Handle(new(id, previous.Value), cancellationToken);
+        var moved = await move.Handle(new(caller.Subject(), caller.Session(), email), cancellationToken);
+        return moved.IsFailure
+            ? moved.Error
+            : await settle.Handle(new(id, moved.Value.Previous, moved.Value.At), cancellationToken);
     }
 }

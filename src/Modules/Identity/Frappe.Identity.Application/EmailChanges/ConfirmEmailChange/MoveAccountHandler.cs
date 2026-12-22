@@ -1,5 +1,4 @@
 using Frappe.Identity.Application.Ports;
-using Frappe.Identity.Domain.Codes;
 using Frappe.Identity.Domain.Sessions;
 using Frappe.Identity.Domain.Subjects;
 using Frappe.Platform.Application.Abstractions;
@@ -7,10 +6,10 @@ using Frappe.Platform.Primitives;
 
 namespace Frappe.Identity.Application.EmailChanges.ConfirmEmailChange;
 
-internal sealed class MoveAccountHandler(ISubjectRepository subjects, ISessionRepository sessions)
-    : ICommandHandler<MoveAccount, Result<Email>>
+internal sealed class MoveAccountHandler(ISubjectRepository subjects, ISessionRepository sessions, TimeProvider time)
+    : ICommandHandler<MoveAccount, Result<MovedAccount>>
 {
-    public async ValueTask<Result<Email>> Handle(MoveAccount command, CancellationToken cancellationToken)
+    public async ValueTask<Result<MovedAccount>> Handle(MoveAccount command, CancellationToken cancellationToken)
     {
         // Held, so of two changes at once the second one keeps the address the first one left.
         var subject = await subjects.GetHeldAsync(command.SubjectId, cancellationToken);
@@ -22,10 +21,7 @@ internal sealed class MoveAccountHandler(ISubjectRepository subjects, ISessionRe
         if (session is null || !session.IsStillOf(subject))
             return SessionErrors.NotFound;
 
-        if (!subject.StillCounts(command.RequestedAt))
-            return CodeErrors.Rejected;
-
         account.MoveTo(command.Email);
-        return previous;
+        return new MovedAccount(previous, time.GetKeptNow());
     }
 }

@@ -10,7 +10,6 @@ namespace Frappe.Identity.Application.EmailChanges.SendEmailChangeCode;
 
 internal sealed class SendEmailChangeCodeHandler(
     IEmailChangeRepository changes,
-    ISubjectRepository subjects,
     ICodeAllowance allowance,
     IOncePerRun once,
     IAfterCommit afterCommit,
@@ -23,13 +22,8 @@ internal sealed class SendEmailChangeCodeHandler(
         CancellationToken cancellationToken
     )
     {
-        var change = await changes.GetAsync(caller.Subject(), command.EmailChangeId, cancellationToken);
+        var change = await changes.GetHeldAsync(caller.Subject(), command.EmailChangeId, cancellationToken);
         if (change is not { ConfirmedAt: null })
-            return EmailChangeErrors.NotFound;
-
-        // Its code would be refused: the console asks for another change.
-        var subject = await subjects.GetAsync(change.SubjectId, cancellationToken);
-        if (subject is null || !subject.StillCounts(change.RequestedAt))
             return EmailChangeErrors.NotFound;
 
         // The commit may land and its answer be lost: the code was sent then, a moment ago, and it was this request.
@@ -39,7 +33,10 @@ internal sealed class SendEmailChangeCodeHandler(
             cancellationToken
         );
         if (change.Code.SentAt != before)
+        {
+            afterCommit.MeasureAsked(CodePurpose.EmailChange);
             return EmailChangeResponse.Of(change);
+        }
 
         var sent = change.SendCodeAgain(time.GetUtcNow());
         if (sent.IsFailure)
@@ -53,7 +50,7 @@ internal sealed class SendEmailChangeCodeHandler(
         if (refused is { } wait)
             return CodeErrors.TooSoon(wait);
 
-        afterCommit.Run(() => IdentityTelemetry.Code(CodePurpose.EmailChange, CodeOutcome.Asked));
+        afterCommit.MeasureAsked(CodePurpose.EmailChange);
         return EmailChangeResponse.Of(change);
     }
 }

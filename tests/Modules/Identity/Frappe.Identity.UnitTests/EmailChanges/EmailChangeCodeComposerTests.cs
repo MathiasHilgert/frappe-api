@@ -9,26 +9,30 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace Frappe.Identity.UnitTests.EmailChanges;
 
-/// <summary>The mail of a change may wait in a queue, while its owner recovers the account.</summary>
+/// <summary>The mail of a change may wait in a queue, while somebody spends the tries of its code.</summary>
 public sealed class EmailChangeCodeComposerTests
 {
     [Test]
-    [Arguments(false, true)]
-    [Arguments(true, false)]
-    public async Task ChangeAskedForBeforeEverySessionEnded_SendsNoCode(bool ended, bool mailed)
+    [Arguments(0, 14, true)]
+    [Arguments(4, 14, true)]
+    [Arguments(5, 14, false)]
+    [Arguments(0, 15, false)]
+    public async Task CodeThatWouldBeRefused_IsNotSent(int tries, int minutes, bool mailed)
     {
         World world = new();
-        if (ended)
-            world.Subject.ChangePassword(new("$argon2id$hers"), Fixtures.Noon.AddMinutes(2));
+        var counted = Enumerable
+            .Range(0, tries)
+            .Count(_ => world.Change.CountTry(Guid.NewGuid(), Fixtures.Noon).IsSuccess);
 
         var composed = await new EmailChangeCodeComposer(
             world,
             world,
             new KeyedCodes(World.Options),
             new ConsoleLinks(World.Options),
-            new FakeTimeProvider(Fixtures.Noon.AddMinutes(3))
+            new FakeTimeProvider(Fixtures.Noon.AddMinutes(minutes))
         ).ComposeAsync(new(world.Change.Id.Value), CancellationToken.None);
 
+        await Assert.That(counted).IsEqualTo(tries);
         await Assert.That(composed.Value is not null).IsEqualTo(mailed);
     }
 
@@ -47,7 +51,7 @@ public sealed class EmailChangeCodeComposerTests
                 EmailChangeId.New(),
                 Subject.Id,
                 Email.Create("martina.new@example.com").Value,
-                Fixtures.Noon.AddMinutes(1)
+                Fixtures.Noon
             );
 
         public Subject Subject { get; } = Subject.Register(Fixtures.Registration(), Fixtures.Noon);
@@ -73,6 +77,15 @@ public sealed class EmailChangeCodeComposerTests
         ) => throw new NotSupportedException();
 
         public void Add(EmailChange change) => throw new NotSupportedException();
+
+        public Task<EmailChange?> GetHeldAsync(
+            SubjectId subject,
+            EmailChangeId id,
+            CancellationToken cancellationToken
+        ) => throw new NotSupportedException();
+
+        public Task RemovePendingAsync(SubjectId subject, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
 
         public Task RemovePendingAsync(SubjectId subject, EmailChangeId kept, CancellationToken cancellationToken) =>
             throw new NotSupportedException();

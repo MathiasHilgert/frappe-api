@@ -1,6 +1,4 @@
-using Frappe.Identity.Domain.Codes;
 using Frappe.Identity.Domain.Legal;
-using Frappe.Identity.Domain.PasswordResets;
 using Frappe.Identity.Domain.Registrations;
 using Frappe.Identity.Domain.Subjects.Events;
 using Frappe.Platform.Domain;
@@ -66,22 +64,13 @@ internal sealed class Subject : AggregateRoot<SubjectId>
     }
 
     /// <summary>
-    /// Whether what a session asked for at that moment still counts. Once every session ended it does not: whoever
-    /// asked may have been somebody else, whose mail is still a genuine one that the owner may answer.
+    /// Another password, by somebody who gave the code sent to the address. No session counts any more, nor the one of
+    /// whoever may have been in.
     /// </summary>
-    public bool StillCounts(DateTimeOffset askedAt) => askedAt >= SessionsValidFrom;
-
+    public void ResetPassword(PasswordHash hash, DateTimeOffset now)
     {
         SetPassword(hash, now);
         SessionsValidFrom = now;
-    }
-
-    private void SetPassword(PasswordHash hash, DateTimeOffset now)
-    {
-        if (Password is null)
-            Password = Password.Set(hash, now);
-        else
-            Password.Change(hash, now);
     }
 
     /// <summary>Keeps that they accepted that version. Accepting it again changes nothing.</summary>
@@ -100,5 +89,13 @@ internal sealed class Subject : AggregateRoot<SubjectId>
         Account!.MoveTo(previous);
         Password = null;
         SessionsValidFrom = now;
+    }
+
+    private void SetPassword(PasswordHash hash, DateTimeOffset now)
+    {
+        if (Password is null)
+            Password = Password.Set(hash, now);
+        else
+            Password.Change(hash, now);
     }
 }

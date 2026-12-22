@@ -5,8 +5,8 @@ using Frappe.Platform.Primitives;
 namespace Frappe.Identity.Application.EmailChanges.MailEmailChangeCode;
 
 /// <summary>
-/// An address that another account has gets no mail, and whoever asked is not told. Nor does a change that no longer
-/// counts: the owner may have recovered the account while its mail waited.
+/// An address that another account has gets no mail, and whoever asked is not told. Nor does a change that is gone, or
+/// whose code would be refused: its mail may have waited for a while.
 /// </summary>
 internal sealed class EmailChangeCodeComposer(
     IEmailChangeRepository changes,
@@ -22,16 +22,13 @@ internal sealed class EmailChangeCodeComposer(
     )
     {
         var change = await changes.GetAsync(new(notification.EmailChangeId), cancellationToken);
-        if (change is not { NewEmail: { } email, ConfirmedAt: null } || change.Code.IsExpired(time.GetUtcNow()))
+        if (change is not { NewEmail: { } email, ConfirmedAt: null } || !change.Code.IsGood(time.GetUtcNow()))
             return Result.Of<Notification?>(null);
 
         if (await subjects.FindByEmailAsync(email, cancellationToken) is not null)
             return Result.Of<Notification?>(null);
 
-        if (await subjects.GetAsync(change.SubjectId, cancellationToken) is not { Account: { } account } subject)
-            return Result.Of<Notification?>(null);
-
-        if (!subject.StillCounts(change.RequestedAt))
+        if (await subjects.GetAsync(change.SubjectId, cancellationToken) is not { Account: { } account })
             return Result.Of<Notification?>(null);
 
         var code = codes.Of(change.Id, change.Code.Number);

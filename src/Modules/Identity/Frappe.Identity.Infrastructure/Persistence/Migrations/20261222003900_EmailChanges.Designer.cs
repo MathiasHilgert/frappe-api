@@ -66,10 +66,6 @@ partial class _20261222003900_EmailChanges
                     .HasColumnType("text")
                     .HasColumnName("previous_email");
 
-                b.Property<DateTimeOffset>("RequestedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("requested_at");
-
                 b.Property<Guid>("SubjectId")
                     .HasColumnType("uuid")
                     .HasColumnName("subject_id");
@@ -137,6 +133,10 @@ partial class _20261222003900_EmailChanges
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
+                b.Property<DateTimeOffset?>("ClosedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("closed_at");
+
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
@@ -145,6 +145,10 @@ partial class _20261222003900_EmailChanges
                     .IsRequired()
                     .HasColumnType("text")
                     .HasColumnName("created_by");
+
+                b.Property<byte[]>("EmailLookup")
+                    .HasColumnType("bytea")
+                    .HasColumnName("email_lookup");
 
                 b.Property<string>("EmailProtected")
                     .HasColumnType("text")
@@ -159,10 +163,6 @@ partial class _20261222003900_EmailChanges
                     .HasColumnType("text")
                     .HasColumnName("modified_by");
 
-                b.Property<DateTimeOffset>("RequestedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("requested_at");
-
                 b.Property<long>("Version")
                     .IsConcurrencyToken()
                     .HasColumnType("bigint")
@@ -171,9 +171,14 @@ partial class _20261222003900_EmailChanges
                 b.HasKey("Id")
                     .HasName("pk_password_resets");
 
+                b.HasIndex("EmailLookup")
+                    .HasDatabaseName("ix_password_resets_email_lookup");
+
                 b.ToTable("password_resets", "identity");
 
-                b.HasAnnotation("Frappe:GlobalAccess", "Private");
+                b
+                    .HasAnnotation("Frappe:GlobalAccess", "Private")
+                    .HasAnnotation("Frappe:PersonalLookup:Email", true);
             });
 
         modelBuilder.Entity("Frappe.Identity.Domain.Recoveries.AccountRecovery", b =>
@@ -227,6 +232,10 @@ partial class _20261222003900_EmailChanges
 
                 b.HasKey("Id")
                     .HasName("pk_account_recoveries");
+
+                b.HasIndex("EmailChangeId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_account_recoveries_email_change_id");
 
                 b.ToTable("account_recoveries", "identity");
 
@@ -640,8 +649,9 @@ partial class _20261222003900_EmailChanges
                             .HasColumnType("timestamp with time zone")
                             .HasColumnName("code_sent_at");
 
-                        b1.Property<int>("Tries")
-                            .HasColumnType("integer")
+                        b1.PrimitiveCollection<Guid[]>("Tries")
+                            .IsRequired()
+                            .HasColumnType("uuid[]")
                             .HasColumnName("code_tries");
 
                         b1.HasKey("EmailChangeId");
@@ -673,8 +683,9 @@ partial class _20261222003900_EmailChanges
                             .HasColumnType("timestamp with time zone")
                             .HasColumnName("code_sent_at");
 
-                        b1.Property<int>("Tries")
-                            .HasColumnType("integer")
+                        b1.PrimitiveCollection<Guid[]>("Tries")
+                            .IsRequired()
+                            .HasColumnType("uuid[]")
                             .HasColumnName("code_tries");
 
                         b1.HasKey("PasswordResetId");
@@ -709,8 +720,9 @@ partial class _20261222003900_EmailChanges
                             .HasColumnType("timestamp with time zone")
                             .HasColumnName("code_sent_at");
 
-                        b1.Property<int>("Tries")
-                            .HasColumnType("integer")
+                        b1.PrimitiveCollection<Guid[]>("Tries")
+                            .IsRequired()
+                            .HasColumnType("uuid[]")
                             .HasColumnName("code_tries");
 
                         b1.HasKey("RegistrationId");
@@ -832,10 +844,6 @@ partial class _20261222003900_EmailChanges
                             .HasMaxLength(256)
                             .HasColumnType("character varying(256)")
                             .HasColumnName("hash");
-
-                        b1.Property<DateTimeOffset?>("ProvenByMailAt")
-                            .HasColumnType("timestamp with time zone")
-                            .HasColumnName("proven_by_mail_at");
 
                         b1.HasKey("SubjectId")
                             .HasName("pk_passwords");

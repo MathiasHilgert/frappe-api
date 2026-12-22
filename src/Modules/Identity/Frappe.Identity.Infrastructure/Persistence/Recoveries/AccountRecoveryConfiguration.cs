@@ -13,5 +13,6 @@ internal sealed class AccountRecoveryConfiguration : IEntityTypeConfiguration<Ac
         builder.ToTable("account_recoveries");
         builder.IsGlobal(GlobalAccess.Private);
         builder.HasKey(recovery => recovery.Id);
+        builder.HasIndex(recovery => recovery.EmailChangeId).IsUnique();
     }
 }

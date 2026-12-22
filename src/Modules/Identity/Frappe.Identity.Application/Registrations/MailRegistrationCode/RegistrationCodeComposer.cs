@@ -33,6 +33,10 @@ internal sealed class RegistrationCodeComposer(
         if (await subjects.FindByEmailAsync(email, cancellationToken) is { Account: { } account })
             return AccountExistsMail.Write(email, account.Locale, console.SignIn);
 
+        // It was used, and its owner has another address since: it makes no other account.
+        if (await subjects.GetAsync(new(registration.Id.Value), cancellationToken) is not null)
+            return Result.Of<Notification?>(null);
+
         // Somebody spent its tries while the mail waited.
         if (!registration.Code.IsGood(now))
             return Result.Of<Notification?>(null);

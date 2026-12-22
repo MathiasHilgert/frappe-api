@@ -1,11 +1,16 @@
 using System.Net;
 using Frappe.Hosting.Defaults;
+using Frappe.Identity.Application.Recoveries.GiveAccountBack;
+using Frappe.Identity.Domain.Recoveries;
+using Frappe.Identity.Domain.Subjects;
 using Frappe.Identity.Infrastructure;
 using Frappe.Identity.IntegrationTests.EmailChanges;
 using Frappe.Identity.IntegrationTests.Passwords;
 using Frappe.Identity.IntegrationTests.Registrations;
 using Frappe.Identity.IntegrationTests.Sessions;
 using Frappe.Platform.Modules;
+using Frappe.Platform.Primitives;
+using Frappe.Platform.Triggers;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 
@@ -46,6 +51,10 @@ public sealed class GiveAccountBackTests(IdentityApp app)
         var pending = await person.Client.AskedForAsync(trap);
         var trapCode = await app.CodeAsync(trap);
         await RunAsync("give-account-back", "--email", person.Email, "--reason", "Called", "--by", "Eva");
+        var left = await app.ScalarAsOwnerAsync<long>(
+            $"SELECT count(*) FROM identity.email_changes WHERE id = '{pending}'"
+        );
+
         using var client = app.Http();
         var reset = await client.ForgottenAsync(person.Email);
         using var back = await client.ResetAsync(reset, await app.CodeAsync(person.Email, mails: 3));
@@ -54,7 +63,55 @@ public sealed class GiveAccountBackTests(IdentityApp app)
         using var pressed = await owner.ConfirmEmailAsync(pending, trapCode);
 
         await Assert.That(await owner.IsSignedInAsync()).IsTrue();
-        await Assert.That(await pressed.CodeOfProblemAsync()).IsEqualTo("identity.code.rejected");
+        await Assert.That(left).IsEqualTo(0);
+        await Assert.That(pressed.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
+    }
+
+    [Test]
+    public async Task ResetThatWasUsedBefore_IsNotGoodAgain_AndANewOneIs()
+    {
+        var person = await app.SignedUpAsync(PatientAllowance.Prefix);
+        using var client = app.Http();
+        var used = await client.ForgottenAsync(person.Email);
+        var usedCode = await app.CodeAsync(person.Email, mails: 2);
+        using var recovered = await client.ResetAsync(used, usedCode);
+        var taken = person with { Client = app.With(await recovered.TokenAsync()) };
+        await app.MovedAsync(taken, RegistrationSteps.NewAddress());
+        await RunAsync("give-account-back", "--email", person.Email, "--reason", "Called", "--by", "Eva");
+
+        using var again = await client.ResetAsync(used, usedCode, "una tercera frase");
+        var reset = await client.ForgottenAsync(person.Email);
+        using var back = await client.ResetAsync(reset, await app.CodeAsync(person.Email, mails: 4));
+
+        await Assert.That(await again.CodeOfProblemAsync()).IsEqualTo("identity.code.rejected");
+        await Assert.That(back.StatusCode).IsEqualTo(HttpStatusCode.Created);
+    }
+
+    [Test]
+    public async Task AccountGivenBackTwiceAtOnce_IsGivenBackOnce()
+    {
+        var person = await app.SignedUpAsync();
+        await app.MovedAsync(person, RegistrationSteps.NewAddress());
+        GiveAccountBack command = new(
+            Email.Create(person.Email).Value,
+            OperatorNote.Create("Called").Value,
+            OperatorNote.Create("Eva").Value
+        );
+
+        var outcomes = await Task.WhenAll(
+            Enumerable
+                .Range(0, 4)
+                .Select(_ => app.SystemInNoTenant().SendAsync<GiveAccountBack, Result>(command).AsTask())
+        );
+
+        await Assert.That(outcomes.Count(one => one.Status is TriggerStatus.Succeeded)).IsEqualTo(1);
+        await Assert
+            .That(outcomes.Where(one => one.Value!.IsFailure).Select(one => one.Value!.Error.Code))
+            .IsEquivalentTo(Enumerable.Repeat(RecoveryErrors.NothingToGiveBackCode, 3));
+        var recorded = await app.ScalarAsOwnerAsync<long>(
+            $"SELECT count(*) FROM identity.account_recoveries WHERE subject_id = '{person.Id}'"
+        );
+        await Assert.That(recorded).IsEqualTo(1);
     }
 
     [Test]
