@@ -15,8 +15,8 @@ public sealed class PersistenceModelTests
     private const string Platform = "Frappe.Platform.";
 
     /// <summary>
-    /// Every table that belongs to no tenant. A line here is a decision to show the same rows to every business:
-    /// review it as one.
+    /// Every table that belongs to no tenant. A line here is a decision to show the same rows to every business or,
+    /// when it is private, to keep what row-level security does not guard: review it as one.
     /// </summary>
     private static readonly string[] GlobalTables =
     [
@@ -34,6 +34,8 @@ public sealed class PersistenceModelTests
         "geo.localities: ReadOnly",
         "widgets.material_prices: ReadWrite",
         "widgets.materials: ReadOnly",
+        "widgets.technician_backups: Private",
+        "widgets.technicians: Private",
     ];
 
     public static IEnumerable<Func<ModuleDbContext>> Contexts() =>

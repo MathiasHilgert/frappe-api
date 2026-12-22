@@ -34,7 +34,7 @@ else changes.
 - Its route starts with its resource, never with `businesses`, and carries no module: two modules with the same resource stop the start.
 - It is answered in the language of the request, and takes no `Idempotency-Key`.
 - What it caches goes under `CacheKeys.Global` or `CacheKeys.GlobalLocalized`: every business is served the same value.
-  Only work in no tenant keeps such a value. The work of a business is served it when it is there, creates its own
+  What comes from a private table is never cached. Only work in no tenant keeps such a value. The work of a business is served it when it is there, creates its own
   and keeps nothing when it is not, and drops it after changing what it copies.
 
 Copy `ListMaterials`, in `tests/Reference/Widgets`.

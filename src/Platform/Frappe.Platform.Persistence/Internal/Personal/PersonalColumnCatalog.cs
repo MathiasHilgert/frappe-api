@@ -32,7 +32,8 @@ internal sealed class PersonalColumnCatalog(IEnumerable<ModuleDbContextRegistrat
             $"{entity.GetSchema()}.{entity.GetTableName()}",
             $"{Quote(entity.GetSchema()!)}.{Quote(entity.GetTableName()!)}",
             entity.FindProperty(ShadowProperties.Protected(property))!.GetColumnName(),
-            [.. entity.FindPrimaryKey()!.Properties.Select(part => part.GetColumnName())]
+            [.. entity.FindPrimaryKey()!.Properties.Select(part => part.GetColumnName())],
+            entity.GetGlobalAccess() is not null
         );
 
     private static string Quote(string identifier) =>

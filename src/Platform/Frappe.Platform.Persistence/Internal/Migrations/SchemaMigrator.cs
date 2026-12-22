@@ -112,10 +112,10 @@ internal sealed partial class SchemaMigrator(
     {
         foreach (var (table, access) in global)
         {
-            if (access == GlobalAccess.ReadWrite)
-                await GrantAsync(connection, schema, table, runtimeRole, cancellationToken);
-            else
+            if (access == GlobalAccess.ReadOnly)
                 await GrantOnlyReadAsync(connection, schema, table, runtimeRole, cancellationToken);
+            else
+                await GrantAsync(connection, schema, table, runtimeRole, cancellationToken);
         }
 
         await EnsureNoGlobalTableIsFilteredAsync(connection, schema, global.Keys, cancellationToken);
@@ -521,13 +521,11 @@ internal sealed partial class SchemaMigrator(
 
             var foreign = context
                 .ChangeTracker.Entries()
-                .FirstOrDefault(entry =>
-                    entry.State != EntityState.Unchanged && entry.Metadata.GetGlobalAccess() is null
-                );
+                .FirstOrDefault(entry => entry.State != EntityState.Unchanged && !entry.Metadata.IsReadByEveryone());
             if (foreign is not null)
             {
                 throw new InvalidOperationException(
-                    $"The reference data of '{module.Module}' changes {foreign.Metadata.ClrType.Name}, which belongs to a tenant: it loads only global tables."
+                    $"The reference data of '{module.Module}' changes {foreign.Metadata.ClrType.Name}, which belongs to a tenant or is private: it loads only tables every business reads."
                 );
             }
 

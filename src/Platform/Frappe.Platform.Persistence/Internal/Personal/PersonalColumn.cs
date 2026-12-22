@@ -5,4 +5,11 @@ namespace Frappe.Platform.Persistence.Internal.Personal;
 /// <param name="QuotedTable">The same table, quoted for SQL.</param>
 /// <param name="Name">The column.</param>
 /// <param name="Key">The columns of the table's primary key, in order.</param>
-internal sealed record PersonalColumn(string Table, string QuotedTable, string Name, IReadOnlyList<string> Key);
+/// <param name="IsOfNoTenant">Whether the table is a <see cref="GlobalAccess.Private"/> one, whose rows no tenant has.</param>
+internal sealed record PersonalColumn(
+    string Table,
+    string QuotedTable,
+    string Name,
+    IReadOnlyList<string> Key,
+    bool IsOfNoTenant
+);

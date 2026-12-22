@@ -12,6 +12,7 @@ namespace Frappe.Platform.Persistence.Internal.Conventions;
 internal static class ModelConventions
 {
     public const string LookupAnnotation = "Frappe:PersonalLookup:";
+    public const string UniqueLookupAnnotation = "Frappe:PersonalLookupUnique:";
 
     private static readonly MethodInfo PropertyMethod = typeof(EF)
         .GetMethod(nameof(EF.Property))!
@@ -32,6 +33,7 @@ internal static class ModelConventions
             {
                 EnsureNothingInItBelongsToATenant(entity);
                 KeepCascadesOffWhatIsOnlyRead(entity);
+                MapPersonalProperties(entity, tenant: null);
             }
 
             foreach (var property in entity.GetProperties().ToList())
@@ -99,9 +101,9 @@ internal static class ModelConventions
     }
 
     /// <summary>
-    /// Everyone reads a global row. A key to a tenant's row would show that it exists, personal data is encrypted
-    /// for one tenant, and a saga follows the messages of one. Only relationships are seen: an id kept as a plain
-    /// value is not.
+    /// A key to a tenant's row would show that it exists, and a saga follows the messages of one tenant. What
+    /// everyone reads holds no personal data either, nor a key to a row that is private. Only relationships are
+    /// seen: an id kept as a plain value is not.
     /// </summary>
     private static void EnsureNothingInItBelongsToATenant(IMutableEntityType entity)
     {
@@ -126,13 +128,32 @@ internal static class ModelConventions
             );
         }
 
-        if (PersonalProperty.Of(entity.ClrType).Count > 0)
-            throw new InvalidOperationException(
-                $"{name} is global and holds personal data, which belongs to a tenant."
-            );
+        if (entity.IsReadByEveryone())
+            EnsureNothingInItIsPrivate(entity);
 
         if (typeof(SagaState).IsAssignableFrom(entity.ClrType))
             throw new InvalidOperationException($"{name} is global and is a saga, which belongs to a tenant.");
+    }
+
+    private static void EnsureNothingInItIsPrivate(IMutableEntityType entity)
+    {
+        var name = entity.ClrType.Name;
+        if (PersonalProperty.Of(entity.ClrType).Count > 0)
+        {
+            throw new InvalidOperationException(
+                $"{name} is read by every business and holds personal data, which belongs to a tenant or to a table that is {nameof(GlobalAccess.Private)}."
+            );
+        }
+
+        var shown = entity
+            .GetForeignKeys()
+            .FirstOrDefault(key => key.PrincipalEntityType.GetGlobalAccess() == GlobalAccess.Private);
+        if (shown is not null)
+        {
+            throw new InvalidOperationException(
+                $"{name} is read by every business and points to {shown.PrincipalEntityType.ClrType.Name}, which is private."
+            );
+        }
     }
 
     /// <summary><c>entity => EF.Property&lt;Guid&gt;(entity, "TenantId") == context.CurrentTenantId</c>, read per query.</summary>
@@ -171,8 +192,9 @@ internal static class ModelConventions
         }
     }
 
-    private static void MapPersonalProperties(IMutableEntityType entity, IMutableProperty tenant)
+    private static void MapPersonalProperties(IMutableEntityType entity, IMutableProperty? tenant)
     {
+        EnsureLookupsAreOfPersonalValues(entity);
         foreach (var personal in PersonalProperty.Of(entity.ClrType))
         {
             var column = Naming.SnakeCase(personal.Name);
@@ -186,7 +208,26 @@ internal static class ModelConventions
             var lookup = entity.AddProperty(ShadowProperties.Lookup(personal.Name), typeof(byte[]));
             lookup.IsNullable = true;
             lookup.SetColumnName(column + "_lookup");
-            entity.AddIndex([tenant, lookup]);
+            var index = tenant is null ? entity.AddIndex([lookup]) : entity.AddIndex([tenant, lookup]);
+            index.IsUnique = entity.FindAnnotation(UniqueLookupAnnotation + personal.Name) is not null;
+        }
+    }
+
+    /// <summary>A lookup of anything else would be ignored, and what it was meant to keep unique would not be.</summary>
+    private static void EnsureLookupsAreOfPersonalValues(IMutableEntityType entity)
+    {
+        var personal = PersonalProperty.Of(entity.ClrType).Select(property => LookupAnnotation + property.Name);
+        var stray = entity
+            .GetAnnotations()
+            .Select(annotation => annotation.Name)
+            .Where(name => name.StartsWith(LookupAnnotation, StringComparison.Ordinal))
+            .Except(personal, StringComparer.Ordinal)
+            .FirstOrDefault();
+        if (stray is not null)
+        {
+            throw new InvalidOperationException(
+                $"{entity.ClrType.Name}.{stray[LookupAnnotation.Length..]} has a personal lookup and is not a value object marked [Personal]."
+            );
         }
     }
 

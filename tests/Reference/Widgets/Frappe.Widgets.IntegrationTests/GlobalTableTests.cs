@@ -2,6 +2,7 @@ using Frappe.Platform.Persistence;
 using Frappe.Platform.Persistence.Migrations;
 using Frappe.Widgets.Domain.Ledger;
 using Frappe.Widgets.Domain.Materials;
+using Frappe.Widgets.Domain.Technicians;
 using Frappe.Widgets.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -104,6 +105,15 @@ public sealed class GlobalTableTests(WidgetsApp app)
 
         var exception = await Assert.That(act).Throws<InvalidOperationException>();
         await Assert.That(exception!.Message).Contains(nameof(LedgerEntry));
+    }
+
+    [Test]
+    public async Task ReferenceDataThatAddsAPrivateRow_StopsTheMigrator()
+    {
+        var act = async () => await LoadAsync<ShippedTechnician>();
+
+        var exception = await Assert.That(act).Throws<InvalidOperationException>();
+        await Assert.That(exception!.Message).Contains(nameof(Technician)).And.Contains("private");
     }
 
     [Test]
@@ -471,6 +481,15 @@ public sealed class GlobalTableTests(WidgetsApp app)
                 DateTimeOffset.UnixEpoch
             );
             context.Ledger.Attach(entry).State = EntityState.Modified;
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class ShippedTechnician : IReferenceData<WidgetsDbContext>
+    {
+        public Task LoadAsync(WidgetsDbContext context, CancellationToken cancellationToken)
+        {
+            context.Technicians.Add(Technician.Enroll(ContactEmail.Create("shipped@example.com").Value));
             return Task.CompletedTask;
         }
     }

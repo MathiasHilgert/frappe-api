@@ -11,4 +11,10 @@ internal sealed class PersonalLookup(PersonalDataProtector protector, ICurrentPr
             ?? throw new InvalidOperationException("A personal lookup needs the tenant of a unit of work.");
         return protector.Hash(tenant.Value, value);
     }
+
+    public byte[] HashInNoTenant(string value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        return protector.Hash(PersonalDataProtector.NoTenant, value);
+    }
 }

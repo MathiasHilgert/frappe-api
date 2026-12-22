@@ -30,6 +30,7 @@ x-host-environment: &host-environment
   # A rotation adds the next key here as PersonalData__Keys__k2 and keeps k1 until nothing is encrypted with it.
   PersonalData__Keys__k1: ${PersonalData__Keys__k1:?set it from the secret store}
   PersonalData__CurrentKeyId: ${PersonalData__CurrentKeyId:?set it from the secret store}
+  # Never rotated: what it found before could not be found with another.
   PersonalData__LookupKey: ${PersonalData__LookupKey:?set it from the secret store}
   Webhooks__Keys__k1: ${Webhooks__Keys__k1:?set it from the secret store}
   Webhooks__CurrentKeyId: ${Webhooks__CurrentKeyId:?set it from the secret store}

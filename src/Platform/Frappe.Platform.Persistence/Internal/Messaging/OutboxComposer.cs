@@ -84,13 +84,14 @@ internal sealed class OutboxComposer(MessageCatalog catalog, TimeProvider time)
         return entries;
     }
 
-    /// <summary>Without a tenant, the payload of a tenant's row would reach every subscriber.</summary>
-    private static void RefuseAGlobalEventOfATenant(MessageDescriptor message, EntityEntry aggregate)
+    /// <summary>A global event reaches every subscriber: only a row every business may read has something to tell them all.</summary>
+    private static void RefuseAGlobalEventOfWhatIsNotShared(MessageDescriptor message, EntityEntry aggregate)
     {
-        if (message.IsGlobal && aggregate.Metadata.GetGlobalAccess() is null)
+        if (message.IsGlobal && !aggregate.Metadata.IsReadByEveryone())
         {
+            var whose = aggregate.Metadata.GetGlobalAccess() is null ? "belongs to a tenant" : "is private";
             throw new InvalidOperationException(
-                $"{message.ClrType.Name} is a global event, and {aggregate.Metadata.ClrType.Name} belongs to a tenant: only a global aggregate publishes one."
+                $"{message.ClrType.Name} is a global event, and {aggregate.Metadata.ClrType.Name} {whose}: only an aggregate every business reads publishes one."
             );
         }
     }
@@ -149,7 +150,7 @@ internal sealed class OutboxComposer(MessageCatalog catalog, TimeProvider time)
             Activity.Current?.AddEvent(new ActivityEvent(domainEvent.GetType().Name));
             foreach (var publisher in catalog.PublishersOf(domainEvent.GetType()))
             {
-                RefuseAGlobalEventOfATenant(publisher.Message, aggregate);
+                RefuseAGlobalEventOfWhatIsNotShared(publisher.Message, aggregate);
                 var stamped = envelope(publisher.Message, context.Schema) with
                 {
                     AggregateId = KeyOf(aggregate),

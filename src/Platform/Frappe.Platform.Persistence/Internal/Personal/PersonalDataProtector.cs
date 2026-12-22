@@ -5,12 +5,18 @@ using Microsoft.Extensions.Options;
 namespace Frappe.Platform.Persistence.Internal.Personal;
 
 /// <summary>
-/// AES-256-GCM with a key derived per tenant. Every ciphertext starts with the id of its master key
+/// AES-256-GCM with a key derived per tenant, and one more for the rows of no tenant. Every ciphertext starts with the id of its master key
 /// (<c>k2:...</c>) and is bound to its tenant, table, column and row, so a value copied anywhere else does not
 /// decrypt.
 /// </summary>
 internal sealed class PersonalDataProtector
 {
+    /// <summary>
+    /// Whose the values of a <see cref="GlobalAccess.Private"/> table are. No tenant has this id, so none of them
+    /// shares a key with those rows.
+    /// </summary>
+    public static readonly Guid NoTenant = Guid.Empty;
+
     private const int KeySize = 32;
     private const int NonceSize = 12;
     private const int TagSize = 16;

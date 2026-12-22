@@ -326,7 +326,7 @@ public abstract class FrappeApp(IEnumerable<IModule> modules) : IAsyncDisposable
     /// Protects a personal value of one row with a configured key that is no longer the current one, as it was
     /// stored before a rotation.
     /// </summary>
-    public string ProtectWithKey(string keyId, TenantId tenant, string table, string column, Guid row, string value)
+    public string ProtectWithKey(string keyId, TenantId? tenant, string table, string column, Guid row, string value)
     {
         var current = Services.GetRequiredService<IOptions<PersonalDataOptions>>().Value;
         PersonalDataOptions older = new() { CurrentKeyId = keyId, LookupKey = current.LookupKey };
@@ -334,7 +334,7 @@ public abstract class FrappeApp(IEnumerable<IModule> modules) : IAsyncDisposable
             older.Keys[id] = key;
 
         return new PersonalDataProtector(Options.Create(older)).Protect(
-            tenant.Value,
+            tenant?.Value ?? PersonalDataProtector.NoTenant,
             new PersonalLocation(table, column, row.ToString("D")),
             value
         );

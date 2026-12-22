@@ -32,7 +32,7 @@ A change to data that belongs to no tenant, such as a new holiday, has no busine
 public sealed record MaterialRepricedV1(string Material, decimal PerKilo) : IIntegrationEvent;
 ```
 
-- Only an aggregate of a global table publishes one.
+- Only an aggregate of a table every business reads publishes one: never a tenant's, and never a private one.
 - A global event never names a tenant or a language, even when a business caused it. Any other message with no tenant is refused,
   as before.
 - Becoming global, or stopping, is a breaking change: it is a new version.

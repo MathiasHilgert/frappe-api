@@ -47,6 +47,18 @@ public sealed class OutboxComposerTests
     }
 
     [Test]
+    public async Task GlobalEvent_OfAPrivateAggregate_IsRefused()
+    {
+        var driver = new Driver(Guid.CreateVersion7());
+        driver.Move();
+
+        var failure = await Assert.That(() => Compose(driver, tenant: null)).Throws<InvalidOperationException>();
+
+        await Assert.That(failure!.Message).Contains("is private");
+        await Assert.That(failure.Message).Contains(nameof(DriverMovedV1));
+    }
+
+    [Test]
     public async Task EventOfATenant_CarriesItsTenantAndTheLanguageOfTheWork()
     {
         var trip = new Trip(Guid.CreateVersion7());
@@ -144,6 +156,20 @@ public sealed class OutboxComposerTests
         public void Announce() => Raise(new TripAnnounced(Id));
     }
 
+    internal sealed class Driver(Guid id) : AggregateRoot<Guid>(id)
+    {
+        public void Move() => Raise(new DriverMoved(Id));
+    }
+
+    internal sealed class DriverConfiguration : IEntityTypeConfiguration<Driver>
+    {
+        public void Configure(EntityTypeBuilder<Driver> builder)
+        {
+            builder.IsGlobal(GlobalAccess.Private);
+            builder.HasKey(driver => driver.Id);
+        }
+    }
+
     internal sealed class FareConfiguration : IEntityTypeConfiguration<Fare>
     {
         public void Configure(EntityTypeBuilder<Fare> builder)
@@ -160,12 +186,17 @@ public sealed class OutboxComposerTests
 
     internal sealed record FareChanged(Guid FareId) : IDomainEvent;
 
+    internal sealed record DriverMoved(Guid DriverId) : IDomainEvent;
+
     internal sealed record TripBooked(Guid TripId) : IDomainEvent;
 
     internal sealed record TripAnnounced(Guid TripId) : IDomainEvent;
 
     [Event("platform.fare.changed", IsGlobal = true)]
     internal sealed record FareChangedV1(Guid FareId) : IIntegrationEvent;
+
+    [Event("platform.driver.moved", IsGlobal = true)]
+    internal sealed record DriverMovedV1(Guid DriverId) : IIntegrationEvent;
 
     [Event("platform.trip.booked")]
     internal sealed record TripBookedV1(Guid TripId) : IIntegrationEvent;
@@ -176,6 +207,11 @@ public sealed class OutboxComposerTests
     internal sealed class FareChangedPublisher : IPublisher<FareChanged, FareChangedV1>
     {
         public FareChangedV1 Map(FareChanged domainEvent) => new(domainEvent.FareId);
+    }
+
+    internal sealed class DriverMovedPublisher : IPublisher<DriverMoved, DriverMovedV1>
+    {
+        public DriverMovedV1 Map(DriverMoved domainEvent) => new(domainEvent.DriverId);
     }
 
     internal sealed class TripBookedPublisher : IPublisher<TripBooked, TripBookedV1>

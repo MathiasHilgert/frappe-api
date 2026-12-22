@@ -33,12 +33,32 @@ builder.IsGlobal(GlobalAccess.ReadOnly); // ReadWrite when the application itsel
    what the file says. The Migrator runs it every time, after the migrations, and saves all of it or nothing.
 3. Retire a row that leaves the file; never delete it. Other modules keep its code.
 
-A global table holds no personal data, has no relationship to a tenant's entity and shares its table with none: the
-model does not build. An id kept as a plain value is not seen, so never keep a tenant's id in one. A tenant's row may
-point to a global one; deleting the global row is then refused, never cascaded. A global row a person wrote says
-that a person did, and never which one: every business reads it. Who it was is kept in `platform.global_changes`,
-which the application adds to and never reads: whoever runs the platform does. Copy `Material`, in
-`tests/Reference/Widgets`.
+A global table every business reads holds no personal data. No global table has a relationship to a tenant's entity or
+shares its table with one: the model does not build. An id kept as a plain value is not seen, so never keep a tenant's
+id in one. A tenant's row may point to a global one; deleting the global row is then refused, never cascaded. A row
+every business reads says that a person wrote it, and never which one. Who it was is kept in
+`platform.global_changes`, which the application adds to and never reads: whoever runs the platform does. Copy
+`Material`, in `tests/Reference/Widgets`.
+
+### People who belong to no business
+
+Somebody who signs up exists before any business does. Their table is global and private: the application writes it,
+only its module reads it, and it may hold personal data.
+
+```csharp
+builder.IsGlobal(GlobalAccess.Private);
+builder.HasPersonalLookup(technician => technician.Email, isUnique: true); // one per person, in the whole platform
+```
+
+1. Add the table to `GlobalTables` in `PersistenceModelTests` as `Private`. Row-level security does not guard it, so
+   the reviewer approves that its queries ask for one person, never for a list.
+2. Find a row by its value with `IPersonalLookup.HashInNoTenant`, which gives the same hash in every business. It is
+   the hash of the exact text: the value object writes `Ana@` and `ana@` the same way, or they are two people.
+3. A row every business reads never points to a private one, a private aggregate publishes no global event, and nothing
+   private is cached.
+4. A value refused because it is taken says that the person exists. A route anybody can call answers the same either way.
+
+A private row says which person wrote it. Copy `Technician`, in `tests/Reference/Widgets`.
 
 ## Rules
 
@@ -57,4 +77,6 @@ which the application adds to and never reads: whoever runs the platform does. C
 - A migration that cannot get its lock in ten seconds fails, and its transaction changes nothing. Run the Migrator
   again.
 - A migration that was released is never edited. Add another one.
+- A table with rows never changes between a tenant's, shared and private: its personal data is encrypted for whom it
+  belongs to and could not be read again. Create another table and move the rows through the application.
 - Only the Migrator host migrates. No other host has the rights.
