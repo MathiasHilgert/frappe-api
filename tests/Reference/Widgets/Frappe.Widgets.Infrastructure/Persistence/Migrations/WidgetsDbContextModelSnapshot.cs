@@ -16,7 +16,7 @@ partial class WidgetsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221213834_Technicians";
+    public override string LastMigrationId => "20261221215735_TechnicianLocale";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -478,6 +478,11 @@ partial class WidgetsDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("EmailProtected")
                     .HasColumnType("text")
                     .HasColumnName("email");
+
+                b.Property<string>("Locale")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("locale");
 
                 b.Property<DateTimeOffset>("ModifiedAt")
                     .HasColumnType("timestamp with time zone")

@@ -31,6 +31,37 @@ public sealed class ResendChannelTests
         await Assert.That(body.RootElement.GetProperty("to")[0].GetString()).IsEqualTo("ana@example.test");
         await Assert.That(body.RootElement.GetProperty("subject").GetString()).IsEqualTo("Ready");
         await Assert.That(body.RootElement.GetProperty("text").GetString()).IsEqualTo("It is ready.");
+        await Assert.That(body.RootElement.TryGetProperty("attachments", out _)).IsFalse();
+    }
+
+    [Test]
+    public async Task Design_IsSentReadableWithoutAStyleElement_WithItsImage_NextToTheText()
+    {
+        using var api = new ScriptedApi(HttpStatusCode.OK, """{"id":"49a3999c-0ce1-4ea6-ab68-afcd6dc2e794"}""");
+        var designed = Email with
+        {
+            Html = Html.Of(
+                $"""
+                <html><head><style>.big {"{"} font-size: 30px; {"}"}
+                @media (prefers-color-scheme: dark) {"{"} .big {"{"} color: #ffffff; {"}"} {"}"}</style></head>
+                <body><p class="big">{"Ready"}</p><img src="cid:logo"></body></html>
+                """
+            ),
+            Images = [new InlineImage("logo", new byte[] { 1, 2, 3 })],
+        };
+
+        var sent = await SendAsync(api, designed);
+
+        await Assert.That(sent.IsSuccess).IsTrue();
+
+        using var body = JsonDocument.Parse(api.Body!);
+        var html = body.RootElement.GetProperty("html").GetString()!;
+        await Assert.That(html).Contains("style=\"font-size: 30px\"");
+        await Assert.That(html).Contains("prefers-color-scheme: dark");
+        await Assert.That(body.RootElement.GetProperty("text").GetString()).IsEqualTo("It is ready.");
+        var image = body.RootElement.GetProperty("attachments")[0];
+        await Assert.That(image.GetProperty("content_id").GetString()).IsEqualTo("logo");
+        await Assert.That(image.GetProperty("content_type").GetString()).IsEqualTo("image/png");
     }
 
     [Test]
@@ -67,7 +98,7 @@ public sealed class ResendChannelTests
         new(status, $$"""{"statusCode":{{(int)status}},"name":"{{name}}","message":"no"}""");
 
     [SuppressMessage("Frappe", "FRAPPE1006", Justification = "The test is about the channel itself.")]
-    private static async Task<Result> SendAsync(ScriptedApi api)
+    private static async Task<Result> SendAsync(ScriptedApi api, Notification? email = null)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection([
@@ -84,7 +115,7 @@ public sealed class ResendChannelTests
         await using var provider = services.BuildServiceProvider();
         return await provider
             .GetRequiredService<INotificationChannel>()
-            .SendAsync("message-1", Email, CancellationToken.None);
+            .SendAsync("message-1", email ?? Email, CancellationToken.None);
     }
 
     private sealed class ScriptedApi(HttpStatusCode status, string answer) : HttpMessageHandler

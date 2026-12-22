@@ -1,0 +1,32 @@
+# Send a mail
+
+There is no generator. Copy `NameBackup`, in `tests/Reference/Widgets`: everything of one mail is in one folder.
+
+| Piece | Example |
+| --- | --- |
+| The message, which carries ids and nothing else | `BackupNamedNotification` |
+| What turns the domain event into it | `BackupNamedNotificationPublisher` |
+| Who is told, read when the mail is about to leave | `BackupNamedComposer` |
+| The mail: its design, whole, with its CSS | `BackupNamedMail` |
+| [Its texts](write-a-text.md), a file per language | `BackupNamedTexts.resx` |
+| Its images, as PNG | `wrench.png` |
+
+## Then
+
+1. Write the text of the mail too, and not only its design: it is what many people read.
+2. Run the tests of the module, or `just up` and look at the mail in http://localhost:8025.
+
+## Rules
+
+- A mail shares nothing with another one: no common layout and no template engine.
+- The design is an `Html.Of($$"""...""")`. Whatever goes in a hole is encoded: what somebody typed is only text between
+  tags and in an attribute with quotes, and nowhere else. A value in an address goes through `Uri.EscapeDataString`, and
+  the address starts with one of ours. Nothing somebody typed goes in CSS.
+- Write the CSS in a `style` element, with classes. The platform copies it into each tag before sending. Only
+  the `@media` rules stay where they are, and they need `!important` to win over what was copied. Any other rule no tag
+  can carry, such as `:hover`, goes inside `@media all`, or it is lost. Some clients, such as Gmail, ignore the dark mode.
+- Never use a `<link>`: the platform would fetch it while it sends.
+- An image is an `EmbeddedResource` and is shown as `<img src="cid:wrench">`. SVG and images inside the design are not
+  shown everywhere.
+- A mail about somebody with no business is a [global private message](publish-an-integration-event.md#an-event-of-no-business).
+- The composer only reads: it can run again for the same mail.

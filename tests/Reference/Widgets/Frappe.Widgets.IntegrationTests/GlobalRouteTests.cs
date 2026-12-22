@@ -25,7 +25,8 @@ public sealed class GlobalRouteTests(WidgetsApp app)
 
     [Test]
     [Arguments("es", "es", "Acero")]
-    [Arguments("es-AR", "es", "Acero")]
+    [Arguments("es-AR", "es-AR", "Acero")]
+    [Arguments("es-CO", "es", "Acero")]
     [Arguments("en", "en", "Steel")]
     [Arguments(null, "en", "Steel")]
     public async Task GlobalRoute_SpeaksTheLanguageOfTheRequest(string? accepted, string language, string name)

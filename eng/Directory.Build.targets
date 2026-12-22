@@ -22,6 +22,20 @@
   </ItemGroup>
 
   <!--
+    The texts of the system. The build makes a class of every `<What>Texts.resx`, so a name that does not exist does not
+    compile. The files of the other languages, `<What>Texts.es-AR.resx`, sit next to it.
+  -->
+  <ItemGroup Label="Texts of the system">
+    <EmbeddedResource Update="**/*Texts.resx">
+      <StronglyTypedLanguage>CSharp</StronglyTypedLanguage>
+      <StronglyTypedClassName>%(Filename)</StronglyTypedClassName>
+      <StronglyTypedNamespace>$([System.String]::Copy('$(RootNamespace).%(RelativeDir)').Replace('\', '.').Replace('/', '.').TrimEnd('.'))</StronglyTypedNamespace>
+      <StronglyTypedManifestPrefix>%(StronglyTypedNamespace)</StronglyTypedManifestPrefix>
+      <StronglyTypedFileName>$(IntermediateOutputPath)%(StronglyTypedNamespace).%(Filename).g.cs</StronglyTypedFileName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <!--
     The project reference matrix. A project's layer comes from its name and location:
     platform building blocks by exact name, module projects (src/Modules and the reference module under
     tests/Reference) by their last name segment. Test projects are not constrained.

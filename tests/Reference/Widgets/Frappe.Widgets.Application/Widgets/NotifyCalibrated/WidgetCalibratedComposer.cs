@@ -19,11 +19,11 @@ internal sealed class WidgetCalibratedComposer(IWidgetRepository widgets, ICurre
             return Result.Of<Notification?>(null);
 
         var name = widget.Name.Value;
-        var (subject, text) = current.Locale.Language switch
-        {
-            "es" => ($"{name} está calibrado", $"El widget {name} ya está calibrado y listo para usar."),
-            _ => ($"{name} is calibrated", $"The widget {name} is calibrated and ready to use."),
-        };
-        return new Notification(new EmailRecipient(contact.Value), subject, text);
+        var texts = Texts.Of(CalibratedTexts.ResourceManager, current.Locale);
+        return new Notification(
+            new EmailRecipient(contact.Value),
+            texts.Get(nameof(CalibratedTexts.Subject), name),
+            texts.Get(nameof(CalibratedTexts.Body), name)
+        );
     }
 }

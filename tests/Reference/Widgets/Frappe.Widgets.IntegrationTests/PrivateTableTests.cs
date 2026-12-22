@@ -1,3 +1,4 @@
+using Frappe.Platform.Domain;
 using Frappe.Widgets.Domain.Technicians;
 
 namespace Frappe.Widgets.IntegrationTests;
@@ -6,6 +7,8 @@ namespace Frappe.Widgets.IntegrationTests;
 [ClassDataSource<WidgetsApp>(Shared = SharedType.PerTestSession)]
 public sealed class PrivateTableTests(WidgetsApp app)
 {
+    private static readonly Locale Speaks = Locale.Create("en").Value;
+
     [Test]
     public async Task Person_IsStoredEncrypted_AndLoadsBack_WithNoTenant()
     {
@@ -43,7 +46,7 @@ public sealed class PrivateTableTests(WidgetsApp app)
 
         var again = await AddAsync(
             app.WidgetsClientFor(await app.NewTenantAsync()),
-            Technician.Enroll(TechnicianId.New(), email)
+            Technician.Enroll(TechnicianId.New(), email, Speaks)
         );
 
         await Assert.That(again.Error?.Code).IsEqualTo(TechnicianErrors.EmailTakenCode);
@@ -55,9 +58,9 @@ public sealed class PrivateTableTests(WidgetsApp app)
         var person = app.UserInNoTenant(WidgetsClient.Permissions);
         var backup = NewEmail();
         var email = NewEmail();
-        var technician = Technician.Enroll(TechnicianId.New(), email);
+        var technician = Technician.Enroll(TechnicianId.New(), email, Speaks);
         technician.NameBackup(backup);
-        var rival = Technician.Enroll(TechnicianId.New(), NewEmail());
+        var rival = Technician.Enroll(TechnicianId.New(), NewEmail(), Speaks);
         rival.NameBackup(backup);
 
         var saved = await AddAsync(person, technician);
@@ -133,7 +136,7 @@ public sealed class PrivateTableTests(WidgetsApp app)
 
     private static async Task<TechnicianId> EnrollAsync(FrappeClient client, ContactEmail email)
     {
-        var technician = Technician.Enroll(TechnicianId.New(), email);
+        var technician = Technician.Enroll(TechnicianId.New(), email, Speaks);
         var outcome = await AddAsync(client, technician);
         await Assert.That(outcome.Status).IsEqualTo(TriggerStatus.Succeeded);
         return technician.Id;

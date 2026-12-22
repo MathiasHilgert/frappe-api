@@ -18,6 +18,8 @@ Each recipe starts with the command that creates the code; the rest is what only
 | Give a use case an HTTP endpoint | [Add an endpoint](recipes/add-an-endpoint.md) |
 | Change a table | [Change the schema](recipes/change-the-schema.md) |
 | Call a third party | [Call an external service](recipes/call-an-external-service.md) |
+| Send somebody a mail | [Send a mail](recipes/send-a-mail.md) |
+| Say something in the person's language | [Write a text of the system](recipes/write-a-text.md) |
 | Be told when something of a module goes wrong | [Add an alert](recipes/add-an-alert.md) |
 
 ## Guides

@@ -50,7 +50,8 @@ public sealed class CountryRouteTests(GeoApp app)
     [Test]
     [Arguments("pt-BR", "en", "Province")]
     [Arguments("de", "en", "Province")]
-    [Arguments("es-AR", "es", "Provincia")]
+    [Arguments("es-AR", "es-AR", "Provincia")]
+    [Arguments("es-CO", "es", "Provincia")]
     public async Task LanguageTheNamesAreNotWrittenIn_GetsThemInTheDefaultOne_AndTheAnswerSaysWhichItIs(
         string accepted,
         string answered,

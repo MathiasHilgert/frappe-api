@@ -1,3 +1,4 @@
+using Frappe.Platform.Application.Abstractions.Localization;
 using Frappe.Platform.Domain;
 
 namespace Frappe.Geo.Application.Places;
@@ -9,20 +10,7 @@ internal sealed record PlaceKind(string Code, string Name)
 {
     private const string CountryCode = "country";
 
-    private static readonly LocalizedText CountryName = LocalizedText
-        .Create(
-            new Dictionary<string, string>(StringComparer.Ordinal)
-            {
-                ["de"] = "Land",
-                ["en"] = "Country",
-                ["es"] = "País",
-                ["fr"] = "Pays",
-                ["it"] = "Paese",
-                ["pt"] = "País",
-            }
-        )
-        .Value;
-
     /// <summary>The kind of the one place that is no division.</summary>
-    public static PlaceKind Country(Locale locale) => new(CountryCode, CountryName.For(locale));
+    public static PlaceKind Country(Locale locale) =>
+        new(CountryCode, Texts.Of(PlaceTexts.ResourceManager, locale).Get(nameof(PlaceTexts.Country)));
 }

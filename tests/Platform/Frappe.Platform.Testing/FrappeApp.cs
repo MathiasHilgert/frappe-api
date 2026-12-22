@@ -506,6 +506,8 @@ public abstract class FrappeApp(IEnumerable<IModule> modules) : IAsyncDisposable
             [$"{WebhookOptions.Section}:CurrentKeyId"] = "k1",
             ["ConnectionStrings:Relay"] = RuntimeConnectionString,
             [$"{LocalizationOptions.Section}:Supported:0"] = "es",
+            [$"{LocalizationOptions.Section}:Supported:1"] = "es-AR",
+            [$"{LocalizationOptions.Section}:Supported:2"] = "es-MX",
             ["Scheduler:ConnectionString"] = RuntimeConnectionString,
             [$"{NatsOptions.Section}:Servers"] = _nats!.GetConnectionString(),
             [$"{NatsOptions.Section}:Seed"] = _natsCredentials!.Seed,

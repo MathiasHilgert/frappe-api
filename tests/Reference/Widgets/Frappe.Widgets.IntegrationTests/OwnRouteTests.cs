@@ -81,9 +81,20 @@ public sealed class OwnRouteTests(WidgetsApp app)
     }
 
     [Test]
-    public async Task DelicateChange_WithAFreshProof_IsDone_AndItsMailBelongsToNoBusiness()
+    [Arguments("es-AR", "Cubrís a un técnico", "Cubrís a ", "Te eligió como reemplazo")]
+    [Arguments("es-CO", "Cubres a un técnico", "Cubres a ", "Te eligió como reemplazo")]
+    [Arguments("en", "You cover for a technician", "You cover for ", "They named you as their backup")]
+    public async Task DelicateChange_WithAFreshProof_IsDone_AndItsMail_OfNoBusiness_SpeaksTheLanguageOfThePerson(
+        string language,
+        string subject,
+        string title,
+        string body
+    )
     {
-        var (client, _) = await EnrollAsync(new TestSession { ProvenAt = TimeProvider.System.GetUtcNow() });
+        var (client, email) = await EnrollAsync(
+            new TestSession { ProvenAt = TimeProvider.System.GetUtcNow() },
+            language
+        );
         var backup = NewEmail();
         using (client)
         {
@@ -95,7 +106,11 @@ public sealed class OwnRouteTests(WidgetsApp app)
             async () => (await app.Mailbox.ReadAsync(backup)).Count == 1,
             "the backup is told"
         );
-        await Assert.That((await app.Mailbox.ReadAsync(backup))[0].Subject).IsEqualTo("You cover for a technician");
+        var mail = (await app.Mailbox.ReadAsync(backup))[0];
+        await Assert.That(mail.Subject).IsEqualTo(subject);
+        await Assert.That(mail.Text).StartsWith(title + email).And.Contains(body);
+        await Assert.That(mail.Html).Contains(title + email).And.Contains(body).And.Contains("font-size: 24px\">");
+        await Assert.That(mail.Images).IsEquivalentTo(["wrench"]);
     }
 
     [Test]
@@ -163,9 +178,13 @@ public sealed class OwnRouteTests(WidgetsApp app)
     private static async Task<string?> EmailAsync(HttpClient client) =>
         (await client.GetFromJsonAsync<JsonElement>(Own)).GetProperty("email").GetString();
 
-    private async Task<(HttpClient Client, string Email)> EnrollAsync(TestSession? session = null)
+    private async Task<(HttpClient Client, string Email)> EnrollAsync(
+        TestSession? session = null,
+        string language = "en"
+    )
     {
         var client = app.Http((session ?? new TestSession()) with { Subject = Guid.CreateVersion7().ToString("D") });
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd(language);
         var email = NewEmail();
         using var response = await client.PostAsJsonAsync(Technicians, new { email });
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
