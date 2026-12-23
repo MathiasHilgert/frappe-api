@@ -112,8 +112,9 @@ internal static class SagaGenerator
             Path.Combine(Folder(aggregate, name), name + "State.cs"),
             CodeFile.Write(
                 Space(aggregate, name),
-                [Namespaces.Sagas],
+                [Namespaces.Domain, Namespaces.Sagas],
                 $$"""
+                [NotAudited("How far a process got. What each step changes is recorded.")]
                 internal sealed class {{name}}State : SagaState
                 {
                     public Guid {{aggregate.Id}} { get; set; }
