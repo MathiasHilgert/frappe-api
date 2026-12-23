@@ -9,6 +9,7 @@ namespace Frappe.Widgets.Domain.Calibrations;
 /// One attempt at an operation an external provider performs and nobody can roll back. Its states decide what each
 /// message means whenever it arrives: late, twice or out of order.
 /// </summary>
+[AuditReadBy("widgets.widget.view")]
 internal sealed class Calibration : AggregateRoot<CalibrationId>
 {
     private Calibration(CalibrationId id, WidgetId widgetId, CalibrationStatus status)

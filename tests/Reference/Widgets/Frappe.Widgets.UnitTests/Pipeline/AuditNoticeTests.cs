@@ -111,7 +111,7 @@ public sealed class AuditNoticeTests
         var notice = harness.Audit.Notices.Single();
         await Assert.That(outcome.Value!.Value).IsEqualTo("read");
         await Assert.That(notice.Kind).IsEqualTo(AuditNoticeKind.Read);
-        await Assert.That(notice.Subjects.Single()).IsEqualTo(new AuditSubject(typeof(Widget), "91c4"));
+        await Assert.That(notice.Subjects.Single()).IsEqualTo(new AuditSubject(nameof(Widget), "91c4"));
         await Assert.That(harness.Audit.LastStep.Single()).IsEqualTo("commit");
         await Assert.That(harness.Audit.CanBeCancelled.Single()).IsTrue();
     }
@@ -240,6 +240,33 @@ public sealed class AuditNoticeTests
 
         await Assert.That(harness.Audit.Notices.Single().Reason).IsEqualTo("Eva asked");
         await Assert.That(harness.Audit.Notices.Single().ToString()).DoesNotContain("Eva");
+    }
+
+    /// <summary>Whoever may do it and asks for a part they may not see is refused as anybody else.</summary>
+    [Test]
+    public async Task RefusalOfTheHandler_IsToldAsAnyOther()
+    {
+        await using var harness = new PipelineHarness();
+
+        var outcome = await RunAsync<GetWidget>(
+            harness,
+            Error.Forbidden("widgets.widget.not_that_part", "Not that part.")
+        );
+
+        // Whoever asked still gets the answer of the handler, which says what they may not see.
+        await Assert.That(outcome.Status).IsEqualTo(TriggerStatus.Failed);
+        await Assert.That(harness.Audit.Notices.Single().Kind).IsEqualTo(AuditNoticeKind.Denied);
+    }
+
+    [Test]
+    public async Task ReadThatFollowsAnother_IsNotToldAgain()
+    {
+        await using var harness = new PipelineHarness();
+
+        await RunAsync<ReadDelicateWidgets>(harness, "first");
+        await RunAsync<ReadDelicateWidgets>(harness, "second", audit => audit.FollowsARead());
+
+        await Assert.That(harness.Audit.Notices.Single().Kind).IsEqualTo(AuditNoticeKind.Read);
     }
 
     private static ValueTask<TriggerOutcome<Result<string>>> RunAsync<TMessage>(

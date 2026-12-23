@@ -80,7 +80,7 @@ internal static class AuditReader
 
     /// <summary>What the audit calls a kind of thing: <c>widgets.widget</c>.</summary>
     public static string TypeOf(string module, IReadOnlyEntityType entity) =>
-        $"{module}.{Naming.SnakeCase(entity.ClrType.Name)}";
+        AuditActions.TypeNameOf(module, entity.ClrType.Name);
 
     /// <summary>Whether the audit writes anything of an aggregate.</summary>
     public static bool IsRecorded(IReadOnlyEntityType entity) =>

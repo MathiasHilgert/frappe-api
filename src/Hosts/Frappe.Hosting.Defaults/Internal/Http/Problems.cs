@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Frappe.Hosting.Defaults.Internal.Http;
 
-/// <summary>The problems only the platform answers with: 401, 403, 404 before a handler ran, 412.</summary>
+/// <summary>The problems the platform answers with in place of a handler: 401, 403 and 404 before one ran, and 412.</summary>
 internal static class Problems
 {
     private const string UnreadableField =

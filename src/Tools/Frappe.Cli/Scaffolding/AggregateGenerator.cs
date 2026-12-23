@@ -10,6 +10,7 @@ internal static class AggregateGenerator
     {
         TypedId(files, first.Aggregate.Module, first.Aggregate.Plural, first.Aggregate.Id);
         Root(files, first);
+        AuditTextFiles.AddResource(files, first.Aggregate.Module, first.Aggregate.Name);
         Name(files, first);
         Errors(files, first);
         Event(files, first);
@@ -62,6 +63,7 @@ internal static class AggregateGenerator
                 domain,
                 [Namespaces.Domain, Namespaces.Primitives, $"{domain}.Events"],
                 $$"""
+                [AuditReadBy("{{aggregate.Contract}}.view")]
                 internal sealed class {{name}} : AggregateRoot<{{aggregate.Id}}>
                 {
                     private {{name}}({{aggregate.Id}} id, {{name}}Name name)

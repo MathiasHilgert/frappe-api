@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Platform\Frappe.Platform.Testing\Frappe.Platform.Testing.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Audit\Frappe.Audit.Application\Frappe.Audit.Application.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Audit\Frappe.Audit.Contracts\Frappe.Audit.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Audit\Frappe.Audit.Domain\Frappe.Audit.Domain.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Audit\Frappe.Audit.Infrastructure\Frappe.Audit.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Audit\Frappe.Audit.Presentation\Frappe.Audit.Presentation.csproj" />
+  </ItemGroup>
+</Project>

@@ -180,7 +180,7 @@ internal sealed class AuditWriter(PersonalDataProtector protector, TimeProvider 
 
     private static IEnumerable<AuditTarget> SubjectsOf(string? module, IReadOnlyList<AuditSubject> subjects) =>
         subjects.Select(subject => new AuditTarget(
-            $"{module ?? PlatformSchema.Name}.{Naming.SnakeCase(subject.Aggregate.Name)}",
+            AuditActions.TypeNameOf(module, subject.Kind),
             subject.Id,
             Name: null,
             Change: null,

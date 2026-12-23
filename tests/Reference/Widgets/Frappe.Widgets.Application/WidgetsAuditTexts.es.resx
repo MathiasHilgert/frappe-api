@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="action.abandon_calibration" xml:space="preserve">
+    <value>Abandonar una calibración</value>
+  </data>
+  <data name="action.announce_material_price" xml:space="preserve">
+    <value>Anunciar el precio de un material</value>
+  </data>
+  <data name="action.archive_stale_widgets" xml:space="preserve">
+    <value>Archivar los widgets que nadie usa</value>
+  </data>
+  <data name="action.archive_widget" xml:space="preserve">
+    <value>Archivar un widget</value>
+  </data>
+  <data name="action.assemble_widget" xml:space="preserve">
+    <value>Armar un widget</value>
+  </data>
+  <data name="action.attach_photo" xml:space="preserve">
+    <value>Adjuntar una foto a un widget</value>
+  </data>
+  <data name="action.cancel_calibration" xml:space="preserve">
+    <value>Cancelar una calibración</value>
+  </data>
+  <data name="action.complete_calibration" xml:space="preserve">
+    <value>Completar una calibración</value>
+  </data>
+  <data name="action.describe_widget" xml:space="preserve">
+    <value>Describir un widget</value>
+  </data>
+  <data name="action.enroll_technician" xml:space="preserve">
+    <value>Inscribir a un técnico</value>
+  </data>
+  <data name="action.get_own_technician" xml:space="preserve">
+    <value>Ver el técnico propio</value>
+  </data>
+  <data name="action.get_photo" xml:space="preserve">
+    <value>Ver la foto de un widget</value>
+  </data>
+  <data name="action.get_widget_label" xml:space="preserve">
+    <value>Ver la etiqueta de un widget</value>
+  </data>
+  <data name="action.get_widget_overview" xml:space="preserve">
+    <value>Ver el resumen de un widget</value>
+  </data>
+  <data name="action.get_widget" xml:space="preserve">
+    <value>Ver un widget</value>
+  </data>
+  <data name="action.inspect_widget" xml:space="preserve">
+    <value>Inspeccionar un widget</value>
+  </data>
+  <data name="action.list_materials" xml:space="preserve">
+    <value>Listar los materiales</value>
+  </data>
+  <data name="action.list_widgets_inventory" xml:space="preserve">
+    <value>Listar el inventario de widgets</value>
+  </data>
+  <data name="action.list_widgets" xml:space="preserve">
+    <value>Listar los widgets</value>
+  </data>
+  <data name="action.name_backup" xml:space="preserve">
+    <value>Nombrar un reemplazo</value>
+  </data>
+  <data name="action.record_calibration_outcome" xml:space="preserve">
+    <value>Registrar cómo terminó una calibración</value>
+  </data>
+  <data name="action.record_heartbeat" xml:space="preserve">
+    <value>Registrar que el módulo funciona</value>
+  </data>
+  <data name="action.record_ledger_entry" xml:space="preserve">
+    <value>Escribir una línea en el registro</value>
+  </data>
+  <data name="action.record_revert" xml:space="preserve">
+    <value>Registrar que se revirtió una calibración</value>
+  </data>
+  <data name="action.replace_widget" xml:space="preserve">
+    <value>Reemplazar un widget</value>
+  </data>
+  <data name="action.reprice_material" xml:space="preserve">
+    <value>Cambiar el precio de un material</value>
+  </data>
+  <data name="action.request_calibration" xml:space="preserve">
+    <value>Pedir una calibración</value>
+  </data>
+  <data name="action.request_inspection" xml:space="preserve">
+    <value>Pedir una inspección</value>
+  </data>
+  <data name="action.request_photo_upload" xml:space="preserve">
+    <value>Pedir subir una foto</value>
+  </data>
+  <data name="action.request_revert" xml:space="preserve">
+    <value>Pedir revertir una calibración</value>
+  </data>
+  <data name="action.revert_calibration" xml:space="preserve">
+    <value>Revertir una calibración</value>
+  </data>
+  <data name="action.run_calibration" xml:space="preserve">
+    <value>Hacer una calibración</value>
+  </data>
+  <data name="action.start_calibration" xml:space="preserve">
+    <value>Empezar una calibración</value>
+  </data>
+  <data name="action.start_revert" xml:space="preserve">
+    <value>Empezar a revertir una calibración</value>
+  </data>
+  <data name="field.widget.contact" xml:space="preserve">
+    <value>Contacto</value>
+  </data>
+  <data name="field.widget.description" xml:space="preserve">
+    <value>Descripción</value>
+  </data>
+  <data name="field.widget.name" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="field.widget.parts.name" xml:space="preserve">
+    <value>Nombre de una pieza</value>
+  </data>
+  <data name="field.widget.parts.quantity" xml:space="preserve">
+    <value>Cantidad de una pieza</value>
+  </data>
+  <data name="field.widget.status" xml:space="preserve">
+    <value>Estado</value>
+  </data>
+  <data name="resource.calibration" xml:space="preserve">
+    <value>Calibración</value>
+  </data>
+  <data name="resource.ledger_entry" xml:space="preserve">
+    <value>Línea del registro</value>
+  </data>
+  <data name="resource.material_price" xml:space="preserve">
+    <value>Precio de un material</value>
+  </data>
+  <data name="resource.technician" xml:space="preserve">
+    <value>Técnico</value>
+  </data>
+  <data name="resource.widget" xml:space="preserve">
+    <value>Widget</value>
+  </data>
+</root>

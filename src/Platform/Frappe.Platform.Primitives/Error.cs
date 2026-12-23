@@ -75,4 +75,11 @@ public sealed record Error
     /// <summary>What the caller asks for may be done, once <paramref name="retryAfter"/> has passed.</summary>
     public static Error TooSoon(string code, string message, TimeSpan retryAfter) =>
         new(code, message, ErrorKind.TooSoon, NoFieldErrors, retryAfter);
+
+    /// <summary>
+    /// The caller may do the operation, and asks for a part of it that needs another permission. It never says that
+    /// something exists: what the caller may not know of is <see cref="NotFound"/>.
+    /// </summary>
+    public static Error Forbidden(string code, string message) =>
+        new(code, message, ErrorKind.Forbidden, NoFieldErrors);
 }

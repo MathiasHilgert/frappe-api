@@ -281,7 +281,8 @@ internal static partial class EndpointTrigger
             IsSuccess: false,
             code ?? ErrorProblems.CodeOf(status),
             IsFault: status >= StatusCodes.Status500InternalServerError,
-            IsMalformed: status == StatusCodes.Status400BadRequest
+            IsMalformed: status == StatusCodes.Status400BadRequest,
+            IsRefused: status == StatusCodes.Status403Forbidden
         );
     }
 

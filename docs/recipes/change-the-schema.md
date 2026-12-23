@@ -82,6 +82,11 @@ value object or `[Auditable]`. A table that is no aggregate and no part of one i
 The name of a thing is copied into each entry, because a year later the thing may be gone. It is the property called `Name`, or
 the one marked `[AuditName]`.
 
+Those values are read at `/audit-entries` by whoever holds `audit.entry.view_changes`, and the permission the aggregate
+names: `[AuditReadBy("orders.order.view")]`, the one that shows the thing itself. Without it, reading the audit would be a way
+around the permissions of the module, so an aggregate of a tenant always names it. The texts of the aggregate and, when they
+help, of its fields are in `<Module>AuditTexts.resx`: `resource.order`, `field.order.status`.
+
 Each transaction that changes something leaves one entry with it, or neither is committed. It lives in `platform.audit_entries`, `platform.audit_targets` and `platform.audit_origins`: the
 application adds to them and reads those of its tenant, and only the role `frappe_auditor` reads the rest. A new database gets
 that role from `deploy/postgres/10-roles.sh`. One that existed before does not, and the Migrator stops and says so: whoever owns

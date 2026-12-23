@@ -26,6 +26,7 @@ internal sealed class TestAuthenticator : IAuthenticator
             )
             {
                 Memberships = session.Memberships.ToHashSet(),
+                Name = session.Name,
                 SessionId = session.SessionId,
                 ProvenAt = session.ProvenAt,
             }

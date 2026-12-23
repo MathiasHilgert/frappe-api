@@ -17,11 +17,13 @@ geo.holiday_calendar source_answered_at: excluded. It moves every day, and says 
 geo.holiday_calendar source_version: kept
 geo.holiday_calendar status: kept
 geo.holiday_calendar year: kept
+geo.holiday_calendar: shown to nobody in a tenant: it belongs to none
 identity.account_recovery email_change_id: kept
 identity.account_recovery operator: personal
 identity.account_recovery reason: personal
 identity.account_recovery recovered_at: kept
 identity.account_recovery subject_id: kept
+identity.account_recovery: shown to nobody in a tenant: it belongs to none
 identity.email_change code.number: kept
 identity.email_change code.sent_at: kept
 identity.email_change code.tries: kept
@@ -29,6 +31,7 @@ identity.email_change confirmed_at: kept
 identity.email_change new_email: personal
 identity.email_change previous_email: personal
 identity.email_change subject_id: kept
+identity.email_change: shown to nobody in a tenant: it belongs to none
 identity.password_reset: not audited. Anybody can ask for one, and it is gone in a day. The password it changes is recorded.
 identity.registration: not audited. Anybody can ask for one, and it is gone in a day. The account it leads to is recorded.
 identity.session device: personal
@@ -38,6 +41,7 @@ identity.session opened_at: kept
 identity.session proven_at: kept
 identity.session subject_id: kept
 identity.session token_hash: secret
+identity.session: shown to nobody in a tenant: it belongs to none
 identity.subject acceptances.accepted_at: kept
 identity.subject acceptances.kind: kept
 identity.subject acceptances.version: kept
@@ -48,20 +52,25 @@ identity.subject account.locale: kept
 identity.subject password.changed_at: kept
 identity.subject password.hash: secret
 identity.subject sessions_valid_from: kept
+identity.subject: shown to nobody in a tenant: it belongs to none
 widgets.calibrate_widget_state: not audited. How far a process got. What each step changes is recorded.
 widgets.calibration cancel_requested: kept
 widgets.calibration revert_started: kept
 widgets.calibration status: kept
 widgets.calibration widget_id: kept
+widgets.calibration: shown to widgets.widget.view
 widgets.ledger_entry kind: kept
 widgets.ledger_entry recorded_at: kept
 widgets.ledger_entry widget_id: kept
+widgets.ledger_entry: shown to widgets.widget.view
 widgets.material_price announced_per_kilo: kept
 widgets.material_price per_kilo: kept
+widgets.material_price: shown to nobody in a tenant: it belongs to none
 widgets.technician backup.email: personal
 widgets.technician backup.naming: kept
 widgets.technician email: personal
 widgets.technician locale: kept
+widgets.technician: shown to nobody in a tenant: it belongs to none
 widgets.widget calibration: kept
 widgets.widget contact: personal
 widgets.widget description: kept
@@ -71,3 +80,4 @@ widgets.widget parts.name: kept
 widgets.widget parts.quantity: kept
 widgets.widget photo: kept
 widgets.widget status: kept
+widgets.widget: shown to widgets.widget.view

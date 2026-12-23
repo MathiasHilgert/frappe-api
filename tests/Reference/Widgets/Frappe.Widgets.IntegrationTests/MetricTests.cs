@@ -120,6 +120,19 @@ public sealed class MetricTests(WidgetsApp app)
         await Assert.That(recorder.Measurements[0].Labels["frappe.trigger.module"]).IsEqualTo("widgets");
     }
 
+    /// <summary>Whoever watches denials sees the ones a handler decides too.</summary>
+    [Test]
+    public async Task RefusalOfAHandler_IsMeasuredAsAnyOther()
+    {
+        var client = app.WidgetsClientFor(await app.NewTenantAsync());
+        using MetricRecorder recorder = new("frappe.platform.trigger.runs");
+
+        await client.ReadAsync((_, _) => ValueTask.FromResult<Result>(Error.Forbidden("widgets.x.part", "Not that.")));
+
+        await Assert.That(recorder.Measurements.Single().Labels["frappe.trigger.outcome"]).IsEqualTo("Forbidden");
+        await Assert.That(recorder.Measurements.Single().Labels["frappe.trigger.fault"]).IsEqualTo("false");
+    }
+
     [Test]
     public async Task MessageThatCannotBePublished_MakesTheOutboxLookOld()
     {

@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Platform\Frappe.Platform.Modules\Frappe.Platform.Modules.csproj" />
+    <ProjectReference Include="..\..\..\Platform\Frappe.Platform.Persistence\Frappe.Platform.Persistence.csproj" />
+    <ProjectReference Include="..\Frappe.Audit.Application\Frappe.Audit.Application.csproj" />
+    <ProjectReference Include="..\Frappe.Audit.Domain\Frappe.Audit.Domain.csproj" />
+  </ItemGroup>
+</Project>

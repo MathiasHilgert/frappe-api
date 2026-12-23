@@ -5,5 +5,7 @@
     <ProjectReference Include="..\..\Modules\Geo\Frappe.Geo.Presentation\Frappe.Geo.Presentation.csproj" />
     <ProjectReference Include="..\..\Modules\Identity\Frappe.Identity.Infrastructure\Frappe.Identity.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Identity\Frappe.Identity.Presentation\Frappe.Identity.Presentation.csproj" />
+    <ProjectReference Include="..\..\Modules\Audit\Frappe.Audit.Infrastructure\Frappe.Audit.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Audit\Frappe.Audit.Presentation\Frappe.Audit.Presentation.csproj" />
   </ItemGroup>
 </Project>

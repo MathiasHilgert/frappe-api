@@ -37,4 +37,7 @@ Both hold 25 items by default and 100 at most. A list whose ids are not UUIDs us
 - What nobody should look at without leaving a trace is `[Audited]`: who asked is in the audit before the answer leaves, and
   when it cannot be written the answer is a 503. The handler says what it showed with `IAuditNote.About`. Copy `GetPhoto`, in
   `tests/Reference/Widgets`.
+- What only some may see of the same answer asks for one permission more: `[AlsoAsks("orders.order.view_costs")]` on the
+  message, so that it can be granted, and `ICallerPermissions` in the handler. Who asks by name for what they may not see is
+  answered with `Error.Forbidden`. Copy `ListAuditEntries`, in `src/Modules/Audit`.
 - Both queries ask for the same permission, `orders.order.view`. Split it only when some people may see less.

@@ -14,7 +14,10 @@ public sealed record TestPrincipal(
     /// <summary>The tenants an unpinned session is a member of.</summary>
     public IReadOnlySet<TenantId> Memberships { get; init; } = new HashSet<TenantId>();
 
-    public Actor Actor => Actor.Of(Kind, SubjectId);
+    /// <summary>What a person would call them.</summary>
+    public string? Name { get; init; }
+
+    public Actor Actor => Actor.Of(Kind, SubjectId) with { Name = Name };
 
     public string? SessionId { get; init; }
 

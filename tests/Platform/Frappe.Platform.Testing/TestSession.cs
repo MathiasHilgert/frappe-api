@@ -7,6 +7,9 @@ public sealed record TestSession
 {
     public string Subject { get; init; } = "user-1";
 
+    /// <summary>What a person would call them.</summary>
+    public string? Name { get; init; }
+
     /// <summary>The tenant the session is pinned to, like a terminal bound to its business.</summary>
     public TenantId? Pinned { get; init; }
 

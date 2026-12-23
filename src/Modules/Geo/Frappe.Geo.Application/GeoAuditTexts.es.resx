@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="action.get_country" xml:space="preserve">
+    <value>Ver un país</value>
+  </data>
+  <data name="action.get_division" xml:space="preserve">
+    <value>Ver una división de un país</value>
+  </data>
+  <data name="action.get_locality" xml:space="preserve">
+    <value>Ver una localidad</value>
+  </data>
+  <data name="action.list_countries" xml:space="preserve">
+    <value>Listar los países</value>
+  </data>
+  <data name="action.list_currencies" xml:space="preserve">
+    <value>Listar las monedas</value>
+  </data>
+  <data name="action.list_divisions" xml:space="preserve">
+    <value>Listar las divisiones de un país</value>
+  </data>
+  <data name="action.list_holidays" xml:space="preserve">
+    <value>Listar los feriados</value>
+  </data>
+  <data name="action.list_languages" xml:space="preserve">
+    <value>Listar los idiomas</value>
+  </data>
+  <data name="action.list_localities" xml:space="preserve">
+    <value>Listar las localidades</value>
+  </data>
+  <data name="action.refresh_holidays" xml:space="preserve">
+    <value>Actualizar los feriados</value>
+  </data>
+  <data name="action.resolve_address" xml:space="preserve">
+    <value>Resolver una dirección</value>
+  </data>
+  <data name="action.suggest_addresses" xml:space="preserve">
+    <value>Sugerir direcciones</value>
+  </data>
+  <data name="resource.holiday_calendar" xml:space="preserve">
+    <value>Calendario de feriados</value>
+  </data>
+</root>

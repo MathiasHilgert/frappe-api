@@ -40,6 +40,8 @@ again from the command as it is now: [add an endpoint](add-an-endpoint.md).
 - Time comes from `TimeProvider`.
 - What it changes is audited by itself, under its name: `orders.place_order`. Before renaming the class, keep the old name
   with `[Audited(Name = "place_order")]`: the history is searched by it, and `actions.verified.txt` shows the change.
+- A person reads its text and not its name. `just new` writes the English one in `<Module>AuditTexts.resx` and leaves the
+  Spanish one marked: write it, in the infinitive, since it also names what was refused.
 - Why it is done, when somebody writes it, goes to `IAuditNote.Because`.
 - A command somebody comes in, goes out or proves who they are with is `[Audited(Kind = AuditKind.Session)]`: its failures are
   recorded too. `IAuditNote.About` names the account they tried, and `IAuditNote.ProvedToBe` who it was once they proved it.

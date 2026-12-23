@@ -29,6 +29,7 @@ internal static class QueryGenerator
                 NumberedListQueryGenerator.Generate(files, aggregate, name);
             else
                 ListQueryGenerator.Generate(files, aggregate, name);
+            AuditTextFiles.AddAction(files, aggregate.Module, name);
             return;
         }
 
@@ -42,6 +43,7 @@ internal static class QueryGenerator
                 $"'{name}' reads one, so it has no pages. Only a List query takes --paging."
             );
 
+        AuditTextFiles.AddAction(files, aggregate.Module, name);
         Application(files, aggregate, name);
         Service(files, aggregate, name);
         Fake(files, aggregate, name);

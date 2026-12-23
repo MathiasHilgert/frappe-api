@@ -43,6 +43,7 @@ internal static class ModuleGenerator
 
         Projects(files, module);
         Code(files, module);
+        AuditTextFiles.Create(files, module);
         Tests(files, module);
         Register(files, module, owner);
         return module;

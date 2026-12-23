@@ -30,6 +30,7 @@ It provides what every business module needs (tenant isolation, messaging, jobs,
 first module is Geo: the catalogue of countries, their divisions and localities, currencies and languages every
 business reads, the holidays of each place, and address suggestions. The second is
 Identity: the accounts of people, who register and sign in with a mail address and a password, their sessions, their profile, and the terms they accept.
+The third is Audit: who did what, when and to what in a business, for whoever may read it.
 `tests/Reference/Widgets` is a complete sample module.
 
 ## Architecture

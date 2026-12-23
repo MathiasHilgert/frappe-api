@@ -5,6 +5,7 @@ using Frappe.Widgets.Domain.Widgets.Events;
 
 namespace Frappe.Widgets.Domain.Widgets;
 
+[AuditReadBy("widgets.widget.view")]
 internal sealed class Widget : AggregateRoot<WidgetId>
 {
     private readonly List<WidgetPart> _parts = [];
