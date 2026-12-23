@@ -1,3 +1,4 @@
+using Frappe.Identity.Application.PasswordResets.ConfirmPasswordReset;
 using Frappe.Identity.Application.Ports;
 using Frappe.Identity.Domain.PasswordResets;
 using Frappe.Identity.Domain.Subjects;
@@ -22,6 +23,23 @@ internal sealed class PasswordResetRepository(IdentityDbContext context, IPerson
         );
 #pragma warning restore RS0030
         return await GetAsync(id, cancellationToken);
+    }
+
+    // A join, which takes no null for equal to another. A comparison would, and PostgreSQL then reads every account: the
+    // time of an address that has none would tell.
+    public Task<ResetTarget?> FindTargetAsync(PasswordResetId id, CancellationToken cancellationToken)
+    {
+        var resetEmail = PersonalColumns.Lookup(nameof(PasswordReset.Email));
+        var accountEmail = PersonalColumns.Lookup(nameof(Account.Email));
+        return (
+            from reset in context.PasswordResets.AsNoTracking()
+            where reset.Id == id
+            join subject in context.Subjects
+                on EF.Property<byte[]>(reset, resetEmail) equals EF.Property<byte[]>(subject.Account!, accountEmail)
+                into owners
+            from owner in owners.DefaultIfEmpty()
+            select new ResetTarget(owner == null ? null : (SubjectId?)owner.Id)
+        ).FirstOrDefaultAsync(cancellationToken);
     }
 
     // Where they are: there may be many, and nobody else writes this of them.

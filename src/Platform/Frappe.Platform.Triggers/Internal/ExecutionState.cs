@@ -51,6 +51,9 @@ internal sealed partial class ExecutionState(ILogger<ExecutionState> logger)
 
     public IReadOnlyList<AuditSubject> Subjects => _subjects;
 
+    /// <summary>Whether a failure is one of somebody who tried to come in.</summary>
+    public bool IsTryToComeIn { get; private set; }
+
     public string? MessageId { get; private set; }
 
     public string? CorrelationId { get; private set; }
@@ -99,6 +102,8 @@ internal sealed partial class ExecutionState(ILogger<ExecutionState> logger)
         if (!_subjects.Contains(subject))
             _subjects.Add(subject);
     }
+
+    public void TriesToComeIn() => IsTryToComeIn = true;
 
     public void ProvedToBe(Actor actor)
     {

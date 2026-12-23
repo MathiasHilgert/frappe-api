@@ -159,6 +159,21 @@ public sealed class AuditNoticeTests
     }
 
     [Test]
+    public async Task ChangeThatIsAlsoATryToComeIn_IsToldWhenItFails_FromTheMomentItIsOne()
+    {
+        await using var harness = new PipelineHarness();
+
+        await RunAsync<AssembleWidget>(harness, "assembled", note => note.TriesToComeIn());
+        await RunAsync<AssembleWidget>(harness, WidgetErrors.NoParts);
+        await RunAsync<AssembleWidget>(harness, PlatformErrors.DependencyUnavailable, note => note.TriesToComeIn());
+        await Assert.That(harness.Audit.Notices).IsEmpty();
+
+        await RunAsync<AssembleWidget>(harness, WidgetErrors.NoParts, note => note.TriesToComeIn());
+
+        await Assert.That(harness.Audit.Notices.Single().Kind).IsEqualTo(AuditNoticeKind.FailedSession);
+    }
+
+    [Test]
     public async Task OutageOfOurs_AndARequestThatMakesNoSense_AreNoTryToComeIn()
     {
         await using var harness = new PipelineHarness();

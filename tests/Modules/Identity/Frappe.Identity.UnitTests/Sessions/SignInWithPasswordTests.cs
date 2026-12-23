@@ -181,6 +181,8 @@ public sealed class SignInWithPasswordTests
         public void About<TAggregate>(string id)
             where TAggregate : IAggregateRoot => Tried.Add($"{typeof(TAggregate).Name}:{id}");
 
+        public void TriesToComeIn() => throw new NotSupportedException();
+
         public void ProvedToBe(Actor actor) => Proved.Add(actor);
 
         public Task<PasswordVerdict> VerifyAsync(

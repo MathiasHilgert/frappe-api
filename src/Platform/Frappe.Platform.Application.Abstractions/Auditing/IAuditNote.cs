@@ -23,6 +23,13 @@ public interface IAuditNote
         where TAggregate : IAggregateRoot;
 
     /// <summary>
+    /// That a change is also a way to come in, from here on: a failure is recorded as one of somebody who tried to. What
+    /// goes well is a change like any other. A command that does nothing but let somebody in says so with
+    /// <see cref="AuditKind.Session"/>.
+    /// </summary>
+    void TriesToComeIn();
+
+    /// <summary>
     /// Who somebody that came with no session turned out to be, once they proved it. What they do from there is theirs in
     /// the audit, and nothing is authorized with it. It says nothing of whoever came with a session.
     /// </summary>

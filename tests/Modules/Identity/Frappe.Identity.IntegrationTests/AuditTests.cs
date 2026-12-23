@@ -124,6 +124,57 @@ public sealed class AuditTests(IdentityApp app)
     }
 
     [Test]
+    public async Task WrongCodeOfAReset_IsAFailureToComeIn_AndTheRightOneIsAChangeOfThePassword()
+    {
+        var person = await app.SignedUpAsync(PatientAllowance.Prefix);
+        using var client = app.Http();
+        // Of its own: the ones of nobody are the same from one address, and only the first are written.
+        client.DefaultRequestHeaders.Add(ConnectsFrom.Header, "198.51.100.24");
+        var reset = await client.ForgottenAsync(person.Email);
+        var ofNobody = await client.ForgottenAsync(RegistrationSteps.NewAddress(PatientAllowance.Prefix));
+        var code = await app.CodeAsync(person.Email, mails: 2);
+
+        using var wrong = await client.ResetAsync(reset, RegistrationSteps.Wrong(code));
+        using var unknown = await client.ResetAsync(ofNobody, "000000");
+        using var none = await client.ResetAsync(Guid.NewGuid(), "000000");
+        using var leaked = await client.ResetAsync(reset, code, LeaksServer.Leaked);
+        using var right = await client.ResetAsync(reset, code);
+        right.EnsureSuccessStatusCode();
+
+        var (_, known) = await FailureAsync(wrong);
+        var (_, stranger) = await FailureAsync(unknown);
+        await Assert.That(known).IsEqualTo($"access|session|failure|anonymous||identity.subject:{person.Id}");
+        await Assert.That(stranger).IsEqualTo("access|session|failure|anonymous||");
+
+        // There is no reset to try, and a password that is refused is no try: the code was not looked at.
+        await Assert.That(await CountOfAsync(none)).IsEqualTo(0);
+        await Assert.That(await CountOfAsync(leaked)).IsEqualTo(0);
+
+        var changed = await app.ScalarAsAuditorAsync<string>(
+            $"SELECT string_agg(concat_ws('|', stream, kind, result), ',') FROM platform.audit_entries WHERE actor_id = '{person.Id}' AND action = 'identity.confirm_password_reset'"
+        );
+        await Assert.That(changed).IsEqualTo("activity|change|success");
+    }
+
+    [Test]
+    public async Task ResetThatIsSpent_StillSaysWhichAccountIsTried()
+    {
+        var person = await app.SignedUpAsync(PatientAllowance.Prefix);
+        using var client = app.Http();
+        var reset = await client.ForgottenAsync(person.Email);
+        await app.ExecuteAsOwnerAsync(
+            $"UPDATE identity.password_resets SET code_tries = ARRAY(SELECT gen_random_uuid() FROM generate_series(1, 5)) WHERE id = '{reset}'"
+        );
+
+        using var spent = await client.ResetAsync(reset, "000000");
+        using var again = await client.ResetAsync(reset, "000000");
+
+        await Assert.That(await spent.CodeOfProblemAsync()).IsEqualTo("identity.code.spent");
+        var (_, told) = await FailureAsync(again);
+        await Assert.That(told).IsEqualTo($"access|session|failure|anonymous||identity.subject:{person.Id}");
+    }
+
+    [Test]
     public async Task ProofThatFails_IsOfWhoeverHoldsTheSession()
     {
         var person = await app.SignedUpAsync();

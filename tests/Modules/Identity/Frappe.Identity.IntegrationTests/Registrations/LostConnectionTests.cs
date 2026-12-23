@@ -262,7 +262,8 @@ public sealed class LostConnectionTests(LostConnectionApp app)
             await Assert.That(await wrong.CodeOfProblemAsync()).IsEqualTo("identity.code.rejected");
         }
 
-        app.LoseTheAnswerOf(commit: 1);
+        // The first commit is the one that reads whose reset it is; the second one is of the try.
+        app.LoseTheAnswerOf(commit: 2);
         using var confirmed = await client.ResetAsync(reset, code, LeaksServer.LeakedLater());
 
         await Assert.That(confirmed.StatusCode).IsEqualTo(HttpStatusCode.Created);

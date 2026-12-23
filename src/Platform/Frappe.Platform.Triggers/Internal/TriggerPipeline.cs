@@ -201,7 +201,7 @@ internal sealed class TriggerPipeline(
                 return run.IsAuthorizerBroken ? null : AuditNoticeKind.Denied;
             case TriggerStatus.Succeeded when descriptor.IsDelicateRead:
                 return AuditNoticeKind.Read;
-            case TriggerStatus.Failed when descriptor.IsOfSession:
+            case TriggerStatus.Failed when descriptor.IsOfSession || run.State.IsTryToComeIn:
                 var read = outcome.Value is null ? default : verdict(outcome.Value);
                 var isOurs = outcome.Error is { } error ? error.Kind == ErrorKind.Unavailable : read.IsFault;
                 return isOurs || read.IsMalformed ? null : AuditNoticeKind.FailedSession;
