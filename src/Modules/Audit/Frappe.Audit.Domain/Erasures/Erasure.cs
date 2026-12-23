@@ -10,17 +10,21 @@ namespace Frappe.Audit.Domain.Erasures;
 /// </summary>
 internal sealed class Erasure : AggregateRoot<ErasureId>
 {
-    private Erasure(ErasureId id, AuditKey actorKind, AuditKey actorKey, DateTimeOffset startedAt)
+    private Erasure(ErasureId id, AuditKey actorKind, AuditKey actorKey, string signature, DateTimeOffset startedAt)
         : base(id)
     {
         ActorKind = actorKind;
         ActorKey = actorKey;
+        Signature = signature;
         StartedAt = startedAt;
     }
 
     public AuditKey ActorKind { get; private set; }
 
     public AuditKey ActorKey { get; private set; }
+
+    /// <summary>Made with the key of the seals: whoever can only write in the database cannot say somebody was erased.</summary>
+    public string Signature { get; private set; }
 
     public DateTimeOffset StartedAt { get; private set; }
 
@@ -30,8 +34,8 @@ internal sealed class Erasure : AggregateRoot<ErasureId>
     /// <summary>When nothing of them was left.</summary>
     public DateTimeOffset? ErasedAt { get; private set; }
 
-    public static Erasure Start(AuditKey kind, AuditKey key, DateTimeOffset now) =>
-        new(ErasureId.New(), kind, key, now);
+    public static Erasure Start(ErasureId id, AuditKey kind, AuditKey key, string signature, DateTimeOffset now) =>
+        new(id, kind, key, signature, now);
 
     /// <summary>Says that it is done. Said again, it changes nothing.</summary>
     public void Finish(long entries, DateTimeOffset now)

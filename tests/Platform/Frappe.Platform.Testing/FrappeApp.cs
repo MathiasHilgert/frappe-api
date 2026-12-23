@@ -555,6 +555,8 @@ public abstract class FrappeApp(IEnumerable<IModule> modules) : IAsyncDisposable
             [$"{WebhookOptions.Section}:CurrentKeyId"] = "k1",
             ["ConnectionStrings:Relay"] = RuntimeConnectionString,
             [$"{AuditorOptions.Section}:ConnectionString"] = AuditorConnectionString,
+            [$"{AuditSealOptions.Section}:SigningKey"] = RandomKey(),
+            [$"{AuditSealOptions.Section}:Bucket"] = "frappe",
             [$"{LocalizationOptions.Section}:Supported:0"] = "es",
             [$"{LocalizationOptions.Section}:Supported:1"] = "es-AR",
             [$"{LocalizationOptions.Section}:Supported:2"] = "es-MX",

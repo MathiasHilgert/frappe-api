@@ -1,6 +1,8 @@
 using Frappe.Audit.Application.Entries;
+using Frappe.Audit.Application.Seals;
 using Frappe.Audit.Infrastructure.Persistence;
 using Frappe.Audit.Infrastructure.Retention;
+using Frappe.Audit.Infrastructure.Seals;
 using Frappe.Platform.Modules;
 using Frappe.Platform.Persistence;
 using Microsoft.Extensions.Configuration;
@@ -19,6 +21,14 @@ public sealed class AuditModule : IModule
         ArgumentNullException.ThrowIfNull(module);
         module.AddDbContext<AuditDbContext>();
         module.Services.TryAddScoped<EntryPresenter>();
+        module.Services.TryAddScoped<SealCopier>();
+        module.Services.TryAddScoped<SealCheck>();
+
+        // Validated when first read, not on start: only the Jobs host seals, and it is told where.
+        module.Services.AddOptions<SealCopyOptions>().Bind(module.Configuration.GetSection(SealCopyOptions.Section));
+        module.Services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<SealCopyOptions>, SealCopyOptionsValidator>()
+        );
         module
             .Services.AddOptions<RetentionOptions>()
             .Bind(module.Configuration.GetSection(RetentionOptions.Section))

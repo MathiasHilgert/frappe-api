@@ -22,6 +22,7 @@ public sealed class PersistenceModelTests
     [
         "audit.erasures: Private",
         "audit.purges: Private",
+        "audit.verifications: Private",
         "geo.countries: ReadOnly",
         "geo.country_currencies: ReadOnly",
         "geo.country_time_zones: ReadOnly",

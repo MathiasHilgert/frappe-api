@@ -617,6 +617,34 @@ groups:
           severity: ticket
         annotations:
           summary: "The upkeep of the audit is behind: {{ $labels.frappe_audit_upkeep }}."
+      - alert: FrappeAuditSealBroken
+        expr: |-
+          sum by () ((frappe_audit_seal_broken_total unless last_over_time(frappe_audit_seal_broken_total[1h] offset 1h)) or increase(frappe_audit_seal_broken_total[1h])) > 0
+        for: 0m
+        labels:
+          severity: page
+        annotations:
+          summary: "The audit is not what was sealed: run verify-audit before anything else is written."
+      - alert: FrappeAuditUnsealed
+        expr: |-
+          time() - max(last_over_time(frappe_audit_seal_sealed_seconds[7d])) > 10800
+            or absent_over_time(frappe_audit_seal_sealed_seconds[7d])
+              and on() count(last_over_time(frappe_platform_job_ticks_total[2h] offset 3h))
+        for: 10m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "What was written in the audit in the last three hours is in no seal."
+      - alert: FrappeAuditUnverified
+        expr: |-
+          time() - max(last_over_time(frappe_audit_seal_verified_seconds[7d])) > 129600
+            or absent_over_time(frappe_audit_seal_verified_seconds[7d])
+              and on() count(last_over_time(frappe_platform_job_ticks_total[2h] offset 26h))
+        for: 1h
+        labels:
+          severity: ticket
+        annotations:
+          summary: "Nobody has found the audit whole for more than a day and a half."
   - name: frappe-geo
     rules:
       - alert: FrappeGeoAddressCapNear

@@ -113,6 +113,7 @@ public static class FrappeDefaultsExtensions
         builder.Services.AddHostedService<TenantDirectoryCheck>();
         builder.Services.AddFrappeScheduler(builder.Configuration);
         builder.Services.AddOptions<AuditorOptions>().ValidateOnStart();
+        builder.Services.AddOptions<AuditSealOptions>().ValidateOnStart();
         builder.Services.AddScoped<OperatorOutput>();
         builder.Services.AddScoped<IOperatorOutput>(provider => provider.GetRequiredService<OperatorOutput>());
     }

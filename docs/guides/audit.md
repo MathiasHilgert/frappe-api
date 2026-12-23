@@ -43,11 +43,71 @@ A rotated key of personal data reaches the audit too: `platform.reencrypt_person
 current one. The old one may be retired once that job succeeds and two days have passed: what repeats waits that long at most
 to be told, encrypted with the key it was written with.
 
+## How anybody can tell that nobody changed it
+
+Every hour a job seals what was written since the last time, also when it is nothing: it signs how many entries there were in
+each month and a digest of them, with a key the database never sees. Each seal names the one before, and a copy goes to the blob
+store, `platform/audit/seals/0000000042.json` in the bucket of `Audit:Seals:Bucket`, written once and never replaced. An entry
+that commits late falls in the next seal: it goes by the transactions, and never by the clock.
+
+Every day another job reads again what the last day of seals covers, twenty-four older ones at random, and the ones that did not
+hold the last time. Two things may be missing and break nothing:
+
+- **What was kept for long enough.** Each seal signs what was over by the settings of that day, so nobody can say in the database
+  that a month had ended.
+- **What was personal of somebody who was erased.** Each erasure is signed with the same key, so writing one down in the database
+  explains nothing. `verify-audit` says whose data was missing for that: each of them is in `show-platform-audit`.
+
+`verify-audit` ends well when it could look, whatever it found: what it says is `isWhole`, in its last line. For a script,
+`... | tail -1 | jq --exit-status .isWhole`. It tells twenty things of each seal at most, and says when there are more.
+
+An entry written today with a day of before is told as `dated`. `sealedUntil` says until when everything is in a seal: a
+transaction that stays open leaves what came after it for later. **What no seal can tell** is whether an entry was true when it was
+written: whoever has the database can add one of right now.
+
+- **The bucket** is one of its own in production, where nothing can be changed or deleted for as long as the audit is kept. With
+  the credentials of the store and without that, somebody could take the copies away, and only that would be seen.
+- **The key**, `Audit:Seals:SigningKey`, is kept where the backups of the database are not: whoever has both can write another
+  history. It is never changed, or every seal of before would be taken for a forged one.
+- **With nothing of the platform**, anybody checks a copy with the public key that `verify-audit` shows. Keep it from a day you
+  trust: whoever changes the audit may also change what the command shows.
+
+```sh
+docker compose --profile apps run --rm jobs verify-audit --reason "Public key" --by Eva \
+  | tail -1 | jq --raw-output .publicKey > public.pem
+jq --join-output .text 0000000042.json > seal.json
+jq --raw-output .signature 0000000042.json | base64 --decode > seal.sig
+openssl dgst -sha256 -verify public.pem -signature seal.sig seal.json
+```
+
+### After a backup is restored
+
+The transactions of a database restored from a dump count again, and one taken back to an earlier moment lost its last seals.
+`pg_upgrade` makes another database too. The job stops and says so, and nothing is sealed until somebody starts again:
+
+1. Stop every host.
+2. `verify-audit --from 1`, and keep what it says. `restored` and `copy_ahead` are what is expected. After an earlier moment, so is
+   `count` with fewer entries in the seals that were lost, and nothing left in the later ones. `content`, or anything in the
+   other seals, was changed by somebody.
+3. `start-audit-again`. It compares everything once more, and one seal covers all there is. That seal signs how many did not
+   hold, lost ones too: the database cannot tell an entry that was lost from one that was taken. `verify-audit` tells it as `before`
+   from then on, and wakes nobody up for it. Its copy is made by the next run of the job.
+4. Start the hosts.
+
+It is refused when nothing went back. The seals of a database that is no more cannot be compared again: `onlySigned` says how many
+were checked only by their signature.
+
+When the last seal itself was changed, nothing goes on from it. Put `text` and `signature` back in `platform.audit_seals` from its
+copy, as the owner. One that has no copy and is not signed was never a seal: delete it.
+
 ## When it is not well
 
 | Alert | Says | Do |
 | --- | --- | --- |
-| `FrappeAuditEntriesLost` | Something happened and its entry was lost: a refusal, a failure to come in, or how many times | Look at the log of the audit in the hosts, and at PostgreSQL and Valkey. What was lost is not written again: say it to whoever trusts the audit |
+| `FrappeAuditEntriesLost` | Something happened and its entry was lost: a refusal, a failure to come in, or how many times | Look at the log of the audit in the hosts, and at PostgreSQL and Valkey. What was lost is not written again: say it to whoever trusts the audit. When Valkey lost how many times, the entry says how many are known, one at least |
+| `FrappeAuditSealBroken` | The audit is not what was sealed. It is also told with `audit.seal.broken` | Run `verify-audit --from 1`: it says which seal, which month, and which entry when it is one. Compare with a backup of before. It wakes somebody up once for each seal. Nothing puts it right by itself, so `FrappeAuditUnverified` stays until somebody does |
+| `FrappeAuditUnverified` | Nobody has found it whole for a day and a half: it is broken, or the job of each day does not run | Look at the job `audit.verify_audit` |
+| `FrappeAuditUnsealed` | What was written in the last three hours is in no seal: the job is refused, as after a backup is restored, or a transaction stays open | Look at the job `audit.seal_audit`: what it was refused with says what to do. If it goes well, look for the oldest one in `pg_stat_activity` |
 | `FrappeAuditLate` | `purge`: a period is over and has not gone for a day. `room`: there is none for the month to come | Look for a query that never ends on `platform.audit_entries`: a period waits for it |
 
 `frappe.audit.store.size` and `frappe.audit.store.oldest` say what it takes and how far back it goes.
@@ -60,6 +120,8 @@ They run in the Jobs host ([how](../recipes/add-an-operator-command.md)). Every 
 | --- | --- |
 | See the audit of a business | `show-audit --tenant <id>` |
 | See what is of none: accounts, sessions, these commands | `show-platform-audit` |
+| Tell whether it is what was sealed | `verify-audit`, with `--from 1` for all of it |
+| Seal again after a backup is restored | `start-audit-again` |
 | Empty it of what is personal of somebody | `erase-from-audit --actor-type person --actor-id <id>` |
 
 - The two that show take `--from`, `--to`, `--actor-type`, `--actor-id`, `--target-type`, `--target-id`, `--action`, `--kind`

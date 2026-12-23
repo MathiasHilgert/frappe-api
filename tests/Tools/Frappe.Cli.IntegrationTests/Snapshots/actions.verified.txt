@@ -5,7 +5,10 @@ audit.inspect_platform_trail: delicate read
 audit.inspect_trail: change
 audit.keep_periods: change
 audit.list_audit_entries: delicate read
+audit.seal_audit: change
+audit.start_audit_again: change
 audit.start_erasure: change
+audit.verify_audit: change
 geo.get_country: only when it is refused
 geo.get_division: only when it is refused
 geo.get_locality: only when it is refused

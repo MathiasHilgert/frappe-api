@@ -40,6 +40,20 @@ internal static class AuditMigrator
         FROM unnest($4::text[]) AS name, acting
         WHERE who = $1 AND has_function_privilege(role, 'platform.' || name, 'EXECUTE')
         UNION
+        SELECT 'platform.audit_seals can be reached by ' || $1
+        FROM acting
+        WHERE who = $1 AND (
+            has_table_privilege(role, 'platform.audit_seals', 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN')
+            OR has_any_column_privilege(role, 'platform.audit_seals', 'SELECT, INSERT, UPDATE, REFERENCES')
+        )
+        UNION
+        SELECT 'platform.audit_seals can be changed by ' || $2
+        FROM acting
+        WHERE who = $2 AND (
+            has_table_privilege(role, 'platform.audit_seals', 'UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN')
+            OR has_any_column_privilege(role, 'platform.audit_seals', 'UPDATE, REFERENCES')
+        )
+        UNION
         SELECT $1 || ' can act as ' || $2 WHERE pg_has_role($1, $2, 'MEMBER')
         """;
 
@@ -72,6 +86,15 @@ internal static class AuditMigrator
         await ExecuteAsync(
             connection,
             $"""
+            REVOKE ALL ON {PlatformSchema.Name}.{AuditSchema.Seals} FROM PUBLIC, {runtime}, {auditor};
+            GRANT SELECT, INSERT ON {PlatformSchema.Name}.{AuditSchema.Seals} TO {auditor};
+            """,
+            cancellationToken
+        );
+
+        await ExecuteAsync(
+            connection,
+            $"""
             GRANT USAGE ON SCHEMA {PlatformSchema.Name} TO {auditor};
             SELECT {PlatformSchema.Name}.audit_add_periods({AuditSchema.MonthsAhead});
             """,
@@ -86,16 +109,19 @@ internal static class AuditMigrator
         NpgsqlConnection connection,
         CancellationToken cancellationToken
     ) =>
-        await ReadAsync(
-            connection,
-            """
-            SELECT relation.relname::text FROM unnest($1::text[]) AS parent,
-                 pg_partition_tree(('platform.' || parent)::regclass) AS tree JOIN pg_class AS relation ON relation.oid = tree.relid
-            """,
-            cancellationToken,
-            // One value that is an array, and not an array of values.
-            (object)AuditSchema.Tables.ToArray()
-        );
+        [
+            AuditSchema.Seals,
+            .. await ReadAsync(
+                connection,
+                """
+                SELECT relation.relname::text FROM unnest($1::text[]) AS parent,
+                     pg_partition_tree(('platform.' || parent)::regclass) AS tree JOIN pg_class AS relation ON relation.oid = tree.relid
+                """,
+                cancellationToken,
+                // One value that is an array, and not an array of values.
+                (object)AuditSchema.Tables.ToArray()
+            ),
+        ];
 
     /// <summary>The auditor runs every function but the one the others use to take the tables: nobody calls it but the owner.</summary>
     private static string RightsToRun(string runtime, string auditor) =>

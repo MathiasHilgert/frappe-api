@@ -7,6 +7,7 @@ using Frappe.Platform.Persistence.Internal.Audit;
 using Frappe.Platform.Persistence.Internal.Personal;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Npgsql;
 
 namespace Frappe.Platform.Persistence.Tests;
 
@@ -135,6 +136,36 @@ public sealed class AuditRepetitionsTests
         store.CountersAreDown = true;
 
         await Assert.That(await ReadAsync(store)).IsNull();
+    }
+
+    /// <summary>
+    /// The store keeps a count for two days, so with it down for longer there is nothing to wait for: what is told later than
+    /// that would be taken for an entry somebody wrote for a day of before.
+    /// </summary>
+    [Test]
+    [Arguments(47, 1)]
+    [Arguments(49, 0)]
+    public async Task CounterThatDoesNotAnswerForTwoDays_IsWaitedForNoMore(int hours, int left)
+    {
+        FakeRepetitionStore store = new();
+        await CountAsync(store, Entry());
+        store.CountersAreDown = true;
+        using LostEntries lost = new("denied");
+        await using var nowhere = NpgsqlDataSource.Create("Host=nowhere.invalid");
+        Clock clock = new(store.Tallies[0].DueAt.AddHours(hours));
+        TellRepetitionsJob job = new(
+            store,
+            Repetitions(store),
+            new(nowhere, new(Protector(), clock)),
+            clock,
+            NullLogger<TellRepetitionsJob>.Instance
+        );
+
+        var told = await job.Run(new(clock.GetUtcNow()), CancellationToken.None);
+
+        await Assert.That(told.IsFailure).IsTrue();
+        await Assert.That(store.Tallies.Count).IsEqualTo(left);
+        await Assert.That(lost.Count).IsEqualTo(1 - left);
     }
 
     [Test]
@@ -340,7 +371,17 @@ public sealed class AuditRepetitionsTests
     private static ValueTask<(AuditEntry Entry, bool IsLost)?> ReadAsync(FakeRepetitionStore store) =>
         Repetitions(store).ReadAsync(store.Tallies.Single(), CancellationToken.None);
 
-    private static AuditRepetitions Repetitions(FakeRepetitionStore store, TimeSpan? window = null, byte key = 0)
+    private static AuditRepetitions Repetitions(FakeRepetitionStore store, TimeSpan? window = null, byte key = 0) =>
+        new(
+            store,
+            store,
+            store,
+            Protector(key),
+            Options.Create(new AuditRepetitionOptions { Window = window ?? TimeSpan.FromMinutes(10) }),
+            NullLogger<AuditRepetitions>.Instance
+        );
+
+    private static PersonalDataProtector Protector(byte key = 0)
     {
         PersonalDataOptions keys = new()
         {
@@ -348,14 +389,12 @@ public sealed class AuditRepetitionsTests
             LookupKey = Convert.ToBase64String([.. Enumerable.Repeat(key, 32)]),
         };
         keys.Keys["k1"] = Convert.ToBase64String(new byte[32]);
-        return new(
-            store,
-            store,
-            store,
-            new PersonalDataProtector(Options.Create(keys)),
-            Options.Create(new AuditRepetitionOptions { Window = window ?? TimeSpan.FromMinutes(10) }),
-            NullLogger<AuditRepetitions>.Instance
-        );
+        return new(Options.Create(keys));
+    }
+
+    private sealed class Clock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
     }
 
     /// <summary>The entries of a kind this test lost.</summary>

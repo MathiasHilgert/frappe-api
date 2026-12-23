@@ -32,7 +32,9 @@ internal sealed class EraseActorCommand(ICommandHandler<Command, Result<long>> h
             return erased.Error;
 
         output.WriteLine(
-            $"{erased.Value} entries were theirs. What they did stays, with their id, and so does what others wrote about them."
+            erased.Value == 0
+                ? "0 entries were theirs. If there should be some, look at the kind and the id: they are as the audit shows them, like person."
+                : $"{erased.Value} entries were theirs. What they did stays, with their id, and so does what others wrote about them."
         );
         return Result.Success;
     }

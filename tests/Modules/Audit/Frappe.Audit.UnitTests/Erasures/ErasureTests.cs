@@ -13,10 +13,11 @@ public sealed class ErasureTests
     [Test]
     public async Task ErasureThatStarted_SaysOfWhom_AndTellsNobodyYet()
     {
-        var erasure = Erasure.Start(Kind, Key, Now);
+        var erasure = Erasure.Start(ErasureId.New(), Kind, Key, "signed", Now);
 
         await Assert.That(erasure.ActorKind).IsEqualTo(Kind);
         await Assert.That(erasure.ActorKey).IsEqualTo(Key);
+        await Assert.That(erasure.Signature).IsEqualTo("signed");
         await Assert.That(erasure.StartedAt).IsEqualTo(Now);
         await Assert.That(erasure.Entries).IsNull();
         await Assert.That(erasure.ErasedAt).IsNull();
@@ -26,7 +27,7 @@ public sealed class ErasureTests
     [Test]
     public async Task ErasureThatFinished_IsToldOnce()
     {
-        var erasure = Erasure.Start(Kind, Key, Now);
+        var erasure = Erasure.Start(ErasureId.New(), Kind, Key, "signed", Now);
 
         erasure.Finish(entries: 3, Now.AddMinutes(1));
         erasure.Finish(entries: 0, Now.AddMinutes(2));

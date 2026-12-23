@@ -196,6 +196,9 @@ services:
       <<: *host-environment
       # The role that looks after the audit. No other host is given it.
       Audit__Auditor__ConnectionString: Host=postgres;Port=5432;Database=frappe;Username=frappe_auditor;Password=${POSTGRES_AUDITOR_PASSWORD:?set it from the secret store}
+      # The key the audit is sealed with, kept apart from the backups of the database, and where a copy of each seal goes.
+      Audit__Seals__SigningKey: ${Audit__Seals__SigningKey:?set it from the secret store}
+      Audit__Seals__Bucket: ${AUDIT_SEALS_BUCKET:?set a bucket of its own, where nothing can be changed or deleted}
       # The job store takes locks that outlive a transaction's pooling, so it never goes through PgBouncer.
       Scheduler__ConnectionString: Host=postgres;Port=5432;Database=frappe;Username=frappe_runtime;Password=${POSTGRES_RUNTIME_PASSWORD:?set it from the secret store}
     depends_on:

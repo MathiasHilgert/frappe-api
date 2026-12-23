@@ -33,8 +33,17 @@
   <data name="action.list_audit_entries" xml:space="preserve">
     <value>Search the audit</value>
   </data>
+  <data name="action.seal_audit" xml:space="preserve">
+    <value>Seal what the audit has</value>
+  </data>
+  <data name="action.start_audit_again" xml:space="preserve">
+    <value>Seal the audit again after a restored backup</value>
+  </data>
   <data name="action.start_erasure" xml:space="preserve">
     <value>Write down that somebody will be erased from the audit</value>
+  </data>
+  <data name="action.verify_audit" xml:space="preserve">
+    <value>Compare the audit with its seals</value>
   </data>
   <data name="resource.entry" xml:space="preserve">
     <value>Entry of the audit</value>
@@ -47,5 +56,8 @@
   </data>
   <data name="resource.purge" xml:space="preserve">
     <value>End of a period of the audit</value>
+  </data>
+  <data name="resource.verification" xml:space="preserve">
+    <value>Verification of the audit</value>
   </data>
 </root>

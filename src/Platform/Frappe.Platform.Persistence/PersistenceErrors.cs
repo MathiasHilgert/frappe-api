@@ -27,6 +27,31 @@ public static class PersistenceErrors
             "Some repeated entries of the audit could not be written. The next run tries again."
         );
 
+    /// <summary>The database was restored from a dump: its transactions count again, and nothing it says of them is known.</summary>
+    public static Error AuditChainWentBack { get; } =
+        Error.Conflict(
+            "platform.audit.chain_went_back",
+            "The transactions count again: this database was restored from a dump. Stop the hosts and run start-audit-again."
+        );
+
+    /// <summary>There is no reason to start again, and it would leave the older seals with nothing to be compared with.</summary>
+    public static Error AuditChainIsWhole { get; } =
+        Error.Conflict(
+            "platform.audit.chain_is_whole",
+            "The seals of the audit go on where they were: nothing went back."
+        );
+
+    /// <summary>Somebody is writing. What they write would be in no seal.</summary>
+    public static Error AuditInUse { get; } =
+        Error.Conflict("platform.audit.in_use", "Somebody is writing in the database: stop every host first.");
+
+    /// <summary>The last seal is not signed with this key, or it was changed: whatever it says would be signed again.</summary>
+    public static Error AuditSealUnreadable { get; } =
+        Error.Conflict(
+            "platform.audit.seal_unreadable",
+            "The last seal of the audit is not as it was signed. Run verify-audit, and put it back from its copy."
+        );
+
     /// <summary>Another unit of work changed the aggregate first: its version no longer matches.</summary>
     public static Error ConcurrencyConflict { get; } =
         Error.Conflict(ConcurrencyConflictCode, "The resource was changed by someone else. Reload it and try again.");

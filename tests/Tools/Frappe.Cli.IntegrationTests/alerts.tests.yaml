@@ -471,3 +471,71 @@ tests:
         exp_alerts:
           - exp_labels: { severity: ticket, frappe_audit_upkeep: purge }
             exp_annotations: { summary: "The upkeep of the audit is behind: purge." }
+
+  - name: the audit is not what was sealed
+    interval: 1m
+    input_series:
+      - series: 'frappe_audit_seal_broken_total{}'
+        values: "_x5 1x200"
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: FrappeAuditSealBroken
+        exp_alerts:
+          - exp_labels: { severity: page }
+            exp_annotations: { summary: "The audit is not what was sealed: run verify-audit before anything else is written." }
+
+  - name: one replica verified the audit yesterday and another one today
+    interval: 1h
+    input_series:
+      - series: 'frappe_audit_seal_verified_seconds{instance="a"}'
+        values: "0x80"
+      - series: 'frappe_audit_seal_verified_seconds{instance="b"}'
+        values: "_x30 108000x50"
+      - series: 'frappe_platform_job_ticks_total{frappe_job_name="platform.any"}'
+        values: "0+1x400"
+    alert_rule_test:
+      - { eval_time: 35h, alertname: FrappeAuditUnverified, exp_alerts: [] }
+      - { eval_time: 60h, alertname: FrappeAuditUnverified, exp_alerts: [] }
+      - eval_time: 72h
+        alertname: FrappeAuditUnverified
+        exp_alerts:
+          - exp_labels: { severity: ticket }
+            exp_annotations: { summary: "Nobody has found the audit whole for more than a day and a half." }
+      # The last time is further back than anybody looks, and it is not forgotten.
+      - eval_time: 300h
+        alertname: FrappeAuditUnverified
+        exp_alerts:
+          - exp_labels: { severity: ticket }
+            exp_annotations: { summary: "Nobody has found the audit whole for more than a day and a half." }
+
+  - name: a new installation has not had its first night, and another one never verified nor sealed the audit
+    interval: 1h
+    input_series:
+      - series: 'frappe_platform_job_ticks_total{frappe_job_name="platform.any"}'
+        values: "0+1x60"
+    alert_rule_test:
+      - { eval_time: 20h, alertname: FrappeAuditUnverified, exp_alerts: [] }
+      - { eval_time: 2h, alertname: FrappeAuditUnsealed, exp_alerts: [] }
+      - eval_time: 30h
+        alertname: FrappeAuditUnverified
+        exp_alerts:
+          - exp_labels: { severity: ticket }
+            exp_annotations: { summary: "Nobody has found the audit whole for more than a day and a half." }
+      - eval_time: 5h
+        alertname: FrappeAuditUnsealed
+        exp_alerts:
+          - exp_labels: { severity: ticket }
+            exp_annotations: { summary: "What was written in the audit in the last three hours is in no seal." }
+
+  - name: the audit was sealed each hour, and then nobody did
+    interval: 10m
+    input_series:
+      - series: 'frappe_audit_seal_sealed_seconds{instance="a"}'
+        values: "0x6 3600x6 7200x40"
+    alert_rule_test:
+      - { eval_time: 4h, alertname: FrappeAuditUnsealed, exp_alerts: [] }
+      - eval_time: 6h
+        alertname: FrappeAuditUnsealed
+        exp_alerts:
+          - exp_labels: { severity: ticket }
+            exp_annotations: { summary: "What was written in the audit in the last three hours is in no seal." }

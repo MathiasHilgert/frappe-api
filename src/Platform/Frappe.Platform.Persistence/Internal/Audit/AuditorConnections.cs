@@ -5,12 +5,15 @@ namespace Frappe.Platform.Persistence.Internal.Audit;
 
 /// <summary>
 /// The connections of the auditor role. They are made when somebody first asks for one: a host that has no connection
-/// string fails there, and says which setting it lacks.
+/// string fails there, and says which setting it lacks. What an operator means is not for the owner of the database to say:
+/// with a path of theirs, <c>=</c> could leave out what they do not want to be seen.
 /// </summary>
 internal sealed class AuditorConnections(IOptions<AuditorOptions> options) : IAsyncDisposable
 {
     private readonly Lazy<NpgsqlDataSource> _source = new(() =>
-        NpgsqlDataSource.Create(options.Value.ConnectionString)
+        NpgsqlDataSource.Create(
+            new NpgsqlConnectionStringBuilder(options.Value.ConnectionString) { SearchPath = "pg_catalog, pg_temp" }
+        )
     );
 
     public ValueTask<NpgsqlConnection> OpenAsync(CancellationToken cancellationToken) =>

@@ -74,6 +74,15 @@ BEGIN
 END;
 $$;
 
+-- What proves that the entries are as they were: one text for each hour, signed with a key the database never sees, and a copy
+-- of each outside. Only the auditor adds to it, and the application has no right on it.
+CREATE TABLE IF NOT EXISTS platform.audit_seals (
+    run bigint NOT NULL,
+    text text NOT NULL,
+    signature text NOT NULL,
+    CONSTRAINT pk_audit_seals PRIMARY KEY (run)
+);
+
 -- Asked for before it is made: CREATE INDEX IF NOT EXISTS stops every write to the table first, and looks afterwards.
 DO $$
 DECLARE
@@ -337,5 +346,22 @@ BEGIN
     FROM free WHERE origin.part = free.part AND origin.occurred_at = free.occurred_at AND origin.entry_id = free.entry_id;
     GET DIAGNOSTICS renewed = ROW_COUNT;
     RETURN renewed;
+END;
+$$;
+
+-- For a database that was restored from a dump: what it brought says transactions this one has not reached, and is moved
+-- before all of them. It touches nothing that was written here, so it cannot take an entry out of the seal that covers it.
+CREATE OR REPLACE FUNCTION platform.audit_bring_back(next xid8) RETURNS bigint
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    moved bigint;
+BEGIN
+    IF next < pg_snapshot_xmax(pg_current_snapshot()) THEN
+        RAISE EXCEPTION 'The transactions of this database are past % already.', next;
+    END IF;
+
+    UPDATE platform.audit_entries SET position = '1' WHERE position >= next;
+    GET DIAGNOSTICS moved = ROW_COUNT;
+    RETURN moved;
 END;
 $$;

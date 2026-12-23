@@ -200,6 +200,9 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       # The role that looks after the audit. No other host is given it.
       Audit__Auditor__ConnectionString: Host=postgres;Port=5432;Database=frappe;Username=frappe_auditor;Password=${POSTGRES_AUDITOR_PASSWORD:?run `just up` to create deploy/.env}
+      # The key the audit is sealed with, kept apart from the backups of the database, and where a copy of each seal goes.
+      Audit__Seals__SigningKey: ${Audit__Seals__SigningKey:?run `just up` to create deploy/.env}
+      Audit__Seals__Bucket: frappe
       # The job store takes locks that outlive a transaction's pooling, so it never goes through PgBouncer.
       Scheduler__ConnectionString: Host=postgres;Port=5432;Database=frappe;Username=frappe_runtime;Password=${POSTGRES_RUNTIME_PASSWORD:?run `just up` to create deploy/.env}
     depends_on:

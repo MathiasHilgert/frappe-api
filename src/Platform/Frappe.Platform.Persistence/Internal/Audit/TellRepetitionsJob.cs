@@ -36,9 +36,16 @@ internal sealed partial class TellRepetitionsJob(
         {
             try
             {
-                // Valkey does not answer. It may still have the counts, so they wait for it.
+                // Valkey does not answer. It may still have the counts, so they wait for it, and no longer than it keeps them.
                 if (await repetitions.ReadAsync(tally, cancellationToken) is not { } told)
-                    return PersistenceErrors.RepetitionsUntold;
+                {
+                    if (now - tally.DueAt < AuditRepetitions.Kept)
+                        return PersistenceErrors.RepetitionsUntold;
+
+                    await GiveUpAsync(tally, cancellationToken);
+                    untold++;
+                    continue;
+                }
 
                 // Its count stays for whoever tells it: the next run, when its note was changed in between.
                 if (!await store.TellAsync(tally, told.Entry, cancellationToken))
@@ -57,9 +64,7 @@ internal sealed partial class TellRepetitionsJob(
                 if (now - tally.DueAt < AuditRepetitions.Kept)
                     continue;
 
-                await tallies.DropAsync(tally.Id, cancellationToken);
-                AuditTelemetry.Lost(tally.Kind);
-                Log.GivenUp(logger, tally.Kind);
+                await GiveUpAsync(tally, cancellationToken);
             }
 
             await repetitions.ForgetAsync(tally, cancellationToken);
@@ -79,6 +84,13 @@ internal sealed partial class TellRepetitionsJob(
                 or CryptographicException
                 or FormatException
                 or JsonException;
+
+    private async Task GiveUpAsync(AuditTally tally, CancellationToken cancellationToken)
+    {
+        await tallies.DropAsync(tally.Id, cancellationToken);
+        AuditTelemetry.Lost(tally.Kind);
+        Log.GivenUp(logger, tally.Kind);
+    }
 
     private async IAsyncEnumerable<AuditTally> DueAsync(
         DateTimeOffset now,
