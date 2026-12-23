@@ -16,6 +16,9 @@ internal static class PlatformSchema
 
     public const string GlobalChanges = "global_changes";
 
+    /// <summary>What was repeated and the audit still has to tell. It waits there for minutes, and then it is gone.</summary>
+    public const string AuditTallies = "audit_tallies";
+
     /// <summary>Tenant-owned tables: each gets the tenant policy, enabled and forced, like a module's table.</summary>
     public static IReadOnlyList<string> TenantTables { get; } = [IdempotencyKeys, FeatureFlags];
 
@@ -40,7 +43,7 @@ internal static class PlatformSchema
     ];
 
     /// <summary>Every table the application reads and writes that carries no tenant policy, by exact name.</summary>
-    public static IReadOnlyList<string> ExemptTables { get; } = [.. SchedulerTables, DataProtectionKeys];
+    public static IReadOnlyList<string> ExemptTables { get; } = [.. SchedulerTables, DataProtectionKeys, AuditTallies];
 
     /// <summary>
     /// Tables the application adds rows to and never reads, changes or deletes: what they say is for whoever runs
@@ -85,6 +88,15 @@ internal static class PlatformSchema
             friendly_name text NULL,
             xml text NULL,
             CONSTRAINT pk_data_protection_keys PRIMARY KEY (id)
+        )
+        """,
+        $"""
+        CREATE TABLE IF NOT EXISTS {Name}.{AuditTallies} (
+            id text NOT NULL,
+            kind text NOT NULL,
+            note text NOT NULL,
+            due_at timestamptz NOT NULL,
+            CONSTRAINT pk_audit_tallies PRIMARY KEY (id)
         )
         """,
         // Who changed a row every business reads, until the audit replaced it. What it recorded stays.

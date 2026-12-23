@@ -293,6 +293,7 @@
           "EFCore.NamingConventions": "[11.0.0, )",
           "EntityFrameworkCore.Exceptions.PostgreSQL": "[11.0.0, )",
           "Frappe.Platform.Application.Abstractions": "[1.0.0, )",
+          "Frappe.Platform.Caching": "[1.0.0, )",
           "Frappe.Platform.Dependencies": "[1.0.0, )",
           "Frappe.Platform.Domain": "[1.0.0, )",
           "Frappe.Platform.Messaging": "[1.0.0, )",

@@ -78,8 +78,7 @@ public static class PersistenceServiceCollectionExtensions
         services.AddFrappeMessaging();
         services.AddJobs();
         services.TryAddSingleton<OutboxComposer>();
-        services.TryAddScoped<AuditTrail>();
-        services.TryAddSingleton<AuditWriter>();
+        services.AddAudit(configuration);
         services.TryAddScoped<PendingMessages>();
         services.TryAddScoped<IMessageSender>(provider => provider.GetRequiredService<PendingMessages>());
         services.TryAddScoped<IMessageScheduler>(provider => provider.GetRequiredService<PendingMessages>());
@@ -145,6 +144,24 @@ public static class PersistenceServiceCollectionExtensions
         services.TryAddSingleton<WebhookPayloadProtector>();
         services.TryAddScoped<IWebhookInbox, PostgresWebhookInbox>();
         services.TryAddSingleton<IWebhookStore, PostgresWebhookStore>();
+    }
+
+    private static void AddAudit(this IServiceCollection services, IConfiguration configuration)
+    {
+        services
+            .AddOptions<AuditRepetitionOptions>()
+            .Bind(configuration.GetSection(AuditRepetitionOptions.Section))
+            .ValidateOnStart();
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<AuditRepetitionOptions>, AuditRepetitionOptionsValidator>()
+        );
+        services.TryAddScoped<AuditTrail>();
+        services.TryAddSingleton<AuditWriter>();
+        services.TryAddSingleton<AuditStore>();
+        services.TryAddSingleton<IAuditTallies, PostgresAuditTallies>();
+        services.TryAddSingleton<AuditRepetitions>();
+        services.TryAddSingleton<IAuditRecorder, AuditRecorder>();
+        services.AddPlatformJob<TellRepetitionsJob>();
     }
 
     private static void AddJobs(this IServiceCollection services)

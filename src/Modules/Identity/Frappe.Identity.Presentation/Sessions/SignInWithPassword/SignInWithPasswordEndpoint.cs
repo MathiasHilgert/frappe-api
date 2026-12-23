@@ -23,7 +23,7 @@ internal sealed class SignInWithPasswordEndpoint : IGlobalEndpoint
                     CancellationToken cancellationToken
                 ) =>
                 {
-                    var device = DeviceName.Of(http.Request.Headers.UserAgent);
+                    var device = DeviceName.Of(RequestDevice.Of(http.Request.Headers.UserAgent));
                     var command = request.ToCommand(device, new(RequestOrigin.Of(http)));
                     if (command.IsFailure)
                         return command.ToValidationProblem();

@@ -17,6 +17,7 @@ internal sealed class PipelineHarness : IAsyncDisposable
     public PipelineHarness(bool defaultAuthorizer = false)
     {
         UnitOfWork = new UnitOfWorkLog();
+        Audit = new FakeAuditRecorder(UnitOfWork);
         Inbox = new FakeInbox(UnitOfWork);
         Idempotency = new FakeIdempotencyStore(UnitOfWork);
         Authorizer.Granted.UnionWith([
@@ -29,6 +30,7 @@ internal sealed class PipelineHarness : IAsyncDisposable
         var services = new ServiceCollection();
         services.AddSingleton<TimeProvider>(Time);
         services.AddSingleton<IUnitOfWorkFactory>(UnitOfWork);
+        services.AddSingleton<IAuditRecorder>(Audit);
         services.AddSingleton<ITriggerRetryStrategy, RetryTransientFailures>();
         services.AddSingleton<IInbox>(Inbox);
         services.AddSingleton<IIdempotencyStore>(Idempotency);
@@ -57,6 +59,8 @@ internal sealed class PipelineHarness : IAsyncDisposable
     public WidgetStore Store { get; } = new();
 
     public UnitOfWorkLog UnitOfWork { get; }
+
+    public FakeAuditRecorder Audit { get; }
 
     public FakeInbox Inbox { get; }
 

@@ -173,7 +173,7 @@ internal sealed class EfUnitOfWorkFactory(
             if (entry is null)
                 return;
 
-            Activity.Current?.SetTag("frappe.audit.entry.id", entry.Id.ToString("D"));
+            Activity.Current?.SetTag(AuditTelemetry.EntryTag, entry.Id.ToString("D"));
             var duration = time.GetElapsedTime(started);
             _counters.Add(() => AuditTelemetry.Written(entry.Module, entry.Kind, entry.Result, duration, entry.Bytes));
         }

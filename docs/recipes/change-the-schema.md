@@ -87,6 +87,15 @@ application adds to them and reads those of its tenant, and only the role `frapp
 that role from `deploy/postgres/10-roles.sh`. One that existed before does not, and the Migrator stops and says so: whoever owns
 the database creates it, once, with the statement in that file.
 
+A refusal, a delicate read and a failure to come in change nothing, so each has a transaction of its own. A delicate read is
+always written. The same refusal or failure repeated is written `Audit:Repetitions:First` times in each
+`Audit:Repetitions:Window`, and one more entry says how many there were after those. Until then it waits in
+`platform.audit_tallies`, encrypted, and only the number is in Valkey: when Valkey loses it, the entry says one at least and
+`frappe.platform.audit.lost` counts the gap. One that cannot be told for two days, because no key reads it or PostgreSQL does
+not take it, is given up and counted there too.
+
+An entry also has the address and the device of the request, encrypted. A tenant reads only the device.
+
 ## Rules
 
 - A table that becomes read-only loses a right, so it is a removal: do it in a later release, when nothing writes it.

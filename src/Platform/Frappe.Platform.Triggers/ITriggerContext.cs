@@ -15,6 +15,12 @@ public interface ITriggerContext
     /// <summary>Why it is done, when somebody said so.</summary>
     string? Reason { get; }
 
+    /// <summary>Where the person asked from; none for work no request started.</summary>
+    TriggerSource? Source { get; }
+
+    /// <summary>What the handler said it is about.</summary>
+    IReadOnlyList<AuditSubject> Subjects { get; }
+
     /// <summary>The id of the message being handled, which becomes the causation of every message it sends.</summary>
     string? MessageId { get; }
 

@@ -4,6 +4,9 @@ using Frappe.Identity.Application.Sessions.SignInWithPassword;
 using Frappe.Identity.Domain.Sessions;
 using Frappe.Identity.Domain.Subjects;
 using Frappe.Platform.Application.Abstractions;
+using Frappe.Platform.Application.Abstractions.Auditing;
+using Frappe.Platform.Application.Abstractions.Authorization;
+using Frappe.Platform.Domain;
 using Frappe.Platform.Primitives;
 using Microsoft.Extensions.Time.Testing;
 
@@ -82,6 +85,32 @@ public sealed class SignInWithPasswordTests
     }
 
     [Test]
+    public async Task Audit_IsToldWhichAccountWasTried_AndWhoItWasOnlyOnceTheyProvedIt()
+    {
+        World wrong = new() { Verdict = new(IsRight: false) };
+        World waiting = new() { Wait = TimeSpan.FromMinutes(4) };
+        World nobody = new() { Verdict = new(IsRight: false) };
+        World right = new();
+
+        Result<SessionResponse>[] answers =
+        [
+            await wrong.SignInAsync(),
+            await waiting.SignInAsync(),
+            await nobody.SignInAsync("eva@example.com"),
+            await right.SignInAsync(),
+        ];
+
+        await Assert.That(answers.Count(answer => answer.IsSuccess)).IsEqualTo(1);
+        await Assert.That(wrong.Tried.Single()).IsEqualTo($"Subject:{wrong.Subject.Id.Value}");
+        await Assert.That(waiting.Tried.Single()).IsEqualTo($"Subject:{waiting.Subject.Id.Value}");
+        await Assert.That(nobody.Tried).IsEmpty();
+        await Assert.That((Actor[])[.. wrong.Proved, .. waiting.Proved, .. nobody.Proved]).IsEmpty();
+        await Assert
+            .That(right.Proved.Single())
+            .IsEqualTo(Actor.Person(right.Subject.Id.Value.ToString("D"), "Martina"));
+    }
+
+    [Test]
     public async Task RequestThatRunsAgain_CountsOnce_AndGivesTheSameSession()
     {
         World world = new();
@@ -100,7 +129,8 @@ public sealed class SignInWithPasswordTests
             IUnitOfWorkScope,
             IOncePerRun,
             ISubjectRepository,
-            ISessionRepository
+            ISessionRepository,
+            IAuditNote
     {
         private readonly Dictionary<string, object?> _done = new(StringComparer.Ordinal);
 
@@ -124,6 +154,12 @@ public sealed class SignInWithPasswordTests
 
         public int Counted { get; private set; }
 
+        /// <summary>The accounts the audit is told about.</summary>
+        public List<string> Tried { get; } = [];
+
+        /// <summary>Who the audit is told it was.</summary>
+        public List<Actor> Proved { get; } = [];
+
         public async Task<Result<SessionResponse>> SignInAsync(string email = "martina@example.com")
         {
             SignInWithPasswordHandler handler = new(
@@ -133,13 +169,19 @@ public sealed class SignInWithPasswordTests
                 this,
                 this,
                 new KeepPasswordHandler(this),
-                new SessionOpener(this, this, this, Time)
+                this,
+                new SessionOpener(this, this, this, this, Time)
             );
             return await handler.Handle(
                 new(Email.Create(email).Value, TypedPassword.Create("whatever").Value, Device: null, new("here")),
                 CancellationToken.None
             );
         }
+
+        public void About<TAggregate>(string id)
+            where TAggregate : IAggregateRoot => Tried.Add($"{typeof(TAggregate).Name}:{id}");
+
+        public void ProvedToBe(Actor actor) => Proved.Add(actor);
 
         public Task<PasswordVerdict> VerifyAsync(
             PasswordHash? hash,
@@ -222,6 +264,8 @@ public sealed class SignInWithPasswordTests
             throw new NotSupportedException();
 
         public void Add(Subject subject) => throw new NotSupportedException();
+
+        public void Because(string reason) => throw new NotSupportedException();
 
         public Task<bool> RemoveAsync(SubjectId subject, SessionId id, CancellationToken cancellationToken) =>
             throw new NotSupportedException();

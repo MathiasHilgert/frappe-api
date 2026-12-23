@@ -12,6 +12,12 @@ internal static partial class Log
 
     [LoggerMessage(
         Level = LogLevel.Error,
+        Message = "{Trigger} read what it was asked for and did not answer: the audit could not say who asked."
+    )]
+    public static partial void ReadNotRecorded(ILogger logger, string trigger);
+
+    [LoggerMessage(
+        Level = LogLevel.Error,
         Message = "{Trigger} refused message {MessageId}, sent at {SentAt}: it is older than the provider's memory of its idempotency key."
     )]
     public static partial void KeyRetentionExceeded(

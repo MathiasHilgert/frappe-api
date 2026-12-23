@@ -24,7 +24,7 @@ internal sealed class ConfirmPasswordResetEndpoint : IGlobalEndpoint
                     CancellationToken cancellationToken
                 ) =>
                 {
-                    var device = DeviceName.Of(http.Headers.UserAgent);
+                    var device = DeviceName.Of(RequestDevice.Of(http.Headers.UserAgent));
                     var command = request.ToCommand(new(passwordResetId), device);
                     if (command.IsFailure)
                         return command.ToValidationProblem();

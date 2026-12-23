@@ -1,3 +1,6 @@
+using Frappe.Platform.Application.Abstractions.Authorization;
+using Frappe.Platform.Domain;
+
 namespace Frappe.Platform.Application.Abstractions.Auditing;
 
 /// <summary>
@@ -10,4 +13,18 @@ public interface IAuditNote
     /// the one that stays.
     /// </summary>
     void Because(string reason);
+
+    /// <summary>
+    /// What it is about, when nothing of it changes: what a delicate read shows, or the account somebody failed to enter.
+    /// </summary>
+    /// <typeparam name="TAggregate">The kind of thing.</typeparam>
+    /// <param name="id">Which one, as its column has it.</param>
+    void About<TAggregate>(string id)
+        where TAggregate : IAggregateRoot;
+
+    /// <summary>
+    /// Who somebody that came with no session turned out to be, once they proved it. What they do from there is theirs in
+    /// the audit, and nothing is authorized with it. It says nothing of whoever came with a session.
+    /// </summary>
+    void ProvedToBe(Actor actor);
 }

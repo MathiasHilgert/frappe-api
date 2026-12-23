@@ -1,4 +1,6 @@
+using System.Reflection;
 using Frappe.Platform.Application.Abstractions;
+using Frappe.Platform.Application.Abstractions.Auditing;
 using Frappe.Platform.Modules;
 using Frappe.Platform.Persistence;
 using Frappe.Platform.Persistence.Internal;
@@ -18,14 +20,18 @@ internal static class AuditDocument
     public static IEnumerable<string> Lines(IEnumerable<ModuleDescriptor> modules) =>
         modules.SelectMany(Lines).Order(StringComparer.Ordinal);
 
-    /// <summary>What each command is called in the audit. The history of years is searched by it.</summary>
+    /// <summary>
+    /// What each command and each query is called in the audit, and what it is taken for. The history of years is searched
+    /// by it.
+    /// </summary>
     public static IEnumerable<string> Actions(IEnumerable<ModuleDescriptor> modules) =>
         modules
             .SelectMany(module =>
                 module
                     .Assemblies.SelectMany(assembly => assembly.GetTypes())
-                    .Where(type => type is { IsAbstract: false, IsInterface: false } && IsCommand(type))
-                    .Select(type => AuditActions.NameOf(module.Name, type))
+                    .Where(type => type is { IsAbstract: false, IsInterface: false })
+                    .Where(type => Implements(type, typeof(ICommand<>)) || Implements(type, typeof(IQuery<>)))
+                    .Select(type => $"{AuditActions.NameOf(module.Name, type)}: {KindOf(type)}")
             )
             .Order(StringComparer.Ordinal);
 
@@ -37,9 +43,21 @@ internal static class AuditDocument
             .GetForeignKeys()
             .Any(key => key.PrincipalToDependent is { } navigation && AuditFields.IsPart(navigation));
 
-    private static bool IsCommand(Type type) =>
+    private static string KindOf(Type message)
+    {
+        var audited = message.GetCustomAttribute<AuditedAttribute>(inherit: false);
+        if (audited?.Kind == AuditKind.Session)
+            return "session";
+
+        if (Implements(message, typeof(ICommand<>)))
+            return "change";
+
+        return audited is null ? "only when it is refused" : "delicate read";
+    }
+
+    private static bool Implements(Type type, Type definition) =>
         Array.Exists(type.GetInterfaces(), contract =>
-            contract.IsGenericType && contract.GetGenericTypeDefinition() == typeof(ICommand<>)
+            contract.IsGenericType && contract.GetGenericTypeDefinition() == definition
         );
 
     private static List<string> Lines(ModuleDescriptor module)

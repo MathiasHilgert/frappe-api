@@ -1,6 +1,7 @@
 using Frappe.Identity.Application.Ports;
 using Frappe.Identity.Domain.Sessions;
 using Frappe.Platform.Application.Abstractions;
+using Frappe.Platform.Application.Abstractions.Auditing;
 using Frappe.Platform.Primitives;
 
 namespace Frappe.Identity.Application.Sessions;
@@ -13,6 +14,7 @@ internal sealed class SessionOpener(
     ISessionRepository sessions,
     IUnitOfWorkScope unitOfWork,
     IOncePerRun once,
+    IAuditNote audit,
     TimeProvider time
 )
 {
@@ -48,6 +50,7 @@ internal sealed class SessionOpener(
                 if (holder.IsFailure)
                     return holder.Error;
 
+                audit.ProvedToBe(holder.Value.Person);
                 var now = time.GetUtcNow();
                 if (now < holder.Value.SessionsValidFrom)
                     now = holder.Value.SessionsValidFrom;

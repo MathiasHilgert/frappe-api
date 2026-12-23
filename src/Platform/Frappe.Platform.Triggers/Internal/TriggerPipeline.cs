@@ -12,6 +12,7 @@ internal sealed class TriggerPipeline(
     IServiceScopeFactory scopes,
     ITriggerRetryStrategy retry,
     IUnitOfWorkFactory unitOfWork,
+    IAuditRecorder audit,
     TimeProvider time,
     ILogger<TriggerPipeline> logger
 ) : ITriggerPipeline
@@ -189,6 +190,26 @@ internal sealed class TriggerPipeline(
             : null;
     }
 
+    /// <summary>What the audit has to be told of a run, when no unit of work told it.</summary>
+    private static AuditNoticeKind? NoticeOf<T>(Run<T> run, TriggerOutcome<T> outcome, Func<T, TriggerVerdict> verdict)
+    {
+        var descriptor = run.Invocation.Descriptor;
+        switch (outcome.Status)
+        {
+            // An authorizer that breaks refuses everybody: that is an outage of ours, and nobody tried anything.
+            case TriggerStatus.Forbidden:
+                return run.IsAuthorizerBroken ? null : AuditNoticeKind.Denied;
+            case TriggerStatus.Succeeded when descriptor.IsDelicateRead:
+                return AuditNoticeKind.Read;
+            case TriggerStatus.Failed when descriptor.IsOfSession:
+                var read = outcome.Value is null ? default : verdict(outcome.Value);
+                var isOurs = outcome.Error is { } error ? error.Kind == ErrorKind.Unavailable : read.IsFault;
+                return isOurs || read.IsMalformed ? null : AuditNoticeKind.FailedSession;
+            default:
+                return null;
+        }
+    }
+
     private async ValueTask<TriggerOutcome<T>> AttemptAsync<T>(
         TriggerInvocation invocation,
         Guid operationId,
@@ -212,12 +233,53 @@ internal sealed class TriggerPipeline(
             var run = new Run<T>(invocation, services, state, services.GetService<IInbox>(), reservation, steps);
 
             steps.Add(TriggerStep.UnitOfWorkOpen);
-            if (invocation.Idempotency is not { } key)
-                return await WorkAsync(run, body, verdict, attempt, isExpired: null, cancellationToken);
-
-            var (stopped, isExpired) = await CheckAndReserveAsync(run, key, cancellationToken);
-            return stopped ?? await WorkAsync(run, body, verdict, attempt, isExpired, cancellationToken);
+            var outcome = await ReservedWorkAsync(run, body, verdict, attempt, cancellationToken);
+            return await RecordAsync(run, outcome, verdict, cancellationToken);
         }
+    }
+
+    /// <summary>The unit of work of an attempt, behind its idempotency key when it has one.</summary>
+    private async ValueTask<TriggerOutcome<T>> ReservedWorkAsync<T>(
+        Run<T> run,
+        Func<TriggerScope, CancellationToken, ValueTask<T>> body,
+        Func<T, TriggerVerdict> verdict,
+        int attempt,
+        CancellationToken cancellationToken
+    )
+    {
+        if (run.Invocation.Idempotency is not { } key)
+            return await WorkAsync(run, body, verdict, attempt, isExpired: null, cancellationToken);
+
+        var (stopped, isExpired) = await CheckAndReserveAsync(run, key, cancellationToken);
+        return stopped ?? await WorkAsync(run, body, verdict, attempt, isExpired, cancellationToken);
+    }
+
+    /// <summary>
+    /// Writes in the audit what no unit of work left there, once none is open: a trigger that held one connection while it
+    /// waited for another could wait for ever. A delicate read that cannot be written is not answered.
+    /// </summary>
+    private async ValueTask<TriggerOutcome<T>> RecordAsync<T>(
+        Run<T> run,
+        TriggerOutcome<T> outcome,
+        Func<T, TriggerVerdict> verdict,
+        CancellationToken cancellationToken
+    )
+    {
+        var descriptor = run.Invocation.Descriptor;
+        if (NoticeOf(run, outcome, verdict) is not { } kind)
+            return outcome;
+
+        // Whoever was refused may leave without waiting for the answer, and it happened all the same.
+        var isRead = kind == AuditNoticeKind.Read;
+        var recorded = await audit.RecordAsync(
+            run.State.Notice(kind, descriptor),
+            isRead ? cancellationToken : CancellationToken.None
+        );
+        if (recorded || !isRead)
+            return outcome;
+
+        Log.ReadNotRecorded(logger, descriptor.Name);
+        return run.Stop(TriggerStatus.Failed, PlatformErrors.DependencyUnavailable);
     }
 
     /// <summary>The unit of work of an attempt.</summary>
@@ -319,7 +381,7 @@ internal sealed class TriggerPipeline(
         );
 
         run.Steps.Add(TriggerStep.Authorization);
-        var denial = await AuthorizeAsync(run.Services, run.Invocation, cancellationToken);
+        var denial = await AuthorizeAsync(run, cancellationToken);
         if (denial is { } status)
             return (run.Stop(status), false);
 
@@ -365,14 +427,10 @@ internal sealed class TriggerPipeline(
         "CA1031:Do not catch general exception types",
         Justification = "Authorization fails closed on any error; the exception is logged."
     )]
-    private async ValueTask<TriggerStatus?> AuthorizeAsync(
-        IServiceProvider services,
-        TriggerInvocation invocation,
-        CancellationToken cancellationToken
-    )
+    private async ValueTask<TriggerStatus?> AuthorizeAsync<T>(Run<T> run, CancellationToken cancellationToken)
     {
-        var descriptor = invocation.Descriptor;
-        var principal = invocation.Principal;
+        var descriptor = run.Invocation.Descriptor;
+        var principal = run.Invocation.Principal;
         if (descriptor.Policy is not { } policy)
             return TriggerStatus.Forbidden;
 
@@ -396,8 +454,8 @@ internal sealed class TriggerPipeline(
             // What is one's own needs no permission, so nobody is asked.
             var allowed =
                 policy is SelfAttribute
-                || await services
-                    .GetRequiredService<IAuthorizer>()
+                || await run
+                    .Services.GetRequiredService<IAuthorizer>()
                     .IsAllowedAsync(new(principal, policy, descriptor.Message), cancellationToken);
             if (!allowed)
                 return TriggerStatus.Forbidden;
@@ -408,6 +466,7 @@ internal sealed class TriggerPipeline(
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             Log.AuthorizerFailed(logger, exception, descriptor.Name);
+            run.IsAuthorizerBroken = true;
             return TriggerStatus.Forbidden;
         }
     }
@@ -438,6 +497,9 @@ internal sealed class TriggerPipeline(
             Invocation is { Descriptor.Consumer: { } consumer, MessageId: { } messageId }
                 ? new InboxKey(Invocation.Descriptor.Module ?? string.Empty, consumer, messageId)
                 : null;
+
+        /// <summary>Whether it was refused because nobody could say whether it is allowed.</summary>
+        public bool IsAuthorizerBroken { get; set; }
 
         public TriggerOutcome<T> Stop(TriggerStatus status, Error? error = null) => new(status, default, error, Steps);
 

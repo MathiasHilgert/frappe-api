@@ -24,7 +24,7 @@ internal sealed class ConfirmRegistrationEndpoint : IGlobalEndpoint
                     CancellationToken cancellationToken
                 ) =>
                 {
-                    var device = DeviceName.Of(http.Headers.UserAgent);
+                    var device = DeviceName.Of(RequestDevice.Of(http.Headers.UserAgent));
                     var command = request.ToCommand(new(registrationId), device);
                     if (command.IsFailure)
                         return command.ToValidationProblem();

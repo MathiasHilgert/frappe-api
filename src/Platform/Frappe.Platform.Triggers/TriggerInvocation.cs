@@ -23,6 +23,9 @@ public sealed record TriggerInvocation
     /// <summary>Why it is done, when whoever starts it has to say so. The handler may say it too.</summary>
     public string? Reason { get; init; }
 
+    /// <summary>Where the person asked from; none for work no request started.</summary>
+    public TriggerSource? Source { get; init; }
+
     /// <summary>The W3C trace context of whatever caused this run, when it arrived in a message rather than in-process.</summary>
     public string? TraceParent { get; init; }
 
