@@ -21,6 +21,7 @@ public sealed class PersistenceModelTests
     private static readonly string[] GlobalTables =
     [
         "audit.erasures: Private",
+        "audit.purges: Private",
         "geo.countries: ReadOnly",
         "geo.country_currencies: ReadOnly",
         "geo.country_time_zones: ReadOnly",

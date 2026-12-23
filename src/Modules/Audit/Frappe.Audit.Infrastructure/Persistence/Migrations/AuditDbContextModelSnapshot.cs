@@ -16,7 +16,7 @@ partial class AuditDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223175228_InspectionsAndErasures";
+    public override string LastMigrationId => "20261223175850_Purges";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -132,6 +132,68 @@ partial class AuditDbContextModelSnapshot : ModelSnapshot
                     .HasName("pk_inspections");
 
                 b.ToTable("inspections", "audit");
+            });
+
+        modelBuilder.Entity("Frappe.Audit.Domain.Retention.Purge", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("CreatedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("created_by");
+
+                b.Property<long>("Entries")
+                    .HasColumnType("bigint")
+                    .HasColumnName("entries");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("kind");
+
+                b.Property<DateTimeOffset>("ModifiedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("modified_at");
+
+                b.Property<string>("ModifiedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("modified_by");
+
+                b.Property<DateTimeOffset>("PlannedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("planned_at");
+
+                b.Property<DateTimeOffset?>("PurgedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("purged_at");
+
+                b.Property<DateOnly>("Starts")
+                    .HasColumnType("date")
+                    .HasColumnName("starts");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_purges");
+
+                b.HasIndex("PlannedAt")
+                    .HasDatabaseName("ix_purges_planned_at")
+                    .HasFilter("purged_at IS NULL");
+
+                b.ToTable("purges", "audit");
+
+                b.HasAnnotation("Frappe:GlobalAccess", "Private");
             });
 
         modelBuilder.Entity("Frappe.Platform.Persistence.Internal.Messaging.InboxRow", b =>

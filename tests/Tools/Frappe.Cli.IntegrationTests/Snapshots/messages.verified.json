@@ -23,6 +23,35 @@
       ]
     }
   },
+  "frappe.audit.period.purged.v1": {
+    "kind": "event",
+    "global": true,
+    "schema": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "starts": {
+          "type": "string",
+          "format": "date"
+        },
+        "entries": {
+          "type": "integer"
+        },
+        "purgedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "kind",
+        "starts",
+        "entries",
+        "purgedAt"
+      ]
+    }
+  },
   "frappe.audit.trail.inspected.v1": {
     "kind": "event",
     "schema": {

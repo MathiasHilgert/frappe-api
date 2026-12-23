@@ -21,6 +21,36 @@ everybody.
 What somebody may not see of an entry is hidden and never missing: the entry is there. Reading it leaves an entry too, one for
 each list whatever its pages are. Each run of a command is one look, also when it goes on from another.
 
+## How long it is kept
+
+| Setting | Default | Keeps |
+| --- | --- | --- |
+| `Audit:Retention:Activity` | 730 days | Changes and delicate reads |
+| `Audit:Retention:Access` | 365 days | Sessions and refusals |
+| `Audit:Retention:Address` | 90 days | The address of everything, whatever its entry lasts |
+| `Audit:Retention:Device` | 365 days | The device of everything, whatever its entry lasts |
+
+They are the same for every business, thirty days at least, and the privacy policy says the last two. What is kept ends by
+whole periods, a week of addresses or a month of the rest, so it lasts up to one period more. A job does it every hour: a
+period that is over is written down first, and goes in the next run, with `audit.period.purged`. A shorter setting ends what is
+over by it, and nothing brings it back: an hour is what there is to put a wrong one right.
+
+The same job makes room for three months ahead. An entry that finds no room is kept all the same, apart, and ends when it is
+over.
+
+A rotated key of personal data reaches the audit too: `platform.reencrypt_personal_data` protects what is there with the
+current one. The old one may be retired once that job succeeds and two days have passed: what repeats waits that long at most
+to be told, encrypted with the key it was written with.
+
+## When it is not well
+
+| Alert | Says | Do |
+| --- | --- | --- |
+| `FrappeAuditEntriesLost` | Something happened and its entry was lost: a refusal, a failure to come in, or how many times | Look at the log of the audit in the hosts, and at PostgreSQL and Valkey. What was lost is not written again: say it to whoever trusts the audit |
+| `FrappeAuditLate` | `purge`: a period is over and has not gone for a day. `room`: there is none for the month to come | Look for a query that never ends on `platform.audit_entries`: a period waits for it |
+
+`frappe.audit.store.size` and `frappe.audit.store.oldest` say what it takes and how far back it goes.
+
 ## What whoever runs the platform does with it
 
 They run in the Jobs host ([how](../recipes/add-an-operator-command.md)). Every one says who and why, and is in the audit.

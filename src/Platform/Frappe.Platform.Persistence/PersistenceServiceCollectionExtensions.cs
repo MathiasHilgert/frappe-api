@@ -173,6 +173,8 @@ public static class PersistenceServiceCollectionExtensions
         );
         services.TryAddSingleton<AuditorConnections>();
         services.TryAddSingleton<IAuditorLog, PostgresAuditorLog>();
+        services.TryAddSingleton<IAuditPeriods, PostgresAuditPeriods>();
+        services.TryAddSingleton<AuditReencryptor>();
         services.AddPlatformJob<TellRepetitionsJob>();
     }
 

@@ -27,7 +27,8 @@ x-host: &host
 x-host-environment: &host-environment
   Persistence__ConnectionString: Host=postgres;Port=5432;Database=frappe;Username=frappe_runtime;Password=${POSTGRES_RUNTIME_PASSWORD:?set it from the secret store}
   ConnectionStrings__Relay: Host=postgres;Port=5432;Database=frappe;Username=frappe_runtime;Password=${POSTGRES_RUNTIME_PASSWORD:?set it from the secret store}
-  # A rotation adds the next key here as PersonalData__Keys__k2 and keeps k1 until nothing is encrypted with it.
+  # A rotation adds the next key here as PersonalData__Keys__k2 in every host first, and only then makes it the current one:
+  # a host without it cannot read what the others write. k1 stays until nothing is encrypted with it.
   PersonalData__Keys__k1: ${PersonalData__Keys__k1:?set it from the secret store}
   PersonalData__CurrentKeyId: ${PersonalData__CurrentKeyId:?set it from the secret store}
   # Never rotated: what it found before could not be found with another.
