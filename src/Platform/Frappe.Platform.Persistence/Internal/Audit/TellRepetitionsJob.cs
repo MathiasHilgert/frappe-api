@@ -40,7 +40,10 @@ internal sealed partial class TellRepetitionsJob(
                 if (await repetitions.ReadAsync(tally, cancellationToken) is not { } told)
                     return PersistenceErrors.RepetitionsUntold;
 
-                await store.TellAsync(tally, told.Entry, cancellationToken);
+                // Its count stays for whoever tells it: the next run, when its note was changed in between.
+                if (!await store.TellAsync(tally, told.Entry, cancellationToken))
+                    continue;
+
                 if (told.IsLost)
                 {
                     AuditTelemetry.Lost(tally.Kind);

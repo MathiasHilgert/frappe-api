@@ -80,10 +80,7 @@ public static class FrappeDefaultsExtensions
         }
 
         if (role == HostRole.Jobs)
-        {
-            builder.Services.AddHostedService<TenantDirectoryCheck>();
-            builder.Services.AddFrappeScheduler(builder.Configuration);
-        }
+            builder.AddFrappeJobs();
 
         if (role == HostRole.Api)
             builder.Services.AddFrappeApi(builder.Configuration);
@@ -108,5 +105,15 @@ public static class FrappeDefaultsExtensions
         app.MapWebhookEndpoints();
         app.MapApiDescription();
         return app;
+    }
+
+    /// <summary>The clock, what whoever runs the platform does by hand, and the role that looks after the audit.</summary>
+    private static void AddFrappeJobs(this IHostApplicationBuilder builder)
+    {
+        builder.Services.AddHostedService<TenantDirectoryCheck>();
+        builder.Services.AddFrappeScheduler(builder.Configuration);
+        builder.Services.AddOptions<AuditorOptions>().ValidateOnStart();
+        builder.Services.AddScoped<OperatorOutput>();
+        builder.Services.AddScoped<IOperatorOutput>(provider => provider.GetRequiredService<OperatorOutput>());
     }
 }

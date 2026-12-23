@@ -4,7 +4,6 @@ using Frappe.Platform.Application.Abstractions.Paging;
 using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Persistence.Internal.Personal;
 using Frappe.Platform.Primitives;
-using Npgsql;
 
 namespace Frappe.Platform.Persistence.Internal.Audit;
 
@@ -17,8 +16,12 @@ internal sealed class PostgresAuditLog(
     TimeProvider time
 ) : IAuditLog
 {
-    private NpgsqlTransaction Transaction =>
-        unitOfWork.Transaction ?? throw new InvalidOperationException("The audit is read in a unit of work.");
+    private AuditRead Read =>
+        new(
+            unitOfWork.Connection,
+            unitOfWork.Transaction ?? throw new InvalidOperationException("The audit is read in a unit of work."),
+            AuditReach.OfTheTenant
+        );
 
     public async Task<Result<AuditLogPage>> ListAsync(
         AuditLogFilter filter,
@@ -42,14 +45,7 @@ internal sealed class PostgresAuditLog(
         }
 
         var followsAnother = last?.IsOfOneReading(now) ?? false;
-        var fetched = await reader.ListAsync(
-            unitOfWork.Connection,
-            Transaction,
-            filter,
-            last?.After,
-            limit + 1,
-            cancellationToken
-        );
+        var fetched = await reader.ListAsync(Read, filter, last?.After, limit + 1, cancellationToken);
         if (fetched.Count <= limit)
             return new AuditLogPage(fetched, NextCursor: null, followsAnother);
 
@@ -63,7 +59,7 @@ internal sealed class PostgresAuditLog(
     }
 
     public Task<AuditLogEntry?> FindAsync(Guid id, CancellationToken cancellationToken) =>
-        reader.FindAsync(unitOfWork.Connection, Transaction, id, cancellationToken);
+        reader.FindAsync(Read, id, cancellationToken);
 
     private TenantId Tenant() =>
         principal.TenantId ?? throw new InvalidOperationException("The audit is read in the tenant of a unit of work.");

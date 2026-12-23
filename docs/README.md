@@ -31,5 +31,6 @@ Each recipe starts with the command that creates the code; the rest is what only
 | [Testing](guides/testing.md) | Which kind of test, with what, and how do I run one? |
 | [Pull requests and releases](guides/pull-requests.md) | What does CI check, what do I do when it fails, and how does a version ship? |
 | [Local environment](guides/local-environment.md) | How do I run it on my machine? |
+| [The audit](guides/audit.md) | Who sees what was done, and what can be done with it? |
 | [What proves each guarantee](proofs.md) | What fails if this breaks? |
 | [Changelog](CHANGELOG.md) | What did each version bring? |

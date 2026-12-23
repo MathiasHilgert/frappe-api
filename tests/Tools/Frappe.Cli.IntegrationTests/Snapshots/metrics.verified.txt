@@ -1,4 +1,6 @@
-﻿frappe.identity.account.email_changed
+﻿frappe.audit.actor.erased
+frappe.audit.trail.inspected
+frappe.identity.account.email_changed
 frappe.identity.account.given_back
 frappe.identity.account.password_changed
 frappe.identity.account.password_recovered

@@ -217,17 +217,33 @@ BEGIN
 END;
 $$;
 
--- Empties what is personal in every entry of an actor, and says in how many. What they did stays, with their id.
+-- Empties what is personal in every entry of an actor, and says how many are theirs. What they did stays, with their id.
+-- Where somebody nobody knows tried something on what has that id, such as to enter their account, goes too: it is more
+-- likely than not where they were. Only an id that is of one thing in the world says so. It is one statement, so an entry
+-- that is written meanwhile is left whole and not by halves.
 CREATE OR REPLACE FUNCTION platform.audit_erase_actor(erased_type text, erased_id text) RETURNS bigint
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
     emptied bigint;
 BEGIN
-    DELETE FROM platform.audit_origins AS origin USING platform.audit_entries AS entry
-    WHERE entry.actor_type = erased_type AND entry.actor_id = erased_id
-      AND origin.occurred_at = entry.occurred_at AND origin.entry_id = entry.id;
-    UPDATE platform.audit_entries SET actor_name = NULL, actor_name_salt = NULL, reason = NULL, reason_salt = NULL
-    WHERE actor_type = erased_type AND actor_id = erased_id;
+    WITH theirs AS MATERIALIZED (
+        SELECT entry.stream, entry.occurred_at, entry.id FROM platform.audit_entries AS entry
+        WHERE entry.actor_type = erased_type AND entry.actor_id = erased_id
+    ), tried AS MATERIALIZED (
+        SELECT entry.occurred_at, entry.id
+        FROM platform.audit_entries AS entry JOIN platform.audit_targets AS target
+          ON target.stream = entry.stream AND target.occurred_at = entry.occurred_at AND target.entry_id = entry.id
+        WHERE target.stream = 'access' AND target.id = erased_id AND entry.actor_type = 'anonymous'
+          AND erased_id ~* '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'
+    ), gone AS (
+        DELETE FROM platform.audit_origins AS origin
+        USING (SELECT occurred_at, id FROM theirs UNION SELECT occurred_at, id FROM tried) AS entry
+        WHERE origin.occurred_at = entry.occurred_at AND origin.entry_id = entry.id
+    )
+    UPDATE platform.audit_entries AS entry
+    SET actor_name = NULL, actor_name_salt = NULL, reason = NULL, reason_salt = NULL
+    FROM theirs
+    WHERE entry.stream = theirs.stream AND entry.occurred_at = theirs.occurred_at AND entry.id = theirs.id;
     GET DIAGNOSTICS emptied = ROW_COUNT;
     RETURN emptied;
 END;

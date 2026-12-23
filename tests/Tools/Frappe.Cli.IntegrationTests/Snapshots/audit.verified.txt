@@ -1,4 +1,13 @@
-﻿geo.address_usage: not audited. A counter of calls to a provider: nobody changes it, asking does.
+﻿audit.erasure actor_key: kept
+audit.erasure actor_kind: kept
+audit.erasure entries: kept
+audit.erasure erased_at: kept
+audit.erasure started_at: kept
+audit.erasure: shown to nobody in a tenant: it belongs to none
+audit.inspection entries: kept
+audit.inspection inspected_at: kept
+audit.inspection: shown to audit.entry.view
+geo.address_usage: not audited. A counter of calls to a provider: nobody changes it, asking does.
 geo.holiday_calendar checked_at: excluded. It moves every day, and says only that the job ran.
 geo.holiday_calendar country: kept
 geo.holiday_calendar division: kept

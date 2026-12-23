@@ -96,7 +96,11 @@ public sealed record TriggerDescriptor
             .SelectMany(constructor => constructor.GetParameters())
             .Select(parameter => parameter.ParameterType)
             .FirstOrDefault(type =>
-                type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ICommandHandler<,>)
+                type.IsGenericType
+                && (
+                    type.GetGenericTypeDefinition() == typeof(ICommandHandler<,>)
+                    || type.GetGenericTypeDefinition() == typeof(IQueryHandler<,>)
+                )
             );
         var message = contract?.GetGenericArguments()[0] ?? trigger;
         var handler = contract is null ? trigger : candidates.FirstOrDefault(contract.IsAssignableFrom) ?? trigger;

@@ -21,6 +21,9 @@ internal interface IAuditTallies
         CancellationToken cancellationToken
     );
 
+    /// <summary>Changes what one will tell. One that was told meanwhile stays gone.</summary>
+    Task RewriteAsync(AuditTally tally, string note, CancellationToken cancellationToken);
+
     /// <summary>Gives one up, without telling it.</summary>
     Task DropAsync(string id, CancellationToken cancellationToken);
 }

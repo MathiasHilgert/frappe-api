@@ -12,13 +12,34 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="action.erase_actor" xml:space="preserve">
+    <value>Borrar de la auditoría los datos personales de alguien</value>
+  </data>
+  <data name="action.finish_erasure" xml:space="preserve">
+    <value>Decir que alguien se borró de la auditoría</value>
+  </data>
   <data name="action.get_audit_entry" xml:space="preserve">
     <value>Ver un registro de la auditoría</value>
+  </data>
+  <data name="action.inspect_platform_trail" xml:space="preserve">
+    <value>Consultar la auditoría de la plataforma</value>
+  </data>
+  <data name="action.inspect_trail" xml:space="preserve">
+    <value>Consultar la auditoría, como soporte de la plataforma</value>
   </data>
   <data name="action.list_audit_entries" xml:space="preserve">
     <value>Consultar la auditoría</value>
   </data>
+  <data name="action.start_erasure" xml:space="preserve">
+    <value>Anotar que alguien se va a borrar de la auditoría</value>
+  </data>
   <data name="resource.entry" xml:space="preserve">
     <value>Registro de la auditoría</value>
+  </data>
+  <data name="resource.erasure" xml:space="preserve">
+    <value>Borrado de alguien en la auditoría</value>
+  </data>
+  <data name="resource.inspection" xml:space="preserve">
+    <value>Consulta del soporte a la auditoría</value>
   </data>
 </root>

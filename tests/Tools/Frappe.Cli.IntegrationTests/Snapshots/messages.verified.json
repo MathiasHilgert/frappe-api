@@ -1,4 +1,48 @@
 ﻿{
+  "frappe.audit.actor.erased.v1": {
+    "kind": "event",
+    "global": true,
+    "schema": {
+      "type": "object",
+      "properties": {
+        "actorType": {
+          "type": "string"
+        },
+        "actorId": {
+          "type": "string"
+        },
+        "erasedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "actorType",
+        "actorId",
+        "erasedAt"
+      ]
+    }
+  },
+  "frappe.audit.trail.inspected.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "inspectionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "inspectedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "inspectionId",
+        "inspectedAt"
+      ]
+    }
+  },
   "frappe.geo.holiday.added.v1": {
     "kind": "event",
     "global": true,
