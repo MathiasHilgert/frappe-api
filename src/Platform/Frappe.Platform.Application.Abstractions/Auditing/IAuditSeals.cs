@@ -16,16 +16,12 @@ public interface IAuditSeals
     /// Seals everything committed since the last one, also when there is nothing. What belongs to a transaction that may
     /// still write is left for the next one: it goes by the transactions and never by the clock. It commits by itself.
     /// </summary>
-    /// <param name="keptSince">What is before this has been kept for long enough. It is signed with the rest.</param>
     /// <param name="cancellationToken">Cancels it.</param>
     /// <returns>
     /// The seal, or <c>platform.audit.chain_went_back</c> when the database is one restored from a dump, whose transactions
     /// count again from the start.
     /// </returns>
-    Task<Result<AuditSeal>> SealAsync(
-        IReadOnlyDictionary<AuditBranch, DateTimeOffset> keptSince,
-        CancellationToken cancellationToken
-    );
+    Task<Result<AuditSeal>> SealAsync(CancellationToken cancellationToken);
 
     /// <summary>Whether there is a reason to start again: the database is another one, or it is behind its copies.</summary>
     /// <param name="after">The number of the last seal there is a copy of.</param>
@@ -37,15 +33,9 @@ public interface IAuditSeals
     /// </summary>
     /// <param name="after">The number of the last seal there is a copy of.</param>
     /// <param name="broken">How many of the seals of before do not hold. It is signed, so nobody starts again to hide it.</param>
-    /// <param name="keptSince">What is before this has been kept for long enough.</param>
     /// <param name="cancellationToken">Cancels it.</param>
     /// <returns>The seal, or why it cannot be: nothing went back, or somebody is still writing.</returns>
-    Task<Result<AuditSeal>> StartAgainAsync(
-        long after,
-        int broken,
-        IReadOnlyDictionary<AuditBranch, DateTimeOffset> keptSince,
-        CancellationToken cancellationToken
-    );
+    Task<Result<AuditSeal>> StartAgainAsync(long after, int broken, CancellationToken cancellationToken);
 
     /// <summary>Whether it was made here: it is signed with this key, and it says its own number.</summary>
     bool IsSigned(AuditSeal seal);
@@ -53,10 +43,11 @@ public interface IAuditSeals
     /// <summary>Signs that somebody is erased, so what is missing of them is explained by nothing else.</summary>
     /// <param name="erasure">Which erasure.</param>
     /// <param name="actor">Of whom.</param>
-    string SignErasure(Guid erasure, ActorReference actor);
+    /// <param name="until">What they did later is not erased by it.</param>
+    string SignErasure(Guid erasure, ActorReference actor, DateTimeOffset until);
 
-    /// <summary>Whether an erasure was signed here, and is of this actor.</summary>
-    bool IsErasureSigned(Guid erasure, ActorReference actor, string signature);
+    /// <summary>Whether an erasure was signed here, and is of this actor and until this moment.</summary>
+    bool IsErasureSigned(Guid erasure, ActorReference actor, DateTimeOffset until, string signature);
 
     /// <summary>The seals from one on, in order.</summary>
     Task<IReadOnlyList<AuditSeal>> ListAsync(long from, int take, CancellationToken cancellationToken);

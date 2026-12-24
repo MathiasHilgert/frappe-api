@@ -166,6 +166,31 @@ public sealed class AuditRepetitionTests(JobsApp app)
         }
     }
 
+    /// <summary>
+    /// An entry that says it is of days ago is taken for one that somebody put there: it is given up, and that is known.
+    /// </summary>
+    [Test]
+    public async Task CountThatIsGoneBecauseNobodyToldItInTime_IsGivenUp()
+    {
+        var tenant = await TenantAsync();
+        using var client = From(tenant, "user-1");
+        for (var one = 0; one < 7; one++)
+            await ArchiveAsync(client);
+
+        await using var valkey = await ConnectAsync();
+        foreach (var key in await CountersAsync(valkey))
+            await valkey.GetDatabase().KeyDeleteAsync(key);
+
+        await EndTheWindowAsync(TimeSpan.FromDays(4));
+        using var lost = new MetricRecorder("frappe.platform.audit.lost", everywhere: true);
+        var outcome = await app.Launcher.RunAsync(Tell, At(55), CancellationToken.None);
+
+        await Assert.That(outcome).IsEqualTo(JobOutcome.Failed);
+        await Assert.That(await ToldAsync(tenant)).IsEqualTo("user-1:5x1");
+        await Assert.That(lost.Measurements.Count(one => one.Labels["frappe.audit.kind"] is "denied")).IsEqualTo(1);
+        await Assert.That(await WaitingAsync()).IsEqualTo(0);
+    }
+
     [Test]
     public async Task WhatWaitsToBeTold_ShowsNobody()
     {

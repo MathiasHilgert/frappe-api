@@ -10,12 +10,14 @@ namespace Frappe.Platform.Persistence.Internal.Audit;
 /// <param name="run">The seal.</param>
 /// <param name="sealedAt">When it was made.</param>
 /// <param name="boundaries">The seals before it that say when what it covers was written, the last first.</param>
-/// <param name="absences">What may be missing.</param>
+/// <param name="ended">The periods that may be missing whole.</param>
+/// <param name="absences">What else may be missing.</param>
 /// <param name="protector">Reads what is personal.</param>
 internal sealed class SealInspection(
     long run,
     DateTimeOffset sealedAt,
     IReadOnlyList<SealBoundary> boundaries,
+    EndedPeriods ended,
     AuditAbsences absences,
     PersonalDataProtector protector
 )
@@ -28,6 +30,11 @@ internal sealed class SealInspection(
 
     /// <summary>How many problems of one seal are told apart: whoever changes a month is told of it with fewer.</summary>
     private const int Most = 20;
+
+    /// <summary>
+    /// How much later than an erasure an entry it emptied may say it is of: the clock of the host that wrote it may be ahead.
+    /// </summary>
+    private static readonly TimeSpan Ahead = TimeSpan.FromMinutes(1);
 
     private readonly List<AuditSealProblem> _problems = [];
     private readonly HashSet<ActorReference> _erased = [];
@@ -118,20 +125,31 @@ internal sealed class SealInspection(
             _problems.Add(new(run, kind, $"There are more in this seal than the {Most} that are told."));
     }
 
-    /// <summary>Whether it may not be there: it was kept for long enough, or whose it was is erased.</summary>
+    /// <summary>Whether it may not be there: its period ended, or whose it was is erased.</summary>
     private bool IsGone(SealedEntry entry, string column)
     {
-        if (column is "address" && entry.At < absences.KeptSince[AuditBranch.Address])
+        if (column is "address" && ended.Holds(AuditBranch.Address, entry.At))
             return true;
 
-        if (column is "device" && entry.At < absences.KeptSince[AuditBranch.Device])
+        if (column is "device" && ended.Holds(AuditBranch.Device, entry.At))
             return true;
 
-        // A try on an account by nobody known is emptied with whoever has the account.
-        var isTry = column is "address" or "device" && entry.ActorType is Actor.AnonymousType;
-        var erased = absences.Erased.FirstOrDefault(one =>
-            one == new ActorReference(entry.ActorType, entry.ActorId)
-            || (isTry && one.Id is not null && entry.TargetIds.Contains(one.Id))
+        // A try on an account by nobody known is emptied with the person who has the account.
+        var isTry =
+            column is "address" or "device"
+            && entry.Stream is AuditEntry.AccessStream
+            && entry.ActorType is Actor.AnonymousType;
+        ActorReference[] owners =
+        [
+            new(entry.ActorType, entry.ActorId),
+            .. isTry
+                ? entry
+                    .TargetIds.Where(id => Guid.TryParseExact(id, "D", out _))
+                    .Select(id => new ActorReference(Actor.PersonType, id))
+                : [],
+        ];
+        var erased = Array.Find(owners, one =>
+            absences.Erased.TryGetValue(one, out var until) && entry.At <= until + Ahead
         );
         if (erased is null)
             return false;
@@ -140,10 +158,9 @@ internal sealed class SealInspection(
         return true;
     }
 
-    private bool IsOver(string stream, DateOnly month)
-    {
-        var branch = stream is AuditEntry.AccessStream ? AuditBranch.Access : AuditBranch.Activity;
-        var ends = new DateTimeOffset(month.AddMonths(1), TimeOnly.MinValue, TimeSpan.Zero);
-        return ends <= absences.KeptSince[branch];
-    }
+    private bool IsOver(string stream, DateOnly month) =>
+        ended.Holds(
+            stream is AuditEntry.AccessStream ? AuditBranch.Access : AuditBranch.Activity,
+            new(month, TimeOnly.MinValue, TimeSpan.Zero)
+        );
 }

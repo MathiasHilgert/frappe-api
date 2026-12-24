@@ -72,15 +72,13 @@ internal sealed class PostgresAuditSeals(
         return TextOf(seal) is not null;
     }
 
-    public string SignErasure(Guid erasure, ActorReference actor) => signer.Sign(TextOf(erasure, actor));
+    public string SignErasure(Guid erasure, ActorReference actor, DateTimeOffset until) =>
+        signer.Sign(TextOf(erasure, actor, until));
 
-    public bool IsErasureSigned(Guid erasure, ActorReference actor, string signature) =>
-        signer.IsSigned(TextOf(erasure, actor), signature);
+    public bool IsErasureSigned(Guid erasure, ActorReference actor, DateTimeOffset until, string signature) =>
+        signer.IsSigned(TextOf(erasure, actor, until), signature);
 
-    public Task<Result<AuditSeal>> SealAsync(
-        IReadOnlyDictionary<AuditBranch, DateTimeOffset> keptSince,
-        CancellationToken cancellationToken
-    ) =>
+    public Task<Result<AuditSeal>> SealAsync(CancellationToken cancellationToken) =>
         AddAsync(
             (last, bounds) =>
             {
@@ -98,7 +96,6 @@ internal sealed class PostgresAuditSeals(
                     SealedAt = time.GetUtcNow(),
                     Reaches = null,
                     Previous = null,
-                    KeptSince = keptSince,
                     Parts = [],
                 };
             },
@@ -118,12 +115,7 @@ internal sealed class PostgresAuditSeals(
         return reason is null ? Result.Success : reason;
     }
 
-    public Task<Result<AuditSeal>> StartAgainAsync(
-        long after,
-        int broken,
-        IReadOnlyDictionary<AuditBranch, DateTimeOffset> keptSince,
-        CancellationToken cancellationToken
-    ) =>
+    public Task<Result<AuditSeal>> StartAgainAsync(long after, int broken, CancellationToken cancellationToken) =>
         AddAsync(
             (last, bounds) =>
             {
@@ -146,7 +138,6 @@ internal sealed class PostgresAuditSeals(
                     SealedAt = time.GetUtcNow(),
                     Reaches = null,
                     Previous = null,
-                    KeptSince = keptSince,
                     Parts = [],
                 };
             },
@@ -317,10 +308,11 @@ internal sealed class PostgresAuditSeals(
     }
 
     // It is no JSON, so nobody can give the signature of an erasure to a seal, nor the other way round.
-    private static string TextOf(Guid erasure, ActorReference actor)
+    private static string TextOf(Guid erasure, ActorReference actor, DateTimeOffset until)
     {
         ArgumentNullException.ThrowIfNull(actor);
-        return $"erasure\n{erasure:D}\n{actor.Type}\n{actor.Id}";
+        // To the millisecond: the database keeps less of a moment than a clock gives.
+        return $"erasure\n{erasure:D}\n{actor.Type}\n{actor.Id}\n{until.ToUnixTimeMilliseconds()}";
     }
 
     private static AuditSealProblem BrokenBefore(long run, SealRestart again) =>
@@ -383,15 +375,6 @@ internal sealed class PostgresAuditSeals(
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         return await reader.ReadAsync(cancellationToken) ? SealOf(reader) : null;
     }
-
-    private static Dictionary<AuditBranch, DateTimeOffset> Latest(
-        IReadOnlyDictionary<AuditBranch, DateTimeOffset> one,
-        IReadOnlyDictionary<AuditBranch, DateTimeOffset>? other
-    ) =>
-        one.ToDictionary(
-            kept => kept.Key,
-            kept => other is not null && other.TryGetValue(kept.Key, out var at) && at > kept.Value ? at : kept.Value
-        );
 
     /// <summary>Whether its transactions are not the ones the last seal speaks of.</summary>
     private static bool HasGoneBack(SealText last, Bounds bounds) =>
@@ -493,14 +476,14 @@ internal sealed class PostgresAuditSeals(
         CancellationToken cancellationToken
     )
     {
-        var allowed = absences with { KeptSince = Latest(absences.KeptSince, last.KeptSince) };
+        var ended = await EndedPeriods.ReadAsync(connection, transaction, signer, cancellationToken);
         var boundaries = await BoundariesAsync(connection, transaction, text, cancellationToken);
         AuditSealCheck? found = null;
         // What was written since then says a later moment than the last of them. A clock may have been ahead when it was sealed, and nobody knows by
         // how much, so it holds when it does with any of them.
         foreach (var ahead in newest is null ? [null] : ClocksAhead)
         {
-            SealInspection inspection = new(text.Run, text.SealedAt, boundaries, allowed, protector);
+            SealInspection inspection = new(text.Run, text.SealedAt, boundaries, ended, absences, protector);
             var parts = await SealReader.DigestAsync(
                 connection,
                 transaction,
@@ -571,11 +554,7 @@ internal sealed class PostgresAuditSeals(
         if (decided.IsFailure)
             return decided.Error;
 
-        var text = decided.Value with
-        {
-            Previous = last?.Signature,
-            KeptSince = Latest(decided.Value.KeptSince, lastText?.KeptSince),
-        };
+        var text = decided.Value with { Previous = last?.Signature };
         if (text.StartedAgain is not null)
             await BringBackAsync(connection, transaction, text.To, cancellationToken);
 

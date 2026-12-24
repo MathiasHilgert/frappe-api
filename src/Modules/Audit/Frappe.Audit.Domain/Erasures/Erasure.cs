@@ -23,7 +23,10 @@ internal sealed class Erasure : AggregateRoot<ErasureId>
 
     public AuditKey ActorKey { get; private set; }
 
-    /// <summary>Made with the key of the seals: whoever can only write in the database cannot say somebody was erased.</summary>
+    /// <summary>
+    /// Of who and until when, with the key of the seals: whoever can only write in the database cannot say somebody was
+    /// erased, nor that it was of what they did later. It is until it ended, and until it started while that is not known.
+    /// </summary>
     public string Signature { get; private set; }
 
     public DateTimeOffset StartedAt { get; private set; }
@@ -38,12 +41,16 @@ internal sealed class Erasure : AggregateRoot<ErasureId>
         new(id, kind, key, signature, now);
 
     /// <summary>Says that it is done. Said again, it changes nothing.</summary>
-    public void Finish(long entries, DateTimeOffset now)
+    /// <param name="entries">How many entries were theirs.</param>
+    /// <param name="signature">The one that is of until now.</param>
+    /// <param name="now">The moment.</param>
+    public void Finish(long entries, string signature, DateTimeOffset now)
     {
         if (ErasedAt is not null)
             return;
 
         Entries = entries;
+        Signature = signature;
         ErasedAt = now;
         Raise(new ActorErased(ActorKind, ActorKey, now));
     }

@@ -40,18 +40,18 @@ internal static class AuditMigrator
         FROM unnest($4::text[]) AS name, acting
         WHERE who = $1 AND has_function_privilege(role, 'platform.' || name, 'EXECUTE')
         UNION
-        SELECT 'platform.audit_seals can be reached by ' || $1
-        FROM acting
+        SELECT proof || ' can be reached by ' || $1
+        FROM acting, unnest($5::text[]) AS proof
         WHERE who = $1 AND (
-            has_table_privilege(role, 'platform.audit_seals', 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN')
-            OR has_any_column_privilege(role, 'platform.audit_seals', 'SELECT, INSERT, UPDATE, REFERENCES')
+            has_table_privilege(role, proof, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN')
+            OR has_any_column_privilege(role, proof, 'SELECT, INSERT, UPDATE, REFERENCES')
         )
         UNION
-        SELECT 'platform.audit_seals can be changed by ' || $2
-        FROM acting
+        SELECT proof || ' can be changed by ' || $2
+        FROM acting, unnest($5::text[]) AS proof
         WHERE who = $2 AND (
-            has_table_privilege(role, 'platform.audit_seals', 'UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN')
-            OR has_any_column_privilege(role, 'platform.audit_seals', 'UPDATE, REFERENCES')
+            has_table_privilege(role, proof, 'UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN')
+            OR has_any_column_privilege(role, proof, 'UPDATE, REFERENCES')
         )
         UNION
         SELECT $1 || ' can act as ' || $2 WHERE pg_has_role($1, $2, 'MEMBER')
@@ -88,6 +88,8 @@ internal static class AuditMigrator
             $"""
             REVOKE ALL ON {PlatformSchema.Name}.{AuditSchema.Seals} FROM PUBLIC, {runtime}, {auditor};
             GRANT SELECT, INSERT ON {PlatformSchema.Name}.{AuditSchema.Seals} TO {auditor};
+            REVOKE ALL ON {PlatformSchema.Name}.{AuditSchema.Ended} FROM PUBLIC, {runtime}, {auditor};
+            GRANT SELECT ON {PlatformSchema.Name}.{AuditSchema.Ended} TO {auditor};
             """,
             cancellationToken
         );
@@ -111,6 +113,7 @@ internal static class AuditMigrator
     ) =>
         [
             AuditSchema.Seals,
+            AuditSchema.Ended,
             .. await ReadAsync(
                 connection,
                 """
@@ -190,7 +193,8 @@ internal static class AuditMigrator
             runtimeRole,
             auditorRole,
             AuditSchema.Tables.ToArray(),
-            AuditSchema.Functions.ToArray()
+            AuditSchema.Functions.ToArray(),
+            new[] { $"{PlatformSchema.Name}.{AuditSchema.Seals}", $"{PlatformSchema.Name}.{AuditSchema.Ended}" }
         );
         if (excess.Count > 0)
             throw new PolicyCoverageException($"The audit allows more than it says: {string.Join("; ", excess)}.");

@@ -1,6 +1,5 @@
 using Frappe.Audit.Application.Ports;
 using Frappe.Audit.Application.Seals.VerifyAudit;
-using Frappe.Audit.Domain.Retention;
 using Frappe.Audit.Domain.Seals;
 using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Application.Abstractions.Auditing;
@@ -17,7 +16,6 @@ internal sealed class StartAuditAgainHandler(
     SealCopier copier,
     SealCheck check,
     IVerificationRepository verifications,
-    RetentionPolicy policy,
     TimeProvider time
 ) : ICommandHandler<StartAuditAgain, Result<RestartedAudit>>
 {
@@ -47,7 +45,6 @@ internal sealed class StartAuditAgainHandler(
         var started = await seals.StartAgainAsync(
             outside,
             broken.DistinctBy(one => one.Number).Count(),
-            policy.Since(now),
             cancellationToken
         );
         if (started.IsFailure)

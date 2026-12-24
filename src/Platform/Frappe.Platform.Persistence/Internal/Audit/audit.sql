@@ -83,6 +83,15 @@ CREATE TABLE IF NOT EXISTS platform.audit_seals (
     CONSTRAINT pk_audit_seals PRIMARY KEY (run)
 );
 
+-- The periods that ended, each signed with the same key by what ended it and written in the transaction that did. That a month
+-- is not there is explained by this and by nothing else.
+CREATE TABLE IF NOT EXISTS platform.audit_ended (
+    branch text NOT NULL,
+    starts date NOT NULL,
+    signature text NOT NULL,
+    CONSTRAINT pk_audit_ended PRIMARY KEY (branch, starts)
+);
+
 -- Asked for before it is made: CREATE INDEX IF NOT EXISTS stops every write to the table first, and looks afterwards.
 DO $$
 DECLARE
@@ -201,8 +210,9 @@ END;
 $$;
 
 -- Ends one period that is over, and says whether there was anything of it, in its own partition or in the spare one. Nothing
--- younger than thirty days is dropped, whoever asks.
-CREATE OR REPLACE FUNCTION platform.audit_drop_period(branch text, starts date) RETURNS boolean
+-- younger than thirty days is dropped, whoever asks. It keeps the signature that says so: with none, a seal misses the period.
+DROP FUNCTION IF EXISTS platform.audit_drop_period(text, date);
+CREATE OR REPLACE FUNCTION platform.audit_drop_period(branch text, starts date, proof text DEFAULT NULL) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp SET lock_timeout = '2s' AS $$
 DECLARE
     begins timestamptz;
@@ -233,6 +243,11 @@ BEGIN
     END IF;
 
     PERFORM platform.audit_take_all();
+    IF proof IS NOT NULL THEN
+        INSERT INTO platform.audit_ended VALUES (branch, starts, proof)
+        ON CONFLICT ON CONSTRAINT pk_audit_ended DO UPDATE SET signature = excluded.signature;
+    END IF;
+
     IF branch IN ('address', 'device') THEN
         EXECUTE format('DELETE FROM platform.%I WHERE part = $1 AND occurred_at >= $2 AND occurred_at < $3', 'audit_origins_' || branch || '_rest') USING branch, begins, ends;
         GET DIAGNOSTICS spare = ROW_COUNT;

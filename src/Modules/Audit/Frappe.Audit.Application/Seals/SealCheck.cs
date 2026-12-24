@@ -7,12 +7,7 @@ using Frappe.Platform.Application.Abstractions.Authorization;
 namespace Frappe.Audit.Application.Seals;
 
 /// <summary>Compares seals with what they cover and with their copies.</summary>
-internal sealed class SealCheck(
-    IAuditSeals seals,
-    ISealCopies copies,
-    IAbsencesQueryService absences,
-    TimeProvider time
-)
+internal sealed class SealCheck(IAuditSeals seals, ISealCopies copies, IAbsencesQueryService absences)
 {
     private static readonly AuditSealCheck Whole = new([], IsCompared: true, []);
 
@@ -63,7 +58,7 @@ internal sealed class SealCheck(
         CancellationToken cancellationToken
     )
     {
-        var known = await absences.ReadAsync(time.GetUtcNow(), cancellationToken);
+        var known = await absences.ReadAsync(cancellationToken);
         List<BrokenSeal> broken = [];
         HashSet<ActorReference> erased = [];
         var onlySigned = 0;
@@ -73,7 +68,7 @@ internal sealed class SealCheck(
             if (found.Problems.Count > 0)
             {
                 // Somebody may have been erased while this was reading: it is written down before anything is emptied.
-                known = await absences.ReadAsync(time.GetUtcNow(), cancellationToken);
+                known = await absences.ReadAsync(cancellationToken);
                 found = await check(number, known);
             }
 

@@ -121,7 +121,7 @@ public sealed class AuditStoreTests(WidgetsApp app)
     {
         await app.ExecuteAsOwnerAsync(
             """
-            DROP FUNCTION platform.audit_drop_period(text, date), platform.audit_erase_actor(text, text), platform.audit_take_all();
+            DROP FUNCTION platform.audit_drop_period(text, date, text), platform.audit_erase_actor(text, text), platform.audit_take_all();
             DROP POLICY own_read ON platform.audit_entries;
             CREATE FUNCTION public.stop() RETURNS event_trigger LANGUAGE plpgsql AS $$ BEGIN RAISE 'stopped'; END; $$;
             CREATE EVENT TRIGGER stops ON ddl_command_start WHEN TAG IN ('CREATE POLICY') EXECUTE FUNCTION public.stop();

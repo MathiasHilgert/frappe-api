@@ -12,8 +12,9 @@ internal sealed class StartErasureHandler(IErasureRepository erasures, IAuditSea
     public ValueTask<Result<ErasureId>> Handle(StartErasure command, CancellationToken cancellationToken)
     {
         var id = ErasureId.New();
-        var signature = seals.SignErasure(id.Value, new(command.Kind.Value, command.Key.Value));
-        var erasure = Erasure.Start(id, command.Kind, command.Key, signature, time.GetUtcNow());
+        var now = time.GetUtcNow();
+        var signature = seals.SignErasure(id.Value, new(command.Kind.Value, command.Key.Value), now);
+        var erasure = Erasure.Start(id, command.Kind, command.Key, signature, now);
         erasures.Add(erasure);
         return ValueTask.FromResult<Result<ErasureId>>(erasure.Id);
     }

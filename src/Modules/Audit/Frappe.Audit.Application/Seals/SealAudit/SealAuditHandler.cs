@@ -1,4 +1,3 @@
-using Frappe.Audit.Domain.Retention;
 using Frappe.Audit.Domain.Seals;
 using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Application.Abstractions.Auditing;
@@ -11,13 +10,8 @@ namespace Frappe.Audit.Application.Seals.SealAudit;
 /// ones that are missing at the end. One that is missing before another is not copied again: somebody took it away, and the
 /// verification says so.
 /// </summary>
-internal sealed class SealAuditHandler(
-    IAuditSeals seals,
-    SealCopier copier,
-    RetentionPolicy policy,
-    IAfterCommit afterCommit,
-    TimeProvider time
-) : ICommandHandler<SealAudit, Result>
+internal sealed class SealAuditHandler(IAuditSeals seals, SealCopier copier, IAfterCommit afterCommit)
+    : ICommandHandler<SealAudit, Result>
 {
     public async ValueTask<Result> Handle(SealAudit command, CancellationToken cancellationToken)
     {
@@ -26,7 +20,7 @@ internal sealed class SealAuditHandler(
         if (await copier.FindLostAsync(last, cancellationToken) is { } lost)
             return SealErrors.CopyAhead(lost.Run);
 
-        var added = await seals.SealAsync(policy.Since(time.GetUtcNow()), cancellationToken);
+        var added = await seals.SealAsync(cancellationToken);
         if (added.IsFailure)
             return added.Error;
 

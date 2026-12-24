@@ -61,7 +61,15 @@ public sealed class SealHistoryTests(SealsApp app)
         await app.SealAsync();
 
         await app.RunJobAsync("audit.keep_periods");
+        await app.RunJobAsync("audit.keep_periods");
         var afterwards = await app.ProblemsAsync();
+        await Assert
+            .That(
+                await app.ScalarAsAuditorAsync<long>(
+                    "SELECT count(*) FROM platform.audit_entries WHERE occurred_at < '2024-10-01'"
+                )
+            )
+            .IsEqualTo(0);
         await app.KeepAsync(tenant);
         await app.ExecuteAsOwnerAsync(
             $"DELETE FROM platform.audit_targets WHERE tenant_id = '{tenant}'; DELETE FROM platform.audit_entries WHERE tenant_id = '{tenant}'"
@@ -85,9 +93,131 @@ public sealed class SealHistoryTests(SealsApp app)
         await app.SealAsync();
 
         await app.RunJobAsync("audit.keep_periods");
+        await app.RunJobAsync("audit.keep_periods");
         var found = await app.ProblemsAsync();
 
         await Assert.That(found).IsEmpty();
+    }
+
+    /// <summary>
+    /// A setting that was short for an hour says that a month is over, and so does whoever writes it down. What ends it says
+    /// so when it does, and nothing else explains that it is gone.
+    /// </summary>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task MonthThatIsOver_AndSomebodyElseTook_IsMissed(bool isWrittenDown)
+    {
+        var tenant = await app.NewTenantAsync();
+        await app.WriteAsync(tenant, "2024-09-10 12:00:00+00");
+        await app.SealAsync();
+        if (isWrittenDown)
+            await app.RunJobAsync("audit.keep_periods");
+
+        await app.ExecuteAsOwnerAsync(
+            """
+            DELETE FROM platform.audit_origins WHERE occurred_at < '2024-10-01';
+            DELETE FROM platform.audit_targets WHERE occurred_at < '2024-10-01';
+            DELETE FROM platform.audit_entries WHERE occurred_at < '2024-10-01';
+            """
+        );
+        await app.RunJobAsync("audit.keep_periods");
+        await app.RunJobAsync("audit.keep_periods");
+        await app.SealAsync();
+
+        await Assert.That((await app.ProblemsAsync()).Select(one => one.Problem)).IsEquivalentTo(["count"]);
+    }
+
+    /// <summary>Somebody was erased, and did something else later: that was never emptied by whoever erased them.</summary>
+    [Test]
+    public async Task ErasureOfBefore_ExplainsNothingOfWhatCameAfterIt()
+    {
+        var tenant = await app.NewTenantAsync();
+        await app.WriteAsync(tenant);
+        await app.RunAsync("erase-from-audit", "--actor-type", "person", "--actor-id", "ana");
+        var later = await app.WriteAsync(
+            tenant,
+            $"{TimeProvider.System.GetUtcNow().AddMinutes(30):yyyy-MM-dd HH:mm:ss}+00"
+        );
+        await app.SealAsync();
+        var whole = await app.ProblemsAsync();
+
+        await app.ExecuteAsOwnerAsync(
+            $"UPDATE platform.audit_entries SET actor_name = NULL, actor_name_salt = NULL WHERE id = '{later}'"
+        );
+        var found = await app.ProblemsAsync();
+
+        await Assert.That(whole).IsEmpty();
+        await Assert.That(found.Single().Problem).IsEqualTo("emptied");
+        await Assert.That(found.Single().Detail).Contains($"{later}");
+    }
+
+    /// <summary>The owner changes what is written down when somebody else is erased, and waits for it to be signed.</summary>
+    [Test]
+    public async Task ErasureThatTheOwnerTurnedIntoAnother_IsNeverSigned()
+    {
+        var tenant = await app.NewTenantAsync();
+        var id = await app.WriteAsync(tenant);
+        await app.SealAsync();
+        await app.ExecuteAsOwnerAsync(
+            """
+            CREATE FUNCTION public.swap() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN NEW.actor_key := 'ana'; RETURN NEW; END; $$;
+            CREATE TRIGGER swaps BEFORE INSERT ON audit.erasures FOR EACH ROW EXECUTE FUNCTION public.swap();
+            """
+        );
+
+        var (exit, _) = await app.RunAsync("erase-from-audit", "--actor-type", "person", "--actor-id", "eva");
+        await app.ExecuteAsOwnerAsync(
+            $"UPDATE platform.audit_entries SET actor_name = NULL, actor_name_salt = NULL WHERE id = '{id}'"
+        );
+
+        await Assert.That(exit).IsEqualTo(1);
+        await Assert.That((await app.ProblemsAsync()).Select(one => one.Problem)).IsEquivalentTo(["emptied"]);
+    }
+
+    /// <summary>What nobody known did, and was no try to come in, is left as it was: nothing explains that it is gone.</summary>
+    [Test]
+    public async Task WhatAnErasureLeaves_IsMissedWhenItGoes()
+    {
+        var tenant = await app.NewTenantAsync();
+        var person = Guid.NewGuid();
+        var id = await app.WriteAsync(tenant);
+        await app.ExecuteAsOwnerAsync(
+            $"""
+            UPDATE platform.audit_entries SET actor_type = 'anonymous', actor_id = NULL, actor_name = NULL, actor_name_salt = NULL, actor_name_proof = NULL WHERE id = '{id}';
+            UPDATE platform.audit_targets SET id = '{person}' WHERE entry_id = '{id}';
+            """
+        );
+        await app.SealAsync();
+        await app.RunAsync("erase-from-audit", "--actor-type", "person", "--actor-id", $"{person}");
+        var whole = await app.ProblemsAsync();
+
+        await app.ExecuteAsOwnerAsync(
+            $"DELETE FROM platform.audit_origins WHERE entry_id = '{id}' AND part = 'address'"
+        );
+
+        await Assert.That(whole).IsEmpty();
+        await Assert.That((await app.ProblemsAsync()).Select(one => one.Problem)).IsEquivalentTo(["emptied"]);
+    }
+
+    /// <summary>One that is not signed is no proof, whoever ran it. To run it again signs all there is of them.</summary>
+    [Test]
+    public async Task ErasureThatIsNotSigned_IsPutRight_ByErasingThemAgain()
+    {
+        var tenant = await app.NewTenantAsync();
+        await app.WriteAsync(tenant);
+        await app.SealAsync();
+        string[] erase = ["erase-from-audit", "--actor-type", "person", "--actor-id", "ana"];
+        await app.RunAsync(erase);
+        await app.ExecuteAsOwnerAsync("UPDATE audit.erasures SET signature = ''");
+
+        var found = await app.ProblemsAsync();
+        await app.RunAsync(erase);
+
+        await Assert
+            .That(found.Select(one => one.Problem).Distinct(StringComparer.Ordinal))
+            .IsEquivalentTo(["emptied"]);
+        await Assert.That(await app.ProblemsAsync()).IsEmpty();
     }
 
     /// <summary>

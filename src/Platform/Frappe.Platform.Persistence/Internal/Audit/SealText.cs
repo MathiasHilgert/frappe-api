@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Frappe.Platform.Application.Abstractions.Auditing;
 
 namespace Frappe.Platform.Persistence.Internal.Audit;
 
@@ -48,12 +47,6 @@ internal sealed record SealText
 
     /// <summary>The signature of the seal before; none for the first.</summary>
     public required string? Previous { get; init; }
-
-    /// <summary>
-    /// What is before this may be gone, by what is kept: it was over by the setting of some day. It only goes forward, so a
-    /// setting that is made longer brings nothing back.
-    /// </summary>
-    public required IReadOnlyDictionary<AuditBranch, DateTimeOffset> KeptSince { get; init; }
 
     /// <summary>What there was, by stream and month: a month ends whole, and what is left can still be checked.</summary>
     public required IReadOnlyList<SealPart> Parts { get; init; }

@@ -36,12 +36,15 @@ internal sealed partial class TellRepetitionsJob(
         {
             try
             {
+                var read = await repetitions.ReadAsync(tally, cancellationToken);
+                var isLate = now - tally.DueAt >= AuditRepetitions.Kept;
                 // Valkey does not answer. It may still have the counts, so they wait for it, and no longer than it keeps them.
-                if (await repetitions.ReadAsync(tally, cancellationToken) is not { } told)
-                {
-                    if (now - tally.DueAt < AuditRepetitions.Kept)
-                        return PersistenceErrors.RepetitionsUntold;
+                if (read is null && !isLate)
+                    return PersistenceErrors.RepetitionsUntold;
 
+                // Nobody knows how many there were any more, and an entry that says it is of days ago is taken for forged.
+                if (read is not { } told || (told.IsLost && isLate))
+                {
                     await GiveUpAsync(tally, cancellationToken);
                     untold++;
                     continue;

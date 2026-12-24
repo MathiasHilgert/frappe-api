@@ -84,7 +84,8 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | Whoever has the whole database cannot change an entry, add one of before or take one away without being found | `SealTests.EntryThatWasTouched_IsFound_AndSaysWhatItWas`, `SealTests.SealThatWasTouched_IsFound`, `SealHistoryTests.EntryOfADayItWasNotWrittenIn_IsTold` |
 | Nobody has a change of theirs signed: not through the last seal, not with a copy they wrote, and not by starting again | `SealTests.SealThatWasTouched_IsNeverGoneOnFrom`, `SealHistoryTests.CopyNobodySigned_IsNoReasonToStartAgain`, `SealHistoryTests.EntryThatWasTouched_IsFound_AlsoAfterSomebodyStartedAgain`, `SealHistoryTests.HistoryThatWasWrittenAgain_IsToldForEver_AlsoWithEverySealTakenAway` |
 | Every entry is in one seal, also one that commits late, and an hour in which nothing happened has its own | `SealTests.EntryThatCommitsLate_IsInTheNextSeal`, `SealTests.HourInWhichNothingHappened_IsSealedToo_AndCopiedOutside`, `RestoredDatabaseTests` |
-| An erasure nobody ran explains nothing that is missing | `SealTests.ErasureNobodyRan_ExplainsNothing` |
+| An erasure nobody ran, or of before, explains nothing that is missing | `SealTests.ErasureNobodyRan_ExplainsNothing`, `SealHistoryTests.ErasureOfBefore_ExplainsNothingOfWhatCameAfterIt` |
+| A period is missed unless what ends it did, whatever a setting says or somebody wrote down | `SealHistoryTests.MonthThatIsOver_AndSomebodyElseTook_IsMissed` |
 | Nobody says that a seal that is not there holds | `SealTests.SealThatIsNotYet_IsRefused_AndNotSaidToBeWhole` |
 | A person who is erased and a period that ended break no seal | `SealTests.PersonWhoIsErased_BreaksNoSeal`, `SealHistoryTests.PeriodThatEnded_BreaksNoSeal_AndOneThatSomebodyTookDoes`, `SealHistoryTests.MonthThatHadNoRoom_BreaksNoSeal_WhenHalfOfItIsOver` |
 | A seal whose copy was not made is told, and copied by the next run | `SealTests.SealThatWasNotCopied_IsTold_AndCopiedByTheNextRun` |

@@ -53,10 +53,12 @@ that commits late falls in the next seal: it goes by the transactions, and never
 Every day another job reads again what the last day of seals covers, twenty-four older ones at random, and the ones that did not
 hold the last time. Two things may be missing and break nothing:
 
-- **What was kept for long enough.** Each seal signs what was over by the settings of that day, so nobody can say in the database
-  that a month had ended.
-- **What was personal of somebody who was erased.** Each erasure is signed with the same key, so writing one down in the database
-  explains nothing. `verify-audit` says whose data was missing for that: each of them is in `show-platform-audit`.
+- **What was kept for long enough.** What ends a period signs it in the same transaction, in `platform.audit_ended`. A setting that
+  was too short for an hour explains nothing, and neither does writing in the database that a month had ended.
+- **What was personal of somebody who was erased.** Each erasure is signed with the same key, with the moment it was done: it
+  explains nothing of what they did later, and one written down in the database explains nothing at all. `verify-audit` says whose
+  data was missing for that: each of them is in `show-platform-audit`. An erasure of before they were signed is told as
+  `emptied`: run `erase-from-audit` for that person again.
 
 `verify-audit` ends well when it could look, whatever it found: what it says is `isWhole`, in its last line. For a script,
 `... | tail -1 | jq --exit-status .isWhole`. It tells twenty things of each seal at most, and says when there are more.
@@ -93,6 +95,7 @@ The transactions of a database restored from a dump count again, and one taken b
    hold, lost ones too: the database cannot tell an entry that was lost from one that was taken. `verify-audit` tells it as `before`
    from then on, and wakes nobody up for it. Its copy is made by the next run of the job.
 4. Start the hosts.
+5. Erase again whoever was erased since the backup: it brought them back.
 
 It is refused when nothing went back. The seals of a database that is no more cannot be compared again: `onlySigned` says how many
 were checked only by their signature.
@@ -104,7 +107,7 @@ copy, as the owner. One that has no copy and is not signed was never a seal: del
 
 | Alert | Says | Do |
 | --- | --- | --- |
-| `FrappeAuditEntriesLost` | Something happened and its entry was lost: a refusal, a failure to come in, or how many times | Look at the log of the audit in the hosts, and at PostgreSQL and Valkey. What was lost is not written again: say it to whoever trusts the audit. When Valkey lost how many times, the entry says how many are known, one at least |
+| `FrappeAuditEntriesLost` | Something happened and its entry was lost: a refusal, a failure to come in, or how many times | Look at the log of the audit in the hosts, and at PostgreSQL and Valkey. What was lost is not written again: say it to whoever trusts the audit. When Valkey lost how many times, the entry says how many are known, one at least. One whose answer Valkey lost is both written and counted: the total may be one more for each |
 | `FrappeAuditSealBroken` | The audit is not what was sealed. It is also told with `audit.seal.broken` | Run `verify-audit --from 1`: it says which seal, which month, and which entry when it is one. Compare with a backup of before. It wakes somebody up once for each seal. Nothing puts it right by itself, so `FrappeAuditUnverified` stays until somebody does |
 | `FrappeAuditUnverified` | Nobody has found it whole for a day and a half: it is broken, or the job of each day does not run | Look at the job `audit.verify_audit` |
 | `FrappeAuditUnsealed` | What was written in the last three hours is in no seal: the job is refused, as after a backup is restored, or a transaction stays open | Look at the job `audit.seal_audit`: what it was refused with says what to do. If it goes well, look for the oldest one in `pg_stat_activity` |

@@ -17,9 +17,6 @@ namespace Frappe.Audit.IntegrationTests.Seals;
 [NotInParallel(SealsApp.Key)]
 public sealed class SealTests(SealsApp app)
 {
-    private static readonly Dictionary<AuditBranch, DateTimeOffset> Nothing = Enum.GetValues<AuditBranch>()
-        .ToDictionary(branch => branch, _ => DateTimeOffset.UnixEpoch);
-
     public static IEnumerable<(string Touch, string Problem)> SealsTouched() =>
         [
             (
@@ -73,6 +70,11 @@ public sealed class SealTests(SealsApp app)
             // The month is written down as ended by whoever may write it down, and one of its entries is taken.
             (
                 "INSERT INTO audit.purges (id, kind, starts, entries, planned_at, purged_at, created_at, created_by, modified_at, modified_by, version) VALUES (uuidv7(), 'Activity', date_trunc('month', now())::date, 1, now(), now(), now(), 'x', now(), 'x', 1); DELETE FROM platform.audit_targets WHERE entry_id = '{0}'; DELETE FROM platform.audit_entries WHERE id = '{0}'",
+                "count"
+            ),
+            // The same where what ends a month signs it, with something the key did sign.
+            (
+                "INSERT INTO platform.audit_ended SELECT 'activity', date_trunc('month', now())::date, signature FROM platform.audit_seals LIMIT 1; DELETE FROM platform.audit_targets WHERE entry_id = '{0}'; DELETE FROM platform.audit_entries WHERE id = '{0}'",
                 "count"
             ),
             ("UPDATE platform.audit_origins SET salt = '\\x01' WHERE entry_id = '{0}' AND part = 'device'", "personal"),
@@ -287,9 +289,7 @@ public sealed class SealTests(SealsApp app)
         var run = await app.LastAsync() + 1;
         await using (var scope = app.Services.CreateAsyncScope())
         {
-            var added = await scope
-                .ServiceProvider.GetRequiredService<IAuditSeals>()
-                .SealAsync(Nothing, CancellationToken.None);
+            var added = await scope.ServiceProvider.GetRequiredService<IAuditSeals>().SealAsync(CancellationToken.None);
             await Assert.That(added.IsSuccess).IsTrue();
         }
 
@@ -326,12 +326,15 @@ public sealed class SealTests(SealsApp app)
     [Test]
     [Arguments("SELECT count(*) FROM platform.audit_seals")]
     [Arguments("INSERT INTO platform.audit_seals VALUES (1000000, '', '')")]
+    [Arguments("SELECT count(*) FROM platform.audit_ended")]
+    [Arguments("INSERT INTO platform.audit_ended VALUES ('access', '2020-01-01', '')")]
     public async Task Application_HasNoRightOnTheSeals(string sql) =>
         await Assert.That(() => app.ScalarAsRuntimeAsync<long>(tenant: null, sql)).Throws<PostgresException>();
 
     [Test]
     [Arguments("UPDATE platform.audit_seals SET signature = ''")]
     [Arguments("DELETE FROM platform.audit_seals")]
+    [Arguments("INSERT INTO platform.audit_ended VALUES ('access', '2020-01-01', '')")]
     public async Task Auditor_ChangesNoSeal(string sql) =>
         await Assert.That(() => app.ScalarAsAuditorAsync<long>(sql)).Throws<PostgresException>();
 
