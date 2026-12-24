@@ -18,13 +18,12 @@ docker compose --file deploy/compose.yaml --profile apps run --rm jobs give-acco
 
 ## Rules
 
-- Every command takes `--by` and the name of whoever runs it: the platform refuses one without it, and what the command
-  does is theirs.
+- Every command takes `--by`, the name of whoever runs it, and `--reason`, why. The platform refuses one without them, and
+  the audit keeps both with what the command did.
 - Options are always `--name value`. The trigger reads them with `RequestValidator`, so every wrong one is told at once;
-  only a missing `--by` is told before, and alone.
+  only a missing `--by` or `--reason` is told before, and alone.
 - The process ends with 0 when it was done, and with 1 and the code of the error when it was not.
 - The log names the command and never its options: they may name a person.
-- What it does to a person is written down, with the reason and who did it.
 - It runs in no tenant, as the platform itself.
 
 Copy `GiveAccountBack`, in `src/Modules/Identity`.

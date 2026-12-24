@@ -9,6 +9,7 @@ public sealed class OperatorCommandHostTests(HostsApp app)
     [Test]
     [Arguments("There is no command", "give-everything-back")]
     [Arguments("does not say who runs it", "give-account-back", "--email", "ana@example.com", "--reason", "Called")]
+    [Arguments("does not say who runs it", "give-account-back", "--email", "ana@example.com", "--by", "Eva")]
     [Arguments(
         "email: It is not an e-mail address",
         "give-account-back",

@@ -44,7 +44,8 @@ internal static class PlatformSchema
 
     /// <summary>
     /// Tables the application adds rows to and never reads, changes or deletes: what they say is for whoever runs
-    /// the platform. They carry no tenant policy either: nothing is read through the application's role.
+    /// the platform. This one was replaced by the audit and nothing writes it any more; the version before still does
+    /// while it runs, so its right goes in a later release, with the table. They carry no tenant policy either: nothing is read through the application's role.
     /// </summary>
     public static IReadOnlyList<string> AppendOnlyTables { get; } = [GlobalChanges];
 
@@ -86,7 +87,7 @@ internal static class PlatformSchema
             CONSTRAINT pk_data_protection_keys PRIMARY KEY (id)
         )
         """,
-        // Who changed a row every business reads. The row itself never says: see ModuleSaveInterceptor.
+        // Who changed a row every business reads, until the audit replaced it. What it recorded stays.
         $"""
         CREATE TABLE IF NOT EXISTS {Name}.{GlobalChanges} (
             id uuid NOT NULL,

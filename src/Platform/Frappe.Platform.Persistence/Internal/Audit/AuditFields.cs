@@ -12,6 +12,8 @@ namespace Frappe.Platform.Persistence.Internal.Audit;
 /// </summary>
 internal static class AuditFields
 {
+    public const BindingFlags Members = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
+
     private static readonly HashSet<Type> Plain =
     [
         typeof(bool),
@@ -54,10 +56,14 @@ internal static class AuditFields
             return AuditTreatment.Personal;
 
         // Whoever writes a value object decides whether it is personal or secret, and the reviewed list shows it.
-        return single.IsEnum || Plain.Contains(single) || ValueObjectConventions.ValueTypeOf(single) is not null
+        return IsPlain(single) || property.IsDefined(typeof(AuditableAttribute))
             ? AuditTreatment.Kept
             : AuditTreatment.Hidden;
     }
+
+    /// <summary>Whether what it leads to lives and dies with the aggregate, owned or in a table of its own.</summary>
+    public static bool IsPart(IReadOnlyNavigation navigation) =>
+        !navigation.IsOnDependent && !typeof(IAggregateRoot).IsAssignableFrom(navigation.TargetEntityType.ClrType);
 
     /// <summary>What somebody wrote of a property, or of its type: that it is left out, or that it is a secret.</summary>
     private static (AuditTreatment Treatment, string? Reason)? MarkOf(PropertyInfo property, Type single)
@@ -79,27 +85,53 @@ internal static class AuditFields
         (AuditTreatment Treatment, string? Reason)? above
     )
     {
+        if (entity.GetComplexProperties().Any())
+        {
+            throw new InvalidOperationException(
+                $"{entity.ClrType.Name} has a complex property, which the audit does not read. Own it instead."
+            );
+        }
+
         var mapped = entity
             .GetProperties()
             // The key of the aggregate is what the entry is about, and what a part hangs from is its place in it.
             .Where(property => place is null ? !property.IsPrimaryKey() : !place.Properties.Contains(property))
             .Where(property => !property.IsShadowProperty())
-            .Select(property =>
-                property.PropertyInfo
-                ?? throw new InvalidOperationException(
-                    $"{entity.ClrType.Name}.{property.Name} is a column with no property: the audit cannot say what it is. Give it one."
+            .Select(column =>
+                (
+                    Property: column.PropertyInfo
+                        ?? throw new InvalidOperationException(
+                            $"{entity.ClrType.Name}.{column.Name} is a column with no property: the audit cannot say what it is. Give it one."
+                        ),
+                    Column: column
                 )
             )
-            .Where(property => !IsVersion(property));
-        // A personal property is not in the model: only its ciphertext and its lookup are, and neither is a field.
-        var personal = PersonalProperty.Of(entity.ClrType).Select(property => property.Property);
-        foreach (var property in mapped.Concat(personal))
+            .Where(field => place is not null || !IsVersion(field.Property));
+        // A personal property is not in the model. Its ciphertext is, and it is written again only when the value changes.
+        var personal = PersonalProperty
+            .Of(entity.ClrType)
+            .Select(property =>
+                (property.Property, Column: entity.FindProperty(ShadowProperties.Protected(property.Name))!)
+            );
+        foreach (var (property, column) in mapped.Concat(personal))
         {
             // What is said of a whole part holds for each thing in it.
             var mark = above ?? MarkOf(property, SingleOf(property));
+            if (
+                place is not null
+                && column.IsPrimaryKey()
+                && (mark?.Treatment ?? TreatmentOf(property)) != AuditTreatment.Kept
+            )
+            {
+                throw new InvalidOperationException(
+                    $"{entity.ClrType.Name}.{property.Name} tells one part from another, so the audit writes it, and it may not be shown. Give it a value object, or [Auditable]."
+                );
+            }
+
             yield return new(
                 prefix + Naming.SnakeCase(property.Name),
                 mark?.Treatment ?? TreatmentOf(property),
+                column,
                 mark?.Reason
             );
         }
@@ -114,9 +146,8 @@ internal static class AuditFields
         }
     }
 
-    /// <summary>Whether what it leads to lives and dies with the aggregate, owned or in a table of its own.</summary>
-    private static bool IsPart(IReadOnlyNavigation navigation) =>
-        !navigation.IsOnDependent && !typeof(IAggregateRoot).IsAssignableFrom(navigation.TargetEntityType.ClrType);
+    private static bool IsPlain(Type type) =>
+        type.IsEnum || Plain.Contains(type) || ValueObjectConventions.ValueTypeOf(type) is not null;
 
     private static bool IsVersion(PropertyInfo property) =>
         string.Equals(property.Name, nameof(IAggregateRoot.Version), StringComparison.Ordinal);

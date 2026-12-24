@@ -1,18 +1,19 @@
 using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Domain;
+using Frappe.Platform.Persistence.Internal.Audit;
 using Frappe.Platform.Persistence.Internal.Personal;
 using Frappe.Platform.Triggers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Frappe.Platform.Persistence.Internal;
 
 /// <summary>
 /// Completes every save: stamps the tenant on new rows, encrypts personal values, increments the version of
-/// each changed aggregate once, fills the audit columns and records who changed a row
-/// every business reads.
+/// each changed aggregate once, fills the audit columns and tells the audit what changed.
 /// </summary>
 internal sealed class ModuleSaveInterceptor : SaveChangesInterceptor
 {
@@ -22,28 +23,37 @@ internal sealed class ModuleSaveInterceptor : SaveChangesInterceptor
     /// <summary>What a row every business reads says of a person who wrote it: that one did, and not which one.</summary>
     private const string UserActor = "user";
 
+    /// <summary>
+    /// Who a row says wrote it. A row every business reads never names a person: it says that one wrote it, and
+    /// the audit keeps which one.
+    /// </summary>
+    public static string ActorOf(ICurrentPrincipal? principal, IReadOnlyEntityType root) =>
+        principal switch
+        {
+            { Kind: PrincipalKind.User, SubjectId: not null } when root.IsReadByEveryone() => UserActor,
+            { Kind: PrincipalKind.User, SubjectId: { } subject } => subject,
+            { Kind: PrincipalKind.System } => SystemActor,
+            _ => AnonymousActor,
+        };
+
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
     {
-        var context = (ModuleDbContext)eventData.Context!;
-        var (changes, now) = Prepare(context);
-        GlobalChangeLog.Save(context, changes, now);
+        Prepare((ModuleDbContext)eventData.Context!);
         return result;
     }
 
-    public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+    public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
         DbContextEventData eventData,
         InterceptionResult<int> result,
         CancellationToken cancellationToken = default
     )
     {
-        var context = (ModuleDbContext)eventData.Context!;
-        var (changes, now) = Prepare(context);
-        await GlobalChangeLog.SaveAsync(context, changes, now, cancellationToken);
-        return result;
+        Prepare((ModuleDbContext)eventData.Context!);
+        return ValueTask.FromResult(result);
     }
 
-    /// <summary>Completes the entries, and tells which rows every business reads a person is about to change.</summary>
-    private static (List<GlobalChange> Changes, DateTimeOffset Now) Prepare(ModuleDbContext context)
+    /// <summary>Completes the entries, and tells the audit of this unit of work what they are about to change.</summary>
+    private static void Prepare(ModuleDbContext context)
     {
         context.ChangeTracker.DetectChanges();
         var entries = context.ChangeTracker.Entries().ToList();
@@ -58,17 +68,16 @@ internal sealed class ModuleSaveInterceptor : SaveChangesInterceptor
         if (expected is { } version)
             EnsureVersion(entries, roots, version);
 
-        var changes = GlobalChangeLog.Of(entries, roots, principal);
+        // With no scope it is the Migrator, loading data somebody reviewed in a file: nobody did it.
+        context.Services?.GetRequiredService<AuditTrail>().Add(AuditReader.Read(context.Schema, entries));
         foreach (var root in roots)
         {
             IncrementVersion(root);
             // With no scope there is no caller: the Migrator, which creates the context itself, is loading
             // reference data.
-            var actor = context.Services is null ? SystemActor : ActorOf(principal, root);
+            var actor = context.Services is null ? SystemActor : ActorOf(principal, root.Metadata);
             Audit(root, now, actor);
         }
-
-        return (changes, now);
     }
 
     /// <summary>
@@ -228,17 +237,4 @@ internal sealed class ModuleSaveInterceptor : SaveChangesInterceptor
         root.Property(ShadowProperties.ModifiedAt).CurrentValue = now;
         root.Property(ShadowProperties.ModifiedBy).CurrentValue = actor;
     }
-
-    /// <summary>
-    /// Who a row says wrote it. A row every business reads never names a person: it says that one wrote it, and
-    /// <see cref="GlobalChangeLog"/> keeps which one.
-    /// </summary>
-    private static string ActorOf(ICurrentPrincipal? principal, EntityEntry root) =>
-        principal switch
-        {
-            { Kind: PrincipalKind.User, SubjectId: not null } when root.Metadata.IsReadByEveryone() => UserActor,
-            { Kind: PrincipalKind.User, SubjectId: { } subject } => subject,
-            { Kind: PrincipalKind.System } => SystemActor,
-            _ => AnonymousActor,
-        };
 }

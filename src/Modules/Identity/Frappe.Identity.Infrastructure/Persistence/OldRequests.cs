@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Frappe.Identity.Infrastructure.Persistence;
 
+#pragma warning disable RS0030 // What is over deletes itself, by age: nobody did it, and nobody will ask who.
 internal sealed class OldRequests(IdentityDbContext context) : IOldRequests
 {
     /// <summary>
@@ -60,3 +61,4 @@ internal sealed class OldRequests(IdentityDbContext context) : IOldRequests
             .ExecuteDeleteAsync(cancellationToken);
     }
 }
+#pragma warning restore RS0030

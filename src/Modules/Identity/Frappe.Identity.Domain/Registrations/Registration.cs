@@ -11,6 +11,7 @@ namespace Frappe.Identity.Domain.Registrations;
 /// Somebody who says an address is theirs, until the code sent there proves it. There may be several of one address,
 /// each with its own password: nobody keeps an address from its owner by registering it first.
 /// </summary>
+[NotAudited("Anybody can ask for one, and it is gone in a day. The account it leads to is recorded.")]
 internal sealed class Registration : AggregateRoot<RegistrationId>
 {
     private Registration(

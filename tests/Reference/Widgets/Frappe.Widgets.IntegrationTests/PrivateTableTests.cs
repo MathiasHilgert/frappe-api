@@ -107,7 +107,7 @@ public sealed class PrivateTableTests(WidgetsApp app)
     }
 
     [Test]
-    public async Task PrivateRow_SaysWhoWroteIt_AndLeavesNoRecordOutsideItsTable()
+    public async Task PrivateRow_SaysWhoWroteIt_AndTheAuditCopiesNothingPersonal()
     {
         var person = app.UserInNoTenant(WidgetsClient.Permissions);
         var id = await EnrollAsync(person, NewEmail());
@@ -115,12 +115,13 @@ public sealed class PrivateTableTests(WidgetsApp app)
         var writer = await app.ScalarAsOwnerAsync<string>(
             $"SELECT created_by FROM widgets.technicians WHERE id = '{id.Value:D}'"
         );
-        var recorded = await app.ScalarAsOwnerAsync<long>(
-            $"SELECT count(*) FROM platform.global_changes WHERE row_id = '{id.Value:D}'"
+        var recorded = await app.ScalarAsAuditorAsync<string>(
+            $"SELECT fields::text FROM platform.audit_targets WHERE id = '{id.Value:D}'"
         );
 
         await Assert.That(writer).IsEqualTo(person.Principal.SubjectId);
-        await Assert.That(recorded).IsEqualTo(0);
+        await Assert.That(recorded).Contains("""{"code": "email", "hidden": "personal"}""");
+        await Assert.That(recorded).DoesNotContain("@");
     }
 
     private static ContactEmail NewEmail() => ContactEmail.Create($"{Guid.NewGuid():N}@example.com").Value;

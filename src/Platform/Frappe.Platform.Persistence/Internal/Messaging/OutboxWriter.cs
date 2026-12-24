@@ -4,14 +4,14 @@ using NpgsqlTypes;
 
 namespace Frappe.Platform.Persistence.Internal.Messaging;
 
+[SuppressMessage(
+    "Security",
+    "CA2100:Review SQL queries for security vulnerabilities",
+    Justification = "Only the table name is interpolated: a quoted module name from the host's module list. Every value is a parameter."
+)]
 internal static class OutboxWriter
 {
     /// <summary>Inserts the entries in the unit of work's transaction and notifies the relay, which hears it at commit.</summary>
-    [SuppressMessage(
-        "Security",
-        "CA2100:Review SQL queries for security vulnerabilities",
-        Justification = "Only the table name is interpolated: a quoted module name from the host's module list. Every value is a parameter."
-    )]
     public static async ValueTask WriteAsync(
         NpgsqlConnection connection,
         NpgsqlTransaction transaction,
@@ -24,6 +24,16 @@ internal static class OutboxWriter
             return;
 
         await using var batch = new NpgsqlBatch(connection, transaction);
+        Add(batch, entries, keepExisting);
+        await batch.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    /// <summary>Adds the entries to the statements that end a unit of work, and the notice to the relay after them.</summary>
+    public static void Add(NpgsqlBatch batch, IReadOnlyList<OutboxEntry> entries, bool keepExisting = false)
+    {
+        if (entries.Count == 0)
+            return;
+
         foreach (var entry in entries)
         {
             var envelope = entry.Envelope;
@@ -57,7 +67,6 @@ internal static class OutboxWriter
         }
 
         batch.BatchCommands.Add(new NpgsqlBatchCommand($"SELECT pg_notify('{MessagingTables.Channel}', '')"));
-        await batch.ExecuteNonQueryAsync(cancellationToken);
     }
 
     private static NpgsqlParameter Nullable(object? value, NpgsqlDbType type) =>

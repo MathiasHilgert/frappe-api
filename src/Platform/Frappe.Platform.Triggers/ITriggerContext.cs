@@ -9,6 +9,12 @@ public interface ITriggerContext
     /// <summary>The module the trigger belongs to; its outbox takes the messages the trigger sends.</summary>
     string? ModuleName { get; }
 
+    /// <summary>What this run does: the command, or the trigger itself when it dispatches none.</summary>
+    Type? Message { get; }
+
+    /// <summary>Why it is done, when somebody said so.</summary>
+    string? Reason { get; }
+
     /// <summary>The id of the message being handled, which becomes the causation of every message it sends.</summary>
     string? MessageId { get; }
 

@@ -54,6 +54,7 @@ internal sealed class Session : AggregateRoot<SessionId>
     /// <summary>When whoever holds it last proved who they are.</summary>
     public DateTimeOffset ProvenAt { get; private set; }
 
+    [NotAudited("It moves while the session is used, and says nothing that anybody did.")]
     public DateTimeOffset LastUsedAt { get; private set; }
 
     public DateTimeOffset AbsoluteExpiresAt => OpenedAt + Lifetime;

@@ -173,18 +173,18 @@ public sealed class GlobalTableTests(WidgetsApp app)
             $"SELECT created_by || ',' || modified_by || ',' || version FROM widgets.material_prices WHERE id = '{code}'"
         );
         await Assert.That(writers).IsEqualTo("user,user,2");
-        // Who it was is kept where only the platform reads, with the business the person was working in.
+        // The audit keeps who it was, with the business the person was working in.
         await Assert
             .That(
                 await app.ScalarAsOwnerAsync<string>(
                     $"""
-                    SELECT string_agg(change || ':' || subject || ':' || table_schema || '.' || table_name, ',' ORDER BY change DESC)
-                    FROM platform.global_changes
-                    WHERE row_id = '{code}' AND tenant_id = '{client.Principal.TenantId}'
+                    SELECT string_agg(target.change || ':' || entry.actor_id || ':' || target.type, ',' ORDER BY target.change DESC)
+                    FROM platform.audit_targets AS target JOIN platform.audit_entries AS entry ON entry.id = target.entry_id
+                    WHERE target.id = '{code}' AND entry.tenant_id = '{client.Principal.TenantId}'
                     """
                 )
             )
-            .IsEqualTo("created:user-1:widgets.material_prices,changed:user-1:widgets.material_prices");
+            .IsEqualTo("created:user-1:widgets.material_price,changed:user-1:widgets.material_price");
         // The row of a business still says who: only the people of that business read it.
         await Assert
             .That(
@@ -196,11 +196,9 @@ public sealed class GlobalTableTests(WidgetsApp app)
     }
 
     [Test]
-    public async Task GlobalRow_WrittenByThePlatform_OrOfABusiness_LeavesNoRecordOfAPerson()
+    public async Task GlobalRow_WrittenByThePlatform_NamesNoPerson()
     {
         var code = $"sys-{Guid.NewGuid():N}";
-        var client = app.WidgetsClientFor(await app.NewTenantAsync());
-        var widget = await client.AssembleAsync();
 
         var outcome = await app.SystemInNoTenant()
             .ChangeAsync(
@@ -216,11 +214,11 @@ public sealed class GlobalTableTests(WidgetsApp app)
         await Assert.That(outcome.Status).IsEqualTo(TriggerStatus.Succeeded);
         await Assert
             .That(
-                await app.ScalarAsOwnerAsync<long>(
-                    $"SELECT count(*) FROM platform.global_changes WHERE row_id IN ('{code}', '{widget.Value}')"
+                await app.ScalarAsAuditorAsync<string>(
+                    $"SELECT concat(entry.actor_type, ':', entry.actor_id, ':', entry.actor_name) FROM platform.audit_targets AS target JOIN platform.audit_entries AS entry ON entry.id = target.entry_id WHERE target.id = '{code}'"
                 )
             )
-            .IsEqualTo(0);
+            .IsEqualTo("system::");
     }
 
     [Test]
@@ -251,8 +249,9 @@ public sealed class GlobalTableTests(WidgetsApp app)
             .That(
                 await app.ScalarAsOwnerAsync<string>(
                     $"""
-                    SELECT string_agg(change || ':' || subject || ':' || coalesce(tenant_id::text, 'none'), ',' ORDER BY change)
-                    FROM platform.global_changes WHERE row_id = '{code}'
+                    SELECT string_agg(target.change || ':' || entry.actor_id || ':' || coalesce(entry.tenant_id::text, 'none'), ',' ORDER BY target.change)
+                    FROM platform.audit_targets AS target JOIN platform.audit_entries AS entry ON entry.id = target.entry_id
+                    WHERE target.id = '{code}'
                     """
                 )
             )
@@ -313,9 +312,7 @@ public sealed class GlobalTableTests(WidgetsApp app)
         await Assert.That(outcome.Status).IsNotEqualTo(TriggerStatus.Succeeded);
         await Assert
             .That(
-                await app.ScalarAsOwnerAsync<long>(
-                    $"SELECT count(*) FROM platform.global_changes WHERE row_id = '{code}'"
-                )
+                await app.ScalarAsOwnerAsync<long>($"SELECT count(*) FROM platform.audit_targets WHERE id = '{code}'")
             )
             .IsEqualTo(0);
     }
@@ -457,10 +454,12 @@ public sealed class GlobalTableTests(WidgetsApp app)
     {
         public async Task LoadAsync(WidgetsDbContext context, CancellationToken cancellationToken)
         {
+#pragma warning disable RS0030 // What the loader of a module could do, and the Migrator undoes.
             await context.Database.ExecuteSqlAsync(
                 $"INSERT INTO widgets.materials (id, name, is_retired) VALUES ('half', '{{}}', false)",
                 cancellationToken
             );
+#pragma warning restore RS0030
             throw new InvalidDataException("The file is broken.");
         }
     }

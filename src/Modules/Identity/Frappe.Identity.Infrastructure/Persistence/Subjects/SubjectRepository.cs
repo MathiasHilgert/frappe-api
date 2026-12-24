@@ -13,16 +13,19 @@ internal sealed class SubjectRepository(IdentityDbContext context, IPersonalLook
     public async Task<Subject?> GetHeldAsync(SubjectId id, CancellationToken cancellationToken)
     {
         // Read after the row is held, so it is what the last one to change it left.
+#pragma warning disable RS0030 // It holds the row and writes nothing.
         await context.Database.ExecuteSqlAsync(
             $"SELECT 1 FROM identity.subjects WHERE id = {id.Value} FOR UPDATE",
             cancellationToken
         );
+#pragma warning restore RS0030
         return await context.Subjects.FirstOrDefaultAsync(subject => subject.Id == id, cancellationToken);
     }
 
     public async Task<Subject?> FindHeldByEmailAsync(Email email, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(email);
+#pragma warning disable RS0030 // It holds the row and writes nothing.
         await context.Database.ExecuteSqlAsync(
             $"""
             SELECT 1 FROM identity.subjects AS subject
@@ -32,6 +35,7 @@ internal sealed class SubjectRepository(IdentityDbContext context, IPersonalLook
             """,
             cancellationToken
         );
+#pragma warning restore RS0030
         return await FindByEmailAsync(email, cancellationToken);
     }
 

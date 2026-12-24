@@ -4,6 +4,7 @@ using Frappe.Platform.Dependencies;
 using Frappe.Platform.Messaging;
 using Frappe.Platform.Messaging.Sagas;
 using Frappe.Platform.Persistence.Internal;
+using Frappe.Platform.Persistence.Internal.Audit;
 using Frappe.Platform.Persistence.Internal.Features;
 using Frappe.Platform.Persistence.Internal.Idempotency;
 using Frappe.Platform.Persistence.Internal.KeyRing;
@@ -77,6 +78,8 @@ public static class PersistenceServiceCollectionExtensions
         services.AddFrappeMessaging();
         services.AddJobs();
         services.TryAddSingleton<OutboxComposer>();
+        services.TryAddScoped<AuditTrail>();
+        services.TryAddSingleton<AuditWriter>();
         services.TryAddScoped<PendingMessages>();
         services.TryAddScoped<IMessageSender>(provider => provider.GetRequiredService<PendingMessages>());
         services.TryAddScoped<IMessageScheduler>(provider => provider.GetRequiredService<PendingMessages>());

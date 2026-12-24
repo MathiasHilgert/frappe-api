@@ -275,6 +275,10 @@ public sealed class OutboxComposerTests
 
         public string? ModuleName => "platform";
 
+        public Type? Message => null;
+
+        public string? Reason => null;
+
         public string? MessageId => null;
 
         public string? CorrelationId => "0193b3a000007000800000000000000b";

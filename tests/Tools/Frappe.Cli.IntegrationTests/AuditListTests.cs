@@ -15,6 +15,16 @@ public sealed partial class AuditListTests
     }
 
     [Test]
+    public async Task WhatIsLeftOut_AlwaysSaysWhy()
+    {
+        var silent = AuditDocument
+            .Lines(AllModules.Descriptors)
+            .Where(line => line.EndsWith(AuditDocument.Unexplained, StringComparison.Ordinal));
+
+        await Assert.That(silent).IsEmpty();
+    }
+
+    [Test]
     [Arguments("identity.subject password.hash: kept", true)]
     [Arguments("orders.terminal api_key: kept", true)]
     [Arguments("orders.terminal access_token_value: kept", true)]
