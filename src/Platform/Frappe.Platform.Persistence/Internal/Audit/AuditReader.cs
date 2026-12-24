@@ -38,20 +38,23 @@ internal static class AuditReader
     public static List<AuditTarget> Read(string module, IReadOnlyList<EntityEntry> entries)
     {
         var index = new Lazy<Dictionary<(IReadOnlyEntityType Type, string Key), EntityEntry>>(() => Index(entries));
-        Dictionary<(IReadOnlyEntityType Root, string Id), List<(EntityEntry Entry, string? Part)>> changed = [];
+        Dictionary<(IReadOnlyEntityType Root, string Id), List<Touched>> changed = [];
         foreach (var entry in entries)
         {
             if (entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted))
                 continue;
 
-            if (PlaceOf(entry, index) is not { } place || !IsRecorded(place.Root))
-                continue;
+            foreach (var (place, state) in PlacesOf(entry, index))
+            {
+                if (!IsRecorded(place.Root))
+                    continue;
 
-            var root = (place.Root, place.Id);
-            if (!changed.TryGetValue(root, out var parts))
-                changed[root] = parts = [];
+                var root = (place.Root, place.Id);
+                if (!changed.TryGetValue(root, out var parts))
+                    changed[root] = parts = [];
 
-            parts.Add((entry, place.Part));
+                parts.Add(new(entry, place.Part, state));
+            }
         }
 
         List<AuditTarget> targets = [];
@@ -94,10 +97,12 @@ internal static class AuditReader
     public static string? FieldOf(IReadOnlyEntityType entity, string property, object? before, object? after)
     {
         var (name, difference) = DifferenceOf(entity, property, before, after);
-        return difference.Field.Treatment == AuditTreatment.Excluded || difference.IsNone
-            ? null
-            : Write([(name, null, difference)]);
+        return IsTold(difference) ? Write([(name, null, difference)]) : null;
     }
+
+    /// <summary>Whether <see cref="FieldOf"/> says anything.</summary>
+    public static bool IsTold(IReadOnlyEntityType entity, string property, object? before, object? after) =>
+        IsTold(DifferenceOf(entity, property, before, after).Difference);
 
     /// <summary>Rows that are too many to name: how many, which ones as whoever wrote it says, and what they got.</summary>
     public static string CountOf(
@@ -114,6 +119,9 @@ internal static class AuditReader
 
         return $"[{string.Join(',', items)}]";
     }
+
+    private static bool IsTold(Difference difference) =>
+        difference.Field.Treatment != AuditTreatment.Excluded && !difference.IsNone;
 
     private static (string Name, Difference Difference) DifferenceOf(
         IReadOnlyEntityType entity,
@@ -149,12 +157,39 @@ internal static class AuditReader
     }
 
     /// <summary>
+    /// Where what happened to an entry is told. A part that hangs from another place now left one and came to the other: what
+    /// it hangs from is no field of it, so it is told by where it is.
+    /// </summary>
+    private static IEnumerable<(Place Place, EntityState State)> PlacesOf(
+        EntityEntry entry,
+        Lazy<Dictionary<(IReadOnlyEntityType Type, string Key), EntityEntry>> index
+    )
+    {
+        var isMoved =
+            entry.State == EntityState.Modified
+            && AboveOf(entry.Metadata) is { } above
+            && above.Properties.Any(property => IsAnother(entry, property));
+        if (isMoved && PlaceOf(entry, index, wasThere: true) is { } before)
+            yield return (before, EntityState.Deleted);
+
+        if (PlaceOf(entry, index, wasThere: entry.State == EntityState.Deleted) is { } place)
+            yield return (place, isMoved ? EntityState.Added : entry.State);
+    }
+
+    private static bool IsAnother(EntityEntry entry, IReadOnlyProperty property)
+    {
+        var value = entry.Property(property.Name);
+        return !Equals(value.OriginalValue, value.CurrentValue);
+    }
+
+    /// <summary>
     /// Where an entry is: in which aggregate, and which part of it, by the key of each part down to it. One whose
     /// aggregate was not loaded still says which it is, by the key it points to it with.
     /// </summary>
-    private static (IReadOnlyEntityType Root, string Id, string? Part)? PlaceOf(
+    private static Place? PlaceOf(
         EntityEntry entry,
-        Lazy<Dictionary<(IReadOnlyEntityType Type, string Key), EntityEntry>> index
+        Lazy<Dictionary<(IReadOnlyEntityType Type, string Key), EntityEntry>> index,
+        bool wasThere
     )
     {
         List<string> path = [];
@@ -167,14 +202,21 @@ internal static class AuditReader
             if (OwnKeyOf(current, above) is { } own)
                 path.Insert(0, own);
 
-            var key = Text(
-                above.PrincipalKey.Properties,
-                [.. above.Properties.Select(property => Value(current, property))]
-            );
+            object?[] values =
+            [
+                .. above.Properties.Select(property =>
+                    wasThere ? current.Property(property.Name).OriginalValue : Value(current, property)
+                ),
+            ];
+            // It hangs from nothing.
+            if (Array.Exists(values, value => value is null))
+                return null;
+
+            var key = Text(above.PrincipalKey.Properties, values);
             if (!index.Value.TryGetValue((above.PrincipalEntityType, key), out var parent))
             {
                 return typeof(IAggregateRoot).IsAssignableFrom(above.PrincipalEntityType.ClrType)
-                    ? (above.PrincipalEntityType, key, PartOf(path))
+                    ? new(above.PrincipalEntityType, key, PartOf(path))
                     : null;
             }
 
@@ -182,7 +224,7 @@ internal static class AuditReader
         }
 
         var id = current.Metadata.FindPrimaryKey()!.Properties;
-        return (current.Metadata, Text(id, [.. id.Select(property => Value(current, property))]), PartOf(path));
+        return new(current.Metadata, Text(id, [.. id.Select(property => Value(current, property))]), PartOf(path));
     }
 
     private static string? PartOf(List<string> path) => path.Count == 0 ? null : string.Join('/', path);
@@ -219,12 +261,12 @@ internal static class AuditReader
         );
 
     /// <summary>The fields that changed, as a JSON array; <see langword="null"/> when none did.</summary>
-    private static string? FieldsOf(IReadOnlyEntityType root, IEnumerable<(EntityEntry Entry, string? Part)> parts)
+    private static string? FieldsOf(IReadOnlyEntityType root, IEnumerable<Touched> parts)
     {
         var plan = PlanOf(root);
         // A part that is replaced goes away and comes back in one save: it is one change of the same field.
         Dictionary<(string Name, string? Part), Difference> changes = [];
-        foreach (var (entry, part) in parts)
+        foreach (var (entry, part, state) in parts)
         {
             foreach (var field in plan.Where(field => field.Column.DeclaringType == entry.Metadata))
             {
@@ -232,11 +274,11 @@ internal static class AuditReader
                     continue;
 
                 var value = entry.Property(field.Column.Name);
-                if (entry.State == EntityState.Modified && !value.IsModified)
+                if (state == EntityState.Modified && !value.IsModified)
                     continue;
 
-                var before = entry.State == EntityState.Added ? null : Stored(field.Column, value.OriginalValue);
-                var after = entry.State == EntityState.Deleted ? null : Stored(field.Column, value.CurrentValue);
+                var before = state == EntityState.Added ? null : Stored(field.Column, value.OriginalValue);
+                var after = state == EntityState.Deleted ? null : Stored(field.Column, value.CurrentValue);
                 var known = changes.GetValueOrDefault((field.Name, part));
                 changes[(field.Name, part)] = new(field, known?.Before ?? before, after ?? known?.After);
             }
@@ -333,6 +375,12 @@ internal static class AuditReader
         // Half a character is no text, and PostgreSQL takes none.
         return name[..(char.IsHighSurrogate(name[MaxNameLength - 1]) ? MaxNameLength - 1 : MaxNameLength)];
     }
+
+    /// <summary>In which aggregate, and which part of it.</summary>
+    private sealed record Place(IReadOnlyEntityType Root, string Id, string? Part);
+
+    /// <summary>Something of an aggregate that is created, changed or deleted there.</summary>
+    private sealed record Touched(EntityEntry Entry, string? Part, EntityState State);
 
     /// <summary>A field before and after, as its column stores it.</summary>
     private sealed record Difference(AuditField Field, object? Before, object? After)

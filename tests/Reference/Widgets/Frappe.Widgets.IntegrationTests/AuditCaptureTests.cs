@@ -302,6 +302,43 @@ public sealed class AuditCaptureTests(WidgetsApp app)
         await Assert.That(row).IsEqualTo("archived 2 user-1 t");
     }
 
+    /// <summary>However many are asked for, what had the value already did not change.</summary>
+    [Test]
+    [Arguments(999)]
+    [Arguments(1000)]
+    public async Task RowsThatHadTheValueAlready_AreNeitherNamedNorCounted(int archived)
+    {
+        var tenant = await app.NewTenantAsync();
+        await app.ExecuteAsOwnerAsync(
+            $"""
+            INSERT INTO widgets.widgets (id, name, status, calibration, tenant_id, version, created_at, created_by, modified_at, modified_by)
+            SELECT gen_random_uuid(), 'W' || n, CASE n WHEN 0 THEN 'active' ELSE 'archived' END, 'none', '{tenant}', 1, now(), 'system', now(), 'system' FROM generate_series(0, {archived}) AS n
+            """
+        );
+
+        await app.WidgetsClientFor(tenant)
+            .ChangeAsync(
+                async (services, token) =>
+                {
+                    var context = services.GetRequiredService<WidgetsDbContext>();
+                    await context.UpdateAuditedAsync(
+                        context.Widgets,
+                        widget => widget.Id,
+                        widget => widget.Status,
+                        WidgetStatus.Archived,
+                        "every widget",
+                        token
+                    );
+                    return Result.Success;
+                }
+            );
+
+        var told = await app.ScalarAsAuditorAsync<string>(
+            $"SELECT string_agg(change || ' ' || fields::text, ',') FROM platform.audit_targets WHERE tenant_id = '{tenant}'"
+        );
+        await Assert.That(told).IsEqualTo("""changed [{"code": "status", "after": "archived", "before": "active"}]""");
+    }
+
     [Test]
     public async Task TooManyRowsToName_AreCounted()
     {

@@ -48,6 +48,31 @@ public sealed class AuditReaderTests
         await Assert.That(target.Fields).IsEqualTo("""[{"code":"pallets.load","part":"7","before":1,"after":2}]""");
     }
 
+    /// <summary>What a part hangs from is told by where it is, so a part that moves is told in both places.</summary>
+    [Test]
+    public async Task PartThatGoesToAnotherAggregate_IsAChangeOfBoth()
+    {
+        using var context = new DepotDbContext();
+        var pallet = new Pallet
+        {
+            Number = 7,
+            DepotId = 1,
+            Load = 1,
+        };
+        context.Attach(pallet);
+        pallet.DepotId = 2;
+        pallet.Load = 3;
+
+        var told = Read(context).Select(target => $"{target.Id} {target.Change} {target.Fields}");
+
+        await Assert
+            .That(told)
+            .IsEquivalentTo([
+                """1 changed [{"code":"pallets.number","part":"7","before":7},{"code":"pallets.load","part":"7","before":1}]""",
+                """2 changed [{"code":"pallets.number","part":"7","after":7},{"code":"pallets.load","part":"7","after":3}]""",
+            ]);
+    }
+
     [Test]
     public async Task PartThatIsReplaced_IsOneChange()
     {

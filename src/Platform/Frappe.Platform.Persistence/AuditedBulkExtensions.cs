@@ -20,6 +20,7 @@ namespace Frappe.Platform.Persistence;
 /// in a module: what EF Core offers for it skips the save, and with it the audit.
 /// </summary>
 /// <remarks>
+/// Only of aggregates: a part changes with the aggregate it is of, which is loaded, or the audit could not say whose it is.
 /// The rows are held first and asked for again, so two of these at once are no conflict: the second one finds what the
 /// first left, and the audit names what each of them really changed.
 /// </remarks>
@@ -55,7 +56,7 @@ public static class AuditedBulkExtensions
         string which,
         CancellationToken cancellationToken
     )
-        where TEntity : class
+        where TEntity : class, IAggregateRoot
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(rows);
@@ -102,7 +103,7 @@ public static class AuditedBulkExtensions
         string which,
         CancellationToken cancellationToken
     )
-        where TEntity : class
+        where TEntity : class, IAggregateRoot
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(rows);
@@ -123,14 +124,12 @@ public static class AuditedBulkExtensions
         var changed = await context.Set<TEntity>().Where(OneOf(key, ids)).ExecuteUpdateAsync(set, cancellationToken);
 #pragma warning restore RS0030
         var name = NameOf(property);
-        // One that had the value already did not change, and what is left out is not told.
+        // One that had the value already did not change, and what is left out is not told: neither is named nor counted.
+        var told = held.FindAll(row => AuditReader.IsTold(entity, name, row.Before, value));
         IEnumerable<(string Id, string? Fields)> touched =
-            held.Count > MostNamed
-                ? [("*", AuditReader.CountOf(entity, held.Count, which, (name, value)))]
-                : held.Select(row =>
-                        (Id: IdOf(entity, row.Key), Fields: AuditReader.FieldOf(entity, name, row.Before, value))
-                    )
-                    .Where(row => row.Fields is not null);
+            told.Count > MostNamed
+                ? [("*", AuditReader.CountOf(entity, told.Count, which, (name, value)))]
+                : told.Select(row => (IdOf(entity, row.Key), AuditReader.FieldOf(entity, name, row.Before, value)));
         Record(context, entity, AuditTarget.Changed, touched);
         return changed;
     }
@@ -142,7 +141,7 @@ public static class AuditedBulkExtensions
         Expression<Func<TEntity, TValue>> property,
         TValue value
     )
-        where TEntity : class
+        where TEntity : class, IAggregateRoot
     {
         const string version = nameof(IAggregateRoot.Version);
         var now = (context.Services?.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow();
@@ -150,9 +149,6 @@ public static class AuditedBulkExtensions
         return row =>
         {
             row.SetProperty(property, value);
-            if (!typeof(IAggregateRoot).IsAssignableFrom(entity.ClrType))
-                return;
-
             row.SetProperty(one => EF.Property<long>(one, version), one => EF.Property<long>(one, version) + 1);
             row.SetProperty(one => EF.Property<DateTimeOffset>(one, ShadowProperties.ModifiedAt), now);
             row.SetProperty(one => EF.Property<string>(one, ShadowProperties.ModifiedBy), actor);
