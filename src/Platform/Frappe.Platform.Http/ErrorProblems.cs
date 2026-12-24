@@ -54,6 +54,7 @@ public static class ErrorProblems
             ErrorKind.BusinessRule => StatusCodes.Status422UnprocessableEntity,
             ErrorKind.Unavailable => StatusCodes.Status503ServiceUnavailable,
             ErrorKind.TooSoon => StatusCodes.Status429TooManyRequests,
+            ErrorKind.Forbidden => StatusCodes.Status403Forbidden,
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown error kind."),
         };
 

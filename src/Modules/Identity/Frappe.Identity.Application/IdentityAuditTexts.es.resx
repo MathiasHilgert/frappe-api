@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="action.accept_legal_document" xml:space="preserve">
+    <value>Aceptar un documento legal</value>
+  </data>
+  <data name="action.change_password" xml:space="preserve">
+    <value>Cambiar la contraseña</value>
+  </data>
+  <data name="action.close_other_sessions" xml:space="preserve">
+    <value>Cerrar las demás sesiones</value>
+  </data>
+  <data name="action.close_session" xml:space="preserve">
+    <value>Cerrar sesión</value>
+  </data>
+  <data name="action.confirm_email_change" xml:space="preserve">
+    <value>Confirmar el nuevo correo</value>
+  </data>
+  <data name="action.confirm_password_reset" xml:space="preserve">
+    <value>Restablecer la contraseña con un código</value>
+  </data>
+  <data name="action.confirm_registration" xml:space="preserve">
+    <value>Confirmar el registro</value>
+  </data>
+  <data name="action.count_email_change_try" xml:space="preserve">
+    <value>Contar un intento de confirmar un correo</value>
+  </data>
+  <data name="action.count_password_reset_try" xml:space="preserve">
+    <value>Contar un intento de restablecer una contraseña</value>
+  </data>
+  <data name="action.count_registration_try" xml:space="preserve">
+    <value>Contar un intento de confirmar un registro</value>
+  </data>
+  <data name="action.create_account" xml:space="preserve">
+    <value>Crear una cuenta</value>
+  </data>
+  <data name="action.delete_old_requests" xml:space="preserve">
+    <value>Borrar los pedidos vencidos</value>
+  </data>
+  <data name="action.get_legal_document" xml:space="preserve">
+    <value>Leer un documento legal</value>
+  </data>
+  <data name="action.get_profile" xml:space="preserve">
+    <value>Ver el perfil propio</value>
+  </data>
+  <data name="action.give_account_back" xml:space="preserve">
+    <value>Devolver una cuenta a su dueño</value>
+  </data>
+  <data name="action.keep_password" xml:space="preserve">
+    <value>Guardar la contraseña con una protección mayor</value>
+  </data>
+  <data name="action.list_legal_documents" xml:space="preserve">
+    <value>Listar los documentos legales</value>
+  </data>
+  <data name="action.list_sessions" xml:space="preserve">
+    <value>Listar las sesiones propias</value>
+  </data>
+  <data name="action.move_account" xml:space="preserve">
+    <value>Pasar una cuenta a otro correo</value>
+  </data>
+  <data name="action.prove_session" xml:space="preserve">
+    <value>Registrar que alguien probó quién es</value>
+  </data>
+  <data name="action.prove_with_password" xml:space="preserve">
+    <value>Probar quién es uno con la contraseña</value>
+  </data>
+  <data name="action.register" xml:space="preserve">
+    <value>Registrarse</value>
+  </data>
+  <data name="action.request_email_change" xml:space="preserve">
+    <value>Pedir cambiar el correo</value>
+  </data>
+  <data name="action.request_password_reset" xml:space="preserve">
+    <value>Pedir restablecer la contraseña</value>
+  </data>
+  <data name="action.reset_password" xml:space="preserve">
+    <value>Restablecer la contraseña</value>
+  </data>
+  <data name="action.send_email_change_code" xml:space="preserve">
+    <value>Enviar el código de un cambio de correo</value>
+  </data>
+  <data name="action.send_password_reset_code" xml:space="preserve">
+    <value>Enviar el código para restablecer una contraseña</value>
+  </data>
+  <data name="action.send_registration_code" xml:space="preserve">
+    <value>Enviar el código de un registro</value>
+  </data>
+  <data name="action.set_password" xml:space="preserve">
+    <value>Definir una contraseña</value>
+  </data>
+  <data name="action.settle_email_change" xml:space="preserve">
+    <value>Completar un cambio de correo</value>
+  </data>
+  <data name="action.sign_in_with_password" xml:space="preserve">
+    <value>Iniciar sesión con la contraseña</value>
+  </data>
+  <data name="action.start_registration" xml:space="preserve">
+    <value>Empezar un registro</value>
+  </data>
+  <data name="action.update_profile" xml:space="preserve">
+    <value>Cambiar el perfil propio</value>
+  </data>
+  <data name="action.use_password_reset" xml:space="preserve">
+    <value>Usar el código para restablecer una contraseña</value>
+  </data>
+  <data name="resource.account_recovery" xml:space="preserve">
+    <value>Recuperación de una cuenta</value>
+  </data>
+  <data name="resource.email_change" xml:space="preserve">
+    <value>Cambio de correo</value>
+  </data>
+  <data name="resource.password_reset" xml:space="preserve">
+    <value>Pedido de contraseña nueva</value>
+  </data>
+  <data name="resource.registration" xml:space="preserve">
+    <value>Registro</value>
+  </data>
+  <data name="resource.session" xml:space="preserve">
+    <value>Sesión</value>
+  </data>
+  <data name="resource.subject" xml:space="preserve">
+    <value>Cuenta</value>
+  </data>
+</root>

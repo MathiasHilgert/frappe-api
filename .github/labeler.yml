@@ -119,3 +119,7 @@
 'module: identity':
   - changed-files:
       - any-glob-to-any-file: ['src/Modules/Identity/**', 'tests/Modules/Identity/**']
+
+'module: audit':
+  - changed-files:
+      - any-glob-to-any-file: ['src/Modules/Audit/**', 'tests/Modules/Audit/**']

@@ -22,6 +22,22 @@ public sealed class QueryGeneratorTests : IDisposable
         await Assert.That(files.Find(_root, name + "Endpoint.cs")).Count().IsEqualTo(1);
     }
 
+    /// <summary>The audit calls it by its name in English, and waits for a person to say it in Spanish.</summary>
+    [Test]
+    public async Task Query_HasItsTextForTheAudit_AndTheSpanishOneIsLeftForAPerson()
+    {
+        Workspace files = new(_root);
+        ModuleFolder module = new(_root, "Catalogue");
+
+        QueryGenerator.Generate(files, Described(files, "Order"), "ListOpenOrders", Paging.Cursor);
+
+        var english = files.Read(Path.Combine(module.Application, "CatalogueAuditTexts.resx"));
+        var spanish = files.Read(Path.Combine(module.Application, "CatalogueAuditTexts.es.resx"));
+        await Assert.That(english).Contains("<data name=\"action.list_open_orders\"");
+        await Assert.That(english).Contains("<value>List open orders</value>");
+        await Assert.That(spanish).Contains("<value>[es] List open orders</value>");
+    }
+
     [Test]
     [Arguments("FindOrder", "must start with Get")]
     [Arguments("GetOrder", "has no pages")]

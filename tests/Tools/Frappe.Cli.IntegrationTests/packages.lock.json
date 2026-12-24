@@ -683,6 +683,48 @@
           "System.CommandLine": "[3.0.1, )"
         }
       },
+      "frappe.audit.application": {
+        "type": "Project",
+        "dependencies": {
+          "Frappe.Audit.Contracts": "[1.0.0, )",
+          "Frappe.Audit.Domain": "[1.0.0, )",
+          "Frappe.Platform.Application.Abstractions": "[1.0.0, )"
+        }
+      },
+      "frappe.audit.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Frappe.Platform.Contracts": "[1.0.0, )",
+          "Frappe.Platform.Primitives": "[1.0.0, )"
+        }
+      },
+      "frappe.audit.domain": {
+        "type": "Project",
+        "dependencies": {
+          "Frappe.Platform.Domain": "[1.0.0, )",
+          "Frappe.Platform.Primitives": "[1.0.0, )"
+        }
+      },
+      "frappe.audit.infrastructure": {
+        "type": "Project",
+        "dependencies": {
+          "Frappe.Audit.Application": "[1.0.0, )",
+          "Frappe.Audit.Domain": "[1.0.0, )",
+          "Frappe.Platform.Modules": "[1.0.0, )",
+          "Frappe.Platform.Persistence": "[1.0.0, )"
+        }
+      },
+      "frappe.audit.presentation": {
+        "type": "Project",
+        "dependencies": {
+          "Frappe.Audit.Application": "[1.0.0, )",
+          "Frappe.Audit.Contracts": "[1.0.0, )",
+          "Frappe.Audit.Domain": "[1.0.0, )",
+          "Frappe.Platform.Http": "[1.0.0, )",
+          "Frappe.Platform.Messaging": "[1.0.0, )",
+          "Frappe.Platform.Scheduling": "[1.0.0, )"
+        }
+      },
       "frappe.geo.application": {
         "type": "Project",
         "dependencies": {
@@ -755,6 +797,8 @@
       "frappe.hosting.modules": {
         "type": "Project",
         "dependencies": {
+          "Frappe.Audit.Infrastructure": "[1.0.0, )",
+          "Frappe.Audit.Presentation": "[1.0.0, )",
           "Frappe.Geo.Infrastructure": "[1.0.0, )",
           "Frappe.Geo.Presentation": "[1.0.0, )",
           "Frappe.Identity.Infrastructure": "[1.0.0, )",

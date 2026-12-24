@@ -1,4 +1,6 @@
-﻿geo.get_country: only when it is refused
+﻿audit.get_audit_entry: delicate read
+audit.list_audit_entries: delicate read
+geo.get_country: only when it is refused
 geo.get_division: only when it is refused
 geo.get_locality: only when it is refused
 geo.list_countries: only when it is refused

@@ -7,6 +7,7 @@ namespace Frappe.Widgets.Domain.Ledger;
 /// One line of what happened to a widget, written by the module's subscribers. Entries are never deduplicated
 /// by the ledger itself, so a message processed twice shows as two lines.
 /// </summary>
+[AuditReadBy("widgets.widget.view")]
 internal sealed class LedgerEntry : AggregateRoot<LedgerEntryId>
 {
     private LedgerEntry(LedgerEntryId id, WidgetId widgetId, LedgerKind kind, DateTimeOffset recordedAt)

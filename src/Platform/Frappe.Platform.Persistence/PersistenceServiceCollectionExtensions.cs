@@ -1,3 +1,4 @@
+using Frappe.Platform.Application.Abstractions.Auditing;
 using Frappe.Platform.Application.Abstractions.Features;
 using Frappe.Platform.Application.Abstractions.Messaging;
 using Frappe.Platform.Dependencies;
@@ -161,6 +162,9 @@ public static class PersistenceServiceCollectionExtensions
         services.TryAddSingleton<IAuditTallies, PostgresAuditTallies>();
         services.TryAddSingleton<AuditRepetitions>();
         services.TryAddSingleton<IAuditRecorder, AuditRecorder>();
+        services.TryAddSingleton<IAuditCatalog, AuditCatalog>();
+        services.TryAddSingleton<AuditLogReader>();
+        services.TryAddScoped<IAuditLog, PostgresAuditLog>();
         services.AddPlatformJob<TellRepetitionsJob>();
     }
 

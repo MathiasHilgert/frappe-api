@@ -78,6 +78,7 @@ internal static class CommandGenerator
     {
         var aggregate = useCase.Aggregate;
         var domain = aggregate.Namespace("Domain");
+        AuditTextFiles.AddAction(files, aggregate.Module, useCase.Name);
         files.Create(
             MessageFile(useCase),
             CodeFile.Write(
@@ -117,6 +118,7 @@ internal static class CommandGenerator
     {
         var aggregate = useCase.Aggregate;
         var domain = aggregate.Namespace("Domain");
+        AuditTextFiles.AddAction(files, aggregate.Module, useCase.Name);
         var access = isSystem ? "[System]" : $"[Permission(\"{useCase.Permission}\")]";
         files.Create(
             MessageFile(useCase),

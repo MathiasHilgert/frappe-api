@@ -20,4 +20,7 @@ public enum ErrorKind
 
     /// <summary>It is too soon to do it again (429). The error says how long to wait.</summary>
     TooSoon = 5,
+
+    /// <summary>The caller may do the operation, and not the part of it they ask for (403).</summary>
+    Forbidden = 6,
 }

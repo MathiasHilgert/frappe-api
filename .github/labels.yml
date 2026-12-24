@@ -11,6 +11,9 @@
 - name: 'module: identity'
   color: '8957e5'
   description: "The Identity module"
+- name: 'module: audit'
+  color: '8957e5'
+  description: "The Audit module"
 
 # Platform
 - name: 'platform: analyzers'

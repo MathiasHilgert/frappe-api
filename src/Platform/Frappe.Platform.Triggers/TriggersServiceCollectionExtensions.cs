@@ -36,6 +36,7 @@ public static class TriggersServiceCollectionExtensions
 
         services.TryAddScoped<ExecutionState>();
         services.TryAddScoped<ICurrentPrincipal>(provider => provider.GetRequiredService<ExecutionState>());
+        services.TryAddScoped<ICallerPermissions, CallerPermissions>();
         services.TryAddScoped<ITriggerContext>(provider => provider.GetRequiredService<ExecutionState>());
         services.TryAddScoped<IAuditNote>(provider => provider.GetRequiredService<ExecutionState>());
         services.TryAddScoped<ICurrentLocale>(provider => provider.GetRequiredService<ExecutionState>());

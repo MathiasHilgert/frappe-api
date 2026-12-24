@@ -51,15 +51,18 @@ internal sealed class TriggerPipeline(
             var read = outcome.Value is null ? default : verdict(outcome.Value);
             var errorCode = outcome.Error?.Code ?? read.ErrorCode;
             var isFault = outcome.Error is { } error ? error.Kind == ErrorKind.Unavailable : read.IsFault;
-            activity?.SetTag("frappe.trigger.outcome", outcome.Status.ToString());
+            // A handler that refuses a part of what it could give refuses as the policy does, for whoever watches denials.
+            var status =
+                outcome.Status == TriggerStatus.Failed && read.IsRefused ? TriggerStatus.Forbidden : outcome.Status;
+            activity?.SetTag("frappe.trigger.outcome", status.ToString());
             if (
                 outcome.Status
                 is not (TriggerStatus.Succeeded or TriggerStatus.AlreadyHandled or TriggerStatus.Duplicate)
             )
                 activity?.SetStatus(ActivityStatusCode.Error, errorCode);
 
-            Telemetry.Record(descriptor, outcome.Status.ToString(), errorCode, isFault, time.GetElapsedTime(started));
-            Log.Ended(logger, descriptor.Name, outcome.Status, errorCode, isFault);
+            Telemetry.Record(descriptor, status.ToString(), errorCode, isFault, time.GetElapsedTime(started));
+            Log.Ended(logger, descriptor.Name, status, errorCode, isFault);
             return outcome;
         }
         catch (OperationCanceledException)
@@ -194,15 +197,17 @@ internal sealed class TriggerPipeline(
     private static AuditNoticeKind? NoticeOf<T>(Run<T> run, TriggerOutcome<T> outcome, Func<T, TriggerVerdict> verdict)
     {
         var descriptor = run.Invocation.Descriptor;
+        var read = outcome.Value is null ? default : verdict(outcome.Value);
         switch (outcome.Status)
         {
             // An authorizer that breaks refuses everybody: that is an outage of ours, and nobody tried anything.
             case TriggerStatus.Forbidden:
                 return run.IsAuthorizerBroken ? null : AuditNoticeKind.Denied;
-            case TriggerStatus.Succeeded when descriptor.IsDelicateRead:
+            case TriggerStatus.Failed when read.IsRefused:
+                return AuditNoticeKind.Denied;
+            case TriggerStatus.Succeeded when descriptor.IsDelicateRead && !run.State.IsReadFollowed:
                 return AuditNoticeKind.Read;
             case TriggerStatus.Failed when descriptor.IsOfSession || run.State.IsTryToComeIn:
-                var read = outcome.Value is null ? default : verdict(outcome.Value);
                 var isOurs = outcome.Error is { } error ? error.Kind == ErrorKind.Unavailable : read.IsFault;
                 return isOurs || read.IsMalformed ? null : AuditNoticeKind.FailedSession;
             default:

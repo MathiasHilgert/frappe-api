@@ -68,6 +68,21 @@ public sealed partial class SystemTextTests
         }
     }
 
+    /// <summary>The generator writes the English of a name, and leaves the other languages marked for a person.</summary>
+    [Test]
+    [MethodDataSource(nameof(Files))]
+    public async Task NoText_WaitsForItsTranslation(ResourceManager file)
+    {
+        foreach (var language in Spoken)
+        {
+            var pending = (Read(file, language) ?? Nothing).Where(text =>
+                text.Value.StartsWith($"[{language}]", StringComparison.Ordinal)
+            );
+
+            await Assert.That(pending.Select(text => $"{file.BaseName} {language}: {text.Key}")).IsEmpty();
+        }
+    }
+
     [Test]
     [MethodDataSource(nameof(Files))]
     public async Task EveryTranslation_FillsInTheSameValues(ResourceManager file)

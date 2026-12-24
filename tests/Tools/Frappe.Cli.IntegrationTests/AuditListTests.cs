@@ -24,6 +24,22 @@ public sealed partial class AuditListTests
         await Assert.That(silent).IsEmpty();
     }
 
+    /// <summary>Reading the audit is no way around the permissions of a module.</summary>
+    [Test]
+    public async Task WhatBelongsToATenant_SaysWhichPermissionShowsItsValues()
+    {
+        var open = AuditDocument
+            .Lines(AllModules.Descriptors)
+            .Where(line => line.EndsWith(AuditDocument.Unassigned, StringComparison.Ordinal));
+
+        await Assert.That(open).IsEmpty();
+    }
+
+    /// <summary>A person reads "Archive a widget", and not the name of a class.</summary>
+    [Test]
+    public async Task WhateverTheAuditNames_HasATextForPeople() =>
+        await Assert.That(AuditDocument.Untold(AllModules.Descriptors)).IsEmpty();
+
     [Test]
     [Arguments("identity.subject password.hash: kept", true)]
     [Arguments("orders.terminal api_key: kept", true)]

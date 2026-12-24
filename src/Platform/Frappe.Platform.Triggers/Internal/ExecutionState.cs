@@ -25,6 +25,12 @@ internal sealed partial class ExecutionState(ILogger<ExecutionState> logger)
     private Actor? _proved;
     private IDictionary<string, object?> _done = new Dictionary<string, object?>(StringComparer.Ordinal);
 
+    /// <summary>
+    /// The caller as the pipeline was given it, which is how an authorizer is always asked: one may look for more in it than
+    /// the port says.
+    /// </summary>
+    public ICurrentPrincipal? Principal => _principal;
+
     public PrincipalKind Kind => _principal?.Kind ?? PrincipalKind.Anonymous;
 
     public Actor Actor => _proved ?? _principal?.Actor ?? Actor.Anonymous;
@@ -53,6 +59,9 @@ internal sealed partial class ExecutionState(ILogger<ExecutionState> logger)
 
     /// <summary>Whether a failure is one of somebody who tried to come in.</summary>
     public bool IsTryToComeIn { get; private set; }
+
+    /// <summary>Whether what is read goes on from a read the audit already has.</summary>
+    public bool IsReadFollowed { get; private set; }
 
     public string? MessageId { get; private set; }
 
@@ -95,15 +104,20 @@ internal sealed partial class ExecutionState(ILogger<ExecutionState> logger)
     }
 
     public void About<TAggregate>(string id)
-        where TAggregate : IAggregateRoot
+        where TAggregate : IAggregateRoot => About(typeof(TAggregate).Name, id);
+
+    public void About(string kind, string id)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(kind);
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
-        AuditSubject subject = new(typeof(TAggregate), id);
+        AuditSubject subject = new(kind, id);
         if (!_subjects.Contains(subject))
             _subjects.Add(subject);
     }
 
     public void TriesToComeIn() => IsTryToComeIn = true;
+
+    public void FollowsARead() => IsReadFollowed = true;
 
     public void ProvedToBe(Actor actor)
     {

@@ -24,6 +24,7 @@ internal static class JobGenerator
         if (!CodeFile.HasMember(files.Read(PortFile(aggregate)), aggregate.Repository, Listing))
             AddListing(files, aggregate);
 
+        AuditTextFiles.AddAction(files, aggregate.Module, name);
         Application(files, aggregate, name, verb);
         Job(files, aggregate, name, schedule);
         UnitTests(files, aggregate, name, change);

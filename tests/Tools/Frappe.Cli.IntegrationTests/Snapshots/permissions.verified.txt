@@ -1,4 +1,7 @@
-﻿widgets.calibration.revert
+﻿audit.entry.view
+audit.entry.view_access
+audit.entry.view_changes
+widgets.calibration.revert
 widgets.widget.archive
 widgets.widget.assemble
 widgets.widget.calibrate

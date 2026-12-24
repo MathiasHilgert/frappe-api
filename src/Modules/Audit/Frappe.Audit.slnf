@@ -1,0 +1,14 @@
+{
+  "solution": {
+    "path": "../../../Frappe.slnx",
+    "projects": [
+      "src/Modules/Audit/Frappe.Audit.Application/Frappe.Audit.Application.csproj",
+      "src/Modules/Audit/Frappe.Audit.Contracts/Frappe.Audit.Contracts.csproj",
+      "src/Modules/Audit/Frappe.Audit.Domain/Frappe.Audit.Domain.csproj",
+      "src/Modules/Audit/Frappe.Audit.Infrastructure/Frappe.Audit.Infrastructure.csproj",
+      "src/Modules/Audit/Frappe.Audit.Presentation/Frappe.Audit.Presentation.csproj",
+      "tests/Modules/Audit/Frappe.Audit.IntegrationTests/Frappe.Audit.IntegrationTests.csproj",
+      "tests/Modules/Audit/Frappe.Audit.UnitTests/Frappe.Audit.UnitTests.csproj"
+    ]
+  }
+}

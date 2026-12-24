@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="action.accept_legal_document" xml:space="preserve">
+    <value>Accept a legal document</value>
+  </data>
+  <data name="action.change_password" xml:space="preserve">
+    <value>Change the password</value>
+  </data>
+  <data name="action.close_other_sessions" xml:space="preserve">
+    <value>Sign out everywhere else</value>
+  </data>
+  <data name="action.close_session" xml:space="preserve">
+    <value>Sign out</value>
+  </data>
+  <data name="action.confirm_email_change" xml:space="preserve">
+    <value>Confirm the new email</value>
+  </data>
+  <data name="action.confirm_password_reset" xml:space="preserve">
+    <value>Reset the password with a code</value>
+  </data>
+  <data name="action.confirm_registration" xml:space="preserve">
+    <value>Confirm the registration</value>
+  </data>
+  <data name="action.count_email_change_try" xml:space="preserve">
+    <value>Count a try to confirm an email</value>
+  </data>
+  <data name="action.count_password_reset_try" xml:space="preserve">
+    <value>Count a try to reset a password</value>
+  </data>
+  <data name="action.count_registration_try" xml:space="preserve">
+    <value>Count a try to confirm a registration</value>
+  </data>
+  <data name="action.create_account" xml:space="preserve">
+    <value>Create an account</value>
+  </data>
+  <data name="action.delete_old_requests" xml:space="preserve">
+    <value>Delete the requests that expired</value>
+  </data>
+  <data name="action.get_legal_document" xml:space="preserve">
+    <value>Read a legal document</value>
+  </data>
+  <data name="action.get_profile" xml:space="preserve">
+    <value>See one's own profile</value>
+  </data>
+  <data name="action.give_account_back" xml:space="preserve">
+    <value>Give an account back to its owner</value>
+  </data>
+  <data name="action.keep_password" xml:space="preserve">
+    <value>Keep the password with a stronger protection</value>
+  </data>
+  <data name="action.list_legal_documents" xml:space="preserve">
+    <value>List the legal documents</value>
+  </data>
+  <data name="action.list_sessions" xml:space="preserve">
+    <value>List one's own sessions</value>
+  </data>
+  <data name="action.move_account" xml:space="preserve">
+    <value>Move an account to another email</value>
+  </data>
+  <data name="action.prove_session" xml:space="preserve">
+    <value>Record that somebody proved who they are</value>
+  </data>
+  <data name="action.prove_with_password" xml:space="preserve">
+    <value>Prove who one is with the password</value>
+  </data>
+  <data name="action.register" xml:space="preserve">
+    <value>Register</value>
+  </data>
+  <data name="action.request_email_change" xml:space="preserve">
+    <value>Ask to change the email</value>
+  </data>
+  <data name="action.request_password_reset" xml:space="preserve">
+    <value>Ask to reset the password</value>
+  </data>
+  <data name="action.reset_password" xml:space="preserve">
+    <value>Reset the password</value>
+  </data>
+  <data name="action.send_email_change_code" xml:space="preserve">
+    <value>Send the code of an email change</value>
+  </data>
+  <data name="action.send_password_reset_code" xml:space="preserve">
+    <value>Send the code of a password reset</value>
+  </data>
+  <data name="action.send_registration_code" xml:space="preserve">
+    <value>Send the code of a registration</value>
+  </data>
+  <data name="action.set_password" xml:space="preserve">
+    <value>Set a password</value>
+  </data>
+  <data name="action.settle_email_change" xml:space="preserve">
+    <value>Complete an email change</value>
+  </data>
+  <data name="action.sign_in_with_password" xml:space="preserve">
+    <value>Sign in with the password</value>
+  </data>
+  <data name="action.start_registration" xml:space="preserve">
+    <value>Start a registration</value>
+  </data>
+  <data name="action.update_profile" xml:space="preserve">
+    <value>Change one's own profile</value>
+  </data>
+  <data name="action.use_password_reset" xml:space="preserve">
+    <value>Use the code of a password reset</value>
+  </data>
+  <data name="resource.account_recovery" xml:space="preserve">
+    <value>Recovery of an account</value>
+  </data>
+  <data name="resource.email_change" xml:space="preserve">
+    <value>Email change</value>
+  </data>
+  <data name="resource.password_reset" xml:space="preserve">
+    <value>Password reset</value>
+  </data>
+  <data name="resource.registration" xml:space="preserve">
+    <value>Registration</value>
+  </data>
+  <data name="resource.session" xml:space="preserve">
+    <value>Session</value>
+  </data>
+  <data name="resource.subject" xml:space="preserve">
+    <value>Account</value>
+  </data>
+</root>

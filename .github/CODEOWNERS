@@ -6,3 +6,5 @@
 /tests/Modules/Geo/ @MathiasHilgert
 /src/Modules/Identity/ @MathiasHilgert
 /tests/Modules/Identity/ @MathiasHilgert
+/src/Modules/Audit/ @MathiasHilgert
+/tests/Modules/Audit/ @MathiasHilgert
