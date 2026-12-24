@@ -84,7 +84,8 @@ the one marked `[AuditName]`.
 
 Those values are read at `/audit-entries` by whoever holds `audit.entry.view_changes`, and the permission the aggregate
 names: `[AuditReadBy("orders.order.view")]`, the one that shows the thing itself. Without it, reading the audit would be a way
-around the permissions of the module, so an aggregate of a tenant always names it. The texts of the aggregate and, when they
+around the permissions of the module, so an aggregate of a tenant always names it. The name of the thing asks only for that
+second one: without it an entry says which thing it was by its id. The texts of the aggregate and, when they
 help, of its fields are in `<Module>AuditTexts.resx`: `resource.order`, `field.order.status`.
 
 Each transaction that changes something leaves one entry with it, or neither is committed. It lives in `platform.audit_entries`, `platform.audit_targets` and `platform.audit_origins`: the

@@ -72,6 +72,13 @@ public sealed class ListAuditEntriesTests(AuditApp app)
             .ToList();
         await Assert.That(await ana.ActionsAsync("?actorId=ana&actorType=person")).Contains("widgets.archive_widget");
         await Assert.That(fields).IsNotEmpty();
+        // Its name is there for whoever could see the widget by other means.
+        var names = entries
+            .SelectMany(entry => entry.GetProperty("targets").EnumerateArray())
+            .Where(target => target.GetProperty("type").GetProperty("code").GetString() is "widgets.widget")
+            .Select(target => target.GetProperty("name").GetString())
+            .Distinct(StringComparer.Ordinal);
+        await Assert.That(names).IsEquivalentTo(new[] { other is Reader.ViewWidgets ? "Blue" : null });
         await Assert
             .That(
                 fields.All(field =>

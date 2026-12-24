@@ -27,6 +27,19 @@ public sealed class EntryPresenterTests
         await Assert.That(field.Code).IsEqualTo("status");
     }
 
+    /// <summary>What it is called says which thing it was, and that is for whoever may see that kind of thing.</summary>
+    [Test]
+    [Arguments(ViewOrders, "Table 4")]
+    [Arguments(EntryPermissions.ViewChanges, null)]
+    [Arguments("", null)]
+    public async Task Name_NeedsThePermissionOfTheThing_AndNoOther(string held, string? name)
+    {
+        var target = (await PresentAsync(Entry(), held.Split(' '))).Targets[0];
+
+        await Assert.That(target.Name).IsEqualTo(name);
+        await Assert.That(target.Id).IsEqualTo("1");
+    }
+
     [Test]
     public async Task ValueNobodyAnswersFor_IsShownToNobody()
     {

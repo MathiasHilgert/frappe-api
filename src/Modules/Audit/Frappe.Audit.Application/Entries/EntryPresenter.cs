@@ -13,35 +13,35 @@ internal sealed class EntryPresenter(IAuditCatalog catalog, ICallerPermissions c
     )
     {
         var seesChanges = await caller.HoldAsync(EntryPermissions.ViewChanges, cancellationToken);
-        var shown = await ShownAsync(seesChanges ? entries : [], cancellationToken);
-        return [.. entries.Select(entry => Present(entry, seesChanges, shown))];
+        var seen = await SeenAsync(entries, cancellationToken);
+        return [.. entries.Select(entry => Present(entry, seesChanges, seen))];
     }
 
     private static bool IsOperator(Actor? actor) =>
         string.Equals(actor?.Type, Actor.OperatorType, StringComparison.Ordinal);
 
-    /// <summary>The kinds of thing whose values the caller may see: those they could see by other means.</summary>
-    private async Task<HashSet<string>> ShownAsync(
+    /// <summary>The kinds of thing the caller could see by other means: the audit is no way around their permissions.</summary>
+    private async Task<HashSet<string>> SeenAsync(
         IReadOnlyList<AuditLogEntry> entries,
         CancellationToken cancellationToken
     )
     {
-        HashSet<string> shown = new(StringComparer.Ordinal);
+        HashSet<string> seen = new(StringComparer.Ordinal);
         var types = entries.SelectMany(entry => entry.Targets).Select(target => target.Type);
         foreach (var type in types.Distinct(StringComparer.Ordinal))
         {
             if (catalog.PermissionFor(type) is { } permission && await caller.HoldAsync(permission, cancellationToken))
-                shown.Add(type);
+                seen.Add(type);
         }
 
-        return shown;
+        return seen;
     }
 
-    private AuditEntryResponse Present(AuditLogEntry entry, bool seesChanges, HashSet<string> shown)
+    private AuditEntryResponse Present(AuditLogEntry entry, bool seesChanges, HashSet<string> seen)
     {
         // What whoever runs the platform wrote is for them, also in what follows from it: it may name somebody else.
         var reason = seesChanges && !IsOperator(entry.Actor) && !IsOperator(entry.Initiator) ? entry.Reason : null;
-        var targets = entry.Targets.Select(target => TargetOf(target, shown.Contains(target.Type)));
+        var targets = entry.Targets.Select(target => TargetOf(target, seen.Contains(target.Type), seesChanges));
         return new(
             entry.Id,
             entry.OccurredAt,
@@ -59,13 +59,16 @@ internal sealed class EntryPresenter(IAuditCatalog catalog, ICallerPermissions c
         );
     }
 
-    private AuditEntryTarget TargetOf(AuditLogTarget target, bool isShown) =>
+    /// <summary>
+    /// Whoever could see it is told what it is called. What it was before and after asks to see changes as well.
+    /// </summary>
+    private AuditEntryTarget TargetOf(AuditLogTarget target, bool isSeen, bool seesChanges) =>
         new(
             new(target.Type, catalog.TextOfTarget(target.Type, locale.Locale)),
             target.Id,
-            target.Name,
+            isSeen ? target.Name : null,
             target.Change,
-            [.. target.Fields.Select(field => FieldOf(target.Type, field, isShown))]
+            [.. target.Fields.Select(field => FieldOf(target.Type, field, isSeen && seesChanges))]
         );
 
     /// <summary>
