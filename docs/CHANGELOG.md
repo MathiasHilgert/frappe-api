@@ -2,6 +2,20 @@
 
 One version for the whole monolith. release-please writes this file from the titles of the merged pull requests.
 
+## [0.5.0](https://github.com/MathiasHilgert/frappe-api/compare/v0.4.0...v0.5.0) (2026-12-24)
+
+
+### Features
+
+* **audit:** end what the audit has kept for long enough, and tell when it is not well ([#85](https://github.com/MathiasHilgert/frappe-api/issues/85)) ([c5ea4ab](https://github.com/MathiasHilgert/frappe-api/commit/c5ea4ab0791bc42e99282ca8498c6ed5e3d07ea4))
+* **audit:** let whoever may read the audit of a tenant, and only what they may see ([#83](https://github.com/MathiasHilgert/frappe-api/issues/83)) ([622a87b](https://github.com/MathiasHilgert/frappe-api/commit/622a87b7d0004f1fcb189c4c50ddac2bd81c67b9))
+* **audit:** let whoever runs the platform read the audit and erase somebody from it ([#84](https://github.com/MathiasHilgert/frappe-api/issues/84)) ([1013c25](https://github.com/MathiasHilgert/frappe-api/commit/1013c25ede6f308d55dd661ab5a8dd3bf2f9e50f))
+* **audit:** seal the audit each hour, and tell when it is not what was sealed ([#86](https://github.com/MathiasHilgert/frappe-api/issues/86)) ([18d432f](https://github.com/MathiasHilgert/frappe-api/commit/18d432f4fa4c6f349b20ac97bea559e466c29e8c))
+* **persistence:** keep an audit nobody can change, and settle what it may hold ([#80](https://github.com/MathiasHilgert/frappe-api/issues/80)) ([1dbcc2a](https://github.com/MathiasHilgert/frappe-api/commit/1dbcc2a676b7b2d16d10001f4b9a47b207c8efa8))
+* **persistence:** record every change with who made it, in its own transaction ([#81](https://github.com/MathiasHilgert/frappe-api/issues/81)) ([93bd7d6](https://github.com/MathiasHilgert/frappe-api/commit/93bd7d645dad7a108c55d053598350f2b133c724))
+* **platform:** audit who comes in, who is refused and who looks, and from where ([#82](https://github.com/MathiasHilgert/frappe-api/issues/82)) ([67bff5e](https://github.com/MathiasHilgert/frappe-api/commit/67bff5efb09900775b57aada77208eeb81893e90))
+* **platform:** know who acts and who started it, through every message ([#79](https://github.com/MathiasHilgert/frappe-api/issues/79)) ([27ebf54](https://github.com/MathiasHilgert/frappe-api/commit/27ebf54e56abdd70030d5b2709bed5151e6cc94b))
+
 ## [0.4.0](https://github.com/MathiasHilgert/frappe-api/compare/v0.3.0...v0.4.0) (2026-12-22)
 
 
