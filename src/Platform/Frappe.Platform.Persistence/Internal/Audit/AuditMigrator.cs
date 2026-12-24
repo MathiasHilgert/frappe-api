@@ -59,27 +59,15 @@ internal static class AuditMigrator
     )
     {
         var (runtime, auditor) = (Quote(runtimeRole), Quote(auditorRole));
-        await ExecuteAsync(connection, AuditSchema.Statements(), cancellationToken);
-        foreach (var table in AuditSchema.Tables)
-            await ProtectAsync(connection, table, runtime, auditor, cancellationToken);
-
-        // The one the others use to take the tables: nobody calls it but the owner.
+        // One command, so one transaction: PostgreSQL lets everybody run a function that is new, and whatever stops the Migrator
+        // half way, nobody is left with one that runs as the owner.
         await ExecuteAsync(
             connection,
-            $"REVOKE ALL ON FUNCTION {PlatformSchema.Name}.audit_take_all() FROM PUBLIC, {runtime}, {auditor}",
+            $"{AuditSchema.Statements()}\n{RightsToRun(runtime, auditor)}",
             cancellationToken
         );
-        foreach (var function in AuditSchema.Functions)
-        {
-            await ExecuteAsync(
-                connection,
-                $"""
-                REVOKE ALL ON FUNCTION {PlatformSchema.Name}.{function} FROM PUBLIC, {runtime};
-                GRANT EXECUTE ON FUNCTION {PlatformSchema.Name}.{function} TO {auditor};
-                """,
-                cancellationToken
-            );
-        }
+        foreach (var table in AuditSchema.Tables)
+            await ProtectAsync(connection, table, runtime, auditor, cancellationToken);
 
         await ExecuteAsync(
             connection,
@@ -107,6 +95,21 @@ internal static class AuditMigrator
             cancellationToken,
             // One value that is an array, and not an array of values.
             (object)AuditSchema.Tables.ToArray()
+        );
+
+    /// <summary>The auditor runs every function but the one the others use to take the tables: nobody calls it but the owner.</summary>
+    private static string RightsToRun(string runtime, string auditor) =>
+        string.Join(
+            '\n',
+            AuditSchema
+                .Functions.Select(function => $"""
+                    REVOKE ALL ON FUNCTION {PlatformSchema.Name}.{function} FROM PUBLIC, {runtime};
+                    GRANT EXECUTE ON FUNCTION {PlatformSchema.Name}.{function} TO {auditor};
+                    """
+                )
+                .Append(
+                    $"REVOKE ALL ON FUNCTION {PlatformSchema.Name}.audit_take_all() FROM PUBLIC, {runtime}, {auditor};"
+                )
         );
 
     /// <summary>A table that is protected already is left alone: what turns it on locks every query out.</summary>

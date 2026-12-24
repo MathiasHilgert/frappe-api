@@ -69,8 +69,8 @@ BEGIN
     FOR missing IN
         SELECT * FROM (VALUES
             ('ix_audit_entries_tenant', 'audit_entries (tenant_id, occurred_at DESC, id DESC)'),
-            ('ix_audit_entries_actor', 'audit_entries (actor_type, actor_id, occurred_at DESC)'),
-            ('ix_audit_entries_initiator', 'audit_entries (initiator_type, initiator_id, occurred_at DESC)'),
+            ('ix_audit_entries_actor', 'audit_entries (actor_type, actor_id, tenant_id, occurred_at DESC, id DESC)'),
+            ('ix_audit_entries_initiator', 'audit_entries (initiator_type, initiator_id, tenant_id, occurred_at DESC, id DESC)'),
             ('ix_audit_entries_operation', 'audit_entries (operation_id)'),
             ('ix_audit_entries_position', 'audit_entries (position)'),
             ('ix_audit_targets_target', 'audit_targets (tenant_id, type, id, occurred_at DESC)')
@@ -154,6 +154,8 @@ BEGIN
         IF NOT locked THEN
             PERFORM platform.audit_take_all();
             locked := true;
+            -- Somebody may have made it while this waited.
+            CONTINUE WHEN to_regclass(format('platform.%I', missing.name)) IS NOT NULL;
         END IF;
 
         BEGIN

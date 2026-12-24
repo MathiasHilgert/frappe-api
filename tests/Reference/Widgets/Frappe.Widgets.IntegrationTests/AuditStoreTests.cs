@@ -115,6 +115,64 @@ public sealed class AuditStoreTests(WidgetsApp app)
         await Assert.That(await app.ScalarAsAuditorAsync<int>("SELECT platform.audit_add_periods(3)")).IsEqualTo(0);
     }
 
+    /// <summary>PostgreSQL lets everybody run a function that is new, and these run as the owner.</summary>
+    [Test]
+    public async Task MigratorThatStopsHalfWay_LeavesNobodyAFunctionOfTheOwner()
+    {
+        await app.ExecuteAsOwnerAsync(
+            """
+            DROP FUNCTION platform.audit_drop_period(text, date), platform.audit_erase_actor(text, text), platform.audit_take_all();
+            DROP POLICY own_read ON platform.audit_entries;
+            CREATE FUNCTION public.stop() RETURNS event_trigger LANGUAGE plpgsql AS $$ BEGIN RAISE 'stopped'; END; $$;
+            CREATE EVENT TRIGGER stops ON ddl_command_start WHEN TAG IN ('CREATE POLICY') EXECUTE FUNCTION public.stop();
+            """
+        );
+        try
+        {
+            var act = async () => await app.MigrateAsync(FrappeApp.RuntimeRole);
+
+            await Assert.That(act).Throws<PostgresException>();
+            var open = await app.ScalarAsOwnerAsync<long>(
+                $"""
+                SELECT count(*) FROM pg_proc
+                WHERE pronamespace = 'platform'::regnamespace AND proname LIKE 'audit%'
+                  AND has_function_privilege('{FrappeApp.RuntimeRole}', oid, 'EXECUTE')
+                """
+            );
+            await Assert.That(open).IsEqualTo(0);
+        }
+        finally
+        {
+            await app.ExecuteAsOwnerAsync("DROP EVENT TRIGGER stops; DROP FUNCTION public.stop()");
+            await app.MigrateAsync(FrappeApp.RuntimeRole);
+        }
+    }
+
+    [Test]
+    public async Task PeriodsAskedForTwiceAtOnce_AreMadeOnce()
+    {
+        const string ask = "SELECT platform.audit_add_periods(14)";
+        await using var first = new NpgsqlConnection(app.OwnerConnectionString);
+        await first.OpenAsync();
+        await using var work = await first.BeginTransactionAsync();
+        await using var make = new NpgsqlCommand(ask, first, work);
+        var made = (int)(await make.ExecuteScalarAsync())!;
+
+        // It saw that they were missing before the first one committed, and waits for the tables.
+        var second = app.ScalarAsAuditorAsync<int>(ask);
+        await FrappeApp.WaitUntilAsync(
+            async () =>
+                await app.ScalarAsOwnerAsync<long>(
+                    $"SELECT count(*) FROM pg_stat_activity WHERE usename = '{FrappeApp.AuditorRole}' AND wait_event_type = 'Lock' AND query = '{ask}'"
+                ) > 0,
+            "the second one to wait"
+        );
+        await work.CommitAsync();
+
+        await Assert.That(made).IsGreaterThan(0);
+        await Assert.That(await second).IsEqualTo(0);
+    }
+
     [Test]
     public async Task EntryOfNoPeriod_IsKept_AndItsPeriodIsNotForced()
     {
