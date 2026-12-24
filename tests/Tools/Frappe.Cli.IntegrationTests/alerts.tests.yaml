@@ -444,3 +444,30 @@ tests:
       - expr: count(ALERTS{alertname="FrappeIdentityCodesUnused",alertstate="firing"})
         eval_time: 215m
         exp_samples: []
+
+  - name: the audit lost an entry, and its upkeep was behind once
+    interval: 1m
+    input_series:
+      - series: 'frappe_platform_audit_lost_total{frappe_audit_kind="denied"}'
+        values: "_x5 1x200"
+      - series: 'frappe_audit_upkeep_behind_total{frappe_audit_upkeep="room"}'
+        values: "_x5 1x600"
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: FrappeAuditEntriesLost
+        exp_alerts:
+          - exp_labels: { severity: page, frappe_audit_kind: denied }
+            exp_annotations: { summary: "The audit lost 1 entries of denied: they happened and nothing says it." }
+      - { eval_time: 400m, alertname: FrappeAuditLate, exp_alerts: [] }
+
+  - name: the upkeep of the audit is behind run after run
+    interval: 1m
+    input_series:
+      - series: 'frappe_audit_upkeep_behind_total{frappe_audit_upkeep="purge"}'
+        values: "_x60 1x60 2x60 3x60 4x60 5x60 6x60 7x60"
+    alert_rule_test:
+      - eval_time: 420m
+        alertname: FrappeAuditLate
+        exp_alerts:
+          - exp_labels: { severity: ticket, frappe_audit_upkeep: purge }
+            exp_annotations: { summary: "The upkeep of the audit is behind: purge." }

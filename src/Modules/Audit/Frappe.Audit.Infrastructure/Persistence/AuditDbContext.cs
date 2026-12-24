@@ -1,5 +1,6 @@
 using Frappe.Audit.Domain.Erasures;
 using Frappe.Audit.Domain.Inspections;
+using Frappe.Audit.Domain.Retention;
 using Frappe.Platform.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,4 +13,6 @@ internal sealed class AuditDbContext(DbContextOptions<AuditDbContext> options)
     public DbSet<Inspection> Inspections => Set<Inspection>();
 
     public DbSet<Erasure> Erasures => Set<Erasure>();
+
+    public DbSet<Purge> Purges => Set<Purge>();
 }

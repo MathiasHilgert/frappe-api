@@ -50,6 +50,14 @@ groups:
           severity: ticket
         annotations:
           summary: "Old rows of {{ $labels.frappe_table }} arrive faster than they are deleted, for more than six hours."
+      - alert: FrappeAuditEntriesLost
+        expr: |-
+          sum by (frappe_audit_kind) ((frappe_platform_audit_lost_total unless last_over_time(frappe_platform_audit_lost_total[15m] offset 15m)) or increase(frappe_platform_audit_lost_total[15m])) > 0
+        for: 0m
+        labels:
+          severity: page
+        annotations:
+          summary: "The audit lost {{ $value }} entries of {{ $labels.frappe_audit_kind }}: they happened and nothing says it."
       - alert: FrappeServerErrors
         expr: |-
           sum(rate(http_server_request_duration_seconds_count{http_response_status_code=~"5.."}[5m]))
@@ -599,6 +607,16 @@ groups:
           window: "3d"
         annotations:
           summary: "AssembleWidget takes more than 0.3 s in over 5 % of its runs: its budget burns 1 times too fast over 3d."
+  - name: frappe-audit
+    rules:
+      - alert: FrappeAuditLate
+        expr: |-
+          sum by (frappe_audit_upkeep) ((frappe_audit_upkeep_behind_total unless last_over_time(frappe_audit_upkeep_behind_total[3h] offset 3h)) or increase(frappe_audit_upkeep_behind_total[3h])) > 0
+        for: 3h
+        labels:
+          severity: ticket
+        annotations:
+          summary: "The upkeep of the audit is behind: {{ $labels.frappe_audit_upkeep }}."
   - name: frappe-geo
     rules:
       - alert: FrappeGeoAddressCapNear

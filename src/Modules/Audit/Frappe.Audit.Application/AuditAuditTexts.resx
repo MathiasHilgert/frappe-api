@@ -27,6 +27,9 @@
   <data name="action.inspect_trail" xml:space="preserve">
     <value>Look at the audit, as support of the platform</value>
   </data>
+  <data name="action.keep_periods" xml:space="preserve">
+    <value>End what the audit has kept for long enough</value>
+  </data>
   <data name="action.list_audit_entries" xml:space="preserve">
     <value>Search the audit</value>
   </data>
@@ -41,5 +44,8 @@
   </data>
   <data name="resource.inspection" xml:space="preserve">
     <value>Look of the support at the audit</value>
+  </data>
+  <data name="resource.purge" xml:space="preserve">
+    <value>End of a period of the audit</value>
   </data>
 </root>

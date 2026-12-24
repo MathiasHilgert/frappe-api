@@ -5,7 +5,7 @@ namespace Frappe.Platform.Persistence.Internal.Audit;
 /// <summary>
 /// The store of the audit, in the schema of the platform. Two roles reach it. The one of the runtime hosts adds entries
 /// and reads those of the tenant it works in; the auditor, which only the Jobs host is, reads them all and runs the
-/// functions that end a period or empty a person. Neither changes nor deletes a row.
+/// functions that end a period, empty a person or encrypt again with another key. Neither changes nor deletes a row.
 /// </summary>
 /// <remarks>
 /// A query names <see cref="Entries"/> first. Whoever writes starts there and so does what creates or drops a period, and
@@ -30,7 +30,14 @@ internal static class AuditSchema
 
     /// <summary>The functions of the auditor, as PostgreSQL names them.</summary>
     public static IReadOnlyList<string> Functions { get; } =
-    ["audit_add_periods(integer)", "audit_drop_period(text, date)", "audit_erase_actor(text, text)"];
+    [
+        "audit_add_periods(integer)",
+        "audit_drop_period(text, date)",
+        "audit_erase_actor(text, text)",
+        "audit_renew_entries(text[], timestamptz[], uuid[], text[], text[], text[], text[])",
+        "audit_renew_origins(text[], timestamptz[], uuid[], text[], text[])",
+        "audit_spare_periods()",
+    ];
 
     public static IReadOnlyList<AuditPolicy> Policies { get; } =
     [

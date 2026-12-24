@@ -3,6 +3,7 @@ audit.finish_erasure: change
 audit.get_audit_entry: delicate read
 audit.inspect_platform_trail: delicate read
 audit.inspect_trail: change
+audit.keep_periods: change
 audit.list_audit_entries: delicate read
 audit.start_erasure: change
 geo.get_country: only when it is refused

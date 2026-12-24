@@ -1,4 +1,5 @@
 ﻿frappe.audit.actor.erased.v1
+frappe.audit.period.purged.v1
 frappe.audit.trail.inspected.v1
 frappe.geo.holiday.added.v1
 frappe.geo.holiday.moved.v1

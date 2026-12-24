@@ -169,6 +169,7 @@ public sealed class ModuleAlertTests
         await Assert
             .That(names)
             .IsEquivalentTo([
+                "audit:FrappeAuditLate",
                 "geo:FrappeGeoAddressCapNear",
                 "identity:FrappeIdentityCodesUnused",
                 "identity:FrappeIdentityLeakCheckDown",
