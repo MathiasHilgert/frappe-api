@@ -20,6 +20,7 @@ internal static class OrdersTelemetry
 
 1. Say what fires it. A counter that `Grows`, or a PromQL `Expression` for anything else.
 2. Add a case to `alerts.tests.yaml`, in `tests/Tools/Frappe.Cli.IntegrationTests`: when it fires and when it does not.
+   One that takes days goes in `alerts.days.tests.yaml`, which looks every ten minutes: every minute of days is slow.
 3. Read the snapshot of the alerts before `just accept-snapshots`.
 4. Run `just check`.
 
