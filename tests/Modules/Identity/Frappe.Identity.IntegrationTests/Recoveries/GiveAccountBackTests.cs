@@ -41,6 +41,28 @@ public sealed class GiveAccountBackTests(IdentityApp app)
         await Assert.That(back.StatusCode).IsEqualTo(HttpStatusCode.Created);
     }
 
+    /// <summary>It has no password until its owner chooses one, and it is theirs all the same.</summary>
+    [Test]
+    public async Task TryOnAnAccountWithNoPassword_SaysWhichAccountItIs()
+    {
+        var person = await app.SignedUpAsync();
+        await app.MovedAsync(person, RegistrationSteps.NewAddress());
+        await RunAsync("give-account-back", "--email", person.Email, "--reason", "Called", "--by", "Eva");
+        using var client = app.Http();
+
+        using var refused = await client.SignInAsync(person.Email, RegistrationSteps.Password);
+
+        await Assert.That(refused.StatusCode).IsEqualTo(HttpStatusCode.UnprocessableEntity);
+        var told = await app.ScalarAsAuditorAsync<string>(
+            $"""
+            SELECT string_agg(concat_ws('|', entry.kind, entry.result, entry.actor_type), ',')
+            FROM platform.audit_targets AS target JOIN platform.audit_entries AS entry ON entry.id = target.entry_id
+            WHERE target.type = 'identity.subject' AND target.id = '{person.Id}' AND entry.action = 'identity.sign_in_with_password'
+            """
+        );
+        await Assert.That(told).IsEqualTo("session|failure|anonymous");
+    }
+
     [Test]
     public async Task ChangeWhoeverTookItLeftPending_DoesNotTakeItAgain()
     {

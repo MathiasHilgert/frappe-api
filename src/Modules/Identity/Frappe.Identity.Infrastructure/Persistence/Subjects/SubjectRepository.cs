@@ -46,10 +46,13 @@ internal sealed class SubjectRepository(IdentityDbContext context, IPersonalLook
         return context
             .Subjects.AsNoTracking()
             .Where(subject =>
-                subject.Password != null
-                && EF.Property<byte[]>(subject.Account!, PersonalColumns.Lookup(nameof(Account.Email))) == hash
+                EF.Property<byte[]>(subject.Account!, PersonalColumns.Lookup(nameof(Account.Email))) == hash
             )
-            .Select(subject => new KeptPassword(subject.Id, subject.Password!.Hash, subject.Password.ChangedAt))
+            .Select(subject => new KeptPassword(
+                subject.Id,
+                subject.Password!.Hash,
+                (DateTimeOffset?)subject.Password.ChangedAt
+            ))
             .FirstOrDefaultAsync(cancellationToken);
     }
 

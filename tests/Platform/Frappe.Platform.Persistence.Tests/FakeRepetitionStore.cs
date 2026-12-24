@@ -77,6 +77,7 @@ internal sealed class FakeRepetitionStore : ISharedWindows, ISharedCounters, IAu
 
     public Task<IReadOnlyList<AuditTally>> ListDueAsync(
         DateTimeOffset now,
+        AuditTally? after,
         int limit,
         CancellationToken cancellationToken
     ) => throw new NotSupportedException();

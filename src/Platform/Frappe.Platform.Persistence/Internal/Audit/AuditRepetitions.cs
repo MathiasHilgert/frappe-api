@@ -35,7 +35,8 @@ internal sealed partial class AuditRepetitions(
 
     /// <summary>
     /// Counts it in place of writing it. <see langword="false"/> when it is to be written: it is one of the first, or
-    /// nobody can count.
+    /// nobody can count. One that was counted and whose answer was lost is written too: nobody can tell it from one that was
+    /// not, and the audit rather says one twice than none.
     /// </summary>
     public async ValueTask<bool> CountAsync(AuditEntry entry, CancellationToken cancellationToken)
     {

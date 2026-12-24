@@ -112,6 +112,33 @@ public sealed class AuditRepetitionTests(JobsApp app)
         await Assert.That(next).IsEqualTo(JobOutcome.Completed);
     }
 
+    /// <summary>They are asked for a thousand at a time, the oldest first, and each one is tried again for two days.</summary>
+    [Test]
+    public async Task ManyThatCannotBeRead_KeepNobodyWaiting()
+    {
+        var tenant = await TenantAsync();
+        using var client = From(tenant, "user-1");
+        for (var one = 0; one < 7; one++)
+            await ArchiveAsync(client);
+
+        await EndTheWindowAsync();
+        await app.ExecuteAsOwnerAsync(
+            "INSERT INTO platform.audit_tallies (id, kind, note, due_at) SELECT 'unreadable-' || n, 'denied', 'k0:AAAA', now() - interval '1 hour' FROM generate_series(1, 1000) AS n"
+        );
+        try
+        {
+            var outcome = await app.Launcher.RunAsync(Tell, At(50), CancellationToken.None);
+
+            await Assert.That(outcome).IsEqualTo(JobOutcome.Failed);
+            await Assert.That(await ToldAsync(tenant)).IsEqualTo("user-1:5x1,user-1:1x2");
+            await Assert.That(await WaitingAsync()).IsEqualTo(1000);
+        }
+        finally
+        {
+            await app.ExecuteAsOwnerAsync("DELETE FROM platform.audit_tallies WHERE id LIKE 'unreadable-%'");
+        }
+    }
+
     [Test]
     public async Task WhatWaitsToBeTold_ShowsNobody()
     {

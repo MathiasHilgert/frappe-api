@@ -96,7 +96,9 @@ internal static class PlatformSchema
             kind text NOT NULL,
             note text NOT NULL,
             due_at timestamptz NOT NULL,
-            CONSTRAINT pk_audit_tallies PRIMARY KEY (id)
+            CONSTRAINT pk_audit_tallies PRIMARY KEY (id),
+            -- They are told in this order, a page after another.
+            CONSTRAINT uq_audit_tallies_due UNIQUE (due_at, id)
         )
         """,
         // Who changed a row every business reads, until the audit replaced it. What it recorded stays.

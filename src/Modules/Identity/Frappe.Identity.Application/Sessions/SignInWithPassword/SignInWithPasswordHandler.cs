@@ -67,11 +67,11 @@ internal sealed class SignInWithPasswordHandler(
     )
     {
         var verdict = await hasher.VerifyAsync(found?.Hash, command.Password, cancellationToken);
-        if (!verdict.IsRight || found is not { } kept)
+        if (!verdict.IsRight || found is not { ChangedAt: { } changedAt } kept)
             return SessionErrors.Rejected;
 
         return await sessions.OpenAsync(
-            token => keep.Handle(new(kept.SubjectId, kept.ChangedAt, verdict.Renewed), token),
+            token => keep.Handle(new(kept.SubjectId, changedAt, verdict.Renewed), token),
             SignInMethod.Password,
             command.Device,
             cancellationToken

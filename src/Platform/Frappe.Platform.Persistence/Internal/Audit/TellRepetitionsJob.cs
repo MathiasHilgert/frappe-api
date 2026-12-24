@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Frappe.Platform.Primitives;
@@ -20,15 +21,18 @@ internal sealed partial class TellRepetitionsJob(
     ILogger<TellRepetitionsJob> logger
 ) : IJob
 {
-    /// <summary>What is left waits for the next minute.</summary>
-    private const int MostPerRun = 1000;
+    /// <summary>
+    /// How many are held in memory. One run goes through all there are: the ones that cannot be told stay the oldest for two
+    /// days, and those after them would wait as long.
+    /// </summary>
+    private const int MostAtOnce = 1000;
 
     public async ValueTask<Result> Run(JobContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         var untold = 0;
         var now = time.GetUtcNow();
-        foreach (var tally in await tallies.ListDueAsync(now, MostPerRun, cancellationToken))
+        await foreach (var tally in DueAsync(now, cancellationToken))
         {
             try
             {
@@ -72,6 +76,20 @@ internal sealed partial class TellRepetitionsJob(
                 or CryptographicException
                 or FormatException
                 or JsonException;
+
+    private async IAsyncEnumerable<AuditTally> DueAsync(
+        DateTimeOffset now,
+        [EnumeratorCancellation] CancellationToken cancellationToken
+    )
+    {
+        IReadOnlyList<AuditTally> due = [];
+        do
+        {
+            due = await tallies.ListDueAsync(now, due is [.., var last] ? last : null, MostAtOnce, cancellationToken);
+            foreach (var tally in due)
+                yield return tally;
+        } while (due.Count == MostAtOnce);
+    }
 
     private static partial class Log
     {

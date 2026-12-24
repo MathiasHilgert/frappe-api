@@ -240,7 +240,7 @@ public sealed class SignInWithPasswordTests
             Reading();
             return Task.FromResult(
                 email == Subject.Account!.Email
-                    ? new KeptPassword(Subject.Id, Subject.Password!.Hash, Subject.Password.ChangedAt)
+                    ? new KeptPassword(Subject.Id, Subject.Password?.Hash, Subject.Password?.ChangedAt)
                     : null
             );
         }

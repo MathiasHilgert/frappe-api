@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using Frappe.Identity.Application.Ports;
 using Frappe.Identity.Domain.PasswordResets;
+using Frappe.Identity.Domain.Subjects;
 using Frappe.Identity.Infrastructure.Persistence;
 using Frappe.Identity.IntegrationTests.Registrations;
 using Frappe.Identity.IntegrationTests.Sessions;
@@ -89,11 +90,19 @@ public sealed class PasswordResetTests(IdentityApp app)
         var found = await resets.FindTargetAsync(new(known), CancellationToken.None);
         var nobody = await resets.FindTargetAsync(new(ofNobody), CancellationToken.None);
         var none = await resets.FindTargetAsync(PasswordResetId.New(), CancellationToken.None);
+        var subjects = scope.ServiceProvider.GetRequiredService<ISubjectRepository>();
+        var password = await subjects.FindPasswordAsync(Email.Create(person.Email).Value, CancellationToken.None);
+        var noPassword = await subjects.FindPasswordAsync(
+            Email.Create(RegistrationSteps.NewAddress()).Value,
+            CancellationToken.None
+        );
         var read = await ReadAsync() - before;
 
         await Assert.That(found!.SubjectId!.Value.Value).IsEqualTo(person.Id);
         await Assert.That(nobody!.SubjectId).IsNull();
         await Assert.That(none).IsNull();
+        await Assert.That(password!.SubjectId.Value).IsEqualTo(person.Id);
+        await Assert.That(noPassword).IsNull();
         // The time of an address that has no account would tell that it is not there.
         await Assert.That(read).IsLessThan(1000);
 
@@ -102,7 +111,7 @@ public sealed class PasswordResetTests(IdentityApp app)
                 .Database.SqlQueryRaw<long>(
                     """
                     SELECT sum(coalesce(seq_tup_read, 0) + coalesce(idx_tup_fetch, 0))::bigint AS "Value"
-                    FROM pg_stat_xact_user_tables WHERE relname IN ('subjects', 'accounts')
+                    FROM pg_stat_xact_user_tables WHERE relname IN ('subjects', 'accounts', 'passwords')
                     """
                 )
                 .SingleAsync();

@@ -16,7 +16,7 @@ internal sealed class PostgresAuditTallies(NpgsqlDataSource dataSource) : IAudit
 
     private const string ListDue = $"""
         SELECT id, kind, note, due_at FROM {PlatformSchema.Name}.{PlatformSchema.AuditTallies}
-        WHERE due_at <= $1 ORDER BY due_at, id LIMIT $2
+        WHERE due_at <= $1 AND (due_at, id) > ($2, $3) ORDER BY due_at, id LIMIT $4
         """;
 
     public async Task<bool> IsOpenAsync(string id, CancellationToken cancellationToken)
@@ -38,12 +38,15 @@ internal sealed class PostgresAuditTallies(NpgsqlDataSource dataSource) : IAudit
 
     public async Task<IReadOnlyList<AuditTally>> ListDueAsync(
         DateTimeOffset now,
+        AuditTally? after,
         int limit,
         CancellationToken cancellationToken
     )
     {
         await using var command = dataSource.CreateCommand(ListDue);
         command.Parameters.Add(new() { Value = now });
+        command.Parameters.Add(new() { Value = after?.DueAt ?? DateTimeOffset.MinValue });
+        command.Parameters.Add(new() { Value = after?.Id ?? string.Empty });
         command.Parameters.Add(new() { Value = limit });
         await using var row = await command.ExecuteReaderAsync(cancellationToken);
         List<AuditTally> due = [];

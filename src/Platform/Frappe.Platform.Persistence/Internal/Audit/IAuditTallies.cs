@@ -10,7 +10,16 @@ internal interface IAuditTallies
     Task OpenAsync(AuditTally tally, CancellationToken cancellationToken);
 
     /// <summary>The ones that are due, the oldest first.</summary>
-    Task<IReadOnlyList<AuditTally>> ListDueAsync(DateTimeOffset now, int limit, CancellationToken cancellationToken);
+    /// <param name="now">The moment.</param>
+    /// <param name="after">The one to go on from; none to start with the oldest.</param>
+    /// <param name="limit">How many at most.</param>
+    /// <param name="cancellationToken">Cancels it.</param>
+    Task<IReadOnlyList<AuditTally>> ListDueAsync(
+        DateTimeOffset now,
+        AuditTally? after,
+        int limit,
+        CancellationToken cancellationToken
+    );
 
     /// <summary>Gives one up, without telling it.</summary>
     Task DropAsync(string id, CancellationToken cancellationToken);
