@@ -2,13 +2,13 @@ using System.Net;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 
-namespace Frappe.Hosts.IntegrationTests;
+namespace Frappe.Platform.Testing;
 
 /// <summary>
 /// A test server has no connection, so a request says where it connects from in a header only this filter reads. It
 /// runs before the host's own pipeline, as the socket would.
 /// </summary>
-internal sealed class ConnectsFrom : IStartupFilter
+public sealed class ConnectsFrom : IStartupFilter
 {
     public const string Header = "Test-Connects-From";
 

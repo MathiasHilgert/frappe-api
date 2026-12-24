@@ -16,8 +16,8 @@ public static class CachingServiceCollectionExtensions
 {
     /// <summary>
     /// Registers the platform's cache: the replica's memory first, then Valkey, and a channel that tells every
-    /// replica what was dropped. Valkey is optional: without it each replica caches on its own. The windows every
-    /// replica counts in live there too.
+    /// replica what was dropped. Valkey is optional: without it each replica caches on its own. The windows and
+    /// the counters every replica counts in live there too.
     /// </summary>
     public static IServiceCollection AddFrappeCaching(this IServiceCollection services, IConfiguration configuration)
     {
@@ -30,6 +30,7 @@ public static class CachingServiceCollectionExtensions
         services.TryAddSingleton<ValkeyConnection>();
         services.TryAddScoped<ICache, SharedCache>();
         services.TryAddSingleton<ISharedWindows, ValkeySharedWindows>();
+        services.TryAddSingleton<ISharedCounters, ValkeySharedCounters>();
         services.AddDependency<ValkeyHealthCheck>("valkey", Criticality.Optional, typeof(ICache));
 
         services

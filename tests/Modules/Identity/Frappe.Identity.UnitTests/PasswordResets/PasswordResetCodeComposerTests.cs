@@ -1,3 +1,4 @@
+using Frappe.Identity.Application.PasswordResets.ConfirmPasswordReset;
 using Frappe.Identity.Application.PasswordResets.MailPasswordResetCode;
 using Frappe.Identity.Application.Ports;
 using Frappe.Identity.Domain.PasswordResets;
@@ -112,6 +113,9 @@ public sealed class PasswordResetCodeComposerTests
             Task.FromResult(email == Subject.Account!.Email ? Subject : null);
 
         public Task<PasswordReset?> GetHeldAsync(PasswordResetId id, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<ResetTarget?> FindTargetAsync(PasswordResetId id, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
         public Task CloseOthersAsync(

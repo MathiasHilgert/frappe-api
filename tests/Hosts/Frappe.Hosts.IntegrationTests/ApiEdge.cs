@@ -4,6 +4,7 @@ using Frappe.Hosting.Defaults.Internal.Http;
 using Frappe.Platform.Http;
 using Frappe.Platform.Modules;
 using Frappe.Platform.Primitives;
+using Frappe.Platform.Testing;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;

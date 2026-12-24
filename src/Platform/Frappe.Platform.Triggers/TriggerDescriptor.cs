@@ -1,5 +1,6 @@
 using System.Reflection;
 using Frappe.Platform.Application.Abstractions;
+using Frappe.Platform.Application.Abstractions.Auditing;
 using Frappe.Platform.Application.Abstractions.Authorization;
 
 namespace Frappe.Platform.Triggers;
@@ -29,6 +30,12 @@ public sealed record TriggerDescriptor
 
     /// <summary>A query runs in a read-only transaction.</summary>
     public bool IsReadOnly { get; init; }
+
+    /// <summary>A query that is answered only once the audit says who asked.</summary>
+    public bool IsDelicateRead => IsReadOnly && Message.IsDefined(typeof(AuditedAttribute), inherit: false);
+
+    /// <summary>Whether somebody comes in, goes out or proves who they are with it.</summary>
+    public bool IsOfSession => Message.GetCustomAttribute<AuditedAttribute>(inherit: false)?.Kind == AuditKind.Session;
 
     /// <summary>The handler is marked <see cref="ExternalEffectAttribute"/> and runs with no ambient unit of work.</summary>
     public bool IsExternalEffect => KeyRetention is not null;

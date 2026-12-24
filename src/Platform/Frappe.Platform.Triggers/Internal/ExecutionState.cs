@@ -20,12 +20,14 @@ internal sealed partial class ExecutionState(ILogger<ExecutionState> logger)
         IOncePerRun
 {
     private readonly List<Func<CancellationToken, ValueTask>> _afterCommit = [];
+    private readonly List<AuditSubject> _subjects = [];
     private ICurrentPrincipal? _principal;
+    private Actor? _proved;
     private IDictionary<string, object?> _done = new Dictionary<string, object?>(StringComparer.Ordinal);
 
     public PrincipalKind Kind => _principal?.Kind ?? PrincipalKind.Anonymous;
 
-    public Actor Actor => _principal?.Actor ?? Actor.Anonymous;
+    public Actor Actor => _proved ?? _principal?.Actor ?? Actor.Anonymous;
 
     public string? SubjectId => _principal?.SubjectId;
 
@@ -44,6 +46,13 @@ internal sealed partial class ExecutionState(ILogger<ExecutionState> logger)
     public Type? Message { get; private set; }
 
     public string? Reason { get; private set; }
+
+    public TriggerSource? Source { get; private set; }
+
+    public IReadOnlyList<AuditSubject> Subjects => _subjects;
+
+    /// <summary>Whether a failure is one of somebody who tried to come in.</summary>
+    public bool IsTryToComeIn { get; private set; }
 
     public string? MessageId { get; private set; }
 
@@ -71,6 +80,7 @@ internal sealed partial class ExecutionState(ILogger<ExecutionState> logger)
         ModuleName = invocation.Descriptor.Module;
         Message = invocation.Descriptor.Message;
         Reason = invocation.Reason;
+        Source = invocation.Source;
         MessageId = invocation.MessageId;
         CorrelationId = invocation.CorrelationId;
         OperationId = operationId;
@@ -83,6 +93,44 @@ internal sealed partial class ExecutionState(ILogger<ExecutionState> logger)
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
         Reason = reason;
     }
+
+    public void About<TAggregate>(string id)
+        where TAggregate : IAggregateRoot
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(id);
+        AuditSubject subject = new(typeof(TAggregate), id);
+        if (!_subjects.Contains(subject))
+            _subjects.Add(subject);
+    }
+
+    public void TriesToComeIn() => IsTryToComeIn = true;
+
+    public void ProvedToBe(Actor actor)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        if (Kind != PrincipalKind.Anonymous)
+            return;
+
+        _proved = actor;
+        Initiator ??= actor.AsInitiator();
+    }
+
+    /// <summary>What the audit writes of this run when no unit of work leaves it.</summary>
+    public AuditNotice Notice(AuditNoticeKind kind, TriggerDescriptor descriptor) =>
+        new()
+        {
+            Kind = kind,
+            Descriptor = descriptor,
+            OperationId = OperationId!.Value,
+            TenantId = TenantId,
+            Actor = Actor,
+            SessionId = SessionId,
+            CorrelationId = CorrelationId,
+            Initiator = Initiator,
+            Reason = Reason,
+            Source = Source,
+            Subjects = [.. _subjects],
+        };
 
     async ValueTask<T> IOncePerRun.RunAsync<T>(
         string name,

@@ -41,7 +41,7 @@ internal static partial class EndpointTrigger
     {
         var http = context.HttpContext;
         var services = http.RequestServices;
-        if ((plan.IsGlobal ? WithoutTenant(http) : await PrincipalAsync(http)) is not { } principal)
+        if ((plan.IsGlobal ? WithoutTenant(http) : await PrincipalAsync(plan, http)) is not { } principal)
             return Problems.Of(StatusCodes.Status404NotFound);
 
         // Only a caller who may know the tenant is answered in the tenant's language.
@@ -85,6 +85,7 @@ internal static partial class EndpointTrigger
         {
             Descriptor = plan.Descriptor,
             Principal = principal,
+            Source = SourceOf(http),
             ExpectedVersion = expectedVersion,
             Idempotency = idempotency,
             Locale = locale.Current,
@@ -162,7 +163,7 @@ internal static partial class EndpointTrigger
     }
 
     /// <summary>The caller acting in the tenant of the URL, or nothing when the caller may not know that tenant.</summary>
-    private static async ValueTask<ICurrentPrincipal?> PrincipalAsync(HttpContext http)
+    private static async ValueTask<ICurrentPrincipal?> PrincipalAsync(EndpointPlan plan, HttpContext http)
     {
         var services = http.RequestServices;
         if (services.GetRequiredService<ITenantResolver>().Resolve(http) is not { } id)
@@ -170,22 +171,64 @@ internal static partial class EndpointTrigger
 
         var tenant = new TenantId(id);
         var session = http.Features.Get<RequestSession>()?.Principal ?? SessionPrincipal.Anonymous;
-        if (session.TenantId is { } pinned)
-            return pinned == tenant ? new TenantScopedPrincipal(session, tenant) : null;
-
         // An anonymous caller reaches only public endpoints, which belong to no member in particular.
-        if (session.Kind != PrincipalKind.User || await IsMemberAsync(http, session, tenant))
+        var isMember = session switch
+        {
+            { TenantId: { } pinned } => pinned == tenant,
+            { Kind: not PrincipalKind.User } => true,
+            _ => await IsMemberAsync(http, session, tenant),
+        };
+        if (isMember is true)
             return new TenantScopedPrincipal(session, tenant);
+
+        // Nobody could say whether they are: that is an outage of ours, and they tried nothing.
+        if (isMember is false)
+            await RecordStrangerAsync(plan, http, session, tenant);
 
         return null;
     }
+
+    /// <summary>
+    /// Somebody named a tenant they are no member of. They are answered as if it did not exist, whether or not it does, and
+    /// the audit of that tenant says nothing: this one is for whoever runs the platform.
+    /// </summary>
+    private static async Task RecordStrangerAsync(
+        EndpointPlan plan,
+        HttpContext http,
+        ICurrentPrincipal session,
+        TenantId tenant
+    ) =>
+        await http
+            .RequestServices.GetRequiredService<IAuditRecorder>()
+            .RecordAsync(
+                new()
+                {
+                    Kind = AuditNoticeKind.Denied,
+                    Descriptor = plan.Descriptor,
+                    OperationId = Guid.CreateVersion7(
+                        http.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow()
+                    ),
+                    TenantId = null,
+                    Actor = session.Actor,
+                    SessionId = session.SessionId,
+                    Source = SourceOf(http),
+                    NamedTenant = tenant,
+                },
+                CancellationToken.None
+            );
+
+    private static TriggerSource SourceOf(HttpContext http) =>
+        new(
+            RequestOrigin.Of(http) is { Length: > 0 } address ? address : null,
+            RequestDevice.Of(http.Request.Headers.UserAgent)
+        );
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage(
         "Design",
         "CA1031:Do not catch general exception types",
         Justification = "Authorization fails closed on any error; the exception is logged."
     )]
-    private static async ValueTask<bool> IsMemberAsync(HttpContext http, ICurrentPrincipal session, TenantId tenant)
+    private static async ValueTask<bool?> IsMemberAsync(HttpContext http, ICurrentPrincipal session, TenantId tenant)
     {
         try
         {
@@ -199,7 +242,7 @@ internal static partial class EndpointTrigger
                 http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(EndpointTrigger)),
                 exception
             );
-            return false;
+            return null;
         }
     }
 
@@ -237,7 +280,8 @@ internal static partial class EndpointTrigger
         return new(
             IsSuccess: false,
             code ?? ErrorProblems.CodeOf(status),
-            IsFault: status >= StatusCodes.Status500InternalServerError
+            IsFault: status >= StatusCodes.Status500InternalServerError,
+            IsMalformed: status == StatusCodes.Status400BadRequest
         );
     }
 

@@ -20,6 +20,13 @@ public static class PersistenceErrors
             "Some personal values still have an older key: their rows were being changed. The next run renews them."
         );
 
+    /// <summary>What was repeated is counted and not in the audit yet. Each one is named in the log.</summary>
+    public static Error RepetitionsUntold { get; } =
+        Error.Conflict(
+            "platform.persistence.repetitions_untold",
+            "Some repeated entries of the audit could not be written. The next run tries again."
+        );
+
     /// <summary>Another unit of work changed the aggregate first: its version no longer matches.</summary>
     public static Error ConcurrencyConflict { get; } =
         Error.Conflict(ConcurrencyConflictCode, "The resource was changed by someone else. Reload it and try again.");

@@ -1,6 +1,8 @@
 using Frappe.Identity.Application.Ports;
 using Frappe.Identity.Domain.Sessions;
+using Frappe.Identity.Domain.Subjects;
 using Frappe.Platform.Application.Abstractions;
+using Frappe.Platform.Application.Abstractions.Auditing;
 using Frappe.Platform.Primitives;
 
 namespace Frappe.Identity.Application.Sessions.SignInWithPassword;
@@ -14,6 +16,7 @@ internal sealed class SignInWithPasswordHandler(
     IOncePerRun once,
     ISubjectRepository subjects,
     ICommandHandler<KeepPassword, Result<SessionHolder>> keep,
+    IAuditNote audit,
     SessionOpener sessions
 ) : ICommandHandler<SignInWithPassword, Result<SessionResponse>>
 {
@@ -22,6 +25,19 @@ internal sealed class SignInWithPasswordHandler(
         CancellationToken cancellationToken
     )
     {
+        // Read before the failures are counted: whoever waits is told nothing of it, and the audit says which account they
+        // were trying to enter.
+        var read = await unitOfWork.RunAsync(
+            async token => Result.Of(await subjects.FindPasswordAsync(command.Email, token)),
+            writesInbox: false,
+            cancellationToken
+        );
+        if (read.IsFailure)
+            return read.Error;
+
+        if (read.Value is { } known)
+            audit.About<Subject>(known.SubjectId.Value.ToString("D"));
+
         var refused = await once.RunAsync(
             nameof(ISignInFailures),
             async token => await failures.CountAsync(command.Email, command.Origin, token),
@@ -33,7 +49,7 @@ internal sealed class SignInWithPasswordHandler(
             return SessionErrors.TooManyFailures(wait);
         }
 
-        var opened = await OpenAsync(command, cancellationToken);
+        var opened = await OpenAsync(command, read.Value, cancellationToken);
         if (opened.IsSuccess)
             await failures.ForgetAsync(command.Email, command.Origin, cancellationToken);
 
@@ -46,23 +62,16 @@ internal sealed class SignInWithPasswordHandler(
 
     private async ValueTask<Result<SessionResponse>> OpenAsync(
         SignInWithPassword command,
+        KeptPassword? found,
         CancellationToken cancellationToken
     )
     {
-        var read = await unitOfWork.RunAsync(
-            async token => Result.Of(await subjects.FindPasswordAsync(command.Email, token)),
-            writesInbox: false,
-            cancellationToken
-        );
-        if (read.IsFailure)
-            return read.Error;
-
-        var verdict = await hasher.VerifyAsync(read.Value?.Hash, command.Password, cancellationToken);
-        if (!verdict.IsRight || read.Value is not { } kept)
+        var verdict = await hasher.VerifyAsync(found?.Hash, command.Password, cancellationToken);
+        if (!verdict.IsRight || found is not { ChangedAt: { } changedAt } kept)
             return SessionErrors.Rejected;
 
         return await sessions.OpenAsync(
-            token => keep.Handle(new(kept.SubjectId, kept.ChangedAt, verdict.Renewed), token),
+            token => keep.Handle(new(kept.SubjectId, changedAt, verdict.Renewed), token),
             SignInMethod.Password,
             command.Device,
             cancellationToken

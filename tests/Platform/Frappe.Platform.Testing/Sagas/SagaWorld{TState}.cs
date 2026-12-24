@@ -31,6 +31,10 @@ internal sealed class SagaWorld<TState> : ISagaStore, IMessageSender, IMessageSc
 
     public string? Reason => null;
 
+    public TriggerSource? Source => null;
+
+    public IReadOnlyList<AuditSubject> Subjects => [];
+
     public string? MessageId => null;
 
     public string? CorrelationId => null;

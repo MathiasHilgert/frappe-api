@@ -43,17 +43,20 @@ public sealed class ContractSnapshotTests
         );
 
     [Test]
-    public async Task ActionsOfTheAudit_MatchTheCommittedSnapshot_AndAreEachOfOneCommand()
+    public async Task ActionsOfTheAudit_MatchTheCommittedSnapshot_AndAreEachOfOneOperation()
     {
         var actions = AuditDocument.Actions(AllModules.Descriptors).ToArray();
 
-        await Assert.That(actions.Distinct(StringComparer.Ordinal).Count()).IsEqualTo(actions.Length);
+        await Assert.That(actions.Select(NameOf).Distinct(StringComparer.Ordinal).Count()).IsEqualTo(actions.Length);
         await VerifyAsync(Lines(actions), "actions", "txt");
     }
 
     [Test]
     public Task WhatTheAuditKeeps_MatchesTheCommittedSnapshot() =>
         VerifyAsync(Lines(AuditDocument.Lines(AllModules.Descriptors)), "audit", "txt");
+
+    /// <summary>What comes before what it is taken for.</summary>
+    private static string NameOf(string action) => action[..action.IndexOf(':', StringComparison.Ordinal)];
 
     private static string Lines(IEnumerable<string> lines) => string.Join('\n', lines) + "\n";
 

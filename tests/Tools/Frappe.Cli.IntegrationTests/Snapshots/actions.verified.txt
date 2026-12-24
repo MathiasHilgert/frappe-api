@@ -1,59 +1,80 @@
-﻿geo.refresh_holidays
-geo.resolve_address
-geo.suggest_addresses
-identity.accept_legal_document
-identity.change_password
-identity.close_other_sessions
-identity.close_session
-identity.confirm_email_change
-identity.confirm_password_reset
-identity.confirm_registration
-identity.count_email_change_try
-identity.count_password_reset_try
-identity.count_registration_try
-identity.create_account
-identity.delete_old_requests
-identity.give_account_back
-identity.keep_password
-identity.move_account
-identity.prove_session
-identity.prove_with_password
-identity.register
-identity.request_email_change
-identity.request_password_reset
-identity.reset_password
-identity.send_email_change_code
-identity.send_password_reset_code
-identity.send_registration_code
-identity.set_password
-identity.settle_email_change
-identity.sign_in_with_password
-identity.start_registration
-identity.update_profile
-identity.use_password_reset
-widgets.abandon_calibration
-widgets.announce_material_price
-widgets.archive_stale_widgets
-widgets.archive_widget
-widgets.assemble_widget
-widgets.attach_photo
-widgets.cancel_calibration
-widgets.complete_calibration
-widgets.describe_widget
-widgets.enroll_technician
-widgets.inspect_widget
-widgets.name_backup
-widgets.record_calibration_outcome
-widgets.record_heartbeat
-widgets.record_ledger_entry
-widgets.record_revert
-widgets.replace_widget
-widgets.reprice_material
-widgets.request_calibration
-widgets.request_inspection
-widgets.request_photo_upload
-widgets.request_revert
-widgets.revert_calibration
-widgets.run_calibration
-widgets.start_calibration
-widgets.start_revert
+﻿geo.get_country: only when it is refused
+geo.get_division: only when it is refused
+geo.get_locality: only when it is refused
+geo.list_countries: only when it is refused
+geo.list_currencies: only when it is refused
+geo.list_divisions: only when it is refused
+geo.list_holidays: only when it is refused
+geo.list_languages: only when it is refused
+geo.list_localities: only when it is refused
+geo.refresh_holidays: change
+geo.resolve_address: change
+geo.suggest_addresses: change
+identity.accept_legal_document: change
+identity.change_password: change
+identity.close_other_sessions: session
+identity.close_session: session
+identity.confirm_email_change: change
+identity.confirm_password_reset: change
+identity.confirm_registration: change
+identity.count_email_change_try: change
+identity.count_password_reset_try: change
+identity.count_registration_try: change
+identity.create_account: change
+identity.delete_old_requests: change
+identity.get_legal_document: only when it is refused
+identity.get_profile: only when it is refused
+identity.give_account_back: change
+identity.keep_password: change
+identity.list_legal_documents: only when it is refused
+identity.list_sessions: only when it is refused
+identity.move_account: change
+identity.prove_session: change
+identity.prove_with_password: session
+identity.register: change
+identity.request_email_change: change
+identity.request_password_reset: change
+identity.reset_password: change
+identity.send_email_change_code: change
+identity.send_password_reset_code: change
+identity.send_registration_code: change
+identity.set_password: change
+identity.settle_email_change: change
+identity.sign_in_with_password: session
+identity.start_registration: change
+identity.update_profile: change
+identity.use_password_reset: change
+widgets.abandon_calibration: change
+widgets.announce_material_price: change
+widgets.archive_stale_widgets: change
+widgets.archive_widget: change
+widgets.assemble_widget: change
+widgets.attach_photo: change
+widgets.cancel_calibration: change
+widgets.complete_calibration: change
+widgets.describe_widget: change
+widgets.enroll_technician: change
+widgets.get_own_technician: only when it is refused
+widgets.get_photo: delicate read
+widgets.get_widget: only when it is refused
+widgets.get_widget_label: only when it is refused
+widgets.get_widget_overview: only when it is refused
+widgets.inspect_widget: change
+widgets.list_materials: only when it is refused
+widgets.list_widgets: only when it is refused
+widgets.list_widgets_inventory: only when it is refused
+widgets.name_backup: change
+widgets.record_calibration_outcome: change
+widgets.record_heartbeat: change
+widgets.record_ledger_entry: change
+widgets.record_revert: change
+widgets.replace_widget: change
+widgets.reprice_material: change
+widgets.request_calibration: change
+widgets.request_inspection: change
+widgets.request_photo_upload: change
+widgets.request_revert: change
+widgets.revert_calibration: change
+widgets.run_calibration: change
+widgets.start_calibration: change
+widgets.start_revert: change

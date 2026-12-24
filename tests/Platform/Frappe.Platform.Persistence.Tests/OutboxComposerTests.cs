@@ -279,6 +279,10 @@ public sealed class OutboxComposerTests
 
         public string? Reason => null;
 
+        public TriggerSource? Source => null;
+
+        public IReadOnlyList<AuditSubject> Subjects => [];
+
         public string? MessageId => null;
 
         public string? CorrelationId => "0193b3a000007000800000000000000b";

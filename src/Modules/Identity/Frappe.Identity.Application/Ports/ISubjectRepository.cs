@@ -18,7 +18,7 @@ internal interface ISubjectRepository
     Task<Subject?> FindHeldByEmailAsync(Email email, CancellationToken cancellationToken);
 
     /// <summary>
-    /// What is kept of the password of an address; none when it has no account, or no password. It reads that and
+    /// What is kept of the password of an address; none when it has no account. It reads that and
     /// nothing else of the person, so an address with an account takes no longer to answer.
     /// </summary>
     Task<KeptPassword?> FindPasswordAsync(Email email, CancellationToken cancellationToken);

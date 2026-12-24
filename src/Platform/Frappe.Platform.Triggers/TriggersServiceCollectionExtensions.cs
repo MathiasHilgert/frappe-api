@@ -13,8 +13,8 @@ namespace Frappe.Platform.Triggers;
 public static class TriggersServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the trigger pipeline with fail-closed defaults. An <see cref="IUnitOfWorkFactory"/> has no
-    /// default: the persistence capability must provide it, or the host does not start.
+    /// Registers the trigger pipeline with fail-closed defaults. An <see cref="IUnitOfWorkFactory"/> and an
+    /// <see cref="IAuditRecorder"/> have no default: the persistence capability must provide them, or the host does not start.
     /// </summary>
     public static IServiceCollection AddFrappeTriggers(this IServiceCollection services)
     {

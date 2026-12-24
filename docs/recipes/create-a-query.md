@@ -34,4 +34,7 @@ Both hold 25 items by default and 100 at most. A list whose ids are not UUIDs us
 - A numbered list filters in one place, for its page and its total, and breaks ties by id.
 - The response is plain values. `Version` is what the caller sends back as `If-Match`.
 - A response that also says something its version does not tell is `IRevised`: its `ETag` changes with that too.
+- What nobody should look at without leaving a trace is `[Audited]`: who asked is in the audit before the answer leaves, and
+  when it cannot be written the answer is a 503. The handler says what it showed with `IAuditNote.About`. Copy `GetPhoto`, in
+  `tests/Reference/Widgets`.
 - Both queries ask for the same permission, `orders.order.view`. Split it only when some people may see less.

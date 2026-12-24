@@ -1,7 +1,13 @@
 using System.Net;
 using System.Text.Json;
+using Frappe.Identity.Application.Ports;
+using Frappe.Identity.Domain.PasswordResets;
+using Frappe.Identity.Domain.Subjects;
+using Frappe.Identity.Infrastructure.Persistence;
 using Frappe.Identity.IntegrationTests.Registrations;
 using Frappe.Identity.IntegrationTests.Sessions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Frappe.Identity.IntegrationTests.Passwords;
 
@@ -49,6 +55,66 @@ public sealed class PasswordResetTests(IdentityApp app)
             .IsEquivalentTo(["passwordResetId", "codeExpiresAt", "nextCodeAt"]);
         await Assert.That(await guessed.CodeOfProblemAsync()).IsEqualTo("identity.code.rejected");
         await Assert.That(await app.Mailbox.ReadAsync(nobody)).IsEmpty();
+    }
+
+    [Test]
+    public async Task WhoseResetItIs_IsFoundWithoutReadingEveryAccount()
+    {
+        var person = await app.SignedUpAsync(PatientAllowance.Prefix);
+        using var client = app.Http();
+        var known = await client.ForgottenAsync(person.Email);
+        var ofNobody = await client.ForgottenAsync(RegistrationSteps.NewAddress(PatientAllowance.Prefix));
+        await using var scope = app.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
+        var resets = scope.ServiceProvider.GetRequiredService<IPasswordResetRepository>();
+
+        // A few accounts are read whole whatever is asked. These are gone with the transaction.
+        await using var transaction = await context.Database.BeginTransactionAsync();
+        await context
+            .Database.SqlQueryRaw<Guid>(
+                """
+                WITH many AS MATERIALIZED (SELECT gen_random_uuid() AS id FROM generate_series(1, 5000)),
+                made AS (
+                  INSERT INTO identity.subjects
+                  SELECT (jsonb_populate_record(one, jsonb_build_object('id', many.id))).*
+                  FROM identity.subjects AS one, many WHERE one.id = {0}
+                )
+                INSERT INTO identity.accounts (id, locale, email_lookup)
+                SELECT id, 'es-AR', uuid_send(id) FROM many RETURNING id
+                """,
+                person.Id
+            )
+            .ToListAsync();
+
+        var before = await ReadAsync();
+        var found = await resets.FindTargetAsync(new(known), CancellationToken.None);
+        var nobody = await resets.FindTargetAsync(new(ofNobody), CancellationToken.None);
+        var none = await resets.FindTargetAsync(PasswordResetId.New(), CancellationToken.None);
+        var subjects = scope.ServiceProvider.GetRequiredService<ISubjectRepository>();
+        var password = await subjects.FindPasswordAsync(Email.Create(person.Email).Value, CancellationToken.None);
+        var noPassword = await subjects.FindPasswordAsync(
+            Email.Create(RegistrationSteps.NewAddress()).Value,
+            CancellationToken.None
+        );
+        var read = await ReadAsync() - before;
+
+        await Assert.That(found!.SubjectId!.Value.Value).IsEqualTo(person.Id);
+        await Assert.That(nobody!.SubjectId).IsNull();
+        await Assert.That(none).IsNull();
+        await Assert.That(password!.SubjectId.Value).IsEqualTo(person.Id);
+        await Assert.That(noPassword).IsNull();
+        // The time of an address that has no account would tell that it is not there.
+        await Assert.That(read).IsLessThan(1000);
+
+        Task<long> ReadAsync() =>
+            context
+                .Database.SqlQueryRaw<long>(
+                    """
+                    SELECT sum(coalesce(seq_tup_read, 0) + coalesce(idx_tup_fetch, 0))::bigint AS "Value"
+                    FROM pg_stat_xact_user_tables WHERE relname IN ('subjects', 'accounts', 'passwords')
+                    """
+                )
+                .SingleAsync();
     }
 
     [Test]

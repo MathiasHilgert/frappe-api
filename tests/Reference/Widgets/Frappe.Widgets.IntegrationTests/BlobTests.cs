@@ -45,6 +45,47 @@ public sealed class BlobTests(WidgetsApp app)
     }
 
     [Test]
+    public async Task PhotoThatIsSeen_SaysWhoSawIt_BeforeItIsGiven()
+    {
+        var (tenant, id, api) = await PhotographerAsync();
+        using var disposing = api;
+        using var nothing = await SeeAsync(api, id);
+        await AttachAsync(api, id);
+
+        using var seen = await SeeAsync(api, id);
+
+        await Assert.That(nothing.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
+        await Assert.That(seen.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert
+            .That(await SightsAsync(tenant))
+            .IsEqualTo($"activity|read|success|person|user-1|widgets.widget|{id.Value}");
+    }
+
+    [Test]
+    public async Task PhotoNobodyCouldSayWhoSaw_IsNotGiven()
+    {
+        var (tenant, id, api) = await PhotographerAsync();
+        using var disposing = api;
+        await AttachAsync(api, id);
+        // PostgreSQL takes no text with a zero in it, and only the audit writes the session.
+        TestSession unwritable = new()
+        {
+            Memberships = [tenant],
+            Permissions = WidgetsClient.Permissions,
+            SessionId = "session\0",
+        };
+        using var unseen = app.Http(unwritable, tenant);
+
+        using var refused = await SeeAsync(unseen, id);
+
+        await Assert.That(refused.StatusCode).IsEqualTo(HttpStatusCode.ServiceUnavailable);
+        await Assert.That(refused.Headers.RetryAfter).IsNotNull();
+        await Assert.That(await CodeAsync(refused)).IsEqualTo(PlatformErrors.DependencyUnavailableCode);
+        await Assert.That(await refused.Content.ReadAsStringAsync()).DoesNotContain("photos");
+        await Assert.That(await SightsAsync(tenant)).IsNull();
+    }
+
+    [Test]
     public async Task Upload_IsForOneFileOfThatTypeAndSize_Once()
     {
         var (_, id, api) = await PhotographerAsync();
@@ -119,6 +160,9 @@ public sealed class BlobTests(WidgetsApp app)
         await Assert.That(huge.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
     }
 
+    private static Task<HttpResponseMessage> SeeAsync(HttpClient api, WidgetId id) =>
+        api.GetAsync(new Uri($"widgets/{id.Value}/photo", UriKind.Relative));
+
     private static Task<HttpResponseMessage> RequestRawAsync(HttpClient api, WidgetId id, string type, long length) =>
         api.PostAsJsonAsync(
             new Uri($"widgets/{id.Value}/photo-uploads", UriKind.Relative),
@@ -157,6 +201,27 @@ public sealed class BlobTests(WidgetsApp app)
 
     /// <summary>A client with no session: to the store, the signed address is everything.</summary>
     private HttpClient Browser() => app.Services.GetRequiredService<IHttpClientFactory>().CreateClient("browser");
+
+    private async Task AttachAsync(HttpClient api, WidgetId id)
+    {
+        var upload = await RequestAsync(api, id);
+        using var uploaded = await PutAsync(upload, Photo);
+        using var attached = await api.PutAsync(
+            new Uri($"widgets/{id.Value}/photo/{upload.PhotoId}", UriKind.Relative),
+            content: null
+        );
+        attached.EnsureSuccessStatusCode();
+    }
+
+    /// <summary>What the audit says of who saw a photo.</summary>
+    private Task<string?> SightsAsync(TenantId tenant) =>
+        app.ScalarAsAuditorAsync<string>(
+            $"""
+            SELECT string_agg(concat_ws('|', entry.stream, kind, result, actor_type, actor_id, target.type, target.id, target.change), ',')
+            FROM platform.audit_entries AS entry JOIN platform.audit_targets AS target ON target.entry_id = entry.id
+            WHERE entry.tenant_id = '{tenant}' AND action = 'widgets.get_photo'
+            """
+        );
 
     private async Task<(TenantId Tenant, WidgetId Id, HttpClient Api)> PhotographerAsync()
     {

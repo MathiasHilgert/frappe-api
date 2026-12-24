@@ -41,6 +41,11 @@ again from the command as it is now: [add an endpoint](add-an-endpoint.md).
 - What it changes is audited by itself, under its name: `orders.place_order`. Before renaming the class, keep the old name
   with `[Audited(Name = "place_order")]`: the history is searched by it, and `actions.verified.txt` shows the change.
 - Why it is done, when somebody writes it, goes to `IAuditNote.Because`.
+- A command somebody comes in, goes out or proves who they are with is `[Audited(Kind = AuditKind.Session)]`: its failures are
+  recorded too. `IAuditNote.About` names the account they tried, and `IAuditNote.ProvedToBe` who it was once they proved it.
+  Copy `SignInWithPassword`, in the module Identity. One that also changes something, as a password that is recovered, stays a
+  change and calls `IAuditNote.TriesToComeIn` when the try begins: only its failures are of a session.
+- Whoever is refused leaves an entry with no work of yours.
 - Many rows at once are changed with `DeleteAuditedAsync` and `UpdateAuditedAsync`. `ExecuteDelete`, `ExecuteUpdate` and SQL that
   writes skip the audit, and do not compile without a reason. A command of Npgsql does compile: a table written that way is
   `[NotAudited]`, and says why.

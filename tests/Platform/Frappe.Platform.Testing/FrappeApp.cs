@@ -21,6 +21,7 @@ using Frappe.Platform.Persistence.Internal.Webhooks;
 using Frappe.Platform.Persistence.Migrations;
 using Frappe.Platform.Triggers;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -356,6 +357,34 @@ public abstract class FrappeApp(IEnumerable<IModule> modules) : IAsyncDisposable
         );
     }
 
+    /// <summary>
+    /// Where an entry of the audit says it was done from: the address and the device, decrypted; <c>none</c> for what it
+    /// does not have.
+    /// </summary>
+    public async Task<string> OriginOfAsync(Guid entry, TenantId? tenant)
+    {
+        List<string> parts = [];
+        foreach (var part in (string[])["address", "device"])
+        {
+            var stored = await ScalarAsAuditorAsync<string>(
+                $"SELECT value FROM platform.audit_origins WHERE entry_id = '{entry}' AND part = '{part}'"
+            );
+            parts.Add(
+                stored is null
+                    ? "none"
+                    : Services
+                        .GetRequiredService<PersonalDataProtector>()
+                        .Unprotect(
+                            tenant?.Value ?? PersonalDataProtector.NoTenant,
+                            new PersonalLocation("platform.audit_origins", part, entry.ToString("D")),
+                            stored
+                        )
+            );
+        }
+
+        return string.Join('|', parts);
+    }
+
     /// <summary>Reads one value as the owner role, which sees every tenant's rows.</summary>
     public Task<T?> ScalarAsOwnerAsync<T>(string sql) => ScalarAsync<T>(OwnerConnectionString, tenant: null, sql);
 
@@ -491,6 +520,7 @@ public abstract class FrappeApp(IEnumerable<IModule> modules) : IAsyncDisposable
         builder.WebHost.UseTestServer();
         builder.AddFrappeDefaults(HostRole.Api);
         builder.AddModules(_modules);
+        builder.Services.AddSingleton<IStartupFilter, ConnectsFrom>();
         builder.Services.AddSingleton<IAuthenticator, TestAuthenticator>();
         builder.Services.AddSingleton<IAuthorizer, TestAuthorizer>();
         builder.Services.AddSingleton<ITenantDirectory>(_tenants);
