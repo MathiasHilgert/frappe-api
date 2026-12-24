@@ -14,6 +14,8 @@ public sealed record TestPrincipal(
     /// <summary>The tenants an unpinned session is a member of.</summary>
     public IReadOnlySet<TenantId> Memberships { get; init; } = new HashSet<TenantId>();
 
+    public Actor Actor => Actor.Of(Kind, SubjectId);
+
     public string? SessionId { get; init; }
 
     public DateTimeOffset? ProvenAt { get; init; }

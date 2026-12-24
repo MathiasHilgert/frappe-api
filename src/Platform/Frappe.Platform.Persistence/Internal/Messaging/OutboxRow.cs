@@ -32,6 +32,11 @@ internal sealed class OutboxRow
 
     public string? Locale { get; set; }
 
+    /// <summary>Who started the work, by kind and id: never a name.</summary>
+    public string? InitiatorType { get; set; }
+
+    public string? InitiatorId { get; set; }
+
     public DateTimeOffset? PublishedAt { get; set; }
 
     /// <summary>Why the relay refused to publish the row. A refused row is never retried.</summary>

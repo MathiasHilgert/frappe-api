@@ -24,6 +24,10 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | Guarantee | Proof |
 | --- | --- |
 | The pipeline has one order, and only the five triggers run it | `TriggerPipelineTests`, `UnitOfWorkTests.TriggerWithEveryOptionalStep_RunsExactlyTheDeclaredOrder`, `HandlerTests.OnlyTheTriggers_RunThePipeline` |
+| A run is one operation whatever its attempts, and knows who started the chain it belongs to, through every message | `OperationTests`, `OutboxComposerTests.EveryEvent_SaysWhoStartedTheWork_AlsoAGlobalOne`, `CalibrationTests.RequestedOverHttp_IsAccepted_AndTheWidgetShowsTheOutcome` |
+| A session says who acts, by the name they have now, which no log and no message ever shows | `SessionActorTests`, `ActorTests` |
+| A name that cannot be decrypted keeps nobody out | `SessionActorTests.NameThatCannotBeRead_KeepsNobodyOut` |
+| No operator command runs without the name of whoever runs it | `GiveAccountBackTests.Command_ThatDoesNotSayWhoRunsIt_DoesNothing`, `OperatorCommandHostTests` |
 | No mediator | `ForbiddenPackageTests.ForbiddenPackage_IsInNoLockFileOfWhatShips` |
 | One handler per command and query, and no decorators | `HandlerTests.EveryCommandAndQuery_HasExactlyOneHandler`, `HandlerTests.NoHandler_DecoratesAnother` |
 | Consecutive reads outside a command see only the caller's tenant | `PoolerTests.ConsecutiveReads_WithNoCommandAround_SeeOnlyTheCallersTenant` |

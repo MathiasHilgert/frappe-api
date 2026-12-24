@@ -16,6 +16,9 @@ namespace Frappe.Hosting.Defaults;
 /// </summary>
 public static partial class OperatorCommands
 {
+    /// <summary>The option every command takes: who runs it. What they do is written down under that name.</summary>
+    private const string Operator = "by";
+
     /// <summary>
     /// Whether the process was started to run a command: its first argument is a name, and not an option.
     /// </summary>
@@ -45,13 +48,22 @@ public static partial class OperatorCommands
             return 1;
         }
 
+        if (!options.TryGetValue(Operator, out var name) || string.IsNullOrWhiteSpace(name))
+        {
+            Log.NobodyRunsIt(logger, args[0]);
+            return 1;
+        }
+
         var outcome = await host
             .Services.GetRequiredService<ITriggerPipeline>()
             .RunAsync(
                 new TriggerInvocation
                 {
                     Descriptor = TriggerDescriptor.Dispatching(TriggerKind.Operator, command, types),
-                    Principal = new SessionPrincipal(PrincipalKind.System, SubjectId: null, TenantId: null),
+                    Principal = new SessionPrincipal(PrincipalKind.System, SubjectId: null, TenantId: null)
+                    {
+                        Actor = Actor.Operator(name.Trim()),
+                    },
                 },
                 (scope, token) =>
                     ((IOperatorCommand)ActivatorUtilities.CreateInstance(scope.Services, command)).Run(options, token),
@@ -96,6 +108,9 @@ public static partial class OperatorCommands
 
         [LoggerMessage(Level = LogLevel.Error, Message = "{Command} was refused with {Code}. {Detail}")]
         public static partial void Refused(ILogger logger, string command, string code, string? detail);
+
+        [LoggerMessage(Level = LogLevel.Error, Message = "{Command} does not say who runs it: add --by and a name.")]
+        public static partial void NobodyRunsIt(ILogger logger, string command);
 
         [LoggerMessage(
             Level = LogLevel.Error,

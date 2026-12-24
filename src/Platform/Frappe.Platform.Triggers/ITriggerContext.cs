@@ -1,3 +1,4 @@
+using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Domain;
 
 namespace Frappe.Platform.Triggers;
@@ -13,6 +14,18 @@ public interface ITriggerContext
 
     /// <summary>The correlation id the incoming message carried.</summary>
     string? CorrelationId { get; }
+
+    /// <summary>
+    /// This run, whatever the number of its attempts and of the units of work it commits; <see langword="null"/> when
+    /// none is running. The handling of a message it sends is another one.
+    /// </summary>
+    Guid? OperationId { get; }
+
+    /// <summary>
+    /// Who started the chain this run belongs to: its caller, or whoever its message says, however many messages ago.
+    /// <see langword="null"/> when a schedule did, or nobody that is known.
+    /// </summary>
+    ActorReference? Initiator { get; }
 
     /// <summary>The version the caller expects the aggregate it changes to have, when it said so.</summary>
     long? ExpectedVersion { get; }

@@ -73,6 +73,7 @@ public static class PersistenceServiceCollectionExtensions
         services.TryAddSingleton<ConstraintErrorMap>();
         services.TryAddScoped<UnitOfWorkConnection>();
         services.TryAddScoped<IPersonalLookup, PersonalLookup>();
+        services.TryAddSingleton<IPersonalReader, PersonalReader>();
         services.AddFrappeMessaging();
         services.AddJobs();
         services.TryAddSingleton<OutboxComposer>();

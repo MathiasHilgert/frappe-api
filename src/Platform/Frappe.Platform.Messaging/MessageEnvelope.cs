@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Domain;
 using Tenancy = Frappe.Platform.Application.Abstractions.Tenancy;
@@ -46,6 +47,12 @@ public sealed record MessageEnvelope
 
     /// <summary>The language of whoever caused the message; none when a schedule did.</summary>
     public Locale? Locale { get; init; }
+
+    /// <summary>
+    /// Who started the chain of work this message belongs to, by id and never by name; none when a schedule did, or
+    /// nobody that is known. It is there to be written down: a subscriber decides nothing with it.
+    /// </summary>
+    public ActorReference? Initiator { get; init; }
 
     /// <summary>Reads an envelope from headers, or names the required attribute that is missing or malformed.</summary>
     /// <param name="headers">The headers of the message.</param>
@@ -107,6 +114,9 @@ public sealed record MessageEnvelope
                     !isGlobal && Locale.TryCreate(headers.GetValueOrDefault(MessageHeaders.Locale), out var locale)
                         ? locale
                         : null,
+                Initiator = headers.GetValueOrDefault(MessageHeaders.InitiatorType) is { Length: > 0 } type
+                    ? new(type, headers.GetValueOrDefault(MessageHeaders.InitiatorId))
+                    : null,
             };
         }
 
@@ -133,6 +143,8 @@ public sealed record MessageEnvelope
         Add(headers, MessageHeaders.ExpiresAt, ExpiresAt is { } expiresAt ? Format(expiresAt) : null);
         Add(headers, MessageHeaders.DeliverAt, DeliverAt is { } deliverAt ? Format(deliverAt) : null);
         Add(headers, MessageHeaders.Locale, Locale?.Value);
+        Add(headers, MessageHeaders.InitiatorType, Initiator?.Type);
+        Add(headers, MessageHeaders.InitiatorId, Initiator?.Id);
         return headers;
     }
 

@@ -36,6 +36,7 @@ internal sealed class DevelopmentAuthenticator(IOptions<DevelopmentOptions> opti
         return ValueTask.FromResult<ICurrentPrincipal?>(
             new SessionPrincipal(PrincipalKind.User, parts[0], pinned)
             {
+                Actor = Actor.Person(parts[0], parts[0]),
                 SessionId = parts[0],
                 ProvenAt = time.GetUtcNow(),
             }

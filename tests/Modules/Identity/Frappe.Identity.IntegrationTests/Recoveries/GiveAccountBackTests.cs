@@ -134,6 +134,26 @@ public sealed class GiveAccountBackTests(IdentityApp app)
         await Assert.That(row).DoesNotContain("\"reason\":null");
         await Assert.That(row).DoesNotContain("\"operator\":null");
         await Assert.That(row).DoesNotContain("Eva");
+
+        // What follows from it says that an operator started it, and never which one: a message names nobody.
+        var told = await app.ScalarAsOwnerAsync<string>(
+            $"SELECT concat(initiator_type, ':', initiator_id) FROM identity.outbox_messages WHERE aggregate_id = '{person.Id}' AND subject LIKE '%given_back%'"
+        );
+        await Assert.That(told).IsEqualTo("operator:");
+    }
+
+    [Test]
+    public async Task Command_ThatDoesNotSayWhoRunsIt_DoesNothing()
+    {
+        var person = await app.SignedUpAsync();
+        await app.MovedAsync(person, RegistrationSteps.NewAddress());
+
+        var nobody = await RunAsync("give-account-back", "--email", person.Email, "--reason", "Called");
+        var blank = await RunAsync("give-account-back", "--email", person.Email, "--reason", "Called", "--by", " ");
+
+        await Assert.That(nobody).IsEqualTo(1);
+        await Assert.That(blank).IsEqualTo(1);
+        await Assert.That(await person.Client.IsSignedInAsync()).IsTrue();
     }
 
     [Test]

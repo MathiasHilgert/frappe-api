@@ -23,6 +23,8 @@ internal sealed partial class ExecutionState(ILogger<ExecutionState> logger)
 
     public PrincipalKind Kind => _principal?.Kind ?? PrincipalKind.Anonymous;
 
+    public Actor Actor => _principal?.Actor ?? Actor.Anonymous;
+
     public string? SubjectId => _principal?.SubjectId;
 
     public string? SessionId => _principal?.SessionId;
@@ -41,6 +43,10 @@ internal sealed partial class ExecutionState(ILogger<ExecutionState> logger)
 
     public string? CorrelationId { get; private set; }
 
+    public Guid? OperationId { get; private set; }
+
+    public ActorReference? Initiator { get; private set; }
+
     public long? ExpectedVersion { get; private set; }
 
     public Locale? Locale { get; private set; }
@@ -50,14 +56,17 @@ internal sealed partial class ExecutionState(ILogger<ExecutionState> logger)
 
     /// <summary>Starts an attempt.</summary>
     /// <param name="invocation">The run.</param>
+    /// <param name="operationId">The run, shared by its attempts.</param>
     /// <param name="done">What the run did once, shared by its attempts.</param>
-    public void Enter(TriggerInvocation invocation, IDictionary<string, object?> done)
+    public void Enter(TriggerInvocation invocation, Guid operationId, IDictionary<string, object?> done)
     {
         _done = done;
         _principal = invocation.Principal;
         ModuleName = invocation.Descriptor.Module;
         MessageId = invocation.MessageId;
         CorrelationId = invocation.CorrelationId;
+        OperationId = operationId;
+        Initiator = invocation.Initiator ?? invocation.Principal.Actor.AsInitiator();
         ExpectedVersion = invocation.ExpectedVersion;
     }
 

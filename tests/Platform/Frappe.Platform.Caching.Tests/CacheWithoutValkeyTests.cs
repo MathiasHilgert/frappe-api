@@ -184,6 +184,8 @@ public sealed class CacheWithoutValkeyTests
     {
         public PrincipalKind Kind => PrincipalKind.User;
 
+        public Actor Actor => Actor.Of(Kind, SubjectId);
+
         public string? SubjectId => "user-1";
 
         public string? SessionId => null;

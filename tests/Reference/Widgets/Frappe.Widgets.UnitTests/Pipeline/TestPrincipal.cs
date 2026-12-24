@@ -17,6 +17,8 @@ internal sealed record TestPrincipal(PrincipalKind Kind, string? SubjectId, Tena
 
     public static TestPrincipal System { get; } = new(PrincipalKind.System, SubjectId: null, Tenant);
 
+    public Actor Actor => Actor.Of(Kind, SubjectId);
+
     public string? SessionId { get; init; }
 
     public DateTimeOffset? ProvenAt { get; init; }

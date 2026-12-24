@@ -26,6 +26,7 @@ internal sealed class SubscriberInvoker<T> : ISubscriberInvoker
             Principal = new SystemPrincipal(envelope.TenantId),
             MessageId = envelope.Id,
             CorrelationId = envelope.CorrelationId,
+            Initiator = envelope.Initiator,
             TraceParent = envelope.TraceParent,
             Locale = envelope.Locale,
             SentAt = envelope.Time,

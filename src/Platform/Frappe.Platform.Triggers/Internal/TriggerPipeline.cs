@@ -36,11 +36,14 @@ internal sealed class TriggerPipeline(
 
         // Reserved once per run: a retried attempt must not find its own reservation and answer as a duplicate.
         var reservation = new Reservation();
+        var operationId = Guid.CreateVersion7(time.GetUtcNow());
+        activity?.SetTag("frappe.operation.id", operationId.ToString("D"));
         Dictionary<string, object?> done = new(StringComparer.Ordinal);
         try
         {
             var outcome = await retry.ExecuteAsync(
-                (attempt, token) => AttemptAsync(invocation, reservation, done, body, verdict, attempt, token),
+                (attempt, token) =>
+                    AttemptAsync(invocation, operationId, reservation, done, body, verdict, attempt, token),
                 cancellationToken
             );
 
@@ -188,6 +191,7 @@ internal sealed class TriggerPipeline(
 
     private async ValueTask<TriggerOutcome<T>> AttemptAsync<T>(
         TriggerInvocation invocation,
+        Guid operationId,
         Reservation reservation,
         Dictionary<string, object?> done,
         Func<TriggerScope, CancellationToken, ValueTask<T>> body,
@@ -204,7 +208,7 @@ internal sealed class TriggerPipeline(
         {
             var services = scope.ServiceProvider;
             var state = services.GetRequiredService<ExecutionState>();
-            state.Enter(invocation, done);
+            state.Enter(invocation, operationId, done);
             var run = new Run<T>(invocation, services, state, services.GetService<IInbox>(), reservation, steps);
 
             steps.Add(TriggerStep.UnitOfWorkOpen);

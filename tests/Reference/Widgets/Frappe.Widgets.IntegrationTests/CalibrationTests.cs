@@ -45,6 +45,15 @@ public sealed class CalibrationTests(WidgetsApp app)
                 )
             )
             .IsEqualTo(1);
+
+        // And names who made it, however many messages ago that was.
+        await Assert
+            .That(
+                await app.ScalarAsOwnerAsync<string>(
+                    $"SELECT string_agg(DISTINCT concat_ws(':', initiator_type, initiator_id), ',') FROM widgets.outbox_messages WHERE tenant_id = '{tenant}' AND subject LIKE '%calibration%' AND causation_id IS NOT NULL"
+                )
+            )
+            .IsEqualTo($"person:{new TestSession().Subject}");
     }
 
     [Test]

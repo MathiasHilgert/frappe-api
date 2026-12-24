@@ -31,8 +31,9 @@ internal static class OutboxWriter
                 $"""
                 INSERT INTO {Sql.Table(entry.Schema, MessagingTables.Outbox)}
                   (id, tenant_id, subject, source, payload, occurred_at, correlation_id, causation_id, trace_parent,
-                   aggregate_id, aggregate_version, expires_at, deliver_at, locale)
-                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+                   aggregate_id, aggregate_version, expires_at, deliver_at, locale,
+                   initiator_type, initiator_id)
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
                 {(keepExisting ? "ON CONFLICT (id) DO NOTHING" : string.Empty)}
                 """
             );
@@ -50,6 +51,8 @@ internal static class OutboxWriter
             insert.Parameters.Add(Nullable(envelope.ExpiresAt, NpgsqlDbType.TimestampTz));
             insert.Parameters.Add(Nullable(envelope.DeliverAt, NpgsqlDbType.TimestampTz));
             insert.Parameters.Add(Nullable(envelope.Locale?.Value, NpgsqlDbType.Text));
+            insert.Parameters.Add(Nullable(envelope.Initiator?.Type, NpgsqlDbType.Text));
+            insert.Parameters.Add(Nullable(envelope.Initiator?.Id, NpgsqlDbType.Text));
             batch.BatchCommands.Add(insert);
         }
 

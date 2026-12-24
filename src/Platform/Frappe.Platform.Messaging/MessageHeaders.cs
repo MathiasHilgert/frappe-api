@@ -17,6 +17,8 @@ public static class MessageHeaders
     public const string ExpiresAt = "ce-expiresat";
     public const string DeliverAt = "ce-deliverat";
     public const string Locale = "ce-locale";
+    public const string InitiatorType = "ce-initiatortype";
+    public const string InitiatorId = "ce-initiatorid";
 
     /// <summary>Set on a message replayed from a dead-letter queue: it bypasses the latest-state check.</summary>
     public const string Replay = "frappe-replay";

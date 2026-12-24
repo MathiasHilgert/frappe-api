@@ -155,6 +155,7 @@ internal static partial class EndpointTrigger
         var session = http.Features.Get<RequestSession>()?.Principal ?? SessionPrincipal.Anonymous;
         return new SessionPrincipal(session.Kind, session.SubjectId, TenantId: null)
         {
+            Actor = session.Actor,
             SessionId = session.SessionId,
             ProvenAt = session.ProvenAt,
         };
