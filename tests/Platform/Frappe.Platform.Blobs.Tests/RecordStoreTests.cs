@@ -15,7 +15,7 @@ public sealed class RecordStoreTests
     [Test]
     public async Task Record_IsAskedToBeWrittenOnce_WhereNoTenantReaches()
     {
-        await using var store = new FakeStore((_, _) => new(HttpStatusCode.OK));
+        await using var store = await FakeStore.StartAsync((_, _) => new(HttpStatusCode.OK));
 
         var isKept = await KeepAsync(store);
 
@@ -34,8 +34,8 @@ public sealed class RecordStoreTests
     [Arguments(HttpStatusCode.Conflict)]
     public async Task RecordThatIsThere_IsKept_WhenItSaysTheSame(HttpStatusCode refusal)
     {
-        await using var same = Holding(Text, refusal);
-        await using var other = Holding(Text.ToUpperInvariant(), refusal);
+        await using var same = await HoldingAsync(Text, refusal);
+        await using var other = await HoldingAsync(Text.ToUpperInvariant(), refusal);
 
         await Assert.That(await KeepAsync(same)).IsTrue();
         await Assert.That(await KeepAsync(other)).IsFalse();
@@ -45,7 +45,7 @@ public sealed class RecordStoreTests
     [Test]
     public async Task RecordTheStoreGaveToNobody_IsAskedForAgain()
     {
-        await using var store = new FakeStore(
+        await using var store = await FakeStore.StartAsync(
             (asked, before) =>
                 (asked.Method, before) switch
                 {
@@ -62,7 +62,7 @@ public sealed class RecordStoreTests
     [Test]
     public async Task RecordTheStoreNeverTakes_Fails_AndIsNotAskedForEver()
     {
-        await using var store = new FakeStore(
+        await using var store = await FakeStore.StartAsync(
             (asked, _) => new(asked.Method is "PUT" ? HttpStatusCode.Conflict : HttpStatusCode.NotFound)
         );
 
@@ -74,7 +74,7 @@ public sealed class RecordStoreTests
     [Test]
     public async Task StoreThatRefuses_IsNoAnswer()
     {
-        await using var store = new FakeStore((_, _) => new(HttpStatusCode.Forbidden));
+        await using var store = await FakeStore.StartAsync((_, _) => new(HttpStatusCode.Forbidden));
 
         await Assert.That(() => KeepAsync(store)).Throws<AmazonS3Exception>();
         await Assert.That(store.AskedFor("GET")).IsEmpty();
@@ -84,16 +84,16 @@ public sealed class RecordStoreTests
     [Test]
     public async Task Record_IsReadAsItWasWritten_AndIsNothingWhenItIsNotThere()
     {
-        await using var full = Holding(Text, HttpStatusCode.PreconditionFailed);
-        await using var empty = new FakeStore((_, _) => new(HttpStatusCode.NotFound));
+        await using var full = await HoldingAsync(Text, HttpStatusCode.PreconditionFailed);
+        await using var empty = await FakeStore.StartAsync((_, _) => new(HttpStatusCode.NotFound));
 
         await Assert.That(await ReadAsync(full)).IsEqualTo(Text);
         await Assert.That(full.AskedFor("GET").Single().Path).IsEqualTo("/records/platform/audit/seals/42.json");
         await Assert.That(await ReadAsync(empty)).IsNull();
     }
 
-    private static FakeStore Holding(string text, HttpStatusCode refusal) =>
-        new((asked, _) => asked.Method is "PUT" ? new(refusal) : new(HttpStatusCode.OK, text));
+    private static Task<FakeStore> HoldingAsync(string text, HttpStatusCode refusal) =>
+        FakeStore.StartAsync((asked, _) => asked.Method is "PUT" ? new(refusal) : new(HttpStatusCode.OK, text));
 
     private static async Task<bool> KeepAsync(FakeStore store)
     {

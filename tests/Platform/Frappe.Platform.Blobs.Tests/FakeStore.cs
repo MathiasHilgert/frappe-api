@@ -1,97 +1,57 @@
 using System.Collections.Concurrent;
 using System.Net;
-using System.Net.Sockets;
 using System.Text;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
 
 namespace Frappe.Platform.Blobs.Tests;
 
 /// <summary>A store that answers what it is told to, and remembers what it was asked.</summary>
 internal sealed class FakeStore : IAsyncDisposable
 {
-    private readonly HttpListener _listener;
-    private readonly Func<Asked, int, Answer> _answer;
+    private readonly WebApplication _app;
     private readonly ConcurrentQueue<Asked> _asked = new();
-    private readonly Task _serving;
 
-    /// <summary>One that listens from now on.</summary>
+    private FakeStore(WebApplication app) => _app = app;
+
+    public string Address => _app.Urls.Single();
+
+    /// <summary>One that listens from now on, on a port nobody else has.</summary>
     /// <param name="answer">What it answers: what was asked, and how many times that method was before.</param>
-    public FakeStore(Func<Asked, int, Answer> answer)
+    public static async Task<FakeStore> StartAsync(Func<Asked, int, Answer> answer)
     {
-        _answer = answer;
-        (_listener, Address) = Listen();
-        _serving = ServeAsync();
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Logging.ClearProviders();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        var app = builder.Build();
+        FakeStore store = new(app);
+        app.Run(http => store.ServeAsync(http, answer));
+        await app.StartAsync();
+        return store;
     }
-
-    public string Address { get; }
 
     public IReadOnlyList<Asked> AskedFor(string method) =>
         [.. _asked.Where(one => string.Equals(one.Method, method, StringComparison.Ordinal))];
 
-    public async ValueTask DisposeAsync()
+    public ValueTask DisposeAsync() => _app.DisposeAsync();
+
+    private async Task ServeAsync(HttpContext http, Func<Asked, int, Answer> answer)
     {
-        _listener.Stop();
-        await _serving;
-        _listener.Close();
-    }
-
-    /// <summary>
-    /// A listener takes no port of its own choice, and another test may take the one that was free a moment ago: then it asks
-    /// for another.
-    /// </summary>
-    private static (HttpListener Listener, string Address) Listen()
-    {
-        for (var attempt = 1; ; attempt++)
-        {
-            string address;
-            using (var free = new TcpListener(IPAddress.Loopback, 0))
-            {
-                free.Start();
-                address = $"http://127.0.0.1:{((IPEndPoint)free.LocalEndpoint).Port}/";
-            }
-
-            HttpListener listener = new();
-            listener.Prefixes.Add(address);
-            try
-            {
-                listener.Start();
-                return (listener, address);
-            }
-            catch (HttpListenerException) when (attempt < 20)
-            {
-                listener.Close();
-            }
-        }
-    }
-
-    private async Task ServeAsync()
-    {
-        while (_listener.IsListening)
-        {
-            HttpListenerContext context;
-            try
-            {
-                context = await _listener.GetContextAsync();
-            }
-            catch (Exception exception) when (exception is HttpListenerException or ObjectDisposedException)
-            {
-                return;
-            }
-
-            using var reader = new StreamReader(context.Request.InputStream, Encoding.UTF8);
-            Asked asked = new(
-                context.Request.HttpMethod,
-                context.Request.Url!.AbsolutePath,
-                context.Request.Headers["If-None-Match"],
-                context.Request.ContentType,
-                await reader.ReadToEndAsync()
-            );
-            var before = AskedFor(asked.Method).Count;
-            _asked.Enqueue(asked);
-            var (status, body) = _answer(asked, before);
-            context.Response.StatusCode = (int)status;
-            await context.Response.OutputStream.WriteAsync(Encoding.UTF8.GetBytes(body ?? string.Empty));
-            context.Response.Close();
-        }
+        using var reader = new StreamReader(http.Request.Body, Encoding.UTF8);
+        Asked asked = new(
+            http.Request.Method,
+            http.Request.Path,
+            http.Request.Headers.IfNoneMatch,
+            http.Request.ContentType,
+            await reader.ReadToEndAsync(http.RequestAborted)
+        );
+        var before = AskedFor(asked.Method).Count;
+        _asked.Enqueue(asked);
+        var (status, body) = answer(asked, before);
+        http.Response.StatusCode = (int)status;
+        await http.Response.WriteAsync(body ?? string.Empty, http.RequestAborted);
     }
 
     internal sealed record Answer(HttpStatusCode Status, string? Body = null);
