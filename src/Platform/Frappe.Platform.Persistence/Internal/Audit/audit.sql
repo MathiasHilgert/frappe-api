@@ -218,8 +218,8 @@ END;
 $$;
 
 -- Empties what is personal in every entry of an actor, and says how many are theirs. What they did stays, with their id.
--- Where somebody nobody knows tried something on what has that id, such as to enter their account, goes too: it is more
--- likely than not where they were. Only an id that is of one thing in the world says so. It is one statement, so an entry
+-- Where somebody nobody knows tried something on what has the id of a person, such as to enter their account, goes too: it
+-- is more likely than not where they were. Only an id that is of one thing in the world says so. It is one statement, so an entry
 -- that is written meanwhile is left whole and not by halves.
 CREATE OR REPLACE FUNCTION platform.audit_erase_actor(erased_type text, erased_id text) RETURNS bigint
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
@@ -233,7 +233,7 @@ BEGIN
         SELECT entry.occurred_at, entry.id
         FROM platform.audit_entries AS entry JOIN platform.audit_targets AS target
           ON target.stream = entry.stream AND target.occurred_at = entry.occurred_at AND target.entry_id = entry.id
-        WHERE target.stream = 'access' AND target.id = erased_id AND entry.actor_type = 'anonymous'
+        WHERE target.stream = 'access' AND target.id = erased_id AND entry.actor_type = 'anonymous' AND erased_type = 'person'
           AND erased_id ~* '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'
     ), gone AS (
         DELETE FROM platform.audit_origins AS origin

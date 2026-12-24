@@ -10,6 +10,7 @@ internal static class TrailFilter
         new()
         {
             Kinds = kind is { } one ? [one] : Enum.GetValues<AuditEntryKind>(),
+            EntryId = search.Entry?.Value,
             From = search.From,
             To = search.To,
             ActorType = search.ActorType?.Value,

@@ -9,7 +9,7 @@ using Frappe.Platform.Primitives;
 namespace Frappe.Audit.Presentation.Inspections;
 
 /// <summary>
-/// What the commands that show the audit take: <c>--from</c>, <c>--to</c>, <c>--actor-type</c>, <c>--actor-id</c>,
+/// What the commands that show the audit take: <c>--entry</c>, <c>--from</c>, <c>--to</c>, <c>--actor-type</c>, <c>--actor-id</c>,
 /// <c>--target-type</c>, <c>--target-id</c>, <c>--action</c>, <c>--kind</c>, <c>--result</c>, <c>--operation</c>,
 /// <c>--limit</c> and <c>--after</c>, all of them optional.
 /// </summary>
@@ -20,6 +20,7 @@ internal static class TrailOptions
     /// <summary>Their names, without the hyphens.</summary>
     public static readonly IReadOnlyCollection<string> Names =
     [
+        "entry",
         "from",
         "to",
         "actor-type",
@@ -46,6 +47,7 @@ internal static class TrailOptions
         var from = v.Field("from", Moment(Of("from")));
         var search = new TrailSearch
         {
+            Entry = v.Field("entry", Id(Of("entry"))) is { } entry ? new(entry) : null,
             From = from,
             To = v.Field("to", After(from, Moment(Of("to")))),
             ActorType = v.Field("actor-type", AuditKey.KindOf(Of("actor-type"), Of("actor-id"))),

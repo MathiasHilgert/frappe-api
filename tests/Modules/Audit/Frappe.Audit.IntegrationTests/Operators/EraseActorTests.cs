@@ -63,8 +63,14 @@ public sealed class EraseActorTests(AuditApp app)
             """
         );
 
+        // Written by mistake: it is nobody's, and takes nothing of the person.
+        await app.RunAsync("erase-from-audit", "--actor-type", "terminal", "--actor-id", account);
+        var kept = await app.ScalarAsAuditorAsync<long>(
+            $"SELECT count(*) FROM platform.audit_origins WHERE entry_id = '{id}'"
+        );
         await app.RunAsync("erase-from-audit", "--actor-type", "person", "--actor-id", account);
 
+        await Assert.That(kept).IsEqualTo(1);
         await Assert
             .That(
                 await app.ScalarAsAuditorAsync<long>(

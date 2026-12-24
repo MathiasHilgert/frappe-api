@@ -136,6 +136,7 @@ internal sealed partial class AuditRepetitions(
         entry.Actor.Reference == actor
         || (
             entry.Actor.Type is Actor.AnonymousType
+            && actor.Type is Actor.PersonType
             // Only an id that is of one thing in the world says that both are the same.
             && Guid.TryParse(actor.Id, out _)
             && entry.Targets.Any(target => string.Equals(target.Id, actor.Id, StringComparison.Ordinal))

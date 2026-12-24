@@ -242,14 +242,15 @@ public sealed class AuditRepetitionsTests
     }
 
     [Test]
-    [Arguments(Account, false)]
-    [Arguments("another", true)]
-    public async Task TryOnTheAccountOfWhoeverIsErased_LosesWhereItWasFrom(string account, bool keeps)
+    [Arguments(Account, Actor.PersonType, false)]
+    [Arguments("another", Actor.PersonType, true)]
+    [Arguments(Account, Actor.OperatorType, true)]
+    public async Task TryOnTheAccountOfWhoeverIsErased_LosesWhereItWasFrom(string account, string erased, bool keeps)
     {
         FakeRepetitionStore store = new();
         await CountAsync(store, About("identity.subject", account) with { Actor = Actor.Anonymous });
 
-        await Repetitions(store).EraseAsync(new(Actor.PersonType, Account), CancellationToken.None);
+        await Repetitions(store).EraseAsync(new(erased, Account), CancellationToken.None);
 
         await Assert.That((await ReadAsync(store))!.Value.Entry.Source is not null).IsEqualTo(keeps);
     }

@@ -33,7 +33,8 @@ They run in the Jobs host ([how](../recipes/add-an-operator-command.md)). Every 
 
 - The two that show take `--from`, `--to`, `--actor-type`, `--actor-id`, `--target-type`, `--target-id`, `--action`, `--kind`
   (`change`, `read`, `denied`, `session`), `--result` (`success`, `failure`, `denied`), `--operation` and `--limit`. Each
-  entry is a line of JSON, and the last line says how to go on when there is more.
+  entry is a line of JSON, and the last line says how to go on when there is more. It shows twenty things of each at most, and
+  `targetCount` says how many there were: `--entry <id>` shows up to a thousand.
 - A business finds in its audit that the support of the platform looked, and is told with `audit.trail.inspected`. It is not
   told who, nor why.
 - Erasing somebody takes their name, their reasons and where they were from. What they did stays, with their id, and so does

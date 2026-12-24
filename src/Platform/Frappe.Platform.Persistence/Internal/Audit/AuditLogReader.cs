@@ -101,7 +101,7 @@ internal sealed partial class AuditLogReader(PersonalDataProtector protector, IL
             read,
             statement,
             statement.Newest(ActorOf(statement, filter), take),
-            (TargetsInAList, filter.TargetType, filter.TargetId),
+            (filter.EntryId is null ? TargetsInAList : TargetsOfOne, filter.TargetType, filter.TargetId),
             cancellationToken
         );
     }
@@ -150,6 +150,8 @@ internal sealed partial class AuditLogReader(PersonalDataProtector protector, IL
         if (streams.Length == 1)
             statement.Where($"entry.stream = {statement.Add(streams[0])}");
 
+        if (filter.EntryId is { } entry)
+            WhereIdIs(statement, entry);
         if (filter.From is { } from)
             statement.Where($"entry.occurred_at >= {statement.Add(from.ToUniversalTime())}");
         if (filter.To is { } to)

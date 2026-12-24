@@ -5,6 +5,9 @@ namespace Frappe.Audit.Domain.Inspections;
 /// <summary>What whoever runs the platform looks for in the audit. What it leaves out does not filter.</summary>
 internal sealed record TrailSearch
 {
+    /// <summary>One entry, with up to a thousand things it touched.</summary>
+    public EntryId? Entry { get; init; }
+
     public DateTimeOffset? From { get; init; }
 
     public DateTimeOffset? To { get; init; }

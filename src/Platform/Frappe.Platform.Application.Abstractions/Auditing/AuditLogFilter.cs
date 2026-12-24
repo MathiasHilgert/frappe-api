@@ -6,6 +6,9 @@ public sealed record AuditLogFilter
     /// <summary>The kinds somebody may see; one they ask for is among them.</summary>
     public required IReadOnlyList<AuditEntryKind> Kinds { get; init; }
 
+    /// <summary>One entry and no other. It comes with up to a thousand things it touched, and not with the first few as in a list.</summary>
+    public Guid? EntryId { get; init; }
+
     /// <summary>From this moment on.</summary>
     public DateTimeOffset? From { get; init; }
 

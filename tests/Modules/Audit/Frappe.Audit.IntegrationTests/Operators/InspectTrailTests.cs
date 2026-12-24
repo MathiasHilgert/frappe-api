@@ -78,6 +78,37 @@ public sealed class InspectTrailTests(AuditApp app)
         await Assert.That(third).IsEmpty();
     }
 
+    /// <summary>A list shows a few things of each entry, and how many there were. One entry shows them all.</summary>
+    [Test]
+    public async Task EntryAskedForByItsId_ShowsEverythingItTouched()
+    {
+        var tenant = await app.NewTenantAsync();
+        var id = Guid.CreateVersion7();
+        await app.ExecuteAsOwnerAsync(
+            $"""
+            WITH entry AS (
+              INSERT INTO platform.audit_entries (stream, occurred_at, id, kind, result, tenant_id, action, operation_id, actor_type)
+              VALUES ('activity', now(), '{id}', 'change', 'success', '{tenant}', 'widgets.archive_widget', '{id}', 'system') RETURNING occurred_at
+            )
+            INSERT INTO platform.audit_targets (stream, occurred_at, entry_id, ordinal, tenant_id, type, id)
+            SELECT 'activity', occurred_at, '{id}', n, '{tenant}', 'widgets.widget', n::text FROM entry, generate_series(0, 29) AS n
+            """
+        );
+
+        var inTheList = (
+            await app.ShowAsync("show-audit", "--tenant", $"{tenant}", "--action", "widgets.archive_widget")
+        ).Single();
+        var alone = (await app.ShowAsync("show-audit", "--tenant", $"{tenant}", "--entry", $"{id}")).Single();
+        var ofAnother = await app.ShowAsync("show-platform-audit", "--entry", $"{id}");
+
+        await Assert.That(inTheList.GetProperty("targetCount").GetInt32()).IsEqualTo(30);
+        await Assert.That(inTheList.GetProperty("targets").GetArrayLength()).IsEqualTo(20);
+        await Assert
+            .That(alone.GetProperty("targets").EnumerateArray().Select(target => target.GetProperty("id").GetString()!))
+            .IsEquivalentTo(Enumerable.Range(0, 30).Select(n => $"{n}"));
+        await Assert.That(ofAnother).IsEmpty();
+    }
+
     /// <summary>What is of no tenant is nobody else's to read, and reading it is there too.</summary>
     [Test]
     public async Task WhatIsOfNoTenant_IsShownByACommandOfItsOwn_WhichLeavesAnEntry()
@@ -114,6 +145,7 @@ public sealed class InspectTrailTests(AuditApp app)
     [Arguments("show-platform-audit", "--actor-id", "ana")]
     [Arguments("show-platform-audit", "--from", "yesterday")]
     [Arguments("show-platform-audit", "--limit", "1001")]
+    [Arguments("show-platform-audit", "--entry", "the last one")]
     [Arguments("show-platform-audit", "--after", "0198a000-0000-7000-8000-000000000001")]
     public async Task CommandThatMakesNoSense_ShowsNothing(params string[] args)
     {
