@@ -8,7 +8,7 @@ namespace Frappe.Platform.Blobs.Tests;
 /// <summary>A store that answers what it is told to, and remembers what it was asked.</summary>
 internal sealed class FakeStore : IAsyncDisposable
 {
-    private readonly HttpListener _listener = new();
+    private readonly HttpListener _listener;
     private readonly Func<Asked, int, Answer> _answer;
     private readonly ConcurrentQueue<Asked> _asked = new();
     private readonly Task _serving;
@@ -18,14 +18,7 @@ internal sealed class FakeStore : IAsyncDisposable
     public FakeStore(Func<Asked, int, Answer> answer)
     {
         _answer = answer;
-        using (var free = new TcpListener(IPAddress.Loopback, 0))
-        {
-            free.Start();
-            Address = $"http://127.0.0.1:{((IPEndPoint)free.LocalEndpoint).Port}/";
-        }
-
-        _listener.Prefixes.Add(Address);
-        _listener.Start();
+        (_listener, Address) = Listen();
         _serving = ServeAsync();
     }
 
@@ -39,6 +32,35 @@ internal sealed class FakeStore : IAsyncDisposable
         _listener.Stop();
         await _serving;
         _listener.Close();
+    }
+
+    /// <summary>
+    /// A listener takes no port of its own choice, and another test may take the one that was free a moment ago: then it asks
+    /// for another.
+    /// </summary>
+    private static (HttpListener Listener, string Address) Listen()
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            string address;
+            using (var free = new TcpListener(IPAddress.Loopback, 0))
+            {
+                free.Start();
+                address = $"http://127.0.0.1:{((IPEndPoint)free.LocalEndpoint).Port}/";
+            }
+
+            HttpListener listener = new();
+            listener.Prefixes.Add(address);
+            try
+            {
+                listener.Start();
+                return (listener, address);
+            }
+            catch (HttpListenerException) when (attempt < 20)
+            {
+                listener.Close();
+            }
+        }
     }
 
     private async Task ServeAsync()
