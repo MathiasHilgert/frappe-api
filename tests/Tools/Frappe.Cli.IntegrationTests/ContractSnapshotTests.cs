@@ -42,6 +42,10 @@ public sealed class ContractSnapshotTests
             "yaml"
         );
 
+    [Test]
+    public Task WhatTheAuditKeeps_MatchesTheCommittedSnapshot() =>
+        VerifyAsync(Lines(AuditDocument.Lines(AllModules.Descriptors)), "audit", "txt");
+
     private static string Lines(IEnumerable<string> lines) => string.Join('\n', lines) + "\n";
 
     private static async Task VerifyAsync(string text, string name, string extension) =>

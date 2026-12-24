@@ -64,12 +64,31 @@ builder.HasPersonalLookup(technician => technician.Email, isUnique: true); // on
 
 A private row says which person wrote it. Copy `Technician`, in `tests/Reference/Widgets`.
 
+## What the audit will keep of it
+
+Every aggregate the application writes is audited by itself. What is written of a field comes from its type, and the list
+is `audit.verified.txt`: read its difference as what somebody will be able to see for years.
+
+| The field is | The audit writes |
+| --- | --- |
+| A number, a date, an enum, a value object | Its value, before and after |
+| `[Personal]` | That it changed |
+| `[Secret]`: a hash, a token, a key. On the value object, or on the property | That it changed |
+| A plain text, some bytes, or anything else nobody classified | That it changed, until it gets a value object |
+| `[NotAudited("why")]`, on the property or on the whole aggregate | Nothing |
+
+Nothing writes to the audit yet. It lives in `platform.audit_entries`, `platform.audit_targets` and `platform.audit_origins`: the
+application adds to them and reads those of its tenant, and only the role `frappe_auditor` reads the rest. A new database gets
+that role from `deploy/postgres/10-roles.sh`. One that existed before does not, and the Migrator stops and says so: whoever owns
+the database creates it, once, with the statement in that file.
+
 ## Rules
 
 - A table that becomes read-only loses a right, so it is a removal: do it in a later release, when nothing writes it.
 - A Migrator older than a global table refuses the schema that holds it. To go back past the release that created
   one, drop the table first. The same holds for a table of the platform itself: going back past the release that
-  created `platform.global_changes` means dropping it, and losing what it recorded.
+  created `platform.global_changes` means dropping it, and losing what it recorded. The tables of the audit are the
+  same case.
 - The old version of the code runs while the new one starts, so a release only adds. Remove a column in a later
   release, when nothing reads it. To rename one, add the new column, fill both, and remove the old one later.
 - CI reads the SQL of every new migration with Squawk, and refuses drops, renames, new required columns without a
