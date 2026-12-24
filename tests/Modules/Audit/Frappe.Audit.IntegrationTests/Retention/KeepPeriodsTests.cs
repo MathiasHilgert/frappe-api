@@ -1,5 +1,6 @@
 using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Scheduling;
+using Npgsql;
 
 namespace Frappe.Audit.IntegrationTests.Retention;
 
@@ -74,6 +75,14 @@ public sealed class KeepPeriodsTests(AuditJobsApp app)
         await WriteAsync(tenant, $"{TimeProvider.System.GetUtcNow().AddDays(-100):yyyy-MM-dd} 12:00:00+00");
 
         await RunAsync();
+        var planned = await StateAsync("2024-07-01");
+        var stillThere = await CountAsync(tenant);
+        await RunAsync();
+
+        // An hour to put a wrong setting right, as with any other.
+        await Assert.That(planned).IsEqualTo("access:1:open,activity:1:open,device:1:open");
+        await Assert.That(stillThere).IsEqualTo(4);
+        await Assert.That(await StateAsync("2024-07-01")).IsEqualTo("access:1:gone,activity:1:gone,device:1:gone");
 
         await Assert.That(await CountAsync(tenant)).IsEqualTo(2);
         await Assert
@@ -84,6 +93,38 @@ public sealed class KeepPeriodsTests(AuditJobsApp app)
             )
             .IsEqualTo("device");
     }
+
+    /// <summary>
+    /// The first of these is a Saturday of a week that began the year before. A host whose clock went back would say it, and
+    /// nothing would ever end again.
+    /// </summary>
+    [Test]
+    public async Task DayThatIsLongGone_StopsNothing()
+    {
+        var tenant = await app.NewTenantAsync();
+        await WriteAsync(tenant, "2000-01-01 00:00:05+00");
+
+        await RunAsync();
+        await RunAsync();
+        await RunAsync();
+
+        await Assert.That(await CountAsync(tenant)).IsEqualTo(0);
+        await Assert.That(await StateAsync("1999-12-27")).IsEqualTo("address:1:gone");
+    }
+
+    [Test]
+    [Arguments("1999-06-01")]
+    [Arguments("infinity")]
+    [Arguments("-infinity")]
+    public async Task MomentNoPeriodHolds_IsNotWritten_NeitherWithNoEntry(string at) =>
+        await Assert
+            .That(() =>
+                app.ScalarAsRuntimeAsync<long>(
+                    tenant: null,
+                    $"INSERT INTO platform.audit_origins (part, occurred_at, entry_id, value, salt) VALUES ('address', '{at}', uuidv7(), 'k1:AAAA', '\\x00')"
+                )
+            )
+            .Throws<PostgresException>();
 
     /// <summary>
     /// An entry that touched nothing was written with no room for its month. What came later has to be in the same place as

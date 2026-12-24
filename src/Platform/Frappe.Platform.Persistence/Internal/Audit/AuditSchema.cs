@@ -33,10 +33,10 @@ internal static class AuditSchema
     [
         "audit_add_periods(integer)",
         "audit_drop_period(text, date)",
-        "audit_drop_spare(text, timestamptz)",
         "audit_erase_actor(text, text)",
         "audit_renew_entries(text[], timestamptz[], uuid[], text[], text[], text[], text[])",
         "audit_renew_origins(text[], timestamptz[], uuid[], text[], text[])",
+        "audit_spare_periods()",
     ];
 
     public static IReadOnlyList<AuditPolicy> Policies { get; } =

@@ -27,16 +27,17 @@ each list whatever its pages are. Each run of a command is one look, also when i
 | --- | --- | --- |
 | `Audit:Retention:Activity` | 730 days | Changes and delicate reads |
 | `Audit:Retention:Access` | 365 days | Sessions and refusals |
-| `Audit:Retention:Address` | 90 days | The address of everything, whatever its entry lasts |
-| `Audit:Retention:Device` | 365 days | The device of everything, whatever its entry lasts |
+| `Audit:Retention:Address` | 90 days | The address of everything: a week less than its entry, at least |
+| `Audit:Retention:Device` | 365 days | The device of everything: no longer than its entry |
 
-They are the same for every business, thirty days at least, and the privacy policy says the last two. What is kept ends by
+They are the same for every business, thirty days at least, thirty-seven for the first two, and the privacy policy says the last two. No host starts with an address
+or a device that outlives its entry: only the entry says whose it is, and erasing somebody would leave it behind. What is kept ends by
 whole periods, a week of addresses or a month of the rest, so it lasts up to one period more. A job does it every hour: a
 period that is over is written down first, and goes in the next run, with `audit.period.purged`. A shorter setting ends what is
 over by it, and nothing brings it back: an hour is what there is to put a wrong one right.
 
-The same job makes room for three months ahead. An entry that finds no room is kept all the same, apart, and ends when it is
-over.
+The same job makes room for three months ahead. An entry that finds no room is kept all the same, apart, and ends in
+two runs as any other.
 
 A rotated key of personal data reaches the audit too: `platform.reencrypt_personal_data` protects what is there with the
 current one. The old one may be retired once that job succeeds and two days have passed: what repeats waits that long at most

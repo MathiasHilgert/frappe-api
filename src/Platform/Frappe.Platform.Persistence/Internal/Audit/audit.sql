@@ -61,6 +61,19 @@ CREATE TABLE IF NOT EXISTS platform.audit_origins (
     CONSTRAINT pk_audit_origins PRIMARY KEY (part, occurred_at, entry_id)
 ) PARTITION BY LIST (part);
 
+-- The application writes the moment, and a job has to read it: one no clock says would stop it for ever.
+DO $$
+DECLARE
+    store text;
+BEGIN
+    FOREACH store IN ARRAY ARRAY['audit_entries', 'audit_origins'] LOOP
+        IF NOT EXISTS (SELECT FROM pg_constraint WHERE conrelid = ('platform.' || store)::regclass AND conname = 'ck_' || store || '_occurred_at') THEN
+            EXECUTE format('ALTER TABLE platform.%I ADD CONSTRAINT %I CHECK (occurred_at >= %L AND occurred_at < %L)', store, 'ck_' || store || '_occurred_at', '2000-01-01 00:00:00+00', '2200-01-01 00:00:00+00');
+        END IF;
+    END LOOP;
+END;
+$$;
+
 -- Asked for before it is made: CREATE INDEX IF NOT EXISTS stops every write to the table first, and looks afterwards.
 DO $$
 DECLARE
@@ -178,23 +191,29 @@ BEGIN
 END;
 $$;
 
--- Drops one period that is over, and says whether it was there. Nothing younger than thirty days is dropped, whoever asks.
+-- Ends one period that is over, and says whether there was anything of it, in its own partition or in the spare one. Nothing
+-- younger than thirty days is dropped, whoever asks.
 CREATE OR REPLACE FUNCTION platform.audit_drop_period(branch text, starts date) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp SET lock_timeout = '2s' AS $$
 DECLARE
+    begins timestamptz;
     ends timestamptz;
     suffix text;
+    spare bigint;
 BEGIN
-    -- The name of a period says no era: one before Christ would have the name of one of today.
-    IF starts < date '2000-01-01' THEN
+    -- The name of a period says no era: one before Christ would have the name of one of today. The first week of addresses there
+    -- may be begins the year before the first entry.
+    IF starts < date '1999-12-27' THEN
         RAISE EXCEPTION 'The audit has no period of %.', starts;
     END IF;
 
     IF branch = 'address' THEN
-        ends := (starts + 7)::timestamp AT TIME ZONE 'UTC';
+        begins := date_trunc('week', starts::timestamp) AT TIME ZONE 'UTC';
+        ends := (date_trunc('week', starts::timestamp) + interval '7 days') AT TIME ZONE 'UTC';
         suffix := branch || '_' || to_char(starts, 'YYYYMMDD');
     ELSIF branch IN ('activity', 'access', 'device') THEN
-        ends := (starts + interval '1 month') AT TIME ZONE 'UTC';
+        begins := date_trunc('month', starts::timestamp) AT TIME ZONE 'UTC';
+        ends := (date_trunc('month', starts::timestamp) + interval '1 month') AT TIME ZONE 'UTC';
         suffix := branch || '_' || to_char(starts, 'YYYYMM');
     ELSE
         RAISE EXCEPTION 'The audit has no branch %.', branch;
@@ -206,8 +225,10 @@ BEGIN
 
     PERFORM platform.audit_take_all();
     IF branch IN ('address', 'device') THEN
+        EXECUTE format('DELETE FROM platform.%I WHERE part = $1 AND occurred_at >= $2 AND occurred_at < $3', 'audit_origins_' || branch || '_rest') USING branch, begins, ends;
+        GET DIAGNOSTICS spare = ROW_COUNT;
         IF to_regclass(format('platform.%I', 'audit_origins_' || suffix)) IS NULL THEN
-            RETURN false;
+            RETURN spare > 0;
         END IF;
 
         EXECUTE format('DROP TABLE platform.%I', 'audit_origins_' || suffix);
@@ -216,14 +237,30 @@ BEGIN
 
     -- What points to an entry goes first, or the reference between them refuses. It may be the only one there is.
     EXECUTE format('DROP TABLE IF EXISTS platform.%I', 'audit_targets_' || suffix);
+    EXECUTE format('DELETE FROM platform.%I WHERE stream = $1 AND occurred_at >= $2 AND occurred_at < $3', 'audit_targets_' || branch || '_rest') USING branch, begins, ends;
+    EXECUTE format('DELETE FROM platform.%I WHERE stream = $1 AND occurred_at >= $2 AND occurred_at < $3', 'audit_entries_' || branch || '_rest') USING branch, begins, ends;
+    GET DIAGNOSTICS spare = ROW_COUNT;
     IF to_regclass(format('platform.%I', 'audit_entries_' || suffix)) IS NULL THEN
-        RETURN false;
+        RETURN spare > 0;
     END IF;
 
     EXECUTE format('ALTER TABLE platform.%I DETACH PARTITION platform.%I', 'audit_entries_' || branch, 'audit_entries_' || suffix);
     EXECUTE format('DROP TABLE platform.%I', 'audit_entries_' || suffix);
     RETURN true;
 END;
+$$;
+
+-- The periods of what is in the spare partitions, which are empty unless nobody made room in time. Only the owner reaches a
+-- partition by its name, and through its parent every other one would be read.
+CREATE OR REPLACE FUNCTION platform.audit_spare_periods() RETURNS TABLE (branch text, starts date)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    SELECT DISTINCT 'activity', date_trunc('month', occurred_at AT TIME ZONE 'UTC')::date FROM platform.audit_entries_activity_rest
+    UNION ALL
+    SELECT DISTINCT 'access', date_trunc('month', occurred_at AT TIME ZONE 'UTC')::date FROM platform.audit_entries_access_rest
+    UNION ALL
+    SELECT DISTINCT 'address', date_trunc('week', occurred_at AT TIME ZONE 'UTC')::date FROM platform.audit_origins_address_rest
+    UNION ALL
+    SELECT DISTINCT 'device', date_trunc('month', occurred_at AT TIME ZONE 'UTC')::date FROM platform.audit_origins_device_rest
 $$;
 
 -- Empties what is personal in every entry of an actor, and says how many are theirs. What they did stays, with their id.
@@ -255,31 +292,6 @@ BEGIN
     WHERE entry.stream = theirs.stream AND entry.occurred_at = theirs.occurred_at AND entry.id = theirs.id;
     GET DIAGNOSTICS emptied = ROW_COUNT;
     RETURN emptied;
-END;
-$$;
-
--- Ends what fitted in no period, once it is over, and says how many entries, addresses or devices there were. It is empty
--- unless nobody made room in time. Nothing younger than thirty days is touched, whoever asks: by the clock of the database,
--- which may be a little behind the one of whoever asks.
-CREATE OR REPLACE FUNCTION platform.audit_drop_spare(branch text, before timestamptz) RETURNS bigint
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
-DECLARE
-    dropped bigint;
-BEGIN
-    IF branch NOT IN ('activity', 'access', 'address', 'device') THEN
-        RAISE EXCEPTION 'The audit has no branch %.', branch;
-    END IF;
-
-    before := least(before, now() - interval '30 days');
-    IF branch IN ('address', 'device') THEN
-        EXECUTE format('DELETE FROM platform.%I WHERE occurred_at < $1', 'audit_origins_' || branch || '_rest') USING before;
-    ELSE
-        EXECUTE format('DELETE FROM platform.%I WHERE occurred_at < $1', 'audit_targets_' || branch || '_rest') USING before;
-        EXECUTE format('DELETE FROM platform.%I WHERE occurred_at < $1', 'audit_entries_' || branch || '_rest') USING before;
-    END IF;
-
-    GET DIAGNOSTICS dropped = ROW_COUNT;
-    RETURN dropped;
 END;
 $$;
 

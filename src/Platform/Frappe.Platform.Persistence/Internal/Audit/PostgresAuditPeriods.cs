@@ -43,6 +43,19 @@ internal sealed partial class PostgresAuditPeriods(AuditorConnections connection
         while (await reader.ReadAsync(cancellationToken))
             periods.Add(PeriodOf(reader.GetString(0)));
 
+        await reader.CloseAsync();
+        await using var spare = new NpgsqlCommand(
+            "SELECT branch, starts FROM platform.audit_spare_periods()",
+            connection
+        );
+        await using var apart = await spare.ExecuteReaderAsync(cancellationToken);
+        while (await apart.ReadAsync(cancellationToken))
+        {
+            var branch = Enum.Parse<AuditBranch>(apart.GetString(0), ignoreCase: true);
+            var starts = await apart.GetFieldValueAsync<DateOnly>(1, cancellationToken);
+            periods.Add(new(branch, starts, HasRoom: false));
+        }
+
         return [.. periods.OrderBy(period => period.Starts)];
     }
 
@@ -76,23 +89,6 @@ internal sealed partial class PostgresAuditPeriods(AuditorConnections connection
     public async Task<bool> DropAsync(AuditBranch branch, DateOnly starts, CancellationToken cancellationToken) =>
         await RunAsync<bool?>("SELECT platform.audit_drop_period($1, $2)", [NameOf(branch), starts], cancellationToken)
             is not null;
-
-    public async Task<long> DropSpareAsync(
-        AuditBranch branch,
-        DateTimeOffset before,
-        CancellationToken cancellationToken
-    )
-    {
-        var dropped = await RunAsync<long>(
-            "SELECT platform.audit_drop_spare($1, $2)",
-            [NameOf(branch), before.ToUniversalTime()],
-            cancellationToken
-        );
-        if (dropped > 0)
-            Log.SpareEnded(logger, dropped, branch);
-
-        return dropped;
-    }
 
     private static bool IsOfEntries(AuditBranch branch) => branch is AuditBranch.Activity or AuditBranch.Access;
 
@@ -152,12 +148,6 @@ internal sealed partial class PostgresAuditPeriods(AuditorConnections connection
     {
         [LoggerMessage(Level = LogLevel.Information, Message = "The audit has room for {Added} periods more.")]
         public static partial void Added(ILogger logger, int added);
-
-        [LoggerMessage(
-            Level = LogLevel.Warning,
-            Message = "{Dropped} of {Branch} that had fitted in no period of the audit were over, and are gone."
-        )]
-        public static partial void SpareEnded(ILogger logger, long dropped, AuditBranch branch);
 
         [LoggerMessage(
             Level = LogLevel.Warning,

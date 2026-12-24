@@ -55,6 +55,40 @@ public sealed class KeepPeriodsHandlerTests
             .IsEqualTo(Now.AddDays(300));
     }
 
+    /// <summary>It went, whatever is kept from now on: nobody would say so any more.</summary>
+    [Test]
+    public async Task PeriodThatWentBeforeTheSettingWasPutRight_IsSettledOnce()
+    {
+        World world = new() { AccessDays = 30 };
+        world.Has(AuditBranch.Access, new(2026, 9, 1));
+        await world.RunAsync(Now);
+        world.Months.RemoveAll(month => month.Starts == new DateOnly(2026, 9, 1));
+        world.AccessDays = 365;
+
+        await world.RunAsync(Now.AddHours(1));
+        await world.RunAsync(Now.AddHours(2));
+
+        var purge = world.Purges.Single();
+        await Assert.That(purge.PurgedAt).IsEqualTo(Now.AddHours(1));
+        await Assert.That(((IAggregateRoot)purge).DomainEvents.OfType<PeriodPurged>().Count()).IsEqualTo(1);
+    }
+
+    /// <summary>An address with no entry is nobody's, and whoever is erased would leave it behind.</summary>
+    [Test]
+    public async Task WhereItWasDoneFrom_GoesBeforeItsEntries()
+    {
+        World world = new();
+        foreach (var branch in (AuditBranch[])[AuditBranch.Activity, AuditBranch.Access, AuditBranch.Device])
+            world.Has(branch, new(2024, 3, 1));
+        world.Has(AuditBranch.Address, new(2024, 3, 4));
+
+        await world.RunAsync(Now);
+        await world.RunAsync(Now.AddHours(1));
+
+        await Assert.That(world.Dropped.Take(2)).IsEquivalentTo([AuditBranch.Address, AuditBranch.Device]);
+        await Assert.That(world.Dropped.Count).IsEqualTo(4);
+    }
+
     /// <summary>Whoever writes waits each time the audit is asked for: with many periods to end, for minutes.</summary>
     [Test]
     public async Task AuditInUse_IsNotAskedForAgainInTheSameRun()
@@ -123,6 +157,8 @@ public sealed class KeepPeriodsHandlerTests
 
         public List<AuditPeriod> Months { get; } = [];
 
+        public List<AuditBranch> Dropped { get; } = [];
+
         public List<Purge> Purges { get; } = [];
 
         public void Has(AuditBranch branch, DateOnly starts) => Months.Add(new(branch, starts));
@@ -158,17 +194,14 @@ public sealed class KeepPeriodsHandlerTests
         public Task<bool> DropAsync(AuditBranch branch, DateOnly starts, CancellationToken cancellationToken)
         {
             Asked++;
-            if (!IsInUse)
-                Months.RemoveAll(month => month.Branch == branch && month.Starts == starts);
+            if (IsInUse)
+                return Task.FromResult(false);
 
-            return Task.FromResult(!IsInUse);
+            Dropped.Add(branch);
+            Months.RemoveAll(month => month.Branch == branch && month.Starts == starts);
+
+            return Task.FromResult(true);
         }
-
-        public Task<long> DropSpareAsync(
-            AuditBranch branch,
-            DateTimeOffset before,
-            CancellationToken cancellationToken
-        ) => Task.FromResult(0L);
 
         public Task<IReadOnlyList<Purge>> ListOpenAsync(CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<Purge>>([.. Purges.Where(purge => purge.PurgedAt is null)]);
