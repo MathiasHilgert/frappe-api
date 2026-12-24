@@ -30,6 +30,9 @@ public sealed record AuditLogEntry
     /// <summary>The browser and the system it was done from.</summary>
     public string? Device { get; init; }
 
+    /// <summary>The address it was done from. Only whoever runs the platform is given it.</summary>
+    public string? Address { get; init; }
+
     public string? Reason { get; init; }
 
     /// <summary>

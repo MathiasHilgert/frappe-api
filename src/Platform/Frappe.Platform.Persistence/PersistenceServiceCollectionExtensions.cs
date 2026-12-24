@@ -165,6 +165,14 @@ public static class PersistenceServiceCollectionExtensions
         services.TryAddSingleton<IAuditCatalog, AuditCatalog>();
         services.TryAddSingleton<AuditLogReader>();
         services.TryAddScoped<IAuditLog, PostgresAuditLog>();
+
+        // Validated when first read, not on start: only one host is given it.
+        services.AddOptions<AuditorOptions>().Bind(configuration.GetSection(AuditorOptions.Section));
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<AuditorOptions>, AuditorOptionsValidator>()
+        );
+        services.TryAddSingleton<AuditorConnections>();
+        services.TryAddSingleton<IAuditorLog, PostgresAuditorLog>();
         services.AddPlatformJob<TellRepetitionsJob>();
     }
 

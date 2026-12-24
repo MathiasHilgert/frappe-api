@@ -56,6 +56,12 @@ internal sealed class FakeRepetitionStore : ISharedWindows, ISharedCounters, IAu
 
     public ValueTask ForgetAsync(string id, CancellationToken cancellationToken) => throw new NotSupportedException();
 
+    public Task RewriteAsync(AuditTally tally, string note, CancellationToken cancellationToken)
+    {
+        Tallies[Tallies.IndexOf(tally)] = tally with { Note = note };
+        return Task.CompletedTask;
+    }
+
     public Task<bool> IsOpenAsync(string id, CancellationToken cancellationToken) =>
         DatabaseIsDown
             ? throw new TimeoutException("The database does not answer.")
@@ -80,7 +86,7 @@ internal sealed class FakeRepetitionStore : ISharedWindows, ISharedCounters, IAu
         AuditTally? after,
         int limit,
         CancellationToken cancellationToken
-    ) => throw new NotSupportedException();
+    ) => Task.FromResult<IReadOnlyList<AuditTally>>([.. Tallies.Where(tally => tally.DueAt <= now).Take(limit)]);
 
     public ValueTask<TimeSpan?> WaitAsync(
         string name,

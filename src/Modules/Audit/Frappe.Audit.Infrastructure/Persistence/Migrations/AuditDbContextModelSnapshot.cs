@@ -16,7 +16,7 @@ partial class AuditDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223165436_Initial";
+    public override string LastMigrationId => "20261223175228_InspectionsAndErasures";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,6 +27,112 @@ partial class AuditDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("Frappe.Audit.Domain.Erasures.Erasure", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("ActorKey")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("actor_key");
+
+                b.Property<string>("ActorKind")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("actor_kind");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("CreatedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("created_by");
+
+                b.Property<long?>("Entries")
+                    .HasColumnType("bigint")
+                    .HasColumnName("entries");
+
+                b.Property<DateTimeOffset?>("ErasedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("erased_at");
+
+                b.Property<DateTimeOffset>("ModifiedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("modified_at");
+
+                b.Property<string>("ModifiedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("modified_by");
+
+                b.Property<DateTimeOffset>("StartedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("started_at");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_erasures");
+
+                b.ToTable("erasures", "audit");
+
+                b.HasAnnotation("Frappe:GlobalAccess", "Private");
+            });
+
+        modelBuilder.Entity("Frappe.Audit.Domain.Inspections.Inspection", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("CreatedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("created_by");
+
+                b.Property<int>("Entries")
+                    .HasColumnType("integer")
+                    .HasColumnName("entries");
+
+                b.Property<DateTimeOffset>("InspectedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("inspected_at");
+
+                b.Property<DateTimeOffset>("ModifiedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("modified_at");
+
+                b.Property<string>("ModifiedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("modified_by");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_inspections");
+
+                b.ToTable("inspections", "audit");
+            });
 
         modelBuilder.Entity("Frappe.Platform.Persistence.Internal.Messaging.InboxRow", b =>
             {

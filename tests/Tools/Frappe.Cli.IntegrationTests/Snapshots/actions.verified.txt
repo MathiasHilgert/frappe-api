@@ -1,5 +1,10 @@
-﻿audit.get_audit_entry: delicate read
+﻿audit.erase_actor: change
+audit.finish_erasure: change
+audit.get_audit_entry: delicate read
+audit.inspect_platform_trail: delicate read
+audit.inspect_trail: change
 audit.list_audit_entries: delicate read
+audit.start_erasure: change
 geo.get_country: only when it is refused
 geo.get_division: only when it is refused
 geo.get_locality: only when it is refused

@@ -1,7 +1,15 @@
+using Frappe.Audit.Domain.Erasures;
+using Frappe.Audit.Domain.Inspections;
 using Frappe.Platform.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace Frappe.Audit.Infrastructure.Persistence;
 
+/// <summary>What was done with the audit. The audit itself is of the platform, which writes it.</summary>
 internal sealed class AuditDbContext(DbContextOptions<AuditDbContext> options)
-    : ModuleDbContext(options, schema: "audit");
+    : ModuleDbContext(options, schema: "audit")
+{
+    public DbSet<Inspection> Inspections => Set<Inspection>();
+
+    public DbSet<Erasure> Erasures => Set<Erasure>();
+}

@@ -9,6 +9,9 @@ await HealthProbe.RunIfRequestedAsync(args);
 var isCommand = OperatorCommands.IsRequested(args);
 var builder = WebApplication.CreateBuilder(isCommand ? [] : args);
 builder.AddFrappeDefaults(HostRole.Jobs);
+if (isCommand)
+    OperatorCommands.KeepLogsApart(builder.Logging);
+
 builder.AddModules(FrappeModules.All);
 
 // Disposed at the end, which is when what it logged leaves the process.

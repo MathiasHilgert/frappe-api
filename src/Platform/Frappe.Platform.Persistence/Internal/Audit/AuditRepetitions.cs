@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
+using System.Security.Cryptography;
 using System.Text.Json;
+using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Caching;
 using Frappe.Platform.Persistence.Internal.Personal;
 using Microsoft.Extensions.Logging;
@@ -98,6 +100,49 @@ internal sealed partial class AuditRepetitions(
         await counters.ForgetAsync(tally.Id, cancellationToken);
 
     /// <summary>
+    /// Empties what waits to be told of what is personal of an actor. One no key of this host reads may name them: it is left
+    /// as it is, and whoever erases has to know. It goes by itself in two days, told or not.
+    /// </summary>
+    /// <returns>Whether every one was read.</returns>
+    public async Task<bool> EraseAsync(ActorReference actor, CancellationToken cancellationToken)
+    {
+        var isWhole = true;
+        foreach (
+            var tally in await tallies.ListDueAsync(
+                DateTimeOffset.MaxValue,
+                after: null,
+                int.MaxValue,
+                cancellationToken
+            )
+        )
+        {
+            try
+            {
+                if (WithoutWhatIsOf(actor, tally) is { } note)
+                    await tallies.RewriteAsync(tally, note, cancellationToken);
+            }
+            catch (Exception exception) when (exception is CryptographicException or FormatException or JsonException)
+            {
+                Log.NotErased(logger, exception, tally.Kind);
+                isWhole = false;
+            }
+        }
+
+        return isWhole;
+    }
+
+    /// <summary>They did it, or nobody known tried it on what is theirs: where that was from is of them, more likely than not.</summary>
+    private static bool IsOf(AuditEntry entry, ActorReference actor) =>
+        entry.Actor.Reference == actor
+        || (
+            entry.Actor.Type is Actor.AnonymousType
+            && actor.Type is Actor.PersonType
+            // Only an id that is of one thing in the world says that both are the same.
+            && Guid.TryParse(actor.Id, out _)
+            && entry.Targets.Any(target => string.Equals(target.Id, actor.Id, StringComparison.Ordinal))
+        );
+
+    /// <summary>
     /// The tenant somebody made up. It does not tell two apart, or a new one each time would be a new entry each time; and
     /// a summary does not say it, or it would blame one tenant for what was asked of many.
     /// </summary>
@@ -106,6 +151,19 @@ internal sealed partial class AuditRepetitions(
 
     private static PersonalLocation PlaceOf(string kind, string id) =>
         new($"{PlatformSchema.Name}.{PlatformSchema.AuditTallies}", $"note.{kind}", id);
+
+    /// <summary>The note of a tally with nothing personal of the actor; none when it is not of them.</summary>
+    private string? WithoutWhatIsOf(ActorReference actor, AuditTally tally)
+    {
+        var place = PlaceOf(tally.Kind, tally.Id);
+        var note = protector.Unprotect(PersonalDataProtector.NoTenant, place, tally.Note);
+        var entry = JsonSerializer.Deserialize<AuditEntry>(note)!;
+        if (!IsOf(entry, actor))
+            return null;
+
+        var emptied = entry with { Actor = entry.Actor with { Name = null }, Reason = null, Source = null };
+        return protector.Protect(PersonalDataProtector.NoTenant, place, JsonSerializer.Serialize(emptied));
+    }
 
     /// <summary>Writes down that there is a rest, with what tells it.</summary>
     private Task OpenAsync(AuditEntry entry, string id, long end, CancellationToken cancellationToken)
@@ -159,6 +217,12 @@ internal sealed partial class AuditRepetitions(
             Message = "The shared counters forgot how many times an entry of {Kind} was repeated: the audit will say less."
         )]
         public static partial void Forgotten(ILogger logger, string kind);
+
+        [LoggerMessage(
+            Level = LogLevel.Error,
+            Message = "An entry of {Kind} that waits to be told cannot be read with any configured key, so nobody knows whether it names whoever was erased."
+        )]
+        public static partial void NotErased(ILogger logger, Exception exception, string kind);
     }
 
     private sealed class OpenOnes(long end)

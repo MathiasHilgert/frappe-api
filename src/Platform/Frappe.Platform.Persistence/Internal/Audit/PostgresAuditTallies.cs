@@ -14,6 +14,9 @@ internal sealed class PostgresAuditTallies(NpgsqlDataSource dataSource) : IAudit
         VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING
         """;
 
+    private const string Rewrite =
+        $"UPDATE {PlatformSchema.Name}.{PlatformSchema.AuditTallies} SET note = $3 WHERE id = $1 AND note = $2";
+
     private const string ListDue = $"""
         SELECT id, kind, note, due_at FROM {PlatformSchema.Name}.{PlatformSchema.AuditTallies}
         WHERE due_at <= $1 AND (due_at, id) > ($2, $3) ORDER BY due_at, id LIMIT $4
@@ -63,6 +66,15 @@ internal sealed class PostgresAuditTallies(NpgsqlDataSource dataSource) : IAudit
         }
 
         return due;
+    }
+
+    public async Task RewriteAsync(AuditTally tally, string note, CancellationToken cancellationToken)
+    {
+        await using var command = dataSource.CreateCommand(Rewrite);
+        command.Parameters.Add(new() { Value = tally.Id });
+        command.Parameters.Add(new() { Value = tally.Note });
+        command.Parameters.Add(new() { Value = note });
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     public async Task DropAsync(string id, CancellationToken cancellationToken)

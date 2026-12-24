@@ -15,6 +15,8 @@ namespace Frappe.Identity.Presentation.Recoveries.GiveAccountBack;
 [OperatorCommand("give-account-back")]
 internal sealed class GiveAccountBackCommand(ICommandHandler<Command, Result> handler) : IOperatorCommand
 {
+    public IReadOnlyCollection<string> Options { get; } = ["email"];
+
     public async ValueTask<Result> Run(IReadOnlyDictionary<string, string> options, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(options);

@@ -112,6 +112,33 @@ public sealed class AuditRepetitionTests(JobsApp app)
         await Assert.That(next).IsEqualTo(JobOutcome.Completed);
     }
 
+    /// <summary>Somebody was erased between the read and the write: the next run tells it whole, without their name.</summary>
+    [Test]
+    public async Task OneThatChangedWhileItWasTold_IsToldWholeByTheNextRun_AndIsNoLoss()
+    {
+        var tenant = await TenantAsync();
+        using var client = From(tenant, "user-1");
+        for (var one = 0; one < 12; one++)
+            await ArchiveAsync(client);
+
+        await EndTheWindowAsync();
+        await app.ExecuteAsOwnerAsync(
+            """
+            CREATE FUNCTION platform.changed_meanwhile() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RETURN NULL; END';
+            CREATE TRIGGER changed_meanwhile BEFORE DELETE ON platform.audit_tallies FOR EACH ROW EXECUTE FUNCTION platform.changed_meanwhile();
+            """
+        );
+        using var lost = new MetricRecorder("frappe.platform.audit.lost", everywhere: true);
+        await app.Launcher.RunAsync(Tell, At(50), CancellationToken.None);
+        var untold = await ToldAsync(tenant);
+        await app.ExecuteAsOwnerAsync("DROP FUNCTION platform.changed_meanwhile() CASCADE");
+        await app.Launcher.RunAsync(Tell, At(51), CancellationToken.None);
+
+        await Assert.That(untold).IsEqualTo("user-1:5x1");
+        await Assert.That(await ToldAsync(tenant)).IsEqualTo("user-1:5x1,user-1:1x7");
+        await Assert.That(lost.Measurements).IsEmpty();
+    }
+
     /// <summary>They are asked for a thousand at a time, the oldest first, and each one is tried again for two days.</summary>
     [Test]
     public async Task ManyThatCannotBeRead_KeepNobodyWaiting()

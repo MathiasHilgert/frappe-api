@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json;
 
 namespace Frappe.Hosts.IntegrationTests;
 
@@ -22,6 +23,35 @@ public sealed class OperatorCommandHostTests(HostsApp app)
     )]
     public async Task JobsHost_WithACommand_RunsItAndEnds_AndNamesNobody(string said, params string[] args)
     {
+        var (exit, output, errors) = await RunAsync(args);
+
+        await Assert.That(exit).IsEqualTo(1);
+        await Assert.That(errors).Contains(said);
+        await Assert.That(output).IsEmpty();
+        await Assert.That(errors).DoesNotContain("Eva");
+    }
+
+    /// <summary>Whoever looks for something in what a command shows gives it to another program, or keeps it.</summary>
+    [Test]
+    public async Task WhatACommandShows_IsAloneInTheStandardOutput()
+    {
+        string[] command = ["show-platform-audit", "--reason", "Called", "--by", "Eva"];
+        await RunAsync(command);
+
+        var (exit, output, errors) = await RunAsync(command);
+
+        var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        await Assert.That(exit).IsEqualTo(0);
+        await Assert.That(lines).IsNotEmpty();
+        foreach (var line in lines)
+            await Assert.That(JsonElement.Parse(line).ValueKind).IsEqualTo(JsonValueKind.Object);
+
+        await Assert.That(errors).Contains("show-platform-audit: done.");
+        await Assert.That(errors).DoesNotContain("Eva");
+    }
+
+    private async Task<(int Exit, string Output, string Errors)> RunAsync(string[] args)
+    {
         ProcessStartInfo start = new("dotnet")
         {
             UseShellExecute = false,
@@ -41,10 +71,6 @@ public sealed class OperatorCommandHostTests(HostsApp app)
         var output = process.StandardOutput.ReadToEndAsync(deadline.Token);
         var errors = process.StandardError.ReadToEndAsync(deadline.Token);
         await process.WaitForExitAsync(deadline.Token);
-        var all = await output + await errors;
-
-        await Assert.That(process.ExitCode).IsEqualTo(1);
-        await Assert.That(all).Contains(said);
-        await Assert.That(all).DoesNotContain("Eva");
+        return (process.ExitCode, await output, await errors);
     }
 }

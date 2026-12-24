@@ -12,8 +12,8 @@ using NpgsqlTypes;
 namespace Frappe.Platform.Persistence.Internal.Audit;
 
 /// <summary>
-/// Reads entries with SQL of its own. Whose they are is for the policies of the role that asks: this filters by nothing
-/// the policies filter by. The first statement names the entries first, as every one that touches the audit does.
+/// Reads entries with SQL of its own. Whose they are is for the policies of the role that asks, and only the auditor, who
+/// reads those of everybody, says it. The first statement names the entries first, as every one that touches the audit does.
 /// </summary>
 internal sealed partial class AuditLogReader(PersonalDataProtector protector, ILogger<AuditLogReader> logger)
 {
@@ -30,8 +30,16 @@ internal sealed partial class AuditLogReader(PersonalDataProtector protector, IL
         entry.actor_type, entry.actor_id, entry.actor_name, entry.initiator_type, entry.initiator_id, entry.reason,
         entry.repeated, entry.tenant_id,
         (SELECT origin.value FROM platform.audit_origins AS origin
-         WHERE origin.part = 'device' AND origin.occurred_at = entry.occurred_at AND origin.entry_id = entry.id)
+         WHERE origin.part = 'device' AND origin.occurred_at = entry.occurred_at AND origin.entry_id = entry.id) AS device
         """;
+
+    private const string Address = """
+        (SELECT origin.value FROM platform.audit_origins AS origin
+         WHERE origin.part = 'address' AND origin.occurred_at = entry.occurred_at AND origin.entry_id = entry.id) AS address
+        """;
+
+    // A role that may not read it is not made to look for it.
+    private const string NoAddress = "NULL::text AS address";
 
     private const string SelectTargets = """
         SELECT wanted.place, target.type, target.id, target.name, target.change, target.fields::text, total.count
@@ -51,16 +59,20 @@ internal sealed partial class AuditLogReader(PersonalDataProtector protector, IL
         """;
 
     // A name is personal, so an entry keeps only the one of whoever did it. Here is the last they had.
-    private const string SelectNames = """
-        SELECT wanted.type, wanted.id, named.id, named.tenant_id, named.actor_name
+    private const string SelectNames = NamesFrom + " AND entry.tenant_id = $3" + LastOfEach;
+
+    // No index finds a tenant that may be null, so what is of none is asked for apart.
+    private const string SelectNamesOfNoTenant = NamesFrom + " AND entry.tenant_id IS NULL" + LastOfEach;
+
+    private const string NamesFrom = """
+        SELECT wanted.type, wanted.id, named.id, named.actor_name
         FROM unnest($1::text[], $2::text[]) AS wanted (type, id)
         CROSS JOIN LATERAL (
-            SELECT entry.id, entry.tenant_id, entry.actor_name FROM platform.audit_entries AS entry
+            SELECT entry.id, entry.actor_name FROM platform.audit_entries AS entry
             WHERE entry.actor_type = wanted.type AND entry.actor_id = wanted.id AND entry.actor_name IS NOT NULL
-              AND entry.tenant_id = $3
-            ORDER BY entry.occurred_at DESC, entry.id DESC LIMIT 1
-        ) AS named
         """;
+
+    private const string LastOfEach = " ORDER BY entry.occurred_at DESC, entry.id DESC LIMIT 1) AS named";
 
     /// <summary>
     /// An entry that tells a repetition has the id of when it began and the moment it ended, which is at most the longest
@@ -70,8 +82,7 @@ internal sealed partial class AuditLogReader(PersonalDataProtector protector, IL
 
     /// <summary>At most <paramref name="take"/> entries, the newest first, after the place <paramref name="after"/>.</summary>
     public async Task<IReadOnlyList<AuditLogEntry>> ListAsync(
-        NpgsqlConnection connection,
-        NpgsqlTransaction transaction,
+        AuditRead read,
         AuditLogFilter filter,
         AuditPlace? after,
         int take,
@@ -81,33 +92,26 @@ internal sealed partial class AuditLogReader(PersonalDataProtector protector, IL
         if (filter.Kinds.Count == 0)
             return [];
 
-        Statement statement = new();
+        Statement statement = new(read.Reach);
         if (after is { } last)
             statement.Where($"(entry.occurred_at, entry.id) < ({statement.Add(last.At)}, {statement.Add(last.Id)})");
 
         Restrict(statement, filter);
         return await ReadAsync(
-            connection,
-            transaction,
+            read,
             statement,
             statement.Newest(ActorOf(statement, filter), take),
-            (TargetsInAList, filter.TargetType, filter.TargetId),
+            (filter.EntryId is null ? TargetsInAList : TargetsOfOne, filter.TargetType, filter.TargetId),
             cancellationToken
         );
     }
 
-    public async Task<AuditLogEntry?> FindAsync(
-        NpgsqlConnection connection,
-        NpgsqlTransaction transaction,
-        Guid id,
-        CancellationToken cancellationToken
-    )
+    public async Task<AuditLogEntry?> FindAsync(AuditRead read, Guid id, CancellationToken cancellationToken)
     {
-        Statement statement = new();
+        Statement statement = new(read.Reach);
         WhereIdIs(statement, id);
         var found = await ReadAsync(
-            connection,
-            transaction,
+            read,
             statement,
             statement.Newest([], take: 1),
             (TargetsOfOne, null, null),
@@ -146,6 +150,8 @@ internal sealed partial class AuditLogReader(PersonalDataProtector protector, IL
         if (streams.Length == 1)
             statement.Where($"entry.stream = {statement.Add(streams[0])}");
 
+        if (filter.EntryId is { } entry)
+            WhereIdIs(statement, entry);
         if (filter.From is { } from)
             statement.Where($"entry.occurred_at >= {statement.Add(from.ToUniversalTime())}");
         if (filter.To is { } to)
@@ -233,14 +239,13 @@ internal sealed partial class AuditLogReader(PersonalDataProtector protector, IL
         };
 
     private static async Task<ILookup<int, (AuditLogTarget Target, int Count)>> TargetsAsync(
-        NpgsqlConnection connection,
-        NpgsqlTransaction transaction,
+        AuditRead read,
         List<Row> rows,
         (int Most, string? Type, string? Id) shown,
         CancellationToken cancellationToken
     )
     {
-        await using var command = new NpgsqlCommand(SelectTargets, connection, transaction);
+        await using var command = new NpgsqlCommand(SelectTargets, read.Connection, read.Transaction);
         command.Parameters.Add(new() { Value = rows.Select(row => row.Stream).ToArray() });
         command.Parameters.Add(new() { Value = rows.Select(row => row.At).ToArray() });
         command.Parameters.Add(new() { Value = rows.Select(row => row.Id).ToArray() });
@@ -279,8 +284,7 @@ internal sealed partial class AuditLogReader(PersonalDataProtector protector, IL
         row.InitiatorType is null ? null : new(row.InitiatorType, row.InitiatorId);
 
     private async Task<IReadOnlyList<AuditLogEntry>> ReadAsync(
-        NpgsqlConnection connection,
-        NpgsqlTransaction transaction,
+        AuditRead read,
         Statement statement,
         string sql,
         (int Most, string? Type, string? Id) shown,
@@ -288,7 +292,7 @@ internal sealed partial class AuditLogReader(PersonalDataProtector protector, IL
     )
     {
         List<Row> rows = [];
-        await using (var command = statement.Command(sql, connection, transaction))
+        await using (var command = statement.Command(sql, read))
         await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
         {
             while (await reader.ReadAsync(cancellationToken))
@@ -298,15 +302,15 @@ internal sealed partial class AuditLogReader(PersonalDataProtector protector, IL
         if (rows.Count == 0)
             return [];
 
-        var targets = await TargetsAsync(connection, transaction, rows, shown, cancellationToken);
-        var names = await NamesAsync(connection, transaction, rows, cancellationToken);
+        var targets = await TargetsAsync(read, rows, shown, cancellationToken);
+        var names = await NamesAsync(read, rows, cancellationToken);
         return [.. rows.Select((row, place) => Compose(row, [.. targets[place]], names))];
     }
 
     private AuditLogEntry Compose(
         Row row,
         (AuditLogTarget Target, int Count)[] targets,
-        Dictionary<(Guid? Tenant, ActorReference Who), string?> names
+        Dictionary<(Guid Tenant, ActorReference Who), string?> names
     ) =>
         new()
         {
@@ -322,41 +326,53 @@ internal sealed partial class AuditLogReader(PersonalDataProtector protector, IL
                 Unprotect(row.TenantId, AuditSchema.Entries, "actor_name", row.Id, row.ActorName)
             ),
             Initiator = InitiatorOf(row) is { } who
-                ? new(who.Type, who.Id, names.GetValueOrDefault((row.TenantId, who)))
+                ? new(who.Type, who.Id, names.GetValueOrDefault((row.TenantId ?? PersonalDataProtector.NoTenant, who)))
                 : null,
             Device = Unprotect(row.TenantId, AuditSchema.Origins, "device", row.Id, row.Device),
+            Address = Unprotect(row.TenantId, AuditSchema.Origins, "address", row.Id, row.Address),
             Reason = Unprotect(row.TenantId, AuditSchema.Entries, "reason", row.Id, row.Reason),
             Repeated = row.Repeated,
             Targets = [.. targets.Select(target => target.Target)],
             TargetCount = targets.Length == 0 ? 0 : targets[0].Count,
         };
 
-    private async Task<Dictionary<(Guid? Tenant, ActorReference Who), string?>> NamesAsync(
-        NpgsqlConnection connection,
-        NpgsqlTransaction transaction,
+    [SuppressMessage(
+        "Security",
+        "CA2100:Review SQL queries for security vulnerabilities",
+        Justification = "One of two constants."
+    )]
+    private async Task<Dictionary<(Guid Tenant, ActorReference Who), string?>> NamesAsync(
+        AuditRead read,
         List<Row> rows,
         CancellationToken cancellationToken
     )
     {
-        Dictionary<(Guid? Tenant, ActorReference Who), string?> names = [];
-        var wanted = rows.Where(row => row is { TenantId: not null, InitiatorId: not null })
-            .GroupBy(row => row.TenantId!.Value, row => InitiatorOf(row)!);
+        Dictionary<(Guid Tenant, ActorReference Who), string?> names = [];
+        var wanted = rows.Where(row => row.InitiatorId is not null)
+            .GroupBy(row => row.TenantId ?? PersonalDataProtector.NoTenant, row => InitiatorOf(row)!);
         foreach (var tenant in wanted)
         {
             ActorReference[] who = [.. tenant.Distinct()];
-            await using var command = new NpgsqlCommand(SelectNames, connection, transaction);
+            var isOfNone = tenant.Key == PersonalDataProtector.NoTenant;
+            await using var command = new NpgsqlCommand(
+                isOfNone ? SelectNamesOfNoTenant : SelectNames,
+                read.Connection,
+                read.Transaction
+            );
             command.Parameters.Add(new() { Value = who.Select(one => one.Type).ToArray() });
             command.Parameters.Add(new() { Value = who.Select(one => one.Id!).ToArray() });
-            command.Parameters.Add(new() { Value = tenant.Key });
+            if (!isOfNone)
+                command.Parameters.Add(new() { Value = tenant.Key });
+
             await using var reader = await command.ExecuteReaderAsync(cancellationToken);
             while (await reader.ReadAsync(cancellationToken))
             {
                 names[(tenant.Key, new(reader.GetString(0), reader.GetString(1)))] = Unprotect(
-                    reader.GetGuid(3),
+                    tenant.Key,
                     AuditSchema.Entries,
                     "actor_name",
                     reader.GetGuid(2),
-                    reader.GetString(4)
+                    reader.GetString(3)
                 );
             }
         }
@@ -400,8 +416,18 @@ internal sealed partial class AuditLogReader(PersonalDataProtector protector, IL
     /// <summary>A statement as it is built: what it asks for, and the values, which never become part of its text.</summary>
     private sealed class Statement
     {
+        private readonly AuditReach _reach;
         private readonly List<string> _conditions = [];
         private readonly List<object> _values = [];
+
+        public Statement(AuditReach reach)
+        {
+            _reach = reach;
+            if (reach.IsAuditor)
+                Where(
+                    reach.Tenant is { } tenant ? $"entry.tenant_id = {Add(tenant.Value)}" : "entry.tenant_id IS NULL"
+                );
+        }
 
         public string Add(object value)
         {
@@ -428,7 +454,7 @@ internal sealed partial class AuditLogReader(PersonalDataProtector protector, IL
         {
             const string Order = "ORDER BY occurred_at DESC, id DESC LIMIT";
             string Of(string? way) =>
-                $"SELECT {Columns}\nFROM platform.audit_entries AS entry{Conditions(way)}\n{Order} {take}";
+                $"SELECT {Columns}, {(_reach.IsAuditor ? Address : NoAddress)}\nFROM platform.audit_entries AS entry{Conditions(way)}\n{Order} {take}";
             return ways.Count == 0
                 ? Of(way: null)
                 : $"SELECT * FROM ({string.Join(" UNION ALL ", ways.Select(way => $"({Of(way)})"))}) AS either\n{Order} {take}";
@@ -439,9 +465,9 @@ internal sealed partial class AuditLogReader(PersonalDataProtector protector, IL
             "CA2100:Review SQL queries for security vulnerabilities",
             Justification = "The text is put together from constants and the places of its parameters."
         )]
-        public NpgsqlCommand Command(string sql, NpgsqlConnection connection, NpgsqlTransaction transaction)
+        public NpgsqlCommand Command(string sql, AuditRead read)
         {
-            var command = new NpgsqlCommand(sql, connection, transaction);
+            var command = new NpgsqlCommand(sql, read.Connection, read.Transaction);
             foreach (var value in _values)
                 command.Parameters.Add(new() { Value = value });
 
@@ -466,7 +492,8 @@ internal sealed partial class AuditLogReader(PersonalDataProtector protector, IL
         string? Reason,
         int Repeated,
         Guid? TenantId,
-        string? Device
+        string? Device,
+        string? Address
     )
     {
         public static Row Of(NpgsqlDataReader reader) =>
@@ -486,7 +513,8 @@ internal sealed partial class AuditLogReader(PersonalDataProtector protector, IL
                 TextAt(reader, 12),
                 reader.GetInt32(13),
                 reader.IsDBNull(14) ? null : reader.GetGuid(14),
-                TextAt(reader, 15)
+                TextAt(reader, 15),
+                TextAt(reader, 16)
             );
     }
 }

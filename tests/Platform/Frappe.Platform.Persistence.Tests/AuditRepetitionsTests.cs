@@ -13,6 +13,9 @@ namespace Frappe.Platform.Persistence.Tests;
 /// <summary>Which entries are the same, which of them are only counted, and what is told of those.</summary>
 public sealed class AuditRepetitionsTests
 {
+    /// <summary>The id of an account, which is of nothing else.</summary>
+    private const string Account = "0193b3a0-0000-7000-8000-00000000000f";
+
     private static readonly DateTimeOffset At = new(2026, 12, 23, 12, 3, 4, 567, TimeSpan.Zero);
     private static readonly TenantId Tenant = new(Guid.Parse("0193b3a0-0000-7000-8000-000000000001"));
 
@@ -220,6 +223,51 @@ public sealed class AuditRepetitionsTests
 
         await Assert.That(told.Entry.Targets).IsEmpty();
         await Assert.That(told.Entry.Repeated).IsEqualTo(2);
+    }
+
+    /// <summary>It would be written with their name after they were erased.</summary>
+    [Test]
+    public async Task WhoeverIsErased_LeavesWhatWaitsToBeToldToo()
+    {
+        FakeRepetitionStore store = new();
+        await CountAsync(store, Entry() with { Reason = "Ana asked" });
+
+        await Repetitions(store).EraseAsync(new(Actor.PersonType, "7f3a"), CancellationToken.None);
+
+        var told = (await ReadAsync(store))!.Value.Entry;
+        await Assert.That(told.Actor).IsEqualTo(Actor.Person("7f3a", name: null));
+        await Assert.That(told.Reason).IsNull();
+        await Assert.That(told.Source).IsNull();
+        await Assert.That(told.Action).IsEqualTo("widgets.archive_widget");
+    }
+
+    [Test]
+    [Arguments(Account, Actor.PersonType, false)]
+    [Arguments("another", Actor.PersonType, true)]
+    [Arguments(Account, Actor.OperatorType, true)]
+    public async Task TryOnTheAccountOfWhoeverIsErased_LosesWhereItWasFrom(string account, string erased, bool keeps)
+    {
+        FakeRepetitionStore store = new();
+        await CountAsync(store, About("identity.subject", account) with { Actor = Actor.Anonymous });
+
+        await Repetitions(store).EraseAsync(new(erased, Account), CancellationToken.None);
+
+        await Assert.That((await ReadAsync(store))!.Value.Entry.Source is not null).IsEqualTo(keeps);
+    }
+
+    /// <summary>One nobody can read does not keep the others from being erased, and whoever erases is told.</summary>
+    [Test]
+    public async Task TallyNobodyReads_IsToldToWhoeverErases_AndTheRestIsErased()
+    {
+        FakeRepetitionStore store = new();
+        await CountAsync(store, Entry());
+        store.Tallies.Insert(0, store.Tallies[0] with { Id = "another" });
+
+        var isWhole = await Repetitions(store).EraseAsync(new(Actor.PersonType, "7f3a"), CancellationToken.None);
+
+        await Assert.That(isWhole).IsFalse();
+        store.Tallies.RemoveAt(0);
+        await Assert.That((await ReadAsync(store))!.Value.Entry.Actor.Name).IsNull();
     }
 
     [Test]
