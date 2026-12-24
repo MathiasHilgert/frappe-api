@@ -6,7 +6,7 @@ namespace Frappe.Audit.IntegrationTests;
 /// <summary>
 /// A database of its own for what looks after the whole audit, whoever its entries are of. Its tests run one at a time.
 /// </summary>
-public sealed class AuditJobsApp : AuditApp
+public class AuditJobsApp : AuditApp
 {
     public const string Key = "AuditJobs";
 

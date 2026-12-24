@@ -79,7 +79,11 @@ internal sealed class FakeRepetitionStore : ISharedWindows, ISharedCounters, IAu
         return Task.CompletedTask;
     }
 
-    public Task DropAsync(string id, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task DropAsync(string id, CancellationToken cancellationToken)
+    {
+        Tallies.RemoveAll(tally => string.Equals(tally.Id, id, StringComparison.Ordinal));
+        return Task.CompletedTask;
+    }
 
     public Task<IReadOnlyList<AuditTally>> ListDueAsync(
         DateTimeOffset now,

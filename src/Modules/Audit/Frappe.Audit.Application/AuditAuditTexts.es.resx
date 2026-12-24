@@ -33,8 +33,17 @@
   <data name="action.list_audit_entries" xml:space="preserve">
     <value>Consultar la auditoría</value>
   </data>
+  <data name="action.seal_audit" xml:space="preserve">
+    <value>Sellar lo que tiene la auditoría</value>
+  </data>
+  <data name="action.start_audit_again" xml:space="preserve">
+    <value>Volver a sellar la auditoría tras restaurar una copia</value>
+  </data>
   <data name="action.start_erasure" xml:space="preserve">
     <value>Anotar que alguien se va a borrar de la auditoría</value>
+  </data>
+  <data name="action.verify_audit" xml:space="preserve">
+    <value>Comparar la auditoría con sus sellos</value>
   </data>
   <data name="resource.entry" xml:space="preserve">
     <value>Registro de la auditoría</value>
@@ -47,5 +56,8 @@
   </data>
   <data name="resource.purge" xml:space="preserve">
     <value>Fin de un período de la auditoría</value>
+  </data>
+  <data name="resource.verification" xml:space="preserve">
+    <value>Verificación de la auditoría</value>
   </data>
 </root>

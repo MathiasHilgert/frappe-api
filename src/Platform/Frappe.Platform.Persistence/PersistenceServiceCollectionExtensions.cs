@@ -175,6 +175,12 @@ public static class PersistenceServiceCollectionExtensions
         services.TryAddSingleton<IAuditorLog, PostgresAuditorLog>();
         services.TryAddSingleton<IAuditPeriods, PostgresAuditPeriods>();
         services.TryAddSingleton<AuditReencryptor>();
+        services.AddOptions<AuditSealOptions>().Bind(configuration.GetSection(AuditSealOptions.Section));
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<AuditSealOptions>, AuditSealOptionsValidator>()
+        );
+        services.TryAddSingleton<AuditSigner>();
+        services.TryAddSingleton<IAuditSeals, PostgresAuditSeals>();
         services.AddPlatformJob<TellRepetitionsJob>();
     }
 

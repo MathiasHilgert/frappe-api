@@ -52,6 +52,30 @@
       ]
     }
   },
+  "frappe.audit.seal.broken.v1": {
+    "kind": "event",
+    "global": true,
+    "schema": {
+      "type": "object",
+      "properties": {
+        "seal": {
+          "type": "integer"
+        },
+        "problem": {
+          "type": "string"
+        },
+        "foundAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "seal",
+        "problem",
+        "foundAt"
+      ]
+    }
+  },
   "frappe.audit.trail.inspected.v1": {
     "kind": "event",
     "schema": {

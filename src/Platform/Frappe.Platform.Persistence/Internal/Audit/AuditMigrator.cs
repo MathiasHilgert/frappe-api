@@ -40,6 +40,20 @@ internal static class AuditMigrator
         FROM unnest($4::text[]) AS name, acting
         WHERE who = $1 AND has_function_privilege(role, 'platform.' || name, 'EXECUTE')
         UNION
+        SELECT proof || ' can be reached by ' || $1
+        FROM acting, unnest($5::text[]) AS proof
+        WHERE who = $1 AND (
+            has_table_privilege(role, proof, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN')
+            OR has_any_column_privilege(role, proof, 'SELECT, INSERT, UPDATE, REFERENCES')
+        )
+        UNION
+        SELECT proof || ' can be changed by ' || $2
+        FROM acting, unnest($5::text[]) AS proof
+        WHERE who = $2 AND (
+            has_table_privilege(role, proof, 'UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN')
+            OR has_any_column_privilege(role, proof, 'UPDATE, REFERENCES')
+        )
+        UNION
         SELECT $1 || ' can act as ' || $2 WHERE pg_has_role($1, $2, 'MEMBER')
         """;
 
@@ -72,6 +86,17 @@ internal static class AuditMigrator
         await ExecuteAsync(
             connection,
             $"""
+            REVOKE ALL ON {PlatformSchema.Name}.{AuditSchema.Seals} FROM PUBLIC, {runtime}, {auditor};
+            GRANT SELECT, INSERT ON {PlatformSchema.Name}.{AuditSchema.Seals} TO {auditor};
+            REVOKE ALL ON {PlatformSchema.Name}.{AuditSchema.Ended} FROM PUBLIC, {runtime}, {auditor};
+            GRANT SELECT ON {PlatformSchema.Name}.{AuditSchema.Ended} TO {auditor};
+            """,
+            cancellationToken
+        );
+
+        await ExecuteAsync(
+            connection,
+            $"""
             GRANT USAGE ON SCHEMA {PlatformSchema.Name} TO {auditor};
             SELECT {PlatformSchema.Name}.audit_add_periods({AuditSchema.MonthsAhead});
             """,
@@ -86,16 +111,20 @@ internal static class AuditMigrator
         NpgsqlConnection connection,
         CancellationToken cancellationToken
     ) =>
-        await ReadAsync(
-            connection,
-            """
-            SELECT relation.relname::text FROM unnest($1::text[]) AS parent,
-                 pg_partition_tree(('platform.' || parent)::regclass) AS tree JOIN pg_class AS relation ON relation.oid = tree.relid
-            """,
-            cancellationToken,
-            // One value that is an array, and not an array of values.
-            (object)AuditSchema.Tables.ToArray()
-        );
+        [
+            AuditSchema.Seals,
+            AuditSchema.Ended,
+            .. await ReadAsync(
+                connection,
+                """
+                SELECT relation.relname::text FROM unnest($1::text[]) AS parent,
+                     pg_partition_tree(('platform.' || parent)::regclass) AS tree JOIN pg_class AS relation ON relation.oid = tree.relid
+                """,
+                cancellationToken,
+                // One value that is an array, and not an array of values.
+                (object)AuditSchema.Tables.ToArray()
+            ),
+        ];
 
     /// <summary>The auditor runs every function but the one the others use to take the tables: nobody calls it but the owner.</summary>
     private static string RightsToRun(string runtime, string auditor) =>
@@ -164,7 +193,8 @@ internal static class AuditMigrator
             runtimeRole,
             auditorRole,
             AuditSchema.Tables.ToArray(),
-            AuditSchema.Functions.ToArray()
+            AuditSchema.Functions.ToArray(),
+            new[] { $"{PlatformSchema.Name}.{AuditSchema.Seals}", $"{PlatformSchema.Name}.{AuditSchema.Ended}" }
         );
         if (excess.Count > 0)
             throw new PolicyCoverageException($"The audit allows more than it says: {string.Join("; ", excess)}.");

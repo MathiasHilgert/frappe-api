@@ -8,6 +8,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="alerts.tests.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="alerts.days.tests.yaml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\Hosts\Frappe.Hosting.Defaults\Frappe.Hosting.Defaults.csproj" />

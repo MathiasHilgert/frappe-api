@@ -36,9 +36,19 @@ internal sealed partial class TellRepetitionsJob(
         {
             try
             {
-                // Valkey does not answer. It may still have the counts, so they wait for it.
-                if (await repetitions.ReadAsync(tally, cancellationToken) is not { } told)
+                var read = await repetitions.ReadAsync(tally, cancellationToken);
+                var isLate = now - tally.DueAt >= AuditRepetitions.Kept;
+                // Valkey does not answer. It may still have the counts, so they wait for it, and no longer than it keeps them.
+                if (read is null && !isLate)
                     return PersistenceErrors.RepetitionsUntold;
+
+                // Nobody knows how many there were any more, and an entry that says it is of days ago is taken for forged.
+                if (read is not { } told || (told.IsLost && isLate))
+                {
+                    await GiveUpAsync(tally, cancellationToken);
+                    untold++;
+                    continue;
+                }
 
                 // Its count stays for whoever tells it: the next run, when its note was changed in between.
                 if (!await store.TellAsync(tally, told.Entry, cancellationToken))
@@ -57,9 +67,7 @@ internal sealed partial class TellRepetitionsJob(
                 if (now - tally.DueAt < AuditRepetitions.Kept)
                     continue;
 
-                await tallies.DropAsync(tally.Id, cancellationToken);
-                AuditTelemetry.Lost(tally.Kind);
-                Log.GivenUp(logger, tally.Kind);
+                await GiveUpAsync(tally, cancellationToken);
             }
 
             await repetitions.ForgetAsync(tally, cancellationToken);
@@ -79,6 +87,13 @@ internal sealed partial class TellRepetitionsJob(
                 or CryptographicException
                 or FormatException
                 or JsonException;
+
+    private async Task GiveUpAsync(AuditTally tally, CancellationToken cancellationToken)
+    {
+        await tallies.DropAsync(tally.Id, cancellationToken);
+        AuditTelemetry.Lost(tally.Kind);
+        Log.GivenUp(logger, tally.Kind);
+    }
 
     private async IAsyncEnumerable<AuditTally> DueAsync(
         DateTimeOffset now,

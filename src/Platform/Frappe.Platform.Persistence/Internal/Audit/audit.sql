@@ -74,6 +74,24 @@ BEGIN
 END;
 $$;
 
+-- What proves that the entries are as they were: one text for each hour, signed with a key the database never sees, and a copy
+-- of each outside. Only the auditor adds to it, and the application has no right on it.
+CREATE TABLE IF NOT EXISTS platform.audit_seals (
+    run bigint NOT NULL,
+    text text NOT NULL,
+    signature text NOT NULL,
+    CONSTRAINT pk_audit_seals PRIMARY KEY (run)
+);
+
+-- The periods that ended, each signed with the same key by what ended it and written in the transaction that did. That a month
+-- is not there is explained by this and by nothing else.
+CREATE TABLE IF NOT EXISTS platform.audit_ended (
+    branch text NOT NULL,
+    starts date NOT NULL,
+    signature text NOT NULL,
+    CONSTRAINT pk_audit_ended PRIMARY KEY (branch, starts)
+);
+
 -- Asked for before it is made: CREATE INDEX IF NOT EXISTS stops every write to the table first, and looks afterwards.
 DO $$
 DECLARE
@@ -192,8 +210,9 @@ END;
 $$;
 
 -- Ends one period that is over, and says whether there was anything of it, in its own partition or in the spare one. Nothing
--- younger than thirty days is dropped, whoever asks.
-CREATE OR REPLACE FUNCTION platform.audit_drop_period(branch text, starts date) RETURNS boolean
+-- younger than thirty days is dropped, whoever asks. It keeps the signature that says so: with none, a seal misses the period.
+DROP FUNCTION IF EXISTS platform.audit_drop_period(text, date);
+CREATE OR REPLACE FUNCTION platform.audit_drop_period(branch text, starts date, proof text DEFAULT NULL) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp SET lock_timeout = '2s' AS $$
 DECLARE
     begins timestamptz;
@@ -224,6 +243,11 @@ BEGIN
     END IF;
 
     PERFORM platform.audit_take_all();
+    IF proof IS NOT NULL THEN
+        INSERT INTO platform.audit_ended VALUES (branch, starts, proof)
+        ON CONFLICT ON CONSTRAINT pk_audit_ended DO UPDATE SET signature = excluded.signature;
+    END IF;
+
     IF branch IN ('address', 'device') THEN
         EXECUTE format('DELETE FROM platform.%I WHERE part = $1 AND occurred_at >= $2 AND occurred_at < $3', 'audit_origins_' || branch || '_rest') USING branch, begins, ends;
         GET DIAGNOSTICS spare = ROW_COUNT;
@@ -337,5 +361,22 @@ BEGIN
     FROM free WHERE origin.part = free.part AND origin.occurred_at = free.occurred_at AND origin.entry_id = free.entry_id;
     GET DIAGNOSTICS renewed = ROW_COUNT;
     RETURN renewed;
+END;
+$$;
+
+-- For a database that was restored from a dump: what it brought says transactions this one has not reached, and is moved
+-- before all of them. It touches nothing that was written here, so it cannot take an entry out of the seal that covers it.
+CREATE OR REPLACE FUNCTION platform.audit_bring_back(next xid8) RETURNS bigint
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    moved bigint;
+BEGIN
+    IF next < pg_snapshot_xmax(pg_current_snapshot()) THEN
+        RAISE EXCEPTION 'The transactions of this database are past % already.', next;
+    END IF;
+
+    UPDATE platform.audit_entries SET position = '1' WHERE position >= next;
+    GET DIAGNOSTICS moved = ROW_COUNT;
+    RETURN moved;
 END;
 $$;

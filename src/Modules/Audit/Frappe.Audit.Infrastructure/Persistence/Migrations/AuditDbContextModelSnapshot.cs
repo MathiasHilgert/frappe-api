@@ -16,7 +16,7 @@ partial class AuditDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223175850_Purges";
+    public override string LastMigrationId => "20261223213614_Verifications";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -69,6 +69,11 @@ partial class AuditDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text")
                     .HasColumnName("modified_by");
+
+                b.Property<string>("Signature")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("signature");
 
                 b.Property<DateTimeOffset>("StartedAt")
                     .HasColumnType("timestamp with time zone")
@@ -192,6 +197,60 @@ partial class AuditDbContextModelSnapshot : ModelSnapshot
                     .HasFilter("purged_at IS NULL");
 
                 b.ToTable("purges", "audit");
+
+                b.HasAnnotation("Frappe:GlobalAccess", "Private");
+            });
+
+        modelBuilder.Entity("Frappe.Audit.Domain.Seals.Verification", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<int>("Broken")
+                    .HasColumnType("integer")
+                    .HasColumnName("broken");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("CreatedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("created_by");
+
+                b.Property<DateTimeOffset>("ModifiedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("modified_at");
+
+                b.Property<string>("ModifiedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("modified_by");
+
+                b.Property<int>("Seals")
+                    .HasColumnType("integer")
+                    .HasColumnName("seals");
+
+                b.Property<long[]>("StillBroken")
+                    .IsRequired()
+                    .HasColumnType("bigint[]")
+                    .HasColumnName("still_broken");
+
+                b.Property<DateTimeOffset>("VerifiedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("verified_at");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_verifications");
+
+                b.ToTable("verifications", "audit");
 
                 b.HasAnnotation("Frappe:GlobalAccess", "Private");
             });

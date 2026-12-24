@@ -471,3 +471,28 @@ tests:
         exp_alerts:
           - exp_labels: { severity: ticket, frappe_audit_upkeep: purge }
             exp_annotations: { summary: "The upkeep of the audit is behind: purge." }
+
+  - name: the audit is not what was sealed
+    interval: 1m
+    input_series:
+      - series: 'frappe_audit_seal_broken_total{}'
+        values: "_x5 1x200"
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: FrappeAuditSealBroken
+        exp_alerts:
+          - exp_labels: { severity: page }
+            exp_annotations: { summary: "The audit is not what was sealed: run verify-audit before anything else is written." }
+
+  - name: the audit was sealed each hour, and then nobody did
+    interval: 10m
+    input_series:
+      - series: 'frappe_audit_seal_sealed_seconds{instance="a"}'
+        values: "0x6 3600x6 7200x40"
+    alert_rule_test:
+      - { eval_time: 4h, alertname: FrappeAuditUnsealed, exp_alerts: [] }
+      - eval_time: 6h
+        alertname: FrappeAuditUnsealed
+        exp_alerts:
+          - exp_labels: { severity: ticket }
+            exp_annotations: { summary: "What was written in the audit in the last three hours is in no seal." }

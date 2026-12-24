@@ -2,6 +2,7 @@
 audit.erasure actor_kind: kept
 audit.erasure entries: kept
 audit.erasure erased_at: kept
+audit.erasure signature: hidden
 audit.erasure started_at: kept
 audit.erasure: shown to nobody in a tenant: it belongs to none
 audit.inspection entries: kept
@@ -13,6 +14,11 @@ audit.purge planned_at: kept
 audit.purge purged_at: kept
 audit.purge starts: kept
 audit.purge: shown to nobody in a tenant: it belongs to none
+audit.verification broken: kept
+audit.verification seals: kept
+audit.verification still_broken: kept
+audit.verification verified_at: kept
+audit.verification: shown to nobody in a tenant: it belongs to none
 geo.address_usage: not audited. A counter of calls to a provider: nobody changes it, asking does.
 geo.holiday_calendar checked_at: excluded. It moves every day, and says only that the job ran.
 geo.holiday_calendar country: kept

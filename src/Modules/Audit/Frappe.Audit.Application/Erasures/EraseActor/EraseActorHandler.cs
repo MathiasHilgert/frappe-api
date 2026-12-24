@@ -39,7 +39,7 @@ internal sealed class EraseActorHandler(
             return ErasureErrors.Incomplete;
 
         var finished = await unitOfWork.RunAsync(
-            token => finish.Handle(new(started.Value, new(erased.Entries)), token),
+            token => finish.Handle(new(started.Value, command.Kind, command.Key, new(erased.Entries)), token),
             writesInbox: false,
             cancellationToken
         );

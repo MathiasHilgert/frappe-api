@@ -6,8 +6,11 @@ using Npgsql;
 
 namespace Frappe.Platform.Persistence.Internal.Audit;
 
-internal sealed partial class PostgresAuditPeriods(AuditorConnections connections, ILogger<PostgresAuditPeriods> logger)
-    : IAuditPeriods
+internal sealed partial class PostgresAuditPeriods(
+    AuditorConnections connections,
+    AuditSigner signer,
+    ILogger<PostgresAuditPeriods> logger
+) : IAuditPeriods
 {
     private const string List = """
         SELECT period.relname
@@ -87,7 +90,11 @@ internal sealed partial class PostgresAuditPeriods(AuditorConnections connection
         );
 
     public async Task<bool> DropAsync(AuditBranch branch, DateOnly starts, CancellationToken cancellationToken) =>
-        await RunAsync<bool?>("SELECT platform.audit_drop_period($1, $2)", [NameOf(branch), starts], cancellationToken)
+        await RunAsync<bool?>(
+            "SELECT platform.audit_drop_period($1, $2, $3)",
+            [NameOf(branch), starts, signer.Sign(EndedPeriods.TextOf(branch, starts))],
+            cancellationToken
+        )
             is not null;
 
     private static bool IsOfEntries(AuditBranch branch) => branch is AuditBranch.Activity or AuditBranch.Access;

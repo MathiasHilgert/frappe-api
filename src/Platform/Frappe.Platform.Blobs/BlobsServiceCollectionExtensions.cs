@@ -24,6 +24,7 @@ public static class BlobsServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<S3Clients>();
         services.TryAddScoped<IBlobStore, S3BlobStore>();
+        services.TryAddSingleton<IRecordStore, S3RecordStore>();
         services.AddDependency<BlobStoreHealthCheck>("blob-store", Criticality.Degradable, typeof(IBlobStore));
         return services;
     }

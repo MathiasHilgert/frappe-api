@@ -170,6 +170,9 @@ public sealed class ModuleAlertTests
             .That(names)
             .IsEquivalentTo([
                 "audit:FrappeAuditLate",
+                "audit:FrappeAuditSealBroken",
+                "audit:FrappeAuditUnsealed",
+                "audit:FrappeAuditUnverified",
                 "geo:FrappeGeoAddressCapNear",
                 "identity:FrappeIdentityCodesUnused",
                 "identity:FrappeIdentityLeakCheckDown",

@@ -17,6 +17,12 @@ internal static class AuditSchema
     public const string Targets = "audit_targets";
     public const string Origins = "audit_origins";
 
+    /// <summary>What proves the others. No policy is needed where only one role comes: the application has no right on it.</summary>
+    public const string Seals = "audit_seals";
+
+    /// <summary>The periods that ended, each signed by what ended it. It is as closed as the seals.</summary>
+    public const string Ended = "audit_ended";
+
     /// <summary>How many months ahead the Migrator leaves ready.</summary>
     public const int MonthsAhead = 3;
 
@@ -32,7 +38,8 @@ internal static class AuditSchema
     public static IReadOnlyList<string> Functions { get; } =
     [
         "audit_add_periods(integer)",
-        "audit_drop_period(text, date)",
+        "audit_bring_back(xid8)",
+        "audit_drop_period(text, date, text)",
         "audit_erase_actor(text, text)",
         "audit_renew_entries(text[], timestamptz[], uuid[], text[], text[], text[], text[])",
         "audit_renew_origins(text[], timestamptz[], uuid[], text[], text[])",

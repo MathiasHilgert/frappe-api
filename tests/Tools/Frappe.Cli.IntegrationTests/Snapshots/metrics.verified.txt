@@ -1,5 +1,6 @@
 ﻿frappe.audit.actor.erased
 frappe.audit.period.purged
+frappe.audit.seal.broken
 frappe.audit.trail.inspected
 frappe.identity.account.email_changed
 frappe.identity.account.given_back
