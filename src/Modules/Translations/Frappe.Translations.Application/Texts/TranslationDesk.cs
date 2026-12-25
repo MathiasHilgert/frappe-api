@@ -15,7 +15,8 @@ internal sealed class TranslationDesk(
     ITranslationProvider provider,
     IContentMemory memory,
     TranslationSettings settings,
-    IAfterCommit afterCommit
+    IAfterCommit afterCommit,
+    TimeProvider time
 )
 {
     /// <summary>
@@ -32,6 +33,7 @@ internal sealed class TranslationDesk(
 
     /// <summary>Translates to every language asked for, and gives up what is not there within the time.</summary>
     public async Task<IReadOnlyList<LanguageOutcome>> TranslateAsync(
+        Asker asker,
         TextBatch batch,
         IReadOnlyList<Locale> languages,
         TimeSpan patience,
@@ -56,7 +58,8 @@ internal sealed class TranslationDesk(
         await Parallel.ForEachAsync(
             work,
             new ParallelOptions { MaxDegreeOfParallelism = CallsAtOnce, CancellationToken = cancellationToken },
-            async (one, _) => parts.Add(await TranslateAsync(batch.Language, one.Language, one.Texts, limited.Token))
+            async (one, _) =>
+                parts.Add(await TranslateAsync(asker, batch.Language, one.Language, one.Texts, limited.Token))
         );
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -96,6 +99,7 @@ internal sealed class TranslationDesk(
     }
 
     private async Task<LanguageOutcome> TranslateAsync(
+        Asker asker,
         Locale from,
         Locale to,
         IGrouping<TextContext, SourceText> group,
@@ -114,16 +118,20 @@ internal sealed class TranslationDesk(
                     missing.Add(text);
             }
 
+            if (found.Count > 0)
+                TranslationsTelemetry.Remembered(found.Count);
+
             if (missing.Count == 0)
                 return new(to, found, Failure: null);
 
-            var answer = await provider.TranslateAsync(
-                new(from, to, group.Key, [.. missing.Select(text => text.Text.Value)]),
-                limited
-            );
+            ProviderRequest request = new(from, to, group.Key, [.. missing.Select(text => text.Text.Value)]);
+            var started = time.GetTimestamp();
+            var answer = await provider.TranslateAsync(request, limited);
+            TranslationsTelemetry.Called(to, answer, time.GetElapsedTime(started));
             if (answer.Failure is { } failure)
                 return new(to, Nothing, failure, answer.RetryAfter);
 
+            TranslationsTelemetry.Paid(asker, to, request.Texts);
             foreach (var (text, translated) in missing.Zip(answer.Texts))
             {
                 found[text.Key] = translated;

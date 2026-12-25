@@ -56,12 +56,11 @@ internal sealed partial class DeepLGateway(
         if (string.IsNullOrEmpty(options.Value.ApiKey))
             return ProviderAnswer.Failed(FailureReason.Unavailable);
 
+        using var message = Message(HttpMethod.Post, "v2/translate");
         using var limited = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         limited.CancelAfter(options.Value.Timeout);
         try
         {
-            using HttpRequestMessage message = new(HttpMethod.Post, new Uri("v2/translate", UriKind.Relative));
-            message.Headers.TryAddWithoutValidation("Authorization", $"DeepL-Auth-Key {options.Value.ApiKey}");
             message.Content = JsonContent.Create(
                 new DeepLRequest(
                     request.Texts,
@@ -83,13 +82,49 @@ internal sealed partial class DeepLGateway(
         }
     }
 
+    public async Task<double?> UsedAsync(CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(options.Value.ApiKey))
+            return null;
+
+        using var message = Message(HttpMethod.Get, "v2/usage");
+        using var limited = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        limited.CancelAfter(options.Value.Timeout);
+        try
+        {
+            using var response = await client.SendAsync(message, limited.Token);
+            if (response.IsSuccessStatusCode)
+                return (await response.Content.ReadFromJsonAsync<DeepLUsage>(limited.Token))?.Share;
+
+            Log.Busy(logger, (int)response.StatusCode, TraceOf(response));
+        }
+#pragma warning disable CA1031 // Whatever stops the call is DeepL being out of reach: it is asked again the next hour.
+        catch (Exception failure) when (!cancellationToken.IsCancellationRequested)
+#pragma warning restore CA1031
+        {
+            Log.OutOfReach(logger, failure is OperationCanceledException ? "Timeout" : failure.GetType().Name);
+        }
+
+        return null;
+    }
+
+    private static string? TraceOf(HttpResponseMessage response) =>
+        response.Headers.TryGetValues(TraceHeader, out var values) ? values.FirstOrDefault() : null;
+
+    private HttpRequestMessage Message(HttpMethod method, string path)
+    {
+        HttpRequestMessage message = new(method, new Uri(path, UriKind.Relative));
+        message.Headers.TryAddWithoutValidation("Authorization", $"DeepL-Auth-Key {options.Value.ApiKey}");
+        return message;
+    }
+
     private async Task<ProviderAnswer> ReadAsync(
         HttpResponseMessage response,
         int texts,
         CancellationToken cancellationToken
     )
     {
-        var trace = response.Headers.TryGetValues(TraceHeader, out var values) ? values.FirstOrDefault() : null;
+        var trace = TraceOf(response);
         if (response.IsSuccessStatusCode)
         {
             var answer = await response.Content.ReadFromJsonAsync<DeepLAnswer>(cancellationToken);

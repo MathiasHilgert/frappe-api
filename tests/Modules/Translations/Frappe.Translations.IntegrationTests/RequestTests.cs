@@ -88,6 +88,25 @@ public sealed class RequestTests(TranslationsApp app)
     }
 
     [Test]
+    public async Task RequestThatWaitsForMoreThanAnHour_IsAPersonsBusiness()
+    {
+        var tenant = await app.NewTenantAsync();
+        app.DeepL.Answers = HttpStatusCode.Forbidden;
+        using MetricRecorder stuck = new("frappe.translations.request.stuck", everywhere: true);
+        await QueueAsync(tenant, Text(), revision: 1, "en");
+        await FireAsync(tenant);
+        var soon = stuck.Measurements.Count;
+        await app.ExecuteAsOwnerAsync(
+            $"SET app.tenant_id = '{tenant}'; UPDATE translations.requests SET asked_at = now() - interval '61 minutes'"
+        );
+
+        await FireAsync(tenant);
+
+        await Assert.That(soon).IsEqualTo(0);
+        await Assert.That(stuck.Measurements.Single().Labels["frappe.translations.stuck"]).IsEqualTo("late");
+    }
+
+    [Test]
     public async Task AfterItsDay_ItSaysWhichLanguageFailed_AndIsForgotten()
     {
         var tenant = await app.NewTenantAsync();

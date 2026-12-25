@@ -45,3 +45,33 @@ tests:
         exp_alerts:
           - exp_labels: { severity: ticket }
             exp_annotations: { summary: "What was written in the audit in the last three hours is in no seal." }
+
+  - name: a week of little spent on translations, and then an hour of much more
+    interval: 10m
+    input_series:
+      - series: 'frappe_translations_characters_paid_total{frappe_translations_language="en"}'
+        values: "0+500x1008 514000+10000x20"
+    alert_rule_test:
+      - { eval_time: 167h, alertname: FrappeTranslationsSpendUnusual, exp_alerts: [] }
+      - eval_time: 170h
+        alertname: FrappeTranslationsSpendUnusual
+        exp_alerts:
+          - exp_labels: { severity: ticket }
+            exp_annotations:
+              summary: "60k characters were paid for in an hour, far above the usual of the week."
+
+  - name: a week of much spent on translations every hour
+    interval: 10m
+    input_series:
+      - series: 'frappe_translations_characters_paid_total{frappe_translations_language="en"}'
+        values: "0+10000x1200"
+    alert_rule_test:
+      - { eval_time: 170h, alertname: FrappeTranslationsSpendUnusual, exp_alerts: [] }
+
+  - name: little spent on translations, and a burst that is many times the usual and still little
+    interval: 10m
+    input_series:
+      - series: 'frappe_translations_characters_paid_total{frappe_translations_language="en"}'
+        values: "0+10x1008 10080+7000x20"
+    alert_rule_test:
+      - { eval_time: 170h, alertname: FrappeTranslationsSpendUnusual, exp_alerts: [] }

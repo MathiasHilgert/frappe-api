@@ -115,6 +115,7 @@ public sealed class TranslationDeskTests
         using var left = new CancellationTokenSource();
         var asking = Desk()
             .TranslateAsync(
+                Asker.Unknown,
                 TextFixtures.Batch(TextFixtures.Text("a", "Flan")),
                 [German],
                 TimeSpan.FromMinutes(1),
@@ -137,11 +138,12 @@ public sealed class TranslationDeskTests
         await Assert.That(_provider.Asked).IsEmpty();
     }
 
-    private TranslationDesk Desk() => new(_provider, _memory, TextFixtures.Settings, _unitOfWork);
+    private TranslationDesk Desk() => new(_provider, _memory, TextFixtures.Settings, _unitOfWork, TimeProvider.System);
 
     private Task<IReadOnlyList<LanguageOutcome>> AskAsync(TextBatch batch, params Locale[] languages) =>
         Desk()
             .TranslateAsync(
+                Asker.Unknown,
                 batch,
                 languages.Length == 0 ? [English, German] : languages,
                 TimeSpan.FromMilliseconds(500),

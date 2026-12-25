@@ -21,6 +21,7 @@ Each recipe starts with the command that creates the code; the rest is what only
 | Call a third party | [Call an external service](recipes/call-an-external-service.md) |
 | Send somebody a mail | [Send a mail](recipes/send-a-mail.md) |
 | Say something in the person's language | [Write a text of the system](recipes/write-a-text.md) |
+| Read what a business writes in every language | [Translate what a business writes](recipes/translate-a-text.md) |
 | Be told when something of a module goes wrong | [Add an alert](recipes/add-an-alert.md) |
 
 ## Guides

@@ -55,6 +55,7 @@ identity.sign_in_with_password: session
 identity.start_registration: change
 identity.update_profile: change
 identity.use_password_reset: change
+translations.check_balance: change
 translations.queue_request: change
 translations.run_request: change
 translations.translate_now: change

@@ -65,6 +65,33 @@ public sealed class DeepLGatewayTests
     }
 
     [Test]
+    [Arguments("""{"character_count":800000,"character_limit":1000000}""", 0.8)]
+    [Arguments("""{"character_count":800000,"character_limit":1000000000000}""", null)]
+    [Arguments("""{"character_count":0,"character_limit":0}""", null)]
+    [Arguments("not json", null)]
+    public async Task Balance_IsTheShareThatIsUsed_AndThereIsNoneWithoutALimit(string said, double? share)
+    {
+        _server.Says = said;
+
+        await Assert
+            .That(await WithAsync(DeepLServer.Key, gateway => gateway.UsedAsync(CancellationToken.None)))
+            .IsEqualTo(share);
+    }
+
+    [Test]
+    public async Task Balance_IsUnknown_WhenDeepLDoesNotAnswer_OrThereIsNoKey()
+    {
+        _server.Says = """{"character_count":1,"character_limit":2}""";
+        var keyless = await WithAsync(null, gateway => gateway.UsedAsync(CancellationToken.None));
+        _server.Answers = HttpStatusCode.InternalServerError;
+        var down = await WithAsync(DeepLServer.Key, gateway => gateway.UsedAsync(CancellationToken.None));
+
+        await Assert.That(keyless).IsNull();
+        await Assert.That(down).IsNull();
+        await Assert.That(_log.Text).Contains("500");
+    }
+
+    [Test]
     public async Task WithoutAKey_NothingIsAsked()
     {
         var answer = await AskAsync(key: null);

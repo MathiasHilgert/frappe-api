@@ -47,7 +47,10 @@ internal sealed class DeepLServer
     private async Task<HttpResponseMessage> AnswerAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         if (request.Method != HttpMethod.Post)
-            return new(HttpStatusCode.OK);
+            return new(Answers ?? HttpStatusCode.OK)
+            {
+                Content = new StringContent(Says ?? string.Empty, mediaType: new("application/json")),
+            };
 
         using var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken));
         var asked = body.RootElement;

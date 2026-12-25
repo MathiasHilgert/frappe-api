@@ -172,6 +172,13 @@ public sealed class TranslationRequestTests
         await Assert.That(RequestSubject.Create(subject).Error.Code).IsEqualTo(RequestSubject.InvalidCode);
 
     [Test]
+    [Arguments("widgets.widget.description:7", "widgets")]
+    [Arguments("widgets", "unknown")]
+    [Arguments(".widget", "unknown")]
+    public async Task Subject_StartsWithTheModuleThatAsks(string subject, string module) =>
+        await Assert.That(RequestSubject.Create(subject).Value.Asker.Value).IsEqualTo(module);
+
+    [Test]
     public async Task Subject_HasALimit()
     {
         var longest = new string('x', RequestSubject.MaxLength);

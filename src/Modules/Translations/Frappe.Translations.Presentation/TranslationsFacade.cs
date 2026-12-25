@@ -1,6 +1,7 @@
 using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Domain;
 using Frappe.Platform.Primitives;
+using Frappe.Platform.Triggers;
 using Frappe.Translations.Application;
 using Frappe.Translations.Application.Ports;
 using Frappe.Translations.Application.Texts;
@@ -13,7 +14,8 @@ namespace Frappe.Translations.Presentation;
 internal sealed class TranslationsFacade(
     ICommandHandler<TranslateNow, Result<Translated>> translate,
     ITranslationProvider provider,
-    TranslationSettings settings
+    TranslationSettings settings,
+    ITriggerContext trigger
 ) : ITranslationsFacade
 {
     public ValueTask<Result<IReadOnlyList<string>>> ListLanguagesAsync(
@@ -45,7 +47,10 @@ internal sealed class TranslationsFacade(
         if (languages.IsFailure)
             return languages.Error;
 
-        var translated = await translate.Handle(new(batch.Value, languages.Value), cancellationToken);
+        var translated = await translate.Handle(
+            new(Asker.Of(trigger.ModuleName), batch.Value, languages.Value),
+            cancellationToken
+        );
         if (translated.IsFailure)
             return translated.Error;
 

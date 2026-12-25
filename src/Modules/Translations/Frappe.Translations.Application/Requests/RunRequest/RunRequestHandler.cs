@@ -19,12 +19,16 @@ internal sealed class RunRequestHandler(
     ITranslationRequestRepository requests,
     TranslationDesk desk,
     IRequestAlarm alarm,
+    IAfterCommit afterCommit,
     TranslationSettings settings,
     TimeProvider time
 ) : ICommandHandler<RunRequest, Result>
 {
     /// <summary>A month: a worker that was down longer than a request lives still tells that it gave up.</summary>
     private const int LongestWaitHours = 30 * 24;
+
+    /// <summary>From when a request that still waits is a person's business.</summary>
+    private static readonly TimeSpan LateAfter = TimeSpan.FromHours(1);
 
     public async ValueTask<Result> Handle(RunRequest command, CancellationToken cancellationToken)
     {
@@ -43,7 +47,7 @@ internal sealed class RunRequestHandler(
             List<Task<IReadOnlyList<LanguageOutcome>>> asked =
             [
                 .. work.Languages.Select(language =>
-                    desk.TranslateAsync(work.Batch, [language], settings.Times.Lease / 2, cancellationToken)
+                    desk.TranslateAsync(work.Asker, work.Batch, [language], settings.Times.Lease / 2, cancellationToken)
                 ),
             ];
             await foreach (var ready in Task.WhenEach(asked).WithCancellation(cancellationToken))
@@ -76,7 +80,9 @@ internal sealed class RunRequestHandler(
             return Result.Of<TakenRequest?>(null);
 
         var languages = request.Take(settings.Times, time.GetUtcNow());
-        return Result.Of<TakenRequest?>(languages.Count == 0 ? null : new(request.Batch, languages));
+        return Result.Of<TakenRequest?>(
+            languages.Count == 0 ? null : new(request.Subject.Asker, request.Batch, languages)
+        );
     }
 
     private async ValueTask<Result> TellAsync(
@@ -103,6 +109,9 @@ internal sealed class RunRequestHandler(
                 break;
         }
 
+        if (outcome.Failure is not FailureReason.Unavailable)
+            Settled(request, outcome.Failure);
+
         if (request.IsSettled)
             requests.Remove(request);
 
@@ -115,12 +124,28 @@ internal sealed class RunRequestHandler(
         if (request is null)
             return Result.Success;
 
-        if (request.AskAgain(atLeast, time.GetUtcNow()) is null)
+        var now = time.GetUtcNow();
+        var isLate = now - request.AskedAt > LateAfter;
+        var left = request.Languages.Count;
+        if (request.AskAgain(atLeast, now) is null)
+        {
             requests.Remove(request);
+            for (var language = 0; language < left; language++)
+                Settled(request, FailureReason.Unavailable);
+        }
         else
             alarm.Set(request);
 
+        if (isLate)
+            afterCommit.Run(TranslationsTelemetry.Late);
+
         return Result.Success;
+    }
+
+    private void Settled(TranslationRequest request, FailureReason? failure)
+    {
+        var waited = time.GetUtcNow() - request.AskedAt;
+        afterCommit.Run(() => TranslationsTelemetry.Settled(waited, failure));
     }
 
     /// <summary>The request, when it still is the one the message is about.</summary>

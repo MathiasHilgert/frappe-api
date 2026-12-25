@@ -1,5 +1,6 @@
 using Frappe.Platform.Domain;
 using Frappe.Platform.Primitives;
+using Frappe.Translations.Domain.Texts;
 
 namespace Frappe.Translations.Domain.Requests;
 
@@ -15,6 +16,10 @@ internal sealed record RequestSubject : IValueObject<string>
     private RequestSubject(string value) => Value = value;
 
     public string Value { get; }
+
+    /// <summary>The module that has the text, which its subject starts with.</summary>
+    public Asker Asker =>
+        Value.IndexOf('.', StringComparison.Ordinal) is var end and > 0 ? Asker.Of(Value[..end]) : Asker.Unknown;
 
     public static Result<RequestSubject> Create(string? value) =>
         !string.IsNullOrWhiteSpace(value) && value.Length <= MaxLength
