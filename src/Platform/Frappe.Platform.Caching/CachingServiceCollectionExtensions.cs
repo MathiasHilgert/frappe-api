@@ -29,6 +29,7 @@ public static class CachingServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<ValkeyConnection>();
         services.TryAddScoped<ICache, SharedCache>();
+        services.TryAddSingleton<IContentMemory, ContentMemory>();
         services.TryAddSingleton<ISharedWindows, ValkeySharedWindows>();
         services.TryAddSingleton<ISharedCounters, ValkeySharedCounters>();
         services.AddDependency<ValkeyHealthCheck>("valkey", Criticality.Optional, typeof(ICache));
