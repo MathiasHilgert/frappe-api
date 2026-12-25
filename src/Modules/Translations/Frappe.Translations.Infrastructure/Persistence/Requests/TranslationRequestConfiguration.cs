@@ -23,6 +23,7 @@ internal sealed class TranslationRequestConfiguration : IEntityTypeConfiguration
         );
         builder.Navigation(request => request.Languages).UsePropertyAccessMode(PropertyAccessMode.Field);
 
+        builder.HasIndex(request => request.DueAt);
         builder
             .HasIndex(request => request.Subject)
             .IsUnique()

@@ -34,7 +34,10 @@ public Result Describe(TranslatedText description)
 - Never send a name, a mail, an address or anything else of a person, not even in what surrounds the text. It goes to a
   third party.
 - Ask only for what `MissingFrom` says. What a person wrote is never replaced, so asking for it is paid for nothing.
-- What can wait is a `TranslateTextsV1`. Its revision only has to grow: the version of the aggregate does.
+- What can wait is a `TranslateTextsV1`. Its revision has to grow each time, and the version of the aggregate does it only
+  when something changed. Ask for nothing when nothing did: the next change would carry the same revision and be ignored.
+- A text that stops being translated on its own asks for no language, with an empty list. That withdraws what still
+  waits, and nobody pays for it. A list that is `null` is every language.
 - What cannot wait goes through `ITranslationsFacade`, from a handler marked `[ExternalEffect]`, between two units of work.
 - An answer is taken with `Accept`, or with `AcceptAsked` when a person pressed the button. Both leave out what no longer
   applies: do not check it again.

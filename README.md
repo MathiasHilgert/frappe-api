@@ -31,6 +31,7 @@ first module is Geo: the catalogue of countries, their divisions and localities,
 business reads, the holidays of each place, and address suggestions. The second is
 Identity: the accounts of people, who register and sign in with a mail address and a password, their sessions, their profile, and the terms they accept.
 The third is Audit: who did what, when and to what in a business, for whoever may read it.
+The fourth is Translations: it gives the other modules their texts in every language of the catalogue, and keeps none.
 `tests/Reference/Widgets` is a complete sample module.
 
 ## Architecture

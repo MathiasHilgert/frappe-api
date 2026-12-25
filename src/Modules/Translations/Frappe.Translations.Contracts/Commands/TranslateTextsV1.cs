@@ -13,10 +13,14 @@ namespace Frappe.Translations.Contracts.Commands;
 /// </param>
 /// <param name="Revision">
 /// A number that grows with each change of the subject, such as the version of its aggregate. One that is not higher than
-/// the last is ignored: messages arrive in any order.
+/// the last is ignored, because messages arrive in any order: never ask when nothing changed, or the next change would
+/// come with the same number and be lost.
 /// </param>
 /// <param name="SourceLanguage">The language the texts are written in. It is never guessed.</param>
-/// <param name="TargetLanguages">To which languages; every one there is when none is named.</param>
+/// <param name="TargetLanguages">
+/// To which languages. <see langword="null"/> is every one there is. An empty list is none: it withdraws the request that
+/// waits for the subject, and nothing is answered.
+/// </param>
 /// <param name="Texts">The texts, each with what it is and what surrounds it.</param>
 [Command("translations.texts.translate")]
 public sealed record TranslateTextsV1(

@@ -21,11 +21,12 @@ internal sealed class DeleteTranslationHandler(
         if (widget is null)
             return WidgetErrors.NotFound(command.WidgetId);
 
+        var before = widget.Description;
         var deleted = widget.DeleteTranslation(command.Language);
         if (deleted.IsFailure)
             return deleted;
 
-        await translator.AskAsync(widget, cancellationToken);
+        await translator.AskAsync(widget, before, cancellationToken);
         await cache.InvalidateAsync(WidgetLabelCache.KeyOf(keys, command.WidgetId), cancellationToken);
         return Result.Success;
     }

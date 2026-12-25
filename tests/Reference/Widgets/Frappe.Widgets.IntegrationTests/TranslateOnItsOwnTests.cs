@@ -53,27 +53,59 @@ public sealed class TranslateOnItsOwnTests(WidgetsApp app)
     }
 
     [Test]
+    public async Task TextSavedAgainAsItWas_DoesNotHideTheNextChange()
+    {
+        var (first, last) = (Text(), Text());
+        var (client, tenant, id) = await DescribedAsync(first);
+        using var _ = client;
+        using var again = await DescribeAsync(client, id, first, "automatic");
+        using var nothing = await client.DeleteAsync(Route(id, "description/translations/en"));
+        using var changed = await DescribeAsync(client, id, last, "automatic");
+        await WaitForRequestAsync(tenant, last);
+
+        while (await WaitingAsync(tenant) > 0)
+            await FireAsync(tenant);
+
+        await WaitForAsync(client, id, 6);
+        await Assert.That(app.Translator.AskedOf(first)).IsEmpty();
+        await Assert.That(Seen(await DescriptionAsync(client, id))).Contains($"en machine EN-US: {last}");
+    }
+
+    [Test]
     [Arguments("manual")]
     [Arguments("original")]
-    public async Task OtherModes_AskForNothing_AndTakeNoAnswerThatWasOnItsWay(string mode)
+    public async Task TextThatIsNoLongerTranslatedOnItsOwn_IsNotPaidFor(string mode)
     {
         var text = Text();
         var (client, tenant, id) = await DescribedAsync(text);
         using var _ = client;
+
         using var changed = await DescribeAsync(client, id, text, mode);
+        await FrappeApp.WaitUntilAsync(async () => await WaitingAsync(tenant) == 0, "nothing waits");
+        await FireAsync(tenant);
+
+        await Assert.That(app.Translator.AskedOf(text)).IsEmpty();
+        await Assert.That(Seen(await DescriptionAsync(client, id))).IsEmpty();
+    }
+
+    [Test]
+    [Arguments("manual")]
+    [Arguments("original")]
+    public async Task AnswerThatWasOnItsWay_IsNotTakenByATextOfAnotherMode(string mode)
+    {
+        var text = Text();
+        var (client, tenant, id) = await DescribedAsync(text);
+        using var _ = client;
+        app.Translator.Meanwhile(text, async () =>
+        {
+            using var changed = await DescribeAsync(client, id, text, mode);
+        });
 
         await FireAsync(tenant);
-        await WaitForHandledAsync(tenant, 6);
+        await WaitForAnswersAsync(tenant);
 
-        await Assert.That(changed.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await Assert.That(app.Translator.AskedOf(text)).IsNotEmpty();
         await Assert.That(Seen(await DescriptionAsync(client, id))).IsEmpty();
-        await Assert
-            .That(
-                await app.ScalarAsOwnerAsync<long>(
-                    $"SELECT count(*) FROM widgets.outbox_messages WHERE tenant_id = '{tenant}' AND subject = 'frappe.translations.texts.translate.v1'"
-                )
-            )
-            .IsEqualTo(1);
     }
 
     [Test]
@@ -144,13 +176,14 @@ public sealed class TranslateOnItsOwnTests(WidgetsApp app)
     private async Task<long> WaitingAsync(TenantId tenant) =>
         await app.ScalarAsOwnerAsync<long>($"SELECT count(*) FROM translations.requests WHERE tenant_id = '{tenant}'");
 
-    private Task WaitForHandledAsync(TenantId tenant, int answers) =>
+    /// <summary>Waits until the widgets have handled every answer there is.</summary>
+    private Task WaitForAnswersAsync(TenantId tenant) =>
         FrappeApp.WaitUntilAsync(
             async () =>
                 await app.ScalarAsOwnerAsync<long>(
-                    $"SELECT count(*) FROM widgets.inbox_messages i JOIN translations.outbox_messages o ON i.message_id = o.id::text WHERE o.tenant_id = '{tenant}'"
-                ) == answers,
-            $"{answers} answers are handled"
+                    $"SELECT count(*) FROM translations.outbox_messages o WHERE tenant_id = '{tenant}' AND subject = 'frappe.translations.texts.translated.v1' AND NOT EXISTS (SELECT 1 FROM widgets.inbox_messages i WHERE i.message_id = o.id::text)"
+                ) == 0,
+            "every answer is handled"
         );
 
     /// <summary>Delivers the first alarm that waits, and waits until it is handled.</summary>

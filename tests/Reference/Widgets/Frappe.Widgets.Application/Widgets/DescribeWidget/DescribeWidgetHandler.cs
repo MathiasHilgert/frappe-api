@@ -21,11 +21,12 @@ internal sealed class DescribeWidgetHandler(
         if (widget is null)
             return WidgetErrors.NotFound(command.WidgetId);
 
+        var before = widget.Description;
         var described = widget.Describe(command.Description);
         if (described.IsFailure)
             return described;
 
-        await translator.AskAsync(widget, cancellationToken);
+        await translator.AskAsync(widget, before, cancellationToken);
         await cache.InvalidateAsync(WidgetLabelCache.KeyOf(keys, command.WidgetId), cancellationToken);
         return Result.Success;
     }

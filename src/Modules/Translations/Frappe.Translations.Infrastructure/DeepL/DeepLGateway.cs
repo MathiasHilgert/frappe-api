@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using System.Net;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using Frappe.Platform.Domain;
 using Frappe.Translations.Application.Ports;
@@ -28,6 +29,12 @@ internal sealed partial class DeepLGateway(
     /// <summary>The quota of the account is used up.</summary>
     private const HttpStatusCode QuotaUsedUp = (HttpStatusCode)456;
 
+    /// <summary>A letter goes as it is: written as an escape it takes up to six times its room, and a call has a limit.</summary>
+    private static readonly JsonSerializerOptions Sent = new(JsonSerializerOptions.Web)
+    {
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
+
     /// <summary>
     /// The languages of the catalogue, as DeepL calls them. It gives no Spanish of Argentina: its reader understands the
     /// general one.
@@ -54,7 +61,10 @@ internal sealed partial class DeepLGateway(
     {
         ArgumentNullException.ThrowIfNull(request);
         if (string.IsNullOrEmpty(options.Value.ApiKey))
+        {
+            Log.NoKey(logger);
             return ProviderAnswer.Failed(FailureReason.Unavailable);
+        }
 
         using var message = Message(HttpMethod.Post, "v2/translate");
         using var limited = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -68,7 +78,8 @@ internal sealed partial class DeepLGateway(
                     request.From.Language.ToUpperInvariant(),
                     Targets[request.To],
                     $"{string.Join(". ", request.Context.Surrounding.Prepend(request.Context.Kind))}."
-                )
+                ),
+                options: Sent
             );
             using var response = await client.SendAsync(message, limited.Token);
             return await ReadAsync(response, request.Texts.Count, limited.Token);
@@ -135,8 +146,9 @@ internal sealed partial class DeepLGateway(
             if (translated.Length == texts)
                 return ProviderAnswer.Of(translated);
 
-            Log.OutOfReach(logger, nameof(JsonException));
-            return ProviderAnswer.Failed(FailureReason.Unavailable);
+            // It is paid already, and asking again would pay for the same.
+            Log.Rejected(logger, (int)response.StatusCode, trace);
+            return ProviderAnswer.Failed(FailureReason.Rejected);
         }
 
         var status = (int)response.StatusCode;
@@ -156,13 +168,16 @@ internal sealed partial class DeepLGateway(
 
     private static partial class Log
     {
+        [LoggerMessage(LogLevel.Warning, "Nothing is translated: DeepL has no key")]
+        public static partial void NoKey(ILogger logger);
+
         [LoggerMessage(LogLevel.Warning, "DeepL did not answer ({Kind})")]
         public static partial void OutOfReach(ILogger logger, string kind);
 
         [LoggerMessage(LogLevel.Warning, "DeepL answered {Status} (call {Trace})")]
         public static partial void Busy(ILogger logger, int status, string? trace);
 
-        [LoggerMessage(LogLevel.Warning, "DeepL does not take a text: it answered {Status} (call {Trace})")]
+        [LoggerMessage(LogLevel.Warning, "DeepL gives no translation of a text: it answered {Status} (call {Trace})")]
         public static partial void Rejected(ILogger logger, int status, string? trace);
 
         [LoggerMessage(

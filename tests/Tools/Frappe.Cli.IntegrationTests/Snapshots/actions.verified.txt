@@ -59,6 +59,7 @@ translations.check_balance: change
 translations.queue_request: change
 translations.run_request: change
 translations.translate_now: change
+translations.wake_requests: change
 widgets.abandon_calibration: change
 widgets.accept_translations: change
 widgets.announce_material_price: change

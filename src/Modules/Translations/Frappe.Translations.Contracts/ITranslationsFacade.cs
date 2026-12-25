@@ -19,7 +19,7 @@ public interface ITranslationsFacade
     /// no unit of work open, from a handler marked <c>[ExternalEffect]</c>: it throws otherwise.
     /// </summary>
     /// <param name="sourceLanguage">The language the texts are written in. It is never guessed.</param>
-    /// <param name="targetLanguages">To which languages; every one there is when none is named.</param>
+    /// <param name="targetLanguages">To which languages; <see langword="null"/> is every one there is.</param>
     /// <param name="texts">The texts, each with what it is and what surrounds it.</param>
     /// <param name="cancellationToken">Cancels the wait.</param>
     ValueTask<Result<IReadOnlyList<LanguageTranslation>>> TranslateAsync(

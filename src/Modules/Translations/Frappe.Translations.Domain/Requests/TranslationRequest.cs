@@ -132,6 +132,12 @@ internal sealed class TranslationRequest : AggregateRoot<TranslationRequestId>
         return DueAt;
     }
 
+    /// <summary>
+    /// Is due again now: it should have been translated a while ago and nobody did, so what had to wake the module was
+    /// lost.
+    /// </summary>
+    public void Wake(DateTimeOffset now) => DueAt = now;
+
     private void Start(Asked asked, RequestTimes times, DateTimeOffset now)
     {
         AskedAs = asked.As;

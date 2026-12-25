@@ -12,6 +12,17 @@ internal sealed class TranslationRequestRepository(TranslationsDbContext context
     public Task<TranslationRequest?> FindAsync(RequestSubject subject, CancellationToken cancellationToken) =>
         context.Requests.FirstOrDefaultAsync(request => request.Subject == subject, cancellationToken);
 
+    public async Task<IReadOnlyList<TranslationRequest>> ListDueBeforeAsync(
+        DateTimeOffset moment,
+        int limit,
+        CancellationToken cancellationToken
+    ) =>
+        await context
+            .Requests.Where(request => request.DueAt < moment)
+            .OrderBy(request => request.DueAt)
+            .Take(limit)
+            .ToListAsync(cancellationToken);
+
     public void Add(TranslationRequest request) => context.Requests.Add(request);
 
     public void Remove(TranslationRequest request) => context.Requests.Remove(request);

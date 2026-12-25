@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Frappe.Translations.Infrastructure.Persistence.Migrations;
 
 [DbContext(typeof(TranslationsDbContext))]
-[Migration("20261225220157_Requests")]
-partial class _20261225220157_Requests
+[Migration("20261225224111_Requests")]
+partial class _20261225224111_Requests
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -295,6 +295,9 @@ partial class _20261225220157_Requests
 
                 b.HasKey("Id")
                     .HasName("pk_requests");
+
+                b.HasIndex("DueAt")
+                    .HasDatabaseName("ix_requests_due_at");
 
                 b.HasIndex("TenantId", "Subject")
                     .IsUnique()

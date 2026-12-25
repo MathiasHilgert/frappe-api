@@ -24,6 +24,9 @@
   <data name="action.translate_now" xml:space="preserve">
     <value>Translate texts now</value>
   </data>
+  <data name="action.wake_requests" xml:space="preserve">
+    <value>Wake the texts nobody translated</value>
+  </data>
   <data name="resource.translation_request" xml:space="preserve">
     <value>Texts waiting to be translated</value>
   </data>

@@ -15,6 +15,7 @@ namespace Frappe.Translations.IntegrationTests;
 [ClassDataSource<TranslationsApp>(Shared = SharedType.PerTestSession), NotInParallel(nameof(RequestTests))]
 public sealed class RequestTests(TranslationsApp app)
 {
+    private const string WakeRequests = "translations.wake_requests";
     private const string Due = "frappe.translations._internal.request.due";
     private const string Told = "frappe.translations.texts.translated.v1";
     private const string Failed = "frappe.translations.texts.failed.v1";
@@ -156,6 +157,41 @@ public sealed class RequestTests(TranslationsApp app)
     }
 
     [Test]
+    public async Task RequestWhoseAlarmWasLost_IsWokenByTheJob_AndOneThatIsNotLateIsLeft()
+    {
+        var tenant = await app.NewTenantAsync();
+        await QueueAsync(tenant, Text(), revision: 1, "en");
+        // A tick is always past when its job runs: one of the future would leave the alarm waiting for it.
+        var tick = app.Services.GetRequiredService<TimeProvider>().GetUtcNow().AddMinutes(-5);
+
+        await app.Launcher.RunAsync(WakeRequests, tick, CancellationToken.None);
+        var notLate = await AlarmsAsync(tenant);
+        await app.ExecuteAsOwnerAsync(
+            $"SET app.tenant_id = '{tenant}'; UPDATE translations.requests SET due_at = now() - interval '2 hours'"
+        );
+        await app.Launcher.RunAsync(WakeRequests, tick.AddMinutes(1), CancellationToken.None);
+        await app.Launcher.RunAsync(WakeRequests, tick.AddMinutes(2), CancellationToken.None);
+
+        // The new alarm is due at once, and it is one: the request is no longer late when the job looks again.
+        await FrappeApp.WaitUntilAsync(async () => await CountAsync(tenant) == 0, "the request is settled");
+        await Assert.That(notLate).IsEqualTo(1);
+        await Assert.That(await AlarmsAsync(tenant)).IsEqualTo(2);
+        await Assert.That((await EventsAsync(tenant, Told)).Count).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task RequestForNoLanguage_WithdrawsTheOneThatWaits()
+    {
+        var tenant = await app.NewTenantAsync();
+        await QueueAsync(tenant, Text(), revision: 1, "en");
+
+        await SendAsync(tenant, Text(), revision: 2, []);
+
+        await Assert.That(await CountAsync(tenant)).IsEqualTo(0);
+        await Assert.That(await EventsAsync(tenant, Failed)).IsEmpty();
+    }
+
+    [Test]
     public async Task RequestOfOneBusiness_TakesNoPlaceOfAnothers()
     {
         var one = await app.NewTenantAsync();
@@ -170,7 +206,15 @@ public sealed class RequestTests(TranslationsApp app)
 
     private static string Text() => $"Entrada {Guid.NewGuid():N}";
 
-    private async Task QueueAsync(TenantId tenant, string text, long revision, params string[] languages)
+    private Task QueueAsync(TenantId tenant, string text, long revision, params string[] languages) =>
+        SendAsync(
+            tenant,
+            text,
+            revision,
+            languages.Length == 0 ? null : [.. languages.Select(tag => Locale.Create(tag).Value)]
+        );
+
+    private async Task SendAsync(TenantId tenant, string text, long revision, IReadOnlyList<Locale>? languages)
     {
         SourceText source = new(
             "name",
@@ -184,7 +228,7 @@ public sealed class RequestTests(TranslationsApp app)
                     new(Guid.CreateVersion7()),
                     new(revision),
                     TextBatch.Create(Locale.Create("es").Value, [source], new(50, 64 * 1024)).Value,
-                    languages.Length == 0 ? null : [.. languages.Select(tag => Locale.Create(tag).Value)]
+                    languages
                 )
             );
         await Assert.That(outcome.Status).IsEqualTo(TriggerStatus.Succeeded);
@@ -213,6 +257,11 @@ public sealed class RequestTests(TranslationsApp app)
             "the alarm is handled"
         );
     }
+
+    private async Task<long> AlarmsAsync(TenantId tenant) =>
+        await app.ScalarAsOwnerAsync<long>(
+            $"SELECT count(*) FROM translations.outbox_messages WHERE tenant_id = '{tenant}' AND subject = '{Due}'"
+        );
 
     private Task TakenUntilAsync(TenantId tenant, string moment) =>
         app.ExecuteAsOwnerAsync(

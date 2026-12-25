@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Frappe.Translations.Infrastructure.Persistence.Migrations;
 
 /// <inheritdoc />
-internal sealed partial class _20261225220157_Requests : Migration
+internal sealed partial class _20261225224111_Requests : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -59,6 +59,12 @@ internal sealed partial class _20261225220157_Requests : Migration
                     principalColumn: "id",
                     onDelete: ReferentialAction.Cascade);
             });
+
+        migrationBuilder.CreateIndex(
+            name: "ix_requests_due_at",
+            schema: "translations",
+            table: "requests",
+            column: "due_at");
 
         migrationBuilder.CreateIndex(
             name: "ux_requests_subject",

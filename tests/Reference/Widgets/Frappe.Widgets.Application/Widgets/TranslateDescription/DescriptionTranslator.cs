@@ -6,7 +6,7 @@ using Frappe.Widgets.Domain.Widgets;
 
 namespace Frappe.Widgets.Application.Widgets.TranslateDescription;
 
-/// <summary>Asks for what a description lacks, when it is translated on its own. Every change of it calls this.</summary>
+/// <summary>Keeps what is asked for a description up to date with it. Every change of it calls this.</summary>
 internal sealed class DescriptionTranslator(ITranslationsFacade translations, IMessageSender sender)
 {
     /// <summary>What tells the descriptions from every other text of the platform.</summary>
@@ -18,17 +18,26 @@ internal sealed class DescriptionTranslator(ITranslationsFacade translations, IM
             ? new WidgetId(id)
             : null;
 
-    public async ValueTask AskAsync(Widget widget, CancellationToken cancellationToken)
+    /// <summary>
+    /// Asks for what the description lacks now, in place of what it asked for before. Nothing is asked when nothing
+    /// changed: the version of the widget does not grow then, and the next change would come with the same one.
+    /// </summary>
+    public async ValueTask AskAsync(Widget widget, TranslatedText? before, CancellationToken cancellationToken)
     {
-        if (widget.Description is not { Mode: TranslationMode.Automatic } text)
+        if (widget.Description is not { } text || text == before)
             return;
 
-        var languages = await translations.ListLanguagesAsync(text.Language.Value, cancellationToken);
-        var missing = text.MissingFrom(languages.Value.Select(tag => Locale.Create(tag).Value));
-        if (missing.Count == 0)
+        IReadOnlyList<Locale> missing = [];
+        if (text.Mode == TranslationMode.Automatic)
+        {
+            var languages = await translations.ListLanguagesAsync(text.Language.Value, cancellationToken);
+            missing = text.MissingFrom(languages.Value.Select(tag => Locale.Create(tag).Value));
+        }
+
+        // With no language it withdraws what may still wait, so that nobody pays for it.
+        if (missing.Count == 0 && before?.Mode != TranslationMode.Automatic)
             return;
 
-        // The version grows with each change that is kept, and that is all a revision has to do.
         sender.Send(
             new TranslateTextsV1(
                 Guid.CreateVersion7(),
