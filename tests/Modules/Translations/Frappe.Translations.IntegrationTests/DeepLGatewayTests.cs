@@ -19,7 +19,7 @@ public sealed class DeepLGatewayTests
     [Arguments(413, "Rejected")]
     [Arguments(401, "Unavailable")]
     [Arguments(403, "Unavailable")]
-    [Arguments(429, "Unavailable")]
+    [Arguments(429, "Busy")]
     [Arguments(456, "Unavailable")]
     [Arguments(500, "Unavailable")]
     [Arguments(529, "Unavailable")]

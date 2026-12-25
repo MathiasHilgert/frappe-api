@@ -131,6 +131,24 @@ public sealed class TranslationRequestTests
     }
 
     [Test]
+    public async Task WaitingForRoom_IsNoFailedTry_AndIsNeverLong()
+    {
+        var request = Queue(revision: 1, English);
+        var room = TimeSpan.FromSeconds(12);
+        for (var turn = 0; turn < 20; turn++)
+        {
+            request.Take(Times, Now);
+            request.Release(English);
+            var wait = request.WaitForRoom(room, Now)!.Value - Now;
+            await Assert.That(wait).IsBetween(room, room + TimeSpan.FromSeconds(30));
+        }
+
+        await Assert.That(request.Attempts).IsEqualTo(0);
+        await Assert.That(request.WaitForRoom(room, request.GivesUpAt)).IsNull();
+        await Assert.That(request.IsSettled).IsTrue();
+    }
+
+    [Test]
     public async Task WhenItsTimeEnds_EveryLanguageLeftIsGivenUp()
     {
         var request = Queue(revision: 1, English, German);

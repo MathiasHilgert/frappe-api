@@ -180,15 +180,43 @@ public sealed class RequestTests(TranslationsApp app)
     }
 
     [Test]
-    public async Task RequestForNoLanguage_WithdrawsTheOneThatWaits()
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task RequestForNoLanguage_WithdrawsTheOther_WhicheverArrivesFirst(bool isInOrder)
     {
         var tenant = await app.NewTenantAsync();
+        var text = Text();
+        if (isInOrder)
+            await QueueAsync(tenant, text, revision: 1, "en");
+
+        await SendAsync(tenant, text, revision: 2, []);
+        if (!isInOrder)
+            await QueueAsync(tenant, text, revision: 1, "en");
+
+        while (await CountAsync(tenant) > 0)
+            await FireAsync(tenant);
+
+        await Assert.That(app.DeepL.CallsOf(text)).IsEmpty();
+        await Assert.That(await EventsAsync(tenant, Told)).IsEmpty();
+        await Assert.That(await EventsAsync(tenant, Failed)).IsEmpty();
+    }
+
+    [Test]
+    public async Task ProviderWithNoRoom_IsAskedAgainSoon_AndItIsNoFailedTry()
+    {
+        var tenant = await app.NewTenantAsync();
+        app.DeepL.Answers = HttpStatusCode.TooManyRequests;
         await QueueAsync(tenant, Text(), revision: 1, "en");
 
-        await SendAsync(tenant, Text(), revision: 2, []);
+        await FireAsync(tenant);
 
-        await Assert.That(await CountAsync(tenant)).IsEqualTo(0);
-        await Assert.That(await EventsAsync(tenant, Failed)).IsEmpty();
+        await Assert
+            .That(
+                await app.ScalarAsOwnerAsync<string>(
+                    $"SELECT concat_ws(' ', attempts, due_at BETWEEN now() + interval '20 seconds' AND now() + interval '61 seconds') FROM translations.requests WHERE tenant_id = '{tenant}'"
+                )
+            )
+            .IsEqualTo("0 t");
     }
 
     [Test]

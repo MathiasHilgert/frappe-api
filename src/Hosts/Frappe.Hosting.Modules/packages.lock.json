@@ -393,6 +393,7 @@
       "frappe.translations.infrastructure": {
         "type": "Project",
         "dependencies": {
+          "Frappe.Platform.Caching": "[1.0.0, )",
           "Frappe.Platform.Modules": "[1.0.0, )",
           "Frappe.Platform.Persistence": "[1.0.0, )",
           "Frappe.Translations.Application": "[1.0.0, )",

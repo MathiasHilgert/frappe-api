@@ -13,6 +13,7 @@ namespace Frappe.Translations.Application.Texts;
 /// </summary>
 internal sealed class TranslationDesk(
     ITranslationProvider provider,
+    ICallAllowance allowance,
     IContentMemory memory,
     TranslationSettings settings,
     IAfterCommit afterCommit,
@@ -34,6 +35,7 @@ internal sealed class TranslationDesk(
     /// <summary>Translates to every language asked for, and gives up what is not there within the time.</summary>
     public async Task<IReadOnlyList<LanguageOutcome>> TranslateAsync(
         Asker asker,
+        Haste haste,
         TextBatch batch,
         IReadOnlyList<Locale> languages,
         TimeSpan patience,
@@ -59,7 +61,7 @@ internal sealed class TranslationDesk(
             work,
             new ParallelOptions { MaxDegreeOfParallelism = CallsAtOnce, CancellationToken = cancellationToken },
             async (one, _) =>
-                parts.Add(await TranslateAsync(asker, batch.Language, one.Language, one.Texts, limited.Token))
+                parts.Add(await TranslateAsync(asker, haste, batch.Language, one.Language, one.Texts, limited.Token))
         );
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -88,18 +90,16 @@ internal sealed class TranslationDesk(
                 Failure: null
             );
 
-        // What the provider refuses it refuses tomorrow too: waiting for the rest would change nothing.
-        var isRefused = failed.Exists(part => part.Failure == FailureReason.Rejected);
-        return new(
-            language,
-            Nothing,
-            isRefused ? FailureReason.Rejected : FailureReason.Unavailable,
-            failed.Max(part => part.RetryAfter)
-        );
+        // What the provider refuses it refuses tomorrow too: waiting for the rest would change nothing. And what is only
+        // waiting for room has not failed, unless something else did.
+        FailureReason[] worst = [FailureReason.Rejected, FailureReason.Unavailable, FailureReason.Busy];
+        var reason = worst.First(one => failed.Exists(part => part.Failure == one));
+        return new(language, Nothing, reason, failed.Max(part => part.RetryAfter));
     }
 
     private async Task<LanguageOutcome> TranslateAsync(
         Asker asker,
+        Haste haste,
         Locale from,
         Locale to,
         IGrouping<TextContext, SourceText> group,
@@ -123,6 +123,9 @@ internal sealed class TranslationDesk(
 
             if (missing.Count == 0)
                 return new(to, found, Failure: null);
+
+            if (await allowance.TakeAsync(haste, limited) is { } wait)
+                return new(to, Nothing, FailureReason.Busy, wait);
 
             ProviderRequest request = new(from, to, group.Key, [.. missing.Select(text => text.Text.Value)]);
             var started = time.GetTimestamp();

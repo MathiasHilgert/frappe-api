@@ -26,6 +26,16 @@ internal sealed class DeepLOptions : GatewayOptions, IValidatableObject
     [Range(typeof(TimeSpan), "00:00:00.100", "00:01:00")]
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(10);
 
+    /// <summary>
+    /// The most calls in <see cref="CallsWindow"/>, of every process together. On 2026-12-25 a free account took some 55 at
+    /// once and then refused all for up to half a minute, and took 68 a minute for as long as they came one by one.
+    /// </summary>
+    [Range(1, 100_000)]
+    public int Calls { get; set; } = 35;
+
+    [Range(typeof(TimeSpan), "00:00:01", "01:00:00")]
+    public TimeSpan CallsWindow { get; set; } = TimeSpan.FromSeconds(30);
+
     /// <summary>The address goes with the key, so nobody has to write it.</summary>
     public void CompleteAddress() =>
         BaseAddress ??= ApiKey?.EndsWith(FreeKeyEnd, StringComparison.Ordinal) == true ? Free : Paid;

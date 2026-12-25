@@ -22,21 +22,15 @@ internal sealed class QueueRequestHandler(
         var waiting = await requests.FindAsync(command.Subject, cancellationToken);
         if (waiting is null)
         {
-            // With no language there is nothing to wait for, and nothing to tell.
-            if (languages.Count == 0)
-                return Result.Success;
-
+            // One that asks for no language is kept too, until its minute ends: it may have arrived before the one it
+            // withdraws, which then finds a higher revision in its place.
             waiting = TranslationRequest.Queue(command.Subject, asked, settings.Times, now);
             requests.Add(waiting);
         }
         else if (!waiting.Replace(asked, settings.Times, now))
             return Result.Success;
 
-        if (waiting.IsSettled)
-            requests.Remove(waiting);
-        else
-            alarm.Set(waiting);
-
+        alarm.Set(waiting);
         return Result.Success;
     }
 }

@@ -88,7 +88,7 @@ internal sealed partial class DeepLGateway(
         catch (Exception failure) when (!cancellationToken.IsCancellationRequested)
 #pragma warning restore CA1031
         {
-            Log.OutOfReach(logger, failure is OperationCanceledException ? "Timeout" : failure.GetType().Name);
+            Log.OutOfReach(logger, KindOf(failure));
             return ProviderAnswer.Failed(FailureReason.Unavailable);
         }
     }
@@ -113,11 +113,20 @@ internal sealed partial class DeepLGateway(
         catch (Exception failure) when (!cancellationToken.IsCancellationRequested)
 #pragma warning restore CA1031
         {
-            Log.OutOfReach(logger, failure is OperationCanceledException ? "Timeout" : failure.GetType().Name);
+            Log.OutOfReach(logger, KindOf(failure));
         }
 
         return null;
     }
+
+    /// <summary>What went wrong with a call, without a word of it: the name was not found, the connection was refused.</summary>
+    private static string KindOf(Exception failure) =>
+        failure switch
+        {
+            OperationCanceledException => "Timeout",
+            HttpRequestException request => request.HttpRequestError.ToString(),
+            _ => failure.GetType().Name,
+        };
 
     private static string? TraceOf(HttpResponseMessage response) =>
         response.Headers.TryGetValues(TraceHeader, out var values) ? values.FirstOrDefault() : null;
@@ -160,6 +169,12 @@ internal sealed partial class DeepLGateway(
             case HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or QuotaUsedUp:
                 Log.NeedsAPerson(logger, status, trace);
                 return ProviderAnswer.Failed(FailureReason.Unavailable);
+            case HttpStatusCode.TooManyRequests:
+                Log.Busy(logger, status, trace);
+                return ProviderAnswer.Failed(
+                    FailureReason.Busy,
+                    response.Headers.RetryAfter?.Delta ?? options.Value.CallsWindow
+                );
             default:
                 Log.Busy(logger, status, trace);
                 return ProviderAnswer.Failed(FailureReason.Unavailable, response.Headers.RetryAfter?.Delta);

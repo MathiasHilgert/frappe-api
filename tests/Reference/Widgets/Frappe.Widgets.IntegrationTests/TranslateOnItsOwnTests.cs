@@ -81,8 +81,15 @@ public sealed class TranslateOnItsOwnTests(WidgetsApp app)
         using var _ = client;
 
         using var changed = await DescribeAsync(client, id, text, mode);
-        await FrappeApp.WaitUntilAsync(async () => await WaitingAsync(tenant) == 0, "nothing waits");
-        await FireAsync(tenant);
+        await FrappeApp.WaitUntilAsync(
+            async () =>
+                await app.ScalarAsOwnerAsync<long>(
+                    $"SELECT count(*) FROM translations.request_languages WHERE tenant_id = '{tenant}'"
+                ) == 0,
+            "no language waits"
+        );
+        while (await WaitingAsync(tenant) > 0)
+            await FireAsync(tenant);
 
         await Assert.That(app.Translator.AskedOf(text)).IsEmpty();
         await Assert.That(Seen(await DescriptionAsync(client, id))).IsEmpty();

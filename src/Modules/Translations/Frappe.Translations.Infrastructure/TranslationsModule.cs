@@ -53,5 +53,6 @@ public sealed class TranslationsModule : IModule
             .Services.AddHttpClient(nameof(ITranslationProvider))
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
         module.AskOnce<ITranslationProvider>();
+        module.Services.TryAddScoped<ICallAllowance, DeepLAllowance>();
     }
 }

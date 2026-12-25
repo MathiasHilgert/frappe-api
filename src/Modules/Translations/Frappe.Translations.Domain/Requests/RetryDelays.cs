@@ -13,6 +13,13 @@ internal static class RetryDelays
 
     private static readonly TimeSpan Longest = TimeSpan.FromHours(1);
 
+    private static readonly TimeSpan Room = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// The wait for room to call: what was told, and up to half a minute more, so all that wait do not come back at once.
+    /// </summary>
+    public static TimeSpan ForRoom(TimeSpan told, byte seed) => told + (Room * seed / byte.MaxValue);
+
     /// <summary>The wait after one more try with no answer.</summary>
     /// <param name="attempt">Which one failed: 1 is the first.</param>
     /// <param name="seed">

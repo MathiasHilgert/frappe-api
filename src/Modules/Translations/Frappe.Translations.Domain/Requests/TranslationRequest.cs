@@ -45,6 +45,9 @@ internal sealed class TranslationRequest : AggregateRoot<TranslationRequestId>
 
     public bool IsSettled => _languages.Count == 0;
 
+    /// <summary>A number of the request alone, to move its times apart from those of the others.</summary>
+    private byte Seed => Id.Value.ToByteArray()[^1];
+
     public static TranslationRequest Queue(RequestSubject subject, Asked asked, RequestTimes times, DateTimeOffset now)
     {
         var request = new TranslationRequest(TranslationRequestId.New(), subject);
@@ -106,11 +109,38 @@ internal sealed class TranslationRequest : AggregateRoot<TranslationRequestId>
     public void Release(Locale language) => _languages.Find(one => one.Language == language)?.Release();
 
     /// <summary>
-    /// Says when to ask again for what is left, or gives it up when its time ended. None when there is nothing left.
+    /// Says when to ask again for what nobody answered, later each time, or gives it up when its time ended. None when
+    /// there is nothing left.
     /// </summary>
     /// <param name="atLeast">What the provider asked to wait, when it said it.</param>
     /// <param name="now">Now.</param>
-    public DateTimeOffset? AskAgain(TimeSpan? atLeast, DateTimeOffset now)
+    public DateTimeOffset? AskAgain(TimeSpan? atLeast, DateTimeOffset now) =>
+        Next(
+            () =>
+            {
+                Attempts++;
+                var delay = RetryDelays.After(Attempts, Seed);
+                return atLeast > delay ? atLeast.Value : delay;
+            },
+            now
+        );
+
+    /// <summary>
+    /// Says when to ask again for what there was no room for. It is no failed try, so the next one is not further away for
+    /// it: many texts that come at once are translated one after another.
+    /// </summary>
+    /// <param name="room">How long until there is room.</param>
+    /// <param name="now">Now.</param>
+    public DateTimeOffset? WaitForRoom(TimeSpan room, DateTimeOffset now) =>
+        Next(() => RetryDelays.ForRoom(room, Seed), now);
+
+    /// <summary>
+    /// Is due again now: it should have been translated a while ago and nobody did, so what had to wake the module was
+    /// lost.
+    /// </summary>
+    public void Wake(DateTimeOffset now) => DueAt = now;
+
+    private DateTimeOffset? Next(Func<TimeSpan> delay, DateTimeOffset now)
     {
         if (now >= GivesUpAt)
         {
@@ -125,18 +155,10 @@ internal sealed class TranslationRequest : AggregateRoot<TranslationRequestId>
         if (_languages.TrueForAll(one => one.TakenUntil > now))
             return DueAt = _languages.Min(one => one.TakenUntil!.Value);
 
-        Attempts++;
-        var delay = RetryDelays.After(Attempts, Id.Value.ToByteArray()[^1]);
-        var next = now + (atLeast > delay ? atLeast.Value : delay);
+        var next = now + delay();
         DueAt = next < GivesUpAt ? next : GivesUpAt;
         return DueAt;
     }
-
-    /// <summary>
-    /// Is due again now: it should have been translated a while ago and nobody did, so what had to wake the module was
-    /// lost.
-    /// </summary>
-    public void Wake(DateTimeOffset now) => DueAt = now;
 
     private void Start(Asked asked, RequestTimes times, DateTimeOffset now)
     {

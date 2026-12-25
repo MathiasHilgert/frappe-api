@@ -41,18 +41,27 @@ internal sealed class RunRequestHandler(
             return taken.Error;
 
         TimeSpan? atLeast = null;
+        var hasFailed = false;
         if (taken.Value is { } work)
         {
             // All are asked before the first is told: telling opens a transaction, and nobody asks inside one.
             List<Task<IReadOnlyList<LanguageOutcome>>> asked =
             [
                 .. work.Languages.Select(language =>
-                    desk.TranslateAsync(work.Asker, work.Batch, [language], settings.Times.Lease / 2, cancellationToken)
+                    desk.TranslateAsync(
+                        work.Asker,
+                        Haste.Later,
+                        work.Batch,
+                        [language],
+                        settings.Times.Lease / 2,
+                        cancellationToken
+                    )
                 ),
             ];
             await foreach (var ready in Task.WhenEach(asked).WithCancellation(cancellationToken))
             {
                 var outcome = (await ready)[0];
+                hasFailed |= outcome.Failure is FailureReason.Unavailable;
                 if (outcome.RetryAfter > (atLeast ?? TimeSpan.Zero))
                     atLeast = outcome.RetryAfter;
 
@@ -67,7 +76,7 @@ internal sealed class RunRequestHandler(
         }
 
         return await unitOfWork.RunAsync(
-            token => EndAsync(command, atLeast, token),
+            token => EndAsync(command, hasFailed ? null : atLeast, atLeast, token),
             writesInbox: true,
             cancellationToken
         );
@@ -101,7 +110,7 @@ internal sealed class RunRequestHandler(
             case null:
                 request.Tell(outcome.Language, outcome.Texts);
                 break;
-            case FailureReason.Unavailable:
+            case FailureReason.Unavailable or FailureReason.Busy:
                 request.Release(outcome.Language);
                 break;
             case { } reason:
@@ -109,7 +118,7 @@ internal sealed class RunRequestHandler(
                 break;
         }
 
-        if (outcome.Failure is not FailureReason.Unavailable)
+        if (outcome.Failure is not (FailureReason.Unavailable or FailureReason.Busy))
             Settled(request, outcome.Failure);
 
         if (request.IsSettled)
@@ -118,7 +127,17 @@ internal sealed class RunRequestHandler(
         return Result.Success;
     }
 
-    private async ValueTask<Result> EndAsync(RunRequest command, TimeSpan? atLeast, CancellationToken cancellationToken)
+    /// <summary>Sets when to ask again, if anything is left.</summary>
+    /// <param name="command">The request.</param>
+    /// <param name="room">How long until there is room, when that is all there was to wait for.</param>
+    /// <param name="atLeast">What the provider asked to wait.</param>
+    /// <param name="cancellationToken">Cancels the work.</param>
+    private async ValueTask<Result> EndAsync(
+        RunRequest command,
+        TimeSpan? room,
+        TimeSpan? atLeast,
+        CancellationToken cancellationToken
+    )
     {
         var request = await FindAsync(command, cancellationToken);
         if (request is null)
@@ -127,7 +146,8 @@ internal sealed class RunRequestHandler(
         var now = time.GetUtcNow();
         var isLate = now - request.AskedAt > LateAfter;
         var left = request.Languages.Count;
-        if (request.AskAgain(atLeast, now) is null)
+        var next = room is { } wait ? request.WaitForRoom(wait, now) : request.AskAgain(atLeast, now);
+        if (next is null)
         {
             requests.Remove(request);
             for (var language = 0; language < left; language++)
