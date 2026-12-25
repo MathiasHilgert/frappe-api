@@ -29,6 +29,7 @@ internal static class AuditFields
         typeof(DateTimeOffset),
         typeof(TimeSpan),
         typeof(LocalizedText),
+        typeof(TranslatedText),
     ];
 
     /// <summary>Whether the audit records an entity on its own: what an aggregate owns is part of it.</summary>

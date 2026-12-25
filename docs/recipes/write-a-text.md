@@ -1,7 +1,9 @@
 # Write a text of the system
 
 A text of the system is one the code says: the title of an error, a mail, a fixed label. What a business writes, such as
-the name of a dish, is not one: it is a `LocalizedText` in the database.
+the name of a dish, is not one: it is a `TranslatedText` in the database, with its original, who wrote each translation
+and whether it is outdated. Copy the description of a widget, in `tests/Reference/Widgets`. A catalogue somebody reviewed
+in every language at once, such as countries, is a `LocalizedText`.
 
 There is no generator. Put the texts next to the class that says them, in files that end in `Texts`:
 

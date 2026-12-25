@@ -36,11 +36,17 @@
   <data name="action.complete_calibration" xml:space="preserve">
     <value>Completar una calibración</value>
   </data>
+  <data name="action.delete_translation" xml:space="preserve">
+    <value>Borrar una traducción de un widget</value>
+  </data>
   <data name="action.describe_widget" xml:space="preserve">
     <value>Describir un widget</value>
   </data>
   <data name="action.enroll_technician" xml:space="preserve">
     <value>Inscribir a un técnico</value>
+  </data>
+  <data name="action.get_description" xml:space="preserve">
+    <value>Ver la descripción de un widget</value>
   </data>
   <data name="action.get_own_technician" xml:space="preserve">
     <value>Ver el técnico propio</value>
@@ -113,6 +119,9 @@
   </data>
   <data name="action.start_revert" xml:space="preserve">
     <value>Empezar a revertir una calibración</value>
+  </data>
+  <data name="action.write_translation" xml:space="preserve">
+    <value>Traducir un widget</value>
   </data>
   <data name="field.widget.contact" xml:space="preserve">
     <value>Contacto</value>

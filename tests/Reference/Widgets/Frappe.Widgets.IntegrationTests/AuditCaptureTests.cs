@@ -111,12 +111,14 @@ public sealed class AuditCaptureTests(WidgetsApp app)
         var tenant = await app.NewTenantAsync();
         var client = app.WidgetsClientFor(tenant);
         var id = await client.AssembleAsync();
-        foreach (var text in (string[])["Round", new string('x', 1100)])
+        foreach (var text in (string[])["Señal", new string('x', 1100)])
         {
-            var description = LocalizedText.Create(
-                new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = text }
+            var description = TranslatedText.Write(
+                Locale.Create("es").Value,
+                TranslatableText.Create(text).Value,
+                TranslationMode.Manual
             );
-            await client.ChangeWidgetAsync(id, widget => widget.Describe(description.Value));
+            await client.ChangeWidgetAsync(id, widget => widget.Describe(description));
         }
 
         var fields = await app.ScalarAsAuditorAsync<string>(
@@ -126,7 +128,7 @@ public sealed class AuditCaptureTests(WidgetsApp app)
         await Assert
             .That(fields)
             .IsEqualTo(
-                """[{"code": "description", "after": {"en": "Round"}}] [{"code": "description", "hidden": "long"}]"""
+                """[{"code": "description", "after": {"mode": "manual", "language": "es", "original": "Señal", "translations": {}}}] [{"code": "description", "hidden": "long"}]"""
             );
     }
 

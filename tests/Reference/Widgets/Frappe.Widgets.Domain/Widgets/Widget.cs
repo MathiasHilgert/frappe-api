@@ -27,8 +27,8 @@ internal sealed class Widget : AggregateRoot<WidgetId>
 
     public PhotoId? Photo { get; private set; }
 
-    /// <summary>What the widget is for, in every language somebody wrote it in.</summary>
-    public LocalizedText? Description { get; private set; }
+    /// <summary>What the widget is for, in the language somebody wrote it in and in those it was translated to.</summary>
+    public TranslatedText? Description { get; private set; }
 
     public IReadOnlyList<WidgetPart> Parts => _parts;
 
@@ -74,12 +74,38 @@ internal sealed class Widget : AggregateRoot<WidgetId>
         return Result.Success;
     }
 
-    public Result Describe(LocalizedText description)
+    /// <summary>Says what it is for. The translations that still stand are kept.</summary>
+    public Result Describe(TranslatedText description)
     {
         if (Status != WidgetStatus.Active)
             return WidgetErrors.NotActive(Id);
 
-        Description = description;
+        Description = description.Keeping(Description);
+        return Result.Success;
+    }
+
+    public Result WriteTranslation(Locale language, TranslatableText text)
+    {
+        if (Status != WidgetStatus.Active)
+            return WidgetErrors.NotActive(Id);
+
+        if (Description is null)
+            return WidgetErrors.NoDescription(Id);
+
+        var translated = Description.TranslateByHand(language, text);
+        if (translated.IsFailure)
+            return translated.Error;
+
+        Description = translated.Value;
+        return Result.Success;
+    }
+
+    public Result DeleteTranslation(Locale language)
+    {
+        if (Status != WidgetStatus.Active)
+            return WidgetErrors.NotActive(Id);
+
+        Description = Description?.Without(language);
         return Result.Success;
     }
 

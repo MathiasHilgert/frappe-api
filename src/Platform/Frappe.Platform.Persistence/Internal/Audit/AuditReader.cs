@@ -345,10 +345,8 @@ internal static class AuditReader
         {
             null => null,
             // A text in several languages is stored as JSON already, with every letter that is not English escaped.
-            string text when column.ClrType == typeof(LocalizedText) => JsonSerializer.SerializeToUtf8Bytes(
-                JsonSerializer.Deserialize<Dictionary<string, string>>(text),
-                Written
-            ),
+            string text when column.ClrType == typeof(LocalizedText) || column.ClrType == typeof(TranslatedText) =>
+                JsonSerializer.SerializeToUtf8Bytes(JsonSerializer.Deserialize<JsonElement>(text), Written),
             _ => JsonSerializer.SerializeToUtf8Bytes(stored, stored.GetType(), Written),
         };
 
@@ -367,6 +365,7 @@ internal static class AuditReader
         var name = Value(root, column) switch
         {
             LocalizedText text => text.For(NameLocale),
+            TranslatedText text => text.For(NameLocale),
             var value => Stored(column, value) as string,
         };
         if (name is null || name.Length <= MaxNameLength)

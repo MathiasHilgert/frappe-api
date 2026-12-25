@@ -7,4 +7,4 @@ using Frappe.Widgets.Domain.Widgets;
 namespace Frappe.Widgets.Application.Widgets.DescribeWidget;
 
 [Permission("widgets.widget.describe")]
-internal sealed record DescribeWidget(WidgetId WidgetId, LocalizedText Description) : ICommand<Result>;
+internal sealed record DescribeWidget(WidgetId WidgetId, TranslatedText Description) : ICommand<Result>;

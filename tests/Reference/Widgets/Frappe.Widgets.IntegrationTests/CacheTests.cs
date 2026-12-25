@@ -1,4 +1,3 @@
-using System.Net;
 using Frappe.Platform.Domain;
 using Frappe.Widgets.Application.Widgets.DescribeWidget;
 using Frappe.Widgets.Application.Widgets.GetWidgetLabel;
@@ -87,25 +86,10 @@ public sealed class CacheTests(WidgetsApp app)
         await Assert.That(outcome.Value!.Error.Code).IsEqualTo(WidgetErrors.NotFoundCode);
     }
 
-    [Test]
-    public async Task Description_WithAnInvalidLocale_IsRefusedByField()
-    {
-        var tenant = await app.NewTenantAsync();
-        var id = await app.WidgetsClientFor(tenant).AssembleAsync();
-        using var client = app.HttpFor(tenant, WidgetsClient.Permissions);
-
-        using var refused = await client.PutAsJsonAsync(
-            new Uri($"widgets/{id.Value}/description", UriKind.Relative),
-            new { description = new Dictionary<string, string>(StringComparer.Ordinal) { ["es_AR"] = "Gira" } }
-        );
-
-        await Assert.That(refused.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
-        await Assert.That(await refused.Content.ReadAsStringAsync()).Contains(LocalizedText.LocaleInvalidCode);
-    }
-
-    private static LocalizedText Text(string english, string spanish) =>
-        LocalizedText
-            .Create(new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = english, ["es"] = spanish })
+    private static TranslatedText Text(string english, string spanish) =>
+        TranslatedText
+            .Write(Locale.Create("en").Value, TranslatableText.Create(english).Value, TranslationMode.Manual)
+            .TranslateByHand(Locale.Create("es").Value, TranslatableText.Create(spanish).Value)
             .Value;
 
     private static async Task DescribeAsync(FrappeClient client, WidgetId id, string english, string spanish)
