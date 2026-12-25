@@ -5,6 +5,9 @@ the name of a dish, is not one: it is a `TranslatedText` in the database, with i
 and whether it is outdated. Copy the description of a widget, in `tests/Reference/Widgets`. A catalogue somebody reviewed
 in every language at once, such as countries, is a `LocalizedText`.
 
+What a business writes is read in more languages than the system speaks: take the one of `ICurrentLocale.Reader`, and cache
+it under `CacheKeys.ForReader`. A new language of the catalogue is added to `Localization:Content` in the Api.
+
 There is no generator. Put the texts next to the class that says them, in files that end in `Texts`:
 
 | File | Holds |

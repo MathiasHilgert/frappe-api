@@ -33,6 +33,18 @@ public sealed partial class CacheKeys(ICurrentPrincipal principal, ICurrentLocal
     }
 
     /// <summary>
+    /// The key of a value that holds what a business wrote, in the language of whoever reads it now. Invalidating it drops
+    /// the value in every language, not only in this one.
+    /// </summary>
+    /// <param name="name">What is cached, starting with its module: <c>widgets.label</c>.</param>
+    /// <param name="parts">What tells one value from another: an id, a page, a filter.</param>
+    public CacheKey ForReader(string name, params IReadOnlyList<string> parts)
+    {
+        var family = Build(Tenant(), name, parts);
+        return new($"{family}@{locale.Reader.Value}", family, isGlobal: false);
+    }
+
+    /// <summary>
     /// The key of a value that is the same for every tenant. Only what comes from tables every business reads goes here:
     /// whatever is cached under it is served to every tenant, so never what comes from a private one. So only work that belongs to no tenant creates the value; the
     /// work of a tenant that changed what it copies drops it.

@@ -13,8 +13,10 @@ internal static class LocaleNegotiation
     public static Task RunAsync(HttpContext context, RequestDelegate next)
     {
         var options = context.RequestServices.GetRequiredService<IOptions<LocalizationOptions>>().Value;
+        var accepted = context.Request.GetTypedHeaders().AcceptLanguage;
         var locale = new RequestLocale(
-            Choose(context.Request.GetTypedHeaders().AcceptLanguage, options),
+            Choose(accepted, options.Supported.Prepend(options.Default)),
+            Choose(accepted, options.Content),
             Locale.Create(options.Default).Value
         );
         context.Features.Set(locale);
@@ -30,15 +32,12 @@ internal static class LocaleNegotiation
         return next(context);
     }
 
-    internal static Locale? Choose(IList<StringWithQualityHeaderValue> accepted, LocalizationOptions options)
+    internal static Locale? Choose(IList<StringWithQualityHeaderValue> accepted, IEnumerable<string> tags)
     {
         if (accepted.Count == 0)
             return null;
 
-        Locale[] supported =
-        [
-            .. options.Supported.Prepend(options.Default).Select(tag => Locale.Create(tag).Value).Distinct(),
-        ];
+        Locale[] supported = [.. tags.Select(tag => Locale.Create(tag).Value).Distinct()];
         foreach (
             var range in accepted.Where(range => range.Quality is not 0).OrderByDescending(range => range.Quality ?? 1)
         )

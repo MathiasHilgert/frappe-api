@@ -22,6 +22,26 @@ public sealed class DescriptionTests(WidgetsApp app)
     }
 
     [Test]
+    public async Task Reader_GetsWhatABusinessWroteInTheirLanguage_ThoughTheSystemDoesNotSpeakIt()
+    {
+        var (client, id) = await DescribedAsync("Entrada de la casa");
+        using var _ = client;
+        using var english = await TranslateAsync(client, id, "en", "House starter");
+        using var portuguese = await TranslateAsync(client, id, "pt", "Entrada da casa");
+
+        using var label = await AskAsync(client, Route(id, "label"), "pt-BR, en;q=0.5");
+        using var french = await AskAsync(client, Route(id, "label"), "fr");
+        using var error = await AskAsync(client, Route(WidgetId.New(), "label"), "pt-BR, en;q=0.5");
+
+        await Assert.That(await DescriptionOfAsync(label)).IsEqualTo("Entrada da casa");
+        await Assert.That(label.Content.Headers.ContentLanguage).IsEquivalentTo(["pt"]);
+        // Nobody translated it to French: what was written says more than a language nobody asked for.
+        await Assert.That(await DescriptionOfAsync(french)).IsEqualTo("Entrada de la casa");
+        await Assert.That(french.Content.Headers.ContentLanguage).IsEquivalentTo(["es"]);
+        await Assert.That(error.Content.Headers.ContentLanguage).IsEquivalentTo(["en"]);
+    }
+
+    [Test]
     public async Task ChangeOfTheOriginal_KeepsWhatAPersonTranslated_AndSaysItIsOutdated()
     {
         var (client, id) = await DescribedAsync("Entrada");
@@ -140,9 +160,19 @@ public sealed class DescriptionTests(WidgetsApp app)
 
     private static async Task<string?> LabelAsync(HttpClient client, WidgetId id, string language)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, Route(id, "label"));
-        request.Headers.Add("Accept-Language", language);
-        using var response = await client.SendAsync(request);
+        using var response = await AskAsync(client, Route(id, "label"), language);
+        return await DescriptionOfAsync(response);
+    }
+
+    private static async Task<HttpResponseMessage> AskAsync(HttpClient client, Uri route, string accepted)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, route);
+        request.Headers.Add("Accept-Language", accepted);
+        return await client.SendAsync(request);
+    }
+
+    private static async Task<string?> DescriptionOfAsync(HttpResponseMessage response)
+    {
         var label = await response.Content.ReadFromJsonAsync<JsonElement>();
         return label.GetProperty("description").GetString();
     }

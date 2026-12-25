@@ -44,6 +44,9 @@ public sealed record TriggerInvocation
     /// </summary>
     public Locale? Locale { get; init; }
 
+    /// <summary>The language an HTTP caller reads what a business writes in; with none, it is <see cref="Locale"/>.</summary>
+    public Locale? Reader { get; init; }
+
     /// <summary>When the incoming message was first sent. A replay keeps the moment of the original.</summary>
     public DateTimeOffset? SentAt { get; init; }
 

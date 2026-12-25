@@ -22,6 +22,7 @@ internal sealed partial class ExecutionState(ILogger<ExecutionState> logger)
     private readonly List<Func<CancellationToken, ValueTask>> _afterCommit = [];
     private readonly List<AuditSubject> _subjects = [];
     private ICurrentPrincipal? _principal;
+    private Locale? _reader;
     private Actor? _proved;
     private IDictionary<string, object?> _done = new Dictionary<string, object?>(StringComparer.Ordinal);
 
@@ -78,6 +79,8 @@ internal sealed partial class ExecutionState(ILogger<ExecutionState> logger)
     Locale ICurrentLocale.Locale =>
         Locale ?? throw new InvalidOperationException("No trigger is running, so there is no current locale.");
 
+    Locale ICurrentLocale.Reader => _reader ?? ((ICurrentLocale)this).Locale;
+
     /// <summary>Starts an attempt.</summary>
     /// <param name="invocation">The run.</param>
     /// <param name="operationId">The run, shared by its attempts.</param>
@@ -95,6 +98,7 @@ internal sealed partial class ExecutionState(ILogger<ExecutionState> logger)
         OperationId = operationId;
         Initiator = invocation.Initiator ?? invocation.Principal.Actor.AsInitiator();
         ExpectedVersion = invocation.ExpectedVersion;
+        _reader = invocation.Reader;
     }
 
     public void Because(string reason)

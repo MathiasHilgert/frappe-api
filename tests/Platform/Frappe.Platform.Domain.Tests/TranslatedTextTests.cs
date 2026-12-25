@@ -17,6 +17,9 @@ public sealed class TranslatedTextTests
         var text = ByMachine(Write("Entrada"), English, "Starter");
 
         await Assert.That(text.For(Locale.Create(reader).Value)).IsEqualTo(expected);
+        await Assert
+            .That(text.LanguageFor(Locale.Create(reader).Value))
+            .IsEqualTo(expected is "Starter" ? English : Spanish);
     }
 
     [Test]
@@ -38,6 +41,7 @@ public sealed class TranslatedTextTests
         var original = Write("Le Petit Paris", TranslationMode.Original).Keeping(text);
 
         await Assert.That(original.For(English)).IsEqualTo("Le Petit Paris");
+        await Assert.That(original.LanguageFor(English)).IsEqualTo(Spanish);
     }
 
     [Test]
