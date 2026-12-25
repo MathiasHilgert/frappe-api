@@ -13,22 +13,19 @@ internal sealed record DescriptionResponse(
 ) : IVersioned
 {
     public static DescriptionResponse Of(TranslatedText text, long version) =>
-        new(
-            text.Language.Value,
-            text.Original.Value,
-            text.Mode,
-            [
-                .. text
-                    .Translations.OrderBy(pair => pair.Key.Value, StringComparer.Ordinal)
-                    .Select(pair => new Translation(
-                        pair.Key.Value,
-                        pair.Value.Text,
-                        pair.Value.By,
-                        text.IsOutdated(pair.Key)
-                    )),
-            ],
-            version
-        );
+        new(text.Language.Value, text.Original.Value, text.Mode, TranslationsOf(text), version);
+
+    public static IReadOnlyList<Translation> TranslationsOf(TranslatedText text) =>
+        [
+            .. text
+                .Translations.OrderBy(pair => pair.Key.Value, StringComparer.Ordinal)
+                .Select(pair => new Translation(
+                    pair.Key.Value,
+                    pair.Value.Text,
+                    pair.Value.By,
+                    text.IsOutdated(pair.Key)
+                )),
+        ];
 
     /// <summary>The text in another language.</summary>
     /// <param name="Language">The language it was translated to.</param>

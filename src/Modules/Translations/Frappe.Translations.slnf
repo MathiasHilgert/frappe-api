@@ -1,0 +1,14 @@
+{
+  "solution": {
+    "path": "../../../Frappe.slnx",
+    "projects": [
+      "src/Modules/Translations/Frappe.Translations.Application/Frappe.Translations.Application.csproj",
+      "src/Modules/Translations/Frappe.Translations.Contracts/Frappe.Translations.Contracts.csproj",
+      "src/Modules/Translations/Frappe.Translations.Domain/Frappe.Translations.Domain.csproj",
+      "src/Modules/Translations/Frappe.Translations.Infrastructure/Frappe.Translations.Infrastructure.csproj",
+      "src/Modules/Translations/Frappe.Translations.Presentation/Frappe.Translations.Presentation.csproj",
+      "tests/Modules/Translations/Frappe.Translations.IntegrationTests/Frappe.Translations.IntegrationTests.csproj",
+      "tests/Modules/Translations/Frappe.Translations.UnitTests/Frappe.Translations.UnitTests.csproj"
+    ]
+  }
+}

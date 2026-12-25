@@ -201,6 +201,19 @@ public sealed class TranslatedTextTests
     }
 
     [Test]
+    public async Task MissingFrom_IsWhatNobodyWroteYet()
+    {
+        Locale[] languages = [Spanish, English, Portuguese, Portuguese];
+        var before = Write("Entrada").TranslateByHand(English, Text("Starter")).Value;
+        var outdated = Write("Entrada de la casa").Keeping(before);
+        var original = Write("Entrada", TranslationMode.Original);
+
+        await Assert.That(Write("Entrada").MissingFrom(languages)).IsEquivalentTo([English, Portuguese]);
+        await Assert.That(outdated.MissingFrom(languages)).IsEquivalentTo([Portuguese]);
+        await Assert.That(original.MissingFrom(languages)).IsEmpty();
+    }
+
+    [Test]
     public async Task Fingerprint_IsOfTheTextAndItsLanguage()
     {
         var fingerprint = Write("Pie").Fingerprint;

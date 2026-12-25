@@ -8,3 +8,5 @@
 /tests/Modules/Identity/ @MathiasHilgert
 /src/Modules/Audit/ @MathiasHilgert
 /tests/Modules/Audit/ @MathiasHilgert
+/src/Modules/Translations/ @MathiasHilgert
+/tests/Modules/Translations/ @MathiasHilgert

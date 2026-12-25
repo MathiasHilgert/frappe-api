@@ -43,3 +43,4 @@ widgets
 geo
 identity
 audit
+translations

@@ -3,6 +3,7 @@
     <ProjectReference Include="..\Frappe.Widgets.Domain\Frappe.Widgets.Domain.csproj" />
     <ProjectReference Include="..\Frappe.Widgets.Contracts\Frappe.Widgets.Contracts.csproj" />
     <ProjectReference Include="..\..\..\..\src\Platform\Frappe.Platform.Application.Abstractions\Frappe.Platform.Application.Abstractions.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Translations\Frappe.Translations.Contracts\Frappe.Translations.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Technicians\NameBackup\wrench.png" />

@@ -1,5 +1,6 @@
 using Frappe.Platform.Application.Abstractions.Webhooks;
 using Frappe.Platform.Notifications;
+using Frappe.Translations.Infrastructure;
 using Frappe.Widgets.Application.Materials.ListMaterials;
 using Frappe.Widgets.Infrastructure;
 using Frappe.Widgets.Infrastructure.Persistence.Ledger;
@@ -12,7 +13,7 @@ using TUnit.Core.Interfaces;
 
 namespace Frappe.Widgets.IntegrationTests;
 
-public class WidgetsApp() : FrappeApp([new WidgetsModule()]), IAsyncInitializer
+public class WidgetsApp() : FrappeApp([new WidgetsModule(), new TranslationsModule()]), IAsyncInitializer
 {
     /// <summary>The secret the fictitious provider signs its webhooks with.</summary>
     internal const string AcmeSecret = "acme-signing-secret";
@@ -29,6 +30,9 @@ public class WidgetsApp() : FrappeApp([new WidgetsModule()]), IAsyncInitializer
     /// <summary>The tenant each read of the global catalogue ran in.</summary>
     internal MaterialReads MaterialReads { get; } = new();
 
+    /// <summary>The provider that translates.</summary>
+    internal TranslatorServer Translator { get; } = new();
+
     internal GatewayCrashes GatewayCrashes { get; } = new();
 
     internal ChannelCrashes ChannelCrashes { get; } = new();
@@ -40,6 +44,8 @@ public class WidgetsApp() : FrappeApp([new WidgetsModule()]), IAsyncInitializer
         settings["Widgets:Acme:WebhookSecret"] = AcmeSecret;
         settings["Widgets:Calibrator:BaseAddress"] = "https://calibrator.test/";
         settings["Widgets:Calibrator:ApiKey"] = CalibratorServer.ApiKey;
+        settings["Translations:DeepL:BaseAddress"] = "https://translator.test/";
+        settings["Translations:DeepL:ApiKey"] = "translator-key";
     }
 
     protected override void Configure(IServiceCollection services)
@@ -58,6 +64,9 @@ public class WidgetsApp() : FrappeApp([new WidgetsModule()]), IAsyncInitializer
         services
             .AddHttpClient(nameof(ICalibrationGateway))
             .ConfigurePrimaryHttpMessageHandler(() => new CalibratorServer.Wire(Calibrator));
+        services
+            .AddHttpClient("ITranslationProvider")
+            .ConfigurePrimaryHttpMessageHandler(() => new TranslatorServer.Wire(Translator));
         var gateway = services
             .Last(service => service.ServiceType == typeof(ICalibrationGateway))
             .ImplementationFactory!;

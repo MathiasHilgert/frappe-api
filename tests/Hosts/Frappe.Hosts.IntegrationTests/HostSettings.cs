@@ -12,6 +12,7 @@ internal static class HostSettings
         settings["Geo:Addresses:Google:BaseAddress"] = "https://google.test/";
         settings["Geo:Addresses:Google:GeocodingAddress"] = "https://geocoding.test/";
         settings["Geo:Addresses:Georef:BaseAddress"] = "https://georef.test/api/";
+        settings["Translations:DeepL:BaseAddress"] = "https://deepl.test/";
         settings["Identity:CodeKey"] = Convert.ToBase64String(new byte[32]);
         settings["Identity:Console"] = "https://console.test/";
         settings["Identity:LeakedPasswords:BaseAddress"] = "https://leaks.test/";

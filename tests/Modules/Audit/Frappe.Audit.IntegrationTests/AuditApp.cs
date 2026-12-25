@@ -1,5 +1,6 @@
 using Frappe.Audit.Infrastructure;
 using Frappe.Platform.Testing;
+using Frappe.Translations.Infrastructure;
 using Frappe.Widgets.Infrastructure;
 using TUnit.Core.Interfaces;
 
@@ -9,7 +10,9 @@ namespace Frappe.Audit.IntegrationTests;
 /// The module on real PostgreSQL and NATS, started once per test session, next to the reference module: what it does is
 /// what the audit has to tell.
 /// </summary>
-public class AuditApp() : FrappeApp([new AuditModule(), new WidgetsModule()]), IAsyncInitializer
+public class AuditApp()
+    : FrappeApp([new AuditModule(), new WidgetsModule(), new TranslationsModule()]),
+        IAsyncInitializer
 {
     public Task InitializeAsync() => StartAsync();
 

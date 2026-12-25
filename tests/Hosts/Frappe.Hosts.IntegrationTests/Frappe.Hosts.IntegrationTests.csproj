@@ -17,5 +17,7 @@
     <ProjectReference Include="..\..\Reference\Widgets\Frappe.Widgets.Contracts\Frappe.Widgets.Contracts.csproj" />
     <ProjectReference Include="..\..\Reference\Widgets\Frappe.Widgets.Infrastructure\Frappe.Widgets.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Reference\Widgets\Frappe.Widgets.Presentation\Frappe.Widgets.Presentation.csproj" />
+    <ProjectReference Include="..\..\..\src\Modules\Translations\Frappe.Translations.Infrastructure\Frappe.Translations.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\src\Modules\Translations\Frappe.Translations.Presentation\Frappe.Translations.Presentation.csproj" />
   </ItemGroup>
 </Project>

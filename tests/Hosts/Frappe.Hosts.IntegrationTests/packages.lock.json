@@ -674,7 +674,9 @@
           "Frappe.Geo.Presentation": "[1.0.0, )",
           "Frappe.Identity.Infrastructure": "[1.0.0, )",
           "Frappe.Identity.Presentation": "[1.0.0, )",
-          "Frappe.Platform.Modules": "[1.0.0, )"
+          "Frappe.Platform.Modules": "[1.0.0, )",
+          "Frappe.Translations.Infrastructure": "[1.0.0, )",
+          "Frappe.Translations.Presentation": "[1.0.0, )"
         }
       },
       "frappe.identity.application": {
@@ -896,10 +898,53 @@
           "Frappe.Platform.Primitives": "[1.0.0, )"
         }
       },
+      "frappe.translations.application": {
+        "type": "Project",
+        "dependencies": {
+          "Frappe.Platform.Application.Abstractions": "[1.0.0, )",
+          "Frappe.Translations.Contracts": "[1.0.0, )",
+          "Frappe.Translations.Domain": "[1.0.0, )"
+        }
+      },
+      "frappe.translations.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Frappe.Platform.Contracts": "[1.0.0, )",
+          "Frappe.Platform.Primitives": "[1.0.0, )"
+        }
+      },
+      "frappe.translations.domain": {
+        "type": "Project",
+        "dependencies": {
+          "Frappe.Platform.Domain": "[1.0.0, )",
+          "Frappe.Platform.Primitives": "[1.0.0, )"
+        }
+      },
+      "frappe.translations.infrastructure": {
+        "type": "Project",
+        "dependencies": {
+          "Frappe.Platform.Modules": "[1.0.0, )",
+          "Frappe.Platform.Persistence": "[1.0.0, )",
+          "Frappe.Translations.Application": "[1.0.0, )",
+          "Frappe.Translations.Domain": "[1.0.0, )"
+        }
+      },
+      "frappe.translations.presentation": {
+        "type": "Project",
+        "dependencies": {
+          "Frappe.Platform.Http": "[1.0.0, )",
+          "Frappe.Platform.Messaging": "[1.0.0, )",
+          "Frappe.Platform.Scheduling": "[1.0.0, )",
+          "Frappe.Translations.Application": "[1.0.0, )",
+          "Frappe.Translations.Contracts": "[1.0.0, )",
+          "Frappe.Translations.Domain": "[1.0.0, )"
+        }
+      },
       "frappe.widgets.application": {
         "type": "Project",
         "dependencies": {
           "Frappe.Platform.Application.Abstractions": "[1.0.0, )",
+          "Frappe.Translations.Contracts": "[1.0.0, )",
           "Frappe.Widgets.Contracts": "[1.0.0, )",
           "Frappe.Widgets.Domain": "[1.0.0, )"
         }

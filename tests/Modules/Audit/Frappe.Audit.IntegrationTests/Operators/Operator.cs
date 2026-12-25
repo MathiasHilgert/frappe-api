@@ -4,6 +4,7 @@ using Frappe.Audit.Infrastructure;
 using Frappe.Hosting.Defaults;
 using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Modules;
+using Frappe.Translations.Infrastructure;
 using Frappe.Widgets.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,7 +21,7 @@ internal static class Operator
         var builder = Host.CreateApplicationBuilder();
         builder.Configuration.AddInMemoryCollection(app.Settings);
         builder.AddFrappeDefaults(HostRole.Jobs);
-        builder.AddModules([new AuditModule(), new WidgetsModule()]);
+        builder.AddModules([new AuditModule(), new WidgetsModule(), new TranslationsModule()]);
         // The tenants of the tests, which the real host asks to the module that owns them.
         builder.Services.AddSingleton(app.Services.GetRequiredService<ITenantDirectory>());
         using var host = builder.Build();

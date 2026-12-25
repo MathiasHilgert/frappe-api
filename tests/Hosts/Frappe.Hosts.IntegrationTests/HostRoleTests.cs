@@ -51,6 +51,7 @@ public sealed class HostRoleTests(HostsApp app)
                 "leaked-passwords",
                 "official-holidays",
                 "postgresql",
+                "translation-provider",
                 "valkey",
             ]);
         await Assert.That(Hosted(host.Services).Intersect(MessagingWork, StringComparer.Ordinal)).IsEmpty();
@@ -79,6 +80,7 @@ public sealed class HostRoleTests(HostsApp app)
                 "leaked-passwords",
                 "official-holidays",
                 "postgresql",
+                "translation-provider",
                 "valkey",
             ]);
         await Assert

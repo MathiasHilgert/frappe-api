@@ -48,6 +48,13 @@
       "frappe.platform.primitives": {
         "type": "Project"
       },
+      "frappe.translations.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Frappe.Platform.Contracts": "[1.0.0, )",
+          "Frappe.Platform.Primitives": "[1.0.0, )"
+        }
+      },
       "frappe.widgets.contracts": {
         "type": "Project",
         "dependencies": {
