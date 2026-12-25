@@ -34,10 +34,12 @@ public sealed class TranslationsModule : IModule
             return new TranslationSettings(
                 options.Remembered,
                 options.Patience,
-                new(options.MostTexts, options.MostBytes)
+                new(options.MostTexts, options.MostBytes),
+                new(options.Quiet, options.Life, options.Lease)
             );
         });
         module.Services.TryAddScoped<TranslationDesk>();
+        module.Services.TryAddScoped<IRequestAlarm, RequestAlarm>();
         DeepL(module);
     }
 

@@ -12,7 +12,16 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="action.queue_request" xml:space="preserve">
+    <value>Keep texts to translate</value>
+  </data>
+  <data name="action.run_request" xml:space="preserve">
+    <value>Translate the texts that waited</value>
+  </data>
   <data name="action.translate_now" xml:space="preserve">
     <value>Translate texts now</value>
+  </data>
+  <data name="resource.translation_request" xml:space="preserve">
+    <value>Texts waiting to be translated</value>
   </data>
 </root>

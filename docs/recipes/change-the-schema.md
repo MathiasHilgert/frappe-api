@@ -18,6 +18,9 @@ PostgreSQL.
 `dotnet run --project src/Tools/Frappe.Cli -- migration script Orders` prints the SQL of the migrations. The Migrator then adds the policies and
 the rights, and loads the data.
 
+A type that is kept whole in one JSON column has a converter to text marked `[JsonColumn]`, in Infrastructure. Its names
+are the format, so none changes. Copy `StoredBatch`, in Translations.
+
 ## Data that belongs to no business
 
 A catalogue everyone reads, such as countries, is declared global in its configuration. Every other table belongs to

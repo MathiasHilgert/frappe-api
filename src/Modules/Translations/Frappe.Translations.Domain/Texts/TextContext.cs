@@ -48,6 +48,8 @@ internal sealed record TextContext
         return new TextContext(trimmed, around);
     }
 
+    public static TextContext FromStorage(string kind, IReadOnlyList<string> surrounding) => new(kind, surrounding);
+
     public bool Equals(TextContext? other) =>
         other is not null
         && string.Equals(other.Kind, Kind, StringComparison.Ordinal)

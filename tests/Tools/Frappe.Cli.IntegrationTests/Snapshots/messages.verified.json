@@ -357,6 +357,146 @@
       ]
     }
   },
+  "frappe.translations.texts.failed.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "requestId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "requestId",
+        "subject",
+        "language",
+        "reason"
+      ]
+    }
+  },
+  "frappe.translations.texts.translate.v1": {
+    "kind": "command",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "requestId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "sourceLanguage": {
+          "type": "string"
+        },
+        "targetLanguages": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "texts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "surrounding": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "key",
+              "text",
+              "kind",
+              "surrounding"
+            ]
+          }
+        }
+      },
+      "required": [
+        "requestId",
+        "subject",
+        "revision",
+        "sourceLanguage",
+        "targetLanguages",
+        "texts"
+      ]
+    }
+  },
+  "frappe.translations.texts.translated.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "requestId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        },
+        "texts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "sourceFingerprint": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "key",
+              "text",
+              "sourceFingerprint"
+            ]
+          }
+        }
+      },
+      "required": [
+        "requestId",
+        "subject",
+        "language",
+        "texts"
+      ]
+    }
+  },
   "frappe.widgets.calibration.cancel.v1": {
     "kind": "command",
     "schema": {

@@ -15,6 +15,7 @@ public class TranslationsApp() : FrappeApp([new TranslationsModule()]), IAsyncIn
     {
         settings["Translations:DeepL:BaseAddress"] = DeepLServer.Address;
         settings["Translations:DeepL:ApiKey"] = DeepLServer.Key;
+        settings["Translations:Quiet"] = "01:00:00";
     }
 
     protected override void Configure(IServiceCollection services) =>

@@ -115,7 +115,7 @@ internal sealed partial class DeepLGateway(
                 return ProviderAnswer.Failed(FailureReason.Unavailable);
             default:
                 Log.Busy(logger, status, trace);
-                return ProviderAnswer.Failed(FailureReason.Unavailable);
+                return ProviderAnswer.Failed(FailureReason.Unavailable, response.Headers.RetryAfter?.Delta);
         }
     }
 

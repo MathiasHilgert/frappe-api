@@ -1,4 +1,3 @@
-using Frappe.Translations.Application;
 using Frappe.Translations.Application.Texts;
 
 namespace Frappe.Translations.UnitTests.Texts;
@@ -138,13 +137,7 @@ public sealed class TranslationDeskTests
         await Assert.That(_provider.Asked).IsEmpty();
     }
 
-    private TranslationDesk Desk() =>
-        new(
-            _provider,
-            _memory,
-            new TranslationSettings(TimeSpan.FromDays(30), TimeSpan.FromSeconds(5), TextFixtures.Limits),
-            _unitOfWork
-        );
+    private TranslationDesk Desk() => new(_provider, _memory, TextFixtures.Settings, _unitOfWork);
 
     private Task<IReadOnlyList<LanguageOutcome>> AskAsync(TextBatch batch, params Locale[] languages) =>
         Desk()

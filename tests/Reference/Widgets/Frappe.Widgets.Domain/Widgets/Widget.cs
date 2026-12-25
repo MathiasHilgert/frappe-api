@@ -129,6 +129,18 @@ internal sealed class Widget : AggregateRoot<WidgetId>
         return description;
     }
 
+    /// <summary>
+    /// Takes what a machine made of it on its own. The answer took a while: what no longer applies is left out.
+    /// </summary>
+    public Result KeepTranslations(IReadOnlyList<MachineTranslation> translations)
+    {
+        if (Status != WidgetStatus.Active)
+            return WidgetErrors.NotActive(Id);
+
+        Description = translations.Aggregate(Description, (text, one) => text?.Accept(one.Language, one.Text, one.Of));
+        return Result.Success;
+    }
+
     public Result DeleteTranslation(Locale language)
     {
         if (Status != WidgetStatus.Active)

@@ -69,6 +69,9 @@
   <data name="action.inspect_widget" xml:space="preserve">
     <value>Inspect a widget</value>
   </data>
+  <data name="action.keep_translations" xml:space="preserve">
+    <value>Keep the translations of a widget</value>
+  </data>
   <data name="action.list_materials" xml:space="preserve">
     <value>List the materials</value>
   </data>

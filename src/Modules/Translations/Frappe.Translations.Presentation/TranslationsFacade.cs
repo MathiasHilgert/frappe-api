@@ -65,12 +65,6 @@ internal sealed class TranslationsFacade(
                         TranslatedText.FingerprintOf(batch.Language, text.Text)
                     )),
             ],
-            outcome.Failure switch
-            {
-                null => null,
-                FailureReason.NotSupported => LanguageTranslation.NotSupported,
-                FailureReason.Rejected => LanguageTranslation.Rejected,
-                _ => LanguageTranslation.Unavailable,
-            }
+            outcome.Failure?.Told()
         );
 }

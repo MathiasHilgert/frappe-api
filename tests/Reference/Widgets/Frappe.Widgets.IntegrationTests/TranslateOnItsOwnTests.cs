@@ -1,0 +1,190 @@
+using System.Net;
+using System.Text.Json;
+
+namespace Frappe.Widgets.IntegrationTests;
+
+/// <summary>
+/// A description that is translated on its own, end to end over real messages: the widget asks, the module that translates
+/// waits, and each answer finds the widget as it is then.
+/// </summary>
+[ClassDataSource<WidgetsApp>(Shared = SharedType.PerTestSession)]
+public sealed class TranslateOnItsOwnTests(WidgetsApp app)
+{
+    private const string Due = "frappe.translations._internal.request.due";
+
+    [Test]
+    public async Task Description_IsTranslatedToEveryLanguage_ThoughNobodyAsked()
+    {
+        var text = Text();
+        var (client, tenant, id) = await DescribedAsync(text);
+        using var _ = client;
+
+        await FireAsync(tenant);
+
+        await WaitForAsync(client, id, 6);
+        var seen = Seen(await DescriptionAsync(client, id));
+        await Assert.That(seen).Contains($"en machine EN-US: {text}");
+        await Assert.That(seen).Contains($"pt-BR machine PT-BR: {text}");
+    }
+
+    [Test]
+    public async Task ThreeQuickChanges_PayForTheLast_AndAPersonsIsNotAskedFor()
+    {
+        string[] texts = [Text(), Text(), Text()];
+        var (client, tenant, id) = await DescribedAsync(texts[0]);
+        using var _ = client;
+        using var written = await client.PutAsJsonAsync(
+            Route(id, "description/translations/en"),
+            new { text = "By hand" }
+        );
+        using var second = await DescribeAsync(client, id, texts[1], "automatic");
+        using var third = await DescribeAsync(client, id, texts[2], "automatic");
+        await WaitForRequestAsync(tenant, texts[2]);
+
+        // Each change that arrived in order set an alarm, and the ones before the last find another text.
+        while (await WaitingAsync(tenant) > 0)
+            await FireAsync(tenant);
+
+        await WaitForAsync(client, id, 6);
+        await Assert.That(app.Translator.AskedOf(texts[0])).IsEmpty();
+        await Assert.That(app.Translator.AskedOf(texts[1])).IsEmpty();
+        await Assert.That(app.Translator.AskedOf(texts[2])).IsEquivalentTo(["DE", "FR", "IT", "PT-BR", "PT-PT"]);
+        await Assert.That(Seen(await DescriptionAsync(client, id))).Contains("en person By hand");
+    }
+
+    [Test]
+    [Arguments("manual")]
+    [Arguments("original")]
+    public async Task OtherModes_AskForNothing_AndTakeNoAnswerThatWasOnItsWay(string mode)
+    {
+        var text = Text();
+        var (client, tenant, id) = await DescribedAsync(text);
+        using var _ = client;
+        using var changed = await DescribeAsync(client, id, text, mode);
+
+        await FireAsync(tenant);
+        await WaitForHandledAsync(tenant, 6);
+
+        await Assert.That(changed.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await Assert.That(Seen(await DescriptionAsync(client, id))).IsEmpty();
+        await Assert
+            .That(
+                await app.ScalarAsOwnerAsync<long>(
+                    $"SELECT count(*) FROM widgets.outbox_messages WHERE tenant_id = '{tenant}' AND subject = 'frappe.translations.texts.translate.v1'"
+                )
+            )
+            .IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task PersonsTranslationThatIsDeleted_IsMadeByAMachineAgain()
+    {
+        var text = Text();
+        var (client, tenant, id) = await DescribedAsync(text);
+        using var _ = client;
+        await FireAsync(tenant);
+        await WaitForAsync(client, id, 6);
+        using var written = await client.PutAsJsonAsync(
+            Route(id, "description/translations/en"),
+            new { text = "By hand" }
+        );
+
+        using var deleted = await client.DeleteAsync(Route(id, "description/translations/en"));
+        await FireAsync(tenant);
+
+        await WaitForAsync(client, id, 6);
+        await Assert.That(Seen(await DescriptionAsync(client, id))).Contains($"en machine EN-US: {text}");
+        // It was paid once: the second time it is remembered.
+        await Assert.That(app.Translator.AskedOf(text).Count).IsEqualTo(6);
+    }
+
+    private static string Text() => $"Gira {Guid.NewGuid():N}";
+
+    private static Uri Route(WidgetId id, string path) => new($"widgets/{id.Value}/{path}", UriKind.Relative);
+
+    private static Task<HttpResponseMessage> DescribeAsync(HttpClient client, WidgetId id, string text, string mode) =>
+        client.PutAsJsonAsync(
+            Route(id, "description"),
+            new
+            {
+                language = "es",
+                text,
+                mode,
+            }
+        );
+
+    private static Task<JsonElement> DescriptionAsync(HttpClient client, WidgetId id) =>
+        client.GetFromJsonAsync<JsonElement>(Route(id, "description"));
+
+    private static string[] Seen(JsonElement description) =>
+        [
+            .. description
+                .GetProperty("translations")
+                .EnumerateArray()
+                .Select(one =>
+                    $"{one.GetProperty("language").GetString()} {one.GetProperty("by").GetString()} {one.GetProperty("text").GetString()}"
+                ),
+        ];
+
+    private static Task WaitForAsync(HttpClient client, WidgetId id, int languages) =>
+        FrappeApp.WaitUntilAsync(
+            async () => Seen(await DescriptionAsync(client, id)).Length == languages,
+            $"the description is in {languages} languages"
+        );
+
+    private Task WaitForRequestAsync(TenantId tenant, string text) =>
+        FrappeApp.WaitUntilAsync(
+            async () =>
+                await app.ScalarAsOwnerAsync<long>(
+                    $"SELECT count(*) FROM translations.requests WHERE tenant_id = '{tenant}' AND texts::text LIKE '%{text}%'"
+                ) == 1,
+            "the last change waits"
+        );
+
+    private async Task<long> WaitingAsync(TenantId tenant) =>
+        await app.ScalarAsOwnerAsync<long>($"SELECT count(*) FROM translations.requests WHERE tenant_id = '{tenant}'");
+
+    private Task WaitForHandledAsync(TenantId tenant, int answers) =>
+        FrappeApp.WaitUntilAsync(
+            async () =>
+                await app.ScalarAsOwnerAsync<long>(
+                    $"SELECT count(*) FROM widgets.inbox_messages i JOIN translations.outbox_messages o ON i.message_id = o.id::text WHERE o.tenant_id = '{tenant}'"
+                ) == answers,
+            $"{answers} answers are handled"
+        );
+
+    /// <summary>Delivers the first alarm that waits, and waits until it is handled.</summary>
+    private async Task FireAsync(TenantId tenant)
+    {
+        var id = Guid.Empty;
+        await FrappeApp.WaitUntilAsync(
+            async () =>
+            {
+                id = await app.ScalarAsOwnerAsync<Guid>(
+                    $"SELECT id FROM translations.outbox_messages o WHERE tenant_id = '{tenant}' AND subject = '{Due}' AND published_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM translations.inbox_messages i WHERE i.message_id = o.id::text) ORDER BY id LIMIT 1"
+                );
+                return id != Guid.Empty;
+            },
+            "the stream holds the alarm"
+        );
+        await app.Broker.DeliverNowAsync("translations", id);
+        await FrappeApp.WaitUntilAsync(
+            async () =>
+                await app.ScalarAsOwnerAsync<long>(
+                    $"SELECT count(*) FROM translations.inbox_messages WHERE message_id = '{id:D}'"
+                ) == 1,
+            "the alarm is handled"
+        );
+    }
+
+    private async Task<(HttpClient Client, TenantId Tenant, WidgetId Id)> DescribedAsync(string text)
+    {
+        var tenant = await app.NewTenantAsync();
+        var id = await app.WidgetsClientFor(tenant).AssembleAsync();
+        var client = app.HttpFor(tenant, WidgetsClient.Permissions);
+        using var described = await DescribeAsync(client, id, text, "automatic");
+        await Assert.That(described.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await WaitForRequestAsync(tenant, text);
+        return (client, tenant, id);
+    }
+}
