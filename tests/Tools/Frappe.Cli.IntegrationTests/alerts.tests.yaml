@@ -180,6 +180,55 @@ tests:
         eval_time: 39m
         exp_samples: [{ value: 1 }]
 
+  - name: a consumer stops reading, another retries, and a message is refused
+    interval: 1m
+    input_series:
+      - series: 'frappe_platform_consumer_oldest_age_seconds{frappe_module="widgets",frappe_messaging_consumer="widgets-Stopped"}'
+        values: "0+60x120"
+      - series: 'frappe_platform_consumer_oldest_age_seconds{frappe_module="widgets",frappe_messaging_consumer="widgets-Retrying"}'
+        values: "780x120"
+      - series: 'frappe_platform_outbox_refused{frappe_module="widgets"}'
+        values: "0x59 1x60"
+      - series: 'frappe_platform_outbox_oldest_age_seconds{frappe_module="widgets"}'
+        values: "0x120"
+    promql_expr_test:
+      - expr: count by (alertname) (ALERTS{alertname=~"FrappeConsumerBehind|FrappeMessageRefused|FrappeOutboxStuck",alertstate="firing"})
+        eval_time: 59m
+        exp_samples: []
+      - expr: count by (alertname, frappe_messaging_consumer) (ALERTS{alertname=~"FrappeConsumerBehind|FrappeMessageRefused|FrappeOutboxStuck",alertstate="firing"})
+        eval_time: 90m
+        exp_samples:
+          - { labels: '{alertname="FrappeConsumerBehind",frappe_messaging_consumer="widgets-Stopped"}', value: 1 }
+          - { labels: '{alertname="FrappeMessageRefused"}', value: 1 }
+
+  - name: the only worker goes away, and what it measured goes with it
+    interval: 1m
+    input_series:
+      - series: 'frappe_platform_backlog_measured_seconds{instance="gone"}'
+        values: "0+60x10"
+      - series: 'frappe_platform_backlog_measured_seconds{instance="one"}'
+        values: "0+60x60 _x60"
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FrappeBacklogUnmeasured",alertstate="firing"})
+        eval_time: 60m
+        exp_samples: []
+      - expr: count(ALERTS{alertname="FrappeBacklogUnmeasured",alertstate="firing"})
+        eval_time: 75m
+        exp_samples: [{ value: 1 }]
+
+  - name: jobs run and no worker ever measured anything
+    interval: 1m
+    input_series:
+      - series: 'frappe_platform_job_ticks_total{frappe_job_name="a.b",frappe_job_outcome="Completed"}'
+        values: "1x120"
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FrappeBacklogUnmeasured",alertstate="firing"})
+        eval_time: 50m
+        exp_samples: []
+      - expr: count(ALERTS{alertname="FrappeBacklogUnmeasured",alertstate="firing"})
+        eval_time: 80m
+        exp_samples: [{ value: 1 }]
+
   - name: one table is behind at every hourly tick, another was behind only once
     interval: 1m
     input_series:

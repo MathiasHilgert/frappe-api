@@ -18,7 +18,7 @@ internal static partial class Log
 
     [LoggerMessage(
         Level = LogLevel.Error,
-        Message = "{Trigger} refused message {MessageId}, sent at {SentAt}: it is older than the provider's memory of its idempotency key."
+        Message = "{Trigger} refused message {MessageId}, sent or due at {SentAt}: it is older than the provider's memory of its idempotency key."
     )]
     public static partial void KeyRetentionExceeded(
         ILogger logger,

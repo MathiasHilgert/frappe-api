@@ -114,7 +114,7 @@ public sealed class FaultInjectionTests(WidgetsApp app)
             $"SELECT error FROM widgets.outbox_messages WHERE id = '{poison}'"
         );
         await Assert.That(error).IsNotNull();
-        // The age of the outbox is an alert: the test leaves nothing behind that keeps it growing.
+        // A refused message is an alert: the test leaves none behind.
         await app.ExecuteAsOwnerAsync($"DELETE FROM widgets.outbox_messages WHERE id = '{poison}'");
     }
 

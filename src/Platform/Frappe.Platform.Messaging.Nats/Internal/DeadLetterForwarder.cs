@@ -75,16 +75,14 @@ internal sealed partial class DeadLetterForwarder(
         if (advisory is null || subscriber is null)
             return;
 
-        NatsMsg<byte[]> original;
-        try
-        {
-            var stream = await nats.JetStream.GetStreamAsync(advisory.Stream, cancellationToken: cancellationToken);
-            original = await stream.GetDirectAsync<byte[]>(
-                new StreamMsgGetRequest { Seq = advisory.StreamSequence },
-                cancellationToken: cancellationToken
-            );
-        }
-        catch (NatsJSApiException exception) when (exception.Error.Code == NotFound)
+        var stream = await nats.JetStream.GetStreamAsync(advisory.Stream, cancellationToken: cancellationToken);
+        var original = await stream.GetDirectAsync<byte[]>(
+            new StreamMsgGetRequest { Seq = advisory.StreamSequence },
+            cancellationToken: cancellationToken
+        );
+
+        // The client does not throw for a message the stream has forgotten: it answers an empty one with this code.
+        if (original.Headers?.Code == NotFound)
         {
             Log.OriginalGone(logger, advisory.Consumer, advisory.StreamSequence);
             return;

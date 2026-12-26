@@ -29,7 +29,8 @@ internal sealed class SubscriberInvoker<T> : ISubscriberInvoker
             Initiator = envelope.Initiator,
             TraceParent = envelope.TraceParent,
             Locale = envelope.Locale,
-            SentAt = envelope.Time,
+            // A scheduled message is as old as its due time: nobody could have handled it before.
+            SentAt = envelope.DeliverAt is { } due && due > envelope.Time ? due : envelope.Time,
             ExpiresAt = envelope.ExpiresAt,
         };
 

@@ -56,16 +56,20 @@ internal sealed class PostgresOutboxStore(NpgsqlDataSource dataSource, TimeProvi
         await transaction.CommitAsync(cancellationToken);
     }
 
-    public async ValueTask<DateTimeOffset?> OldestWaitingAsync(string moduleName, CancellationToken cancellationToken)
+    public async ValueTask<OutboxBacklog> BacklogAsync(string moduleName, CancellationToken cancellationToken)
     {
         await using var command = dataSource.CreateCommand(
-            $"SELECT min(occurred_at) FROM {Sql.Table(moduleName, MessagingTables.Outbox)} WHERE published_at IS NULL"
+            $"""
+            SELECT min(occurred_at) FILTER (WHERE error IS NULL), count(*) FILTER (WHERE error IS NOT NULL)
+            FROM {Sql.Table(moduleName, MessagingTables.Outbox)} WHERE published_at IS NULL
+            """
         );
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         await reader.ReadAsync(cancellationToken);
-        return await reader.IsDBNullAsync(0, cancellationToken)
+        DateTimeOffset? oldest = await reader.IsDBNullAsync(0, cancellationToken)
             ? null
             : await reader.GetFieldValueAsync<DateTimeOffset>(0, cancellationToken);
+        return new OutboxBacklog(oldest, reader.GetInt64(1));
     }
 
     private static async ValueTask<List<OutgoingMessage>> ClaimAsync(

@@ -170,11 +170,12 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | Every wait of a saga has a timeout that something handles | `FRAPPE1008`, `FRAPPE1009` |
 | A scheduled message that nobody handled is sent again for a day, with one effect, and one that waits is never deleted | `LostScheduledMessageTests`, `RetentionTests.Outbox_LosesRowsSevenDaysAfterTheyWerePublished_AndNeverAnUnpublishedOne` |
 | NATS forgets a message after 7 days and a dead letter after 28, and never a scheduled one that waits | `MessageRetentionTests` |
+| A consumer that falls behind, and a message that can never be published, are seen before anything is lost | `MessageRetentionTests.ConsumerThatStops_IsSeenFallingBehind_UntilItReadsAgain`, `MetricTests.RefusedMessage_IsCounted_AndDoesNotMakeTheOutboxLookOld`, `AlertRuleTests` |
 | A saga completes, compensates on confirmation and survives each timeout | `CalibrateWidgetSagaTests`, `CalibrationTests.Timeout_AsksForTheCancellation_AndOnlyTheConfirmedReversalReleasesTheWidget` |
 | An external effect follows its state table | `CalibrationStateTests`, `CalibrationTests.CancellationThatOvertakesItsCommand_PreventsIt`, `CalibrationTests.CommandPastItsDeadline_ExpiresWithoutCallingTheProvider` |
 | A replay for a settled attempt causes no effect | `CalibrationTests.CommandReplayedForASettledAttempt_NeverReachesTheProvider` |
 | A kill between the call and the commit records one effect | `CalibrationTests.KilledBetweenTheProvidersAnswerAndTheCommit_AsksBeforeItRepeats_AndHasOneEffect` |
-| A message older than the provider's memory goes to the dead letters | `CalibrationTests.MessageOlderThanTheProvidersMemory_GoesToTheDeadLetters_WithoutACall` |
+| A message older than the provider's memory goes to the dead letters | `CalibrationTests.MessageOlderThanTheProvidersMemory_GoesToTheDeadLetters_WithoutACall`, `CalibrationTests.MessageScheduledLongAgo_IsAsOldAsItsDueTime` |
 | External effects never run inside a unit of work | `FRAPPE1006` |
 | An aggregate deleted in the unit of work that changed it still publishes what it raised | `MessagingTests.AggregateDeletedInTheUnitOfWorkThatChangedIt_StillPublishesWhatItRaised`, `OutboxComposerTests.DeletedAggregate_PublishesWhatItRaised_AtTheVersionAfterTheLastStored` |
 | A unit of work that failed leaves no message for the next one | `ExternalEffectTests.MessageOfAUnitOfWorkThatFailed_IsNotSentByTheNextOne` |

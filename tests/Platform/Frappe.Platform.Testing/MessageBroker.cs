@@ -94,6 +94,37 @@ public sealed class MessageBroker : IAsyncDisposable
         }
     }
 
+    /// <summary>Says what the server says when a consumer gives up on a message, whether the stream has it or not.</summary>
+    public async Task GiveUpOnAsync(string module, string consumer, ulong sequence)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(module);
+        var stream = "FRAPPE_" + module.ToUpperInvariant();
+        var acknowledgement = await _jetStream.PublishAsync(
+            $"$JS.EVENT.ADVISORY.CONSUMER.MAX_DELIVERIES.{stream}.{consumer}",
+            Encoding.UTF8.GetBytes(
+                $$"""{"stream":"{{stream}}","consumer":"{{consumer}}","stream_seq":{{sequence}},"deliveries":6}"""
+            )
+        );
+        acknowledgement.EnsureSuccess();
+    }
+
+    /// <summary>Stops a consumer, as if no host ran it, until <see cref="ResumeAsync"/>.</summary>
+    public async Task PauseAsync(string module, string consumer)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(module);
+        await _jetStream.PauseConsumerAsync(
+            "FRAPPE_" + module.ToUpperInvariant(),
+            consumer,
+            TimeProvider.System.GetUtcNow().AddHours(1)
+        );
+    }
+
+    public async Task ResumeAsync(string module, string consumer)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(module);
+        await _jetStream.ResumeConsumerAsync("FRAPPE_" + module.ToUpperInvariant(), consumer);
+    }
+
     /// <summary>How many messages a module's stream keeps, scheduled ones included.</summary>
     public async Task<long> KeptAsync(string module)
     {
