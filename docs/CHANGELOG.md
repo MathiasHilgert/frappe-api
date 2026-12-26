@@ -2,6 +2,24 @@
 
 One version for the whole monolith. release-please writes this file from the titles of the merged pull requests.
 
+## [0.6.0](https://github.com/MathiasHilgert/frappe-api/compare/v0.5.0...v0.6.0) (2026-12-26)
+
+
+### Features
+
+* **caching:** remember for every tenant what a content gives ([#91](https://github.com/MathiasHilgert/frappe-api/issues/91)) ([9f50582](https://github.com/MathiasHilgert/frappe-api/commit/9f50582c8fbb1c0002e969b32bda7b818c1e6f76))
+* **domain:** keep a text with its translations and who wrote each one ([#89](https://github.com/MathiasHilgert/frappe-api/issues/89)) ([a0a8eb9](https://github.com/MathiasHilgert/frappe-api/commit/a0a8eb96cda1a50acb300edaca4dc106d149a9e6))
+* **messaging-nats:** forget old messages, and never one that waits ([#97](https://github.com/MathiasHilgert/frappe-api/issues/97)) ([52f2d7b](https://github.com/MathiasHilgert/frappe-api/commit/52f2d7b3812f29b12ab75e1693a0a4d157ba3edf))
+* **platform:** read what a business writes in more languages than the system ([#90](https://github.com/MathiasHilgert/frappe-api/issues/90)) ([c15f578](https://github.com/MathiasHilgert/frappe-api/commit/c15f5784b410cd072d4ee3935cd2316c43e7b3aa))
+* **translations:** translate the texts of any module on the spot ([#92](https://github.com/MathiasHilgert/frappe-api/issues/92)) ([a52288c](https://github.com/MathiasHilgert/frappe-api/commit/a52288ca9d1dbe592c2022bd2efa36a1aa8c8ba5))
+* **translations:** translate what can wait, and insist for a day ([#93](https://github.com/MathiasHilgert/frappe-api/issues/93)) ([b5bff09](https://github.com/MathiasHilgert/frappe-api/commit/b5bff0989538d8737d82475993a899e96ef18eb2))
+
+
+### Fixes
+
+* **messaging-nats:** tell when a consumer falls behind or a message is refused ([#99](https://github.com/MathiasHilgert/frappe-api/issues/99)) ([00594d0](https://github.com/MathiasHilgert/frappe-api/commit/00594d08cab7dbb0e25718c92f7b1640acf2b38b))
+* **persistence:** send again a scheduled message that nobody handled ([#96](https://github.com/MathiasHilgert/frappe-api/issues/96)) ([1a720dd](https://github.com/MathiasHilgert/frappe-api/commit/1a720ddb0dc416157b608f111d3689339258ea5a))
+
 ## [0.5.0](https://github.com/MathiasHilgert/frappe-api/compare/v0.4.0...v0.5.0) (2026-12-24)
 
 
