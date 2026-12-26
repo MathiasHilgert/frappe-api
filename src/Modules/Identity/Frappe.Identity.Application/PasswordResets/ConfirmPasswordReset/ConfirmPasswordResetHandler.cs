@@ -56,10 +56,7 @@ internal sealed class ConfirmPasswordResetHandler(
         }
 
         var result = await ConfirmAsync(command, cancellationToken);
-        IdentityTelemetry.Code(
-            CodePurpose.PasswordReset,
-            result.IsSuccess ? CodeOutcome.Accepted : CodeOutcome.Refused
-        );
+        IdentityTelemetry.CodeTried(CodePurpose.PasswordReset, result);
         return result;
     }
 

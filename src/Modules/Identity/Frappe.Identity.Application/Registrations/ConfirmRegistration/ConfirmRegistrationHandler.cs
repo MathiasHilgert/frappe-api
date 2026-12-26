@@ -31,7 +31,7 @@ internal sealed class ConfirmRegistrationHandler(
     )
     {
         var result = await ConfirmAsync(command, cancellationToken);
-        IdentityTelemetry.Code(CodePurpose.Registration, result.IsSuccess ? CodeOutcome.Accepted : CodeOutcome.Refused);
+        IdentityTelemetry.CodeTried(CodePurpose.Registration, result);
         return result;
     }
 

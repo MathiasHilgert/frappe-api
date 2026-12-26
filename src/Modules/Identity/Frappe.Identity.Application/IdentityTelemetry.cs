@@ -1,8 +1,14 @@
+using System.Collections.Frozen;
 using System.Diagnostics.Metrics;
 using Frappe.Identity.Application.Codes;
 using Frappe.Identity.Application.Sessions;
+using Frappe.Identity.Domain.Codes;
+using Frappe.Identity.Domain.EmailChanges;
+using Frappe.Identity.Domain.PasswordResets;
+using Frappe.Identity.Domain.Registrations;
 using Frappe.Identity.Domain.Sessions;
 using Frappe.Platform.Application.Abstractions;
+using Frappe.Platform.Primitives;
 
 namespace Frappe.Identity.Application;
 
@@ -80,6 +86,17 @@ internal static class IdentityTelemetry
         description: "Session tokens that came with a request, by whether they are good."
     );
 
+    private static readonly FrozenSet<string> RefusalsOfACode = FrozenSet.Create(
+        StringComparer.Ordinal,
+        CodeErrors.RejectedCode,
+        CodeErrors.ExpiredCode,
+        CodeErrors.SpentCode,
+        CodeErrors.TooManyCode,
+        RegistrationErrors.NotFoundCode,
+        PasswordResetErrors.NotFoundCode,
+        EmailChangeErrors.NotFoundCode
+    );
+
     public static void TokenRead(bool good) =>
         Tokens.Add(1, new KeyValuePair<string, object?>("frappe.identity.token.good", good));
 
@@ -96,6 +113,34 @@ internal static class IdentityTelemetry
             new("frappe.identity.code.purpose", purpose.ToString()),
             new("frappe.identity.code.outcome", outcome.ToString())
         );
+
+    /// <summary>
+    /// Counts a password that was checked. Only a wrong one is rejected, because an alert takes those for somebody trying
+    /// passwords. A session that ended meanwhile, or a write that failed, says nothing of the password: the metric of
+    /// its trigger has it, with its error.
+    /// </summary>
+    /// <param name="result">How the request ended.</param>
+    /// <param name="right">What the right password gave.</param>
+    public static void PasswordTried(IOutcome result, SignInOutcome right)
+    {
+        if (result.IsSuccess)
+            SignedIn(SignInMethod.Password, right);
+        else if (string.Equals(result.Error.Code, SessionErrors.RejectedCode, StringComparison.Ordinal))
+            SignedIn(SignInMethod.Password, SignInOutcome.Rejected);
+    }
+
+    /// <summary>
+    /// Counts a code that was typed. It is refused when it is wrong, no longer good, of nothing that exists, or of an
+    /// address with too many wrong ones, and whenever whoever typed it is told so. Any other failure says nothing of the
+    /// code, as with a password.
+    /// </summary>
+    public static void CodeTried(CodePurpose purpose, IOutcome result)
+    {
+        if (result.IsSuccess)
+            Code(purpose, CodeOutcome.Accepted);
+        else if (RefusalsOfACode.Contains(result.Error.Code))
+            Code(purpose, CodeOutcome.Refused);
+    }
 
     public static void LeakChecked(bool answered) =>
         LeakChecks.Add(1, new KeyValuePair<string, object?>("frappe.identity.leak_check.answered", answered));

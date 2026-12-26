@@ -30,7 +30,7 @@ internal sealed class ConfirmEmailChangeHandler(
     public async ValueTask<Result> Handle(ConfirmEmailChange command, CancellationToken cancellationToken)
     {
         var result = await ConfirmAsync(command, cancellationToken);
-        IdentityTelemetry.Code(CodePurpose.EmailChange, result.IsSuccess ? CodeOutcome.Accepted : CodeOutcome.Refused);
+        IdentityTelemetry.CodeTried(CodePurpose.EmailChange, result);
         return result;
     }
 

@@ -53,10 +53,7 @@ internal sealed class SignInWithPasswordHandler(
         if (opened.IsSuccess)
             await failures.ForgetAsync(command.Email, command.Origin, cancellationToken);
 
-        IdentityTelemetry.SignedIn(
-            SignInMethod.Password,
-            opened.IsSuccess ? SignInOutcome.Opened : SignInOutcome.Rejected
-        );
+        IdentityTelemetry.PasswordTried(opened, SignInOutcome.Opened);
         return opened;
     }
 

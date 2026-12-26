@@ -54,10 +54,7 @@ internal sealed class ProveWithPasswordHandler(
         if (proven.IsSuccess)
             await failures.ForgetAsync(email, command.Origin, cancellationToken);
 
-        IdentityTelemetry.SignedIn(
-            SignInMethod.Password,
-            proven.IsSuccess ? SignInOutcome.Proven : SignInOutcome.Rejected
-        );
+        IdentityTelemetry.PasswordTried(proven, SignInOutcome.Proven);
         return proven;
     }
 
