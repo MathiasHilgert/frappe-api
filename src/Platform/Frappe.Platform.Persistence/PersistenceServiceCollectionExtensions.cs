@@ -19,6 +19,7 @@ using Frappe.Platform.Persistence.Migrations;
 using Frappe.Platform.Scheduling;
 using Frappe.Platform.Triggers;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -100,7 +101,8 @@ public static class PersistenceServiceCollectionExtensions
 
     /// <summary>
     /// Keeps the Data Protection key ring in PostgreSQL, so every host and every replica reads what another one
-    /// protected. It is for short-lived values only (cookies, antiforgery, short tokens), never for stored data.
+    /// protected. The ring is stored under the master keys of personal data, which are not in the database. It is for
+    /// short-lived values only (cookies, antiforgery, short tokens), never for stored data.
     /// </summary>
     public static IServiceCollection AddFrappeDataProtection(this IServiceCollection services)
     {
@@ -113,6 +115,9 @@ public static class PersistenceServiceCollectionExtensions
             .AddDataProtection()
             .SetApplicationName(KeyRingDbContext.ApplicationName)
             .PersistKeysToDbContext<KeyRingDbContext>();
+        services
+            .AddOptions<KeyManagementOptions>()
+            .Configure<PersonalDataProtector>((ring, protector) => ring.XmlEncryptor = new KeyRingEncryptor(protector));
         return services;
     }
 
@@ -210,6 +215,7 @@ public static class PersistenceServiceCollectionExtensions
         services.AddPlatformJob<PurgeIdempotencyKeysJob>();
         services.TryAddSingleton<PersonalColumnCatalog>();
         services.TryAddSingleton<PersonalDataReencryptor>();
+        services.TryAddSingleton<KeyRingReencryptor>();
         services.AddPlatformJob<ReencryptPersonalDataJob>();
     }
 }
