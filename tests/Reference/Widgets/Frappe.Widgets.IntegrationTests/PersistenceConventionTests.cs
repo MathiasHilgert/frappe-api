@@ -1,6 +1,7 @@
 using Frappe.Platform.Persistence;
 using Frappe.Widgets.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Npgsql;
 
 namespace Frappe.Widgets.IntegrationTests;
@@ -59,6 +60,30 @@ public sealed class PersistenceConventionTests(WidgetsApp app)
                 )
             )
             .IsEqualTo(9 + 7 + 4);
+    }
+
+    /// <summary>Comparing every entity with what was loaded is what a big save would spend its time on, so it is done once.</summary>
+    [Test]
+    public async Task UnitOfWork_ComparesWhatItLoadedOnce_AndLeavesTheContextAsItWas()
+    {
+        var client = app.WidgetsClientFor(await app.NewTenantAsync());
+        var id = await client.AssembleAsync();
+        var compared = 0;
+        ChangeTracker? tracker = null;
+
+        var outcome = await client.ChangeAsync(
+            async (services, token) =>
+            {
+                tracker = services.GetRequiredService<WidgetsDbContext>().ChangeTracker;
+                var widget = await services.GetRequiredService<IWidgetRepository>().GetAsync(id, token);
+                tracker.DetectingAllChanges += (_, _) => compared++;
+                return widget!.Archive(TimeProvider.System.GetUtcNow());
+            }
+        );
+
+        await Assert.That(outcome.Status).IsEqualTo(TriggerStatus.Succeeded);
+        await Assert.That(compared).IsEqualTo(1);
+        await Assert.That(tracker!.AutoDetectChangesEnabled).IsTrue();
     }
 
     [Test]

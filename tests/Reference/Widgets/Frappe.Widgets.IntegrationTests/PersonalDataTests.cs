@@ -47,6 +47,23 @@ public sealed class PersonalDataTests(WidgetsApp app)
     }
 
     [Test]
+    public async Task PersonalValue_ThatIsTheOnlyChangeOfWhatWasLoaded_IsStored()
+    {
+        var tenant = await app.NewTenantAsync();
+        var client = app.WidgetsClientFor(tenant);
+        var id = await client.AssembleAsync();
+        await client.ChangeWidgetAsync(id, widget => widget.AssignContact(Contact));
+        var before = await StoredContactAsync(tenant, id);
+
+        var other = ContactEmail.Create("grace@example.com").Value;
+        await client.ChangeWidgetAsync(id, widget => widget.AssignContact(other));
+
+        await Assert.That(await StoredContactAsync(tenant, id)).IsNotEqualTo(before);
+        await Assert.That(await FindAsync(client, other)).IsEqualTo(id);
+        await Assert.That(await FindAsync(client, Contact)).IsNull();
+    }
+
+    [Test]
     public async Task EqualValues_InTwoRows_ProduceDifferentCiphertexts()
     {
         var tenant = await app.NewTenantAsync();

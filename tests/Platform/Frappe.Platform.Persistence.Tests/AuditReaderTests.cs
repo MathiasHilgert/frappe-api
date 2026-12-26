@@ -94,6 +94,23 @@ public sealed class AuditReaderTests
     }
 
     [Test]
+    public async Task Name_ThatSomebodyTranslated_IsSaidInEnglish_OrAsItWasWritten()
+    {
+        using var context = new DepotDbContext();
+        var spanish = Locale.Create("es").Value;
+        var name = TranslatedText.Write(spanish, TranslatableText.Create("Norte").Value, TranslationMode.Manual);
+        context.Add(new Yard(1) { Name = name });
+        context.Add(
+            new Yard(2)
+            {
+                Name = name.TranslateByHand(Locale.Create("en").Value, TranslatableText.Create("North").Value).Value,
+            }
+        );
+
+        await Assert.That(Read(context).Select(target => target.Name!)).IsEquivalentTo(["Norte", "North"]);
+    }
+
+    [Test]
     [Arguments(500, false)]
     [Arguments(600, true)]
     public async Task Length_IsOfWhatIsWritten_AndALetterOfAnyLanguageIsOne(int letters, bool hides)
@@ -221,6 +238,16 @@ public sealed class AuditReaderTests
         public List<Shelf> Shelves { get; } = [];
 
         public List<Pallet> Pallets { get; } = [];
+    }
+
+    internal sealed class Yard(int id) : AggregateRoot<int>(id)
+    {
+        public TranslatedText? Name { get; set; }
+    }
+
+    internal sealed class YardConfiguration : IEntityTypeConfiguration<Yard>
+    {
+        public void Configure(EntityTypeBuilder<Yard> builder) => builder.HasKey(yard => yard.Id);
     }
 
     internal sealed class DepotConfiguration : IEntityTypeConfiguration<Depot>

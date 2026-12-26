@@ -71,6 +71,10 @@ internal sealed class EfUnitOfWorkFactory(
 
         public async ValueTask<Error?> FlushAsync(CancellationToken cancellationToken)
         {
+            // The entities are compared once, here. Every read of a change tracker below would compare all of them again,
+            // and nothing changes them from now on.
+            using var compared = new ComparedOnce(connection.Contexts);
+
             // Before the save, which makes the change tracker forget a deleted aggregate and what it raised.
             var deleted = OutboxComposer.Deleted(connection.Contexts);
             foreach (var context in connection.Contexts)
