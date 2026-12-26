@@ -94,6 +94,13 @@ public sealed class MessageBroker : IAsyncDisposable
         }
     }
 
+    /// <summary>How many messages a module's stream keeps, scheduled ones included.</summary>
+    public async Task<long> KeptAsync(string module)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(module);
+        return (await _jetStream.GetStreamAsync("FRAPPE_" + module.ToUpperInvariant())).Info.State.Messages;
+    }
+
     /// <summary>The dead letters of a module that belong to one tenant.</summary>
     public Task<IReadOnlyList<DeadLetter>> DeadLettersAsync(string module, TenantId tenant) =>
         DeadLettersAsync(module, MessageHeaders.TenantId, tenant.ToString());

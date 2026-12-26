@@ -34,6 +34,17 @@ internal sealed partial class OutboxRelay(
         await Task.WhenAll(catalog.Modules.Select(module => RelayAsync(module, stoppingToken)));
     }
 
+    /// <summary>The stream holds the message on a subject of its own and delivers it to its real one when due.</summary>
+    private static string Hold(OutgoingMessage message, NatsHeaders headers, DateTimeOffset deliverAt)
+    {
+        headers.Add(Names.ScheduleHeader, Names.ScheduleAt(deliverAt));
+        headers.Add(Names.ScheduleTargetHeader, message.Subject);
+
+        // It may be due after the stream forgets. What the stream then delivers expires like any other.
+        headers.Add(Names.TimeToLiveHeader, Names.NeverExpires);
+        return Names.ScheduleSubject(message.Subject, message.Id);
+    }
+
     [SuppressMessage(
         "Design",
         "CA1031:Do not catch general exception types",
@@ -103,12 +114,7 @@ internal sealed partial class OutboxRelay(
 
             var subject = message.Subject;
             if (envelope.DeliverAt is { } deliverAt)
-            {
-                // The stream holds the message on a subject of its own and delivers it to its real one when due.
-                headers.Add(Names.ScheduleHeader, Names.ScheduleAt(deliverAt));
-                headers.Add(Names.ScheduleTargetHeader, message.Subject);
-                subject = Names.ScheduleSubject(message.Subject, message.Id);
-            }
+                subject = Hold(message, headers, deliverAt);
 
             if (await PublishAsync(subject, message, headers, cancellationToken) is { } refusal)
             {

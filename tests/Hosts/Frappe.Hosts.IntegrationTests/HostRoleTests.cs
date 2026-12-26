@@ -246,14 +246,18 @@ public sealed class HostRoleTests(HostsApp app)
 
     [Test]
     [NotInParallel(HostsApp.WorkerKey)]
-    public async Task Worker_WithInvalidMessagingSettings_RefusesToStart_AndNamesThem()
+    [Arguments("Concurrency", "0")]
+    [Arguments("DeadLetterRetention", "29.00:00:00")]
+    [Arguments("StreamRetention", "00:01:00")]
+    [Arguments("DuplicateWindow", "00:30:00")]
+    public async Task Worker_WithInvalidMessagingSettings_RefusesToStart_AndNamesThem(string setting, string value)
     {
-        Dictionary<string, string?> invalid = new(StringComparer.Ordinal) { ["Messaging:Concurrency"] = "0" };
+        Dictionary<string, string?> invalid = new(StringComparer.Ordinal) { ["Messaging:" + setting] = value };
         await using var host = new HostFactory<WorkerHost>(app, overrides: invalid);
 
         var failure = await Assert.That(() => host.CreateClient()).Throws<OptionsValidationException>();
 
-        await Assert.That(failure!.Message).Contains("Concurrency");
+        await Assert.That(failure!.Message).Contains(setting);
         await Assert.That(failure.OptionsType).IsEqualTo(typeof(MessagingOptions));
     }
 

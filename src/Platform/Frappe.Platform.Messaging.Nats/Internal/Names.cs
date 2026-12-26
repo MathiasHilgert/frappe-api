@@ -12,6 +12,8 @@ internal static class Names
 
     public const string ScheduleHeader = "Nats-Schedule";
     public const string ScheduleTargetHeader = "Nats-Schedule-Target";
+    public const string TimeToLiveHeader = "Nats-TTL";
+    public const string NeverExpires = "never";
 
     public static string Stream(string module) => "FRAPPE_" + module.ToUpperInvariant();
 

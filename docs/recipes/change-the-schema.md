@@ -122,6 +122,8 @@ An entry also has the address and the device of the request, encrypted. A tenant
   the Migrator again.
 - A migration that cannot get its lock in ten seconds fails, and its transaction changes nothing. Run the Migrator
   again.
+- The streams of NATS are the same case: one that lets a message say when it expires never stops, so a release from before
+  that cannot declare them again, and neither publishes nor consumes.
 - A migration that was released is never edited. Add another one.
 - A table with rows never changes between a tenant's, shared and private: its personal data is encrypted for whom it
   belongs to and could not be read again. Create another table and move the rows through the application.

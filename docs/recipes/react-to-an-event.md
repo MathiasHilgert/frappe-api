@@ -29,6 +29,7 @@ The tool maps the command's parameters to the event by name. When the event has 
 - A domain error dead-letters the message at once, unless it is declared above.
 - A scheduled message that was given up on is sent again for a day, so its dead letter may be handled already. To replay it
   is harmless: the inbox drops it.
+- A dead letter waits 28 days to be replayed, and an event a stopped consumer has not read waits 7. Both are then gone.
 - The subscriber holds no rule: it maps and calls the handler.
 - A message that a saga handles has no subscriber of its own in the same module.
 - The subscriber of a [global event](publish-an-integration-event.md#an-event-of-no-business) runs in no tenant: its
