@@ -1,17 +1,51 @@
 using System.Diagnostics.Metrics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 using Frappe.Platform.Domain;
 
 namespace Frappe.Cli.IntegrationTests;
 
-/// <summary>The metrics the code makes, by the name each has in Prometheus.</summary>
+/// <summary>The metrics the code makes.</summary>
 internal static class MadeMetrics
 {
-    /// <summary>Every name that an instrument of the platform or of a module is exported under.</summary>
-    public static HashSet<string> Names()
+    private static readonly Type[] Types =
+    [
+        .. Directory
+            .GetFiles(AppContext.BaseDirectory, "Frappe.*.dll")
+            .Select(file => System.Reflection.Assembly.Load(AssemblyName.GetAssemblyName(file)))
+            .SelectMany(assembly => assembly.GetTypes()),
+    ];
+
+    /// <summary>Every name that an instrument of the platform or of a module is exported to Prometheus under.</summary>
+    public static HashSet<string> Names() =>
+        // The counter of a domain event exists once the event was raised, so its declaration speaks for it.
+        Instruments()
+            .SelectMany(Of)
+            .Concat(OfDomainEvents().Select(name => Written(name) + "_total"))
+            .ToHashSet(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The name, the kind and the unit of every instrument that is not the counter of a domain event. Its labels are not
+    /// here: they are given with each measurement, and declared nowhere.
+    /// </summary>
+    public static IEnumerable<string> Described()
     {
-        HashSet<string> names = new(StringComparer.Ordinal);
+        // Another test may have raised one, and its counter is there then.
+        var events = OfDomainEvents().ToHashSet(StringComparer.Ordinal);
+        return Instruments()
+            .Where(instrument => !events.Contains(instrument.Name))
+            .Select(instrument =>
+            {
+                var kind = JsonNamingPolicy.SnakeCaseLower.ConvertName(instrument.GetType().Name.Split('`')[0]);
+                return $"{instrument.Name} ({(instrument.Unit is { } unit ? $"{kind}, {unit}" : kind)})";
+            })
+            .Distinct(StringComparer.Ordinal);
+    }
+
+    private static List<Instrument> Instruments()
+    {
+        List<Instrument> instruments = [];
         using MeterListener listener = new();
         listener.InstrumentPublished = (instrument, _) =>
         {
@@ -19,37 +53,29 @@ internal static class MadeMetrics
             if (!instrument.Meter.Name.StartsWith("Frappe.", StringComparison.Ordinal))
                 return;
 
-            lock (names)
-                names.UnionWith(Of(instrument));
+            lock (instruments)
+                instruments.Add(instrument);
         };
         listener.Start();
 
-        var types = Directory
-            .GetFiles(AppContext.BaseDirectory, "Frappe.*.dll")
-            .Select(file => System.Reflection.Assembly.Load(AssemblyName.GetAssemblyName(file)))
-            .SelectMany(assembly => assembly.GetTypes())
-            .ToArray();
-
         // An instrument exists once its class was used, and these tests use none of them.
-        foreach (var type in types.Where(HasAMeter))
+        foreach (var type in Types.Where(MakesMetrics))
             RuntimeHelpers.RunClassConstructor(type.TypeHandle);
 
-        // The counter of a domain event exists once the event was raised, so its declaration speaks for it.
-        lock (names)
-            names.UnionWith(
-                types
-                    .Select(type => type.GetCustomAttribute<MetricAttribute>())
-                    .OfType<MetricAttribute>()
-                    .Select(metric => Written("frappe." + metric.Name) + "_total")
-            );
-
-        return names;
+        lock (instruments)
+            return [.. instruments];
     }
 
-    private static bool HasAMeter(Type type) =>
+    private static IEnumerable<string> OfDomainEvents() =>
+        Types
+            .Select(type => type.GetCustomAttribute<MetricAttribute>())
+            .OfType<MetricAttribute>()
+            .Select(metric => "frappe." + metric.Name);
+
+    private static bool MakesMetrics(Type type) =>
         !type.ContainsGenericParameters
         && type.GetFields(BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
-            .Any(field => field.FieldType == typeof(Meter));
+            .Any(field => field.FieldType == typeof(Meter) || field.FieldType.IsSubclassOf(typeof(Instrument)));
 
     /// <summary>As the OpenTelemetry exporter writes them: dots as underscores, then the unit, then the kind.</summary>
     private static IEnumerable<string> Of(Instrument instrument)

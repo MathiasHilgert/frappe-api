@@ -1,22 +1,61 @@
 ﻿frappe.audit.actor.erased
 frappe.audit.period.purged
 frappe.audit.seal.broken
+frappe.audit.seal.sealed (gauge, s)
+frappe.audit.seal.verified (gauge, s)
+frappe.audit.store.oldest (gauge, s)
+frappe.audit.store.size (gauge, By)
 frappe.audit.trail.inspected
+frappe.audit.upkeep.behind (counter)
+frappe.geo.address.cap_near (counter)
+frappe.geo.address.requests (counter)
 frappe.identity.account.email_changed
 frappe.identity.account.given_back
 frappe.identity.account.password_changed
 frappe.identity.account.password_recovered
 frappe.identity.account.profile_changed
 frappe.identity.account.registered
+frappe.identity.codes (counter)
+frappe.identity.leak_checks (counter)
 frappe.identity.legal_document.accepted [kind]
+frappe.identity.sign_ins (counter)
+frappe.identity.tokens (counter)
+frappe.platform.audit.entries (counter)
+frappe.platform.audit.lost (counter)
+frappe.platform.audit.repeated (counter)
+frappe.platform.audit.size (histogram, By)
+frappe.platform.audit.write (histogram, s)
+frappe.platform.backlog.measured (gauge, s)
+frappe.platform.consumer.oldest_age (gauge, s)
+frappe.platform.dead_letters.added (counter)
+frappe.platform.dead_letters.oldest_age (gauge, s)
+frappe.platform.dead_letters.waiting (gauge)
+frappe.platform.job.ticks (counter)
+frappe.platform.outbox.oldest_age (gauge, s)
+frappe.platform.outbox.refused (gauge)
+frappe.platform.rate_limit.fallbacks (counter)
+frappe.platform.retention.behind (counter)
+frappe.platform.retention.deleted (counter)
+frappe.platform.saga.expired (counter)
+frappe.platform.saga.ignored (counter)
+frappe.platform.trigger.duration (histogram, s)
+frappe.platform.trigger.runs (counter)
+frappe.translations.balance.used (gauge)
+frappe.translations.call (histogram, s)
+frappe.translations.characters.paid (counter)
 frappe.translations.request.language_given_up
 frappe.translations.request.language_translated
+frappe.translations.request.stuck (counter)
+frappe.translations.request.wait (histogram, s)
+frappe.translations.texts (counter)
+frappe.widgets.calibration.cancellation_unconfirmed (counter)
 frappe.widgets.calibration.cancelled
 frappe.widgets.calibration.completed
 frappe.widgets.calibration.expired
 frappe.widgets.calibration.rejected
 frappe.widgets.calibration.revert_requested
 frappe.widgets.calibration.reverted
+frappe.widgets.heartbeats (counter)
 frappe.widgets.widget.archived
 frappe.widgets.widget.assembled [size]
 frappe.widgets.widget.calibration_requested
