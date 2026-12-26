@@ -37,6 +37,7 @@ public static class TriggersServiceCollectionExtensions
         );
         services.TryAddScoped<ITenantLocales, NoTenantLocales>();
         services.TryAddScoped<LocaleResolver>();
+        services.TryAddSingleton<IKnownLanguages, ConfiguredLanguages>();
 
         services.TryAddScoped<ExecutionState>();
         services.TryAddScoped<ICurrentPrincipal>(provider => provider.GetRequiredService<ExecutionState>());
