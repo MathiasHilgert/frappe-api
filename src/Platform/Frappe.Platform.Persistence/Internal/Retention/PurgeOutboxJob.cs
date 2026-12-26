@@ -5,7 +5,8 @@ using Frappe.Platform.Scheduling;
 
 namespace Frappe.Platform.Persistence.Internal.Retention;
 
-/// <summary>Deletes outbox rows 7 days after they were published. A row that was never published stays.</summary>
+/// <summary>Deletes outbox rows 7 days after they were published. A row that was never published stays, and so does a
+/// scheduled message until 7 days after it was due.</summary>
 [Schedule("0 */10 * * * ?"), Global]
 internal sealed class PurgeOutboxJob(MessageCatalog catalog, ExpiredRows expired) : IJob
 {
@@ -19,7 +20,7 @@ internal sealed class PurgeOutboxJob(MessageCatalog catalog, ExpiredRows expired
         {
             await expired.DeleteAsync(
                 Sql.Table(module, MessagingTables.Outbox),
-                "published_at < $1",
+                "published_at < $1 AND (deliver_at IS NULL OR deliver_at < $1)",
                 before,
                 tenant: null,
                 cancellationToken

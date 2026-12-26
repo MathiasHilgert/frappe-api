@@ -16,7 +16,7 @@ partial class WidgetsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222200249_MessageInitiator";
+    public override string LastMigrationId => "20261226035204_Probe";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -169,6 +169,10 @@ partial class WidgetsDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id")
                     .HasName("pk_outbox_messages");
+
+                b.HasIndex("DeliverAt")
+                    .HasDatabaseName("ix_outbox_messages_deliver_at")
+                    .HasFilter("deliver_at IS NOT NULL");
 
                 b.HasIndex("Id")
                     .HasDatabaseName("ix_outbox_messages_pending")

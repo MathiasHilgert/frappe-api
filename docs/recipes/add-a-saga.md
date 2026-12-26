@@ -25,6 +25,8 @@ That creates the state and its table, the private messages that start it and tim
 
 - Every wait has a timeout. The build fails without one.
 - A command that is sent expires before the timeout that waits for it.
+- A timeout that nobody could handle, as when the database was down, is sent again for a day, less and less often. After
+  that it waits in the dead letters for a person.
 - A late answer can arrive after the end. A finished saga drops it; say what happens when that is not enough.
 - Rules stay in the aggregates. A saga only decides what comes next.
 

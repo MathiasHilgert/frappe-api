@@ -23,10 +23,16 @@ public sealed class RetentionTests(RetentionApp app)
         await InsertAsync("recent", "now() - interval '6 days'", "NULL");
         await InsertAsync("refused", "NULL", "'refused'");
         await InsertAsync("waiting", "NULL", "NULL");
+        await InsertAsync("not_due", "now() - interval '8 days'", "NULL");
+        await app.ExecuteAsOwnerAsync(
+            $"UPDATE widgets.outbox_messages SET deliver_at = now() + interval '1 day' WHERE tenant_id = '{tenant}' AND subject = 'not_due'"
+        );
 
         await RunAsync("platform.purge_outbox");
 
-        await Assert.That(await ListAsync("subject", "outbox_messages", tenant)).IsEqualTo("recent,refused,waiting");
+        await Assert
+            .That(await ListAsync("subject", "outbox_messages", tenant))
+            .IsEqualTo("not_due,recent,refused,waiting");
     }
 
     [Test]

@@ -38,6 +38,12 @@ internal static class MessagingTables
                 .HasDatabaseName("ix_outbox_messages_pending")
                 .HasFilter("published_at IS NULL AND error IS NULL");
             outbox.HasIndex(row => row.PublishedAt).HasDatabaseName("ix_outbox_messages_published_at");
+
+            // Only a scheduled message has a due time, and few are.
+            outbox
+                .HasIndex(row => row.DeliverAt)
+                .HasDatabaseName("ix_outbox_messages_deliver_at")
+                .HasFilter("deliver_at IS NOT NULL");
         });
         modelBuilder.Entity<InboxRow>(inbox =>
         {

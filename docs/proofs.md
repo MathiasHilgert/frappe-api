@@ -168,6 +168,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | Quartz is known only to the scheduler adapter | `JobTests.Quartz_IsReferencedOnlyByItsAdapter` |
 | No message carries personal data | `FRAPPE1015`, `MessagingTests.NoMessage_CarriesAPersonalValue` |
 | Every wait of a saga has a timeout that something handles | `FRAPPE1008`, `FRAPPE1009` |
+| A scheduled message that nobody handled is sent again for a day, with one effect, and one that waits is never deleted | `LostScheduledMessageTests`, `RetentionTests.Outbox_LosesRowsSevenDaysAfterTheyWerePublished_AndNeverAnUnpublishedOne` |
 | A saga completes, compensates on confirmation and survives each timeout | `CalibrateWidgetSagaTests`, `CalibrationTests.Timeout_AsksForTheCancellation_AndOnlyTheConfirmedReversalReleasesTheWidget` |
 | An external effect follows its state table | `CalibrationStateTests`, `CalibrationTests.CancellationThatOvertakesItsCommand_PreventsIt`, `CalibrationTests.CommandPastItsDeadline_ExpiresWithoutCallingTheProvider` |
 | A replay for a settled attempt causes no effect | `CalibrationTests.CommandReplayedForASettledAttempt_NeverReachesTheProvider` |
