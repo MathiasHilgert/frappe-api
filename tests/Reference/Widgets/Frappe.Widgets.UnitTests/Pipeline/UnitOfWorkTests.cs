@@ -346,4 +346,26 @@ public sealed class UnitOfWorkTests
         await RunAsync(Result.Success);
         await Assert.That(counted).IsEquivalentTo(["commit"], CollectionOrdering.Matching);
     }
+
+    [Test]
+    public async Task ActionAskedForOnceTheRunIsOver_WaitsForNoCommit()
+    {
+        await using var harness = new PipelineHarness();
+        IAfterCommit? afterCommit = null;
+        var hasRun = false;
+
+        await harness.Pipeline.RunAsync(
+            PipelineHarness.Invocation<AssembleWidget, AssembleWidgetHandler>(),
+            (scope, _) =>
+            {
+                afterCommit = scope.Services.GetRequiredService<IAfterCommit>();
+                return ValueTask.FromResult(Result.Success);
+            },
+            value => TriggerVerdict.Of(value),
+            CancellationToken.None
+        );
+        afterCommit!.Run(() => hasRun = true);
+
+        await Assert.That(hasRun).IsTrue();
+    }
 }
