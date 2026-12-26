@@ -35,4 +35,12 @@ public sealed class ApiOptions
     /// <summary>The limit of authentication endpoints.</summary>
     [ValidateObjectMembers]
     public RateLimitOptions StrictRateLimit { get; set; } = new() { PermitLimit = 10 };
+
+    /// <summary>The limit of the endpoints that send a mail to whatever address they are given.</summary>
+    [ValidateObjectMembers]
+    public RateLimitOptions MailRateLimit { get; set; } = new() { PermitLimit = 10 };
+
+    /// <summary>The limit of the endpoints that ask a provider that bills each call.</summary>
+    [ValidateObjectMembers]
+    public RateLimitOptions MeteredRateLimit { get; set; } = new() { PermitLimit = 10 };
 }

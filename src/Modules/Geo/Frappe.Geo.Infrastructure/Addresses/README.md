@@ -56,9 +56,9 @@ resolution takes none, because the Geocoding API does not.
 
 ## Limits
 
-- One origin makes at most `Api:StrictRateLimit:PermitLimit` requests in any minute, 30 in the Api host, and at most
-  `Api:StrictRateLimit:DailyPermitLimit` in a day in UTC, 100 in the Api host, over the two routes together. Both are
-  this module's own: the strict routes of another module take nothing from them. They are counted once for every
+- One origin makes at most `Api:MeteredRateLimit:PermitLimit` requests in any minute, 30 in the Api host, and at most
+  `Api:MeteredRateLimit:DailyPermitLimit` in a day in UTC, 100 in the Api host, over the two routes together. Both are
+  this module's own: the metered routes of another module take nothing from them. They are counted once for every
   replica. An origin is the address of the caller, as the proxies named in `Api:TrustedProxies` forward it, or its
   /64 when the address is IPv6; with a session it is the user. While Valkey is out of reach each replica counts the
   minute on its own and nobody counts the day; the cap of each provider still holds, since it is in the database.

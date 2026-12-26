@@ -34,6 +34,7 @@ public class IdentityApp() : FrappeApp([new IdentityModule()]), IAsyncInitialize
         settings["Identity:Console"] = Console;
         settings["Identity:LeakedPasswords:BaseAddress"] = LeaksServer.Address;
         settings["Api:StrictRateLimit:PermitLimit"] = 1_000_000.ToString(CultureInfo.InvariantCulture);
+        settings["Api:MailRateLimit:PermitLimit"] = 1_000_000.ToString(CultureInfo.InvariantCulture);
     }
 
     protected override void Configure(IServiceCollection services)

@@ -25,7 +25,7 @@ internal sealed class SendPasswordResetCodeEndpoint : IGlobalEndpoint
                     return result.ToAcceptedValue();
                 }
             )
-            .RequireRateLimiting(RateLimitPolicies.Strict)
+            .RequireRateLimiting(RateLimitPolicies.Mail)
             .WithMetadata(
                 ProblemBody.Response(StatusCodes.Status404NotFound),
                 ProblemBody.Response(StatusCodes.Status409Conflict)

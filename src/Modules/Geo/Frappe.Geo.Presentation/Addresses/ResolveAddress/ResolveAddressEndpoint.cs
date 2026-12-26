@@ -39,6 +39,6 @@ internal sealed class ResolveAddressEndpoint : IGlobalEndpoint
                     return result.ToOk();
                 }
             )
-            .RequireRateLimiting(RateLimitPolicies.Strict)
+            .RequireRateLimiting(RateLimitPolicies.Metered)
             .WithMetadata(ProblemBody.Response(StatusCodes.Status404NotFound));
 }

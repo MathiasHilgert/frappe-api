@@ -195,7 +195,7 @@ internal static class AlertRules
             Grew("frappe_platform_rate_limit_fallbacks_total", string.Empty, "15m"),
             "0m",
             Ticket,
-            "The store of the rate limit did not answer: each replica counts on its own, and nobody counts the day."
+            "The store of the rate limit did not answer: each replica counts on its own, and nobody counts the hour or the day."
         );
     }
 

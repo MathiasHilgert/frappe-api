@@ -75,9 +75,8 @@ internal sealed class ApiEdge : IAsyncDisposable
         app.MapGet("/unnamed", () => TypedResults.StatusCode(520));
         app.MapGet("/scheme", (HttpContext context) => context.Request.Scheme);
         app.MapGet("/whoami", (HttpContext context) => context.User.FindFirst("sub")?.Value ?? "anonymous");
-        app.MapGet("/strict", () => "ok").RequireRateLimiting(RateLimitPolicies.Strict);
         app.MapGet("/tenants/{businessId}/strict", () => "ok").RequireRateLimiting(RateLimitPolicies.Strict);
-        MapStrictRoutesOfTwoModules(app);
+        MapLimitedRoutes(app);
         app.MapGet("/boom", string () => throw new InvalidOperationException(SecretDetail));
         app.MapGet("/leak", () =>
             TypedResults.Problem(detail: SecretDetail, statusCode: StatusCodes.Status500InternalServerError)
@@ -107,9 +106,12 @@ internal sealed class ApiEdge : IAsyncDisposable
         await _app.DisposeAsync();
     }
 
-    // What a module maps says whose it is; these say it themselves.
-    private static void MapStrictRoutesOfTwoModules(WebApplication app)
+    private static void MapLimitedRoutes(WebApplication app)
     {
+        foreach (var policy in (string[])[RateLimitPolicies.Strict, RateLimitPolicies.Mail, RateLimitPolicies.Metered])
+            app.MapGet($"/{policy}", () => "ok").RequireRateLimiting(policy);
+
+        // What a module maps says whose it is; these say it themselves.
         (string Route, string Module)[] routes =
         [
             ("/kitchen/a", "Kitchen"),

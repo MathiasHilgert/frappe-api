@@ -11,12 +11,13 @@ namespace Frappe.Hosting.Defaults.Internal.RateLimiting;
 
 /// <summary>
 /// One limiter for every request. The endpoint chooses the policy by name; the caller is the partition, so one
-/// caller exhausting its window never slows another. The strict window is also one per module: a module that marks
-/// a route as strict takes nothing from the strict routes of another. The windows are counted once for every
+/// caller exhausting its window never slows another. The window of a named policy is also one per module: a module that
+/// marks a route as strict takes nothing from the strict routes of another. The windows are counted once for every
 /// replica, and slide: no stretch as long as the window lets through more than the limit.
 /// </summary>
 internal static class RateLimitSetup
 {
+    private static readonly TimeSpan Hour = TimeSpan.FromHours(1);
     private static readonly TimeSpan Day = TimeSpan.FromDays(1);
 
     public static void Configure(RateLimiterOptions limiter, ApiOptions api)
@@ -26,11 +27,13 @@ internal static class RateLimitSetup
         limiter.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
         {
             var policy = context.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName;
-            var strict = string.Equals(policy, RateLimitPolicies.Strict, StringComparison.Ordinal);
-            var limit = strict ? api.StrictRateLimit : api.DefaultRateLimit;
-            var window = strict
-                ? $"{RateLimitPolicies.Strict}:{context.GetEndpoint()?.Metadata.GetMetadata<ModuleRoutes>()?.Module}"
-                : RateLimitPolicies.Default;
+            var (limit, window) = policy switch
+            {
+                RateLimitPolicies.Strict => (api.StrictRateLimit, OfModule(policy, context)),
+                RateLimitPolicies.Mail => (api.MailRateLimit, OfModule(policy, context)),
+                RateLimitPolicies.Metered => (api.MeteredRateLimit, OfModule(policy, context)),
+                _ => (api.DefaultRateLimit, RateLimitPolicies.Default),
+            };
             var shared = context.RequestServices.GetRequiredService<ISharedWindows>();
             var time = context.RequestServices.GetRequiredService<TimeProvider>();
             return RateLimitPartition.Get($"{window}:{Caller(context)}", name => new SharedWindowLimiter(
@@ -45,16 +48,27 @@ internal static class RateLimitSetup
         // The names exist as policies so an endpoint can ask for one; the global limiter is what enforces them.
         limiter.AddPolicy(RateLimitPolicies.Default, _ => RateLimitPartition.GetNoLimiter(string.Empty));
         limiter.AddPolicy(RateLimitPolicies.Strict, _ => RateLimitPartition.GetNoLimiter(string.Empty));
+        limiter.AddPolicy(RateLimitPolicies.Mail, _ => RateLimitPartition.GetNoLimiter(string.Empty));
+        limiter.AddPolicy(RateLimitPolicies.Metered, _ => RateLimitPartition.GetNoLimiter(string.Empty));
     }
 
-    /// <summary>The window of the policy and, when it has one, its budget of the day.</summary>
+    private static string OfModule(string policy, HttpContext context) =>
+        $"{policy}:{context.GetEndpoint()?.Metadata.GetMetadata<ModuleRoutes>()?.Module}";
+
+    /// <summary>The window of the policy and, when it has them, its budgets of the hour and of the day.</summary>
     private static SharedWindow[] WindowsOf(RateLimitOptions limit)
     {
-        SharedWindow window = new(limit.PermitLimit, limit.Window, Slides: true);
-        return limit.DailyPermitLimit is { } daily ? [window, new(daily, Day, Slides: false)] : [window];
+        List<SharedWindow> windows = [new(limit.PermitLimit, limit.Window, Slides: true)];
+        if (limit.HourlyPermitLimit is { } hourly)
+            windows.Add(new(hourly, Hour, Slides: true));
+
+        if (limit.DailyPermitLimit is { } daily)
+            windows.Add(new(daily, Day, Slides: false));
+
+        return [.. windows];
     }
 
-    /// <summary>What one replica counts with while the shared windows do not answer: the window, and no day.</summary>
+    /// <summary>What one replica counts with while the shared windows do not answer: the window, and no budget.</summary>
     private static SlidingWindowRateLimiter Alone(RateLimitOptions limit) =>
         new(
             new SlidingWindowRateLimiterOptions
