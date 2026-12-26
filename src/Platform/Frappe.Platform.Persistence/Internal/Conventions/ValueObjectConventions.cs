@@ -1,6 +1,7 @@
 using System.Reflection;
 using Frappe.Platform.Domain;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Frappe.Platform.Persistence.Internal.Conventions;
 
@@ -11,6 +12,13 @@ internal static class ValueObjectConventions
     {
         configuration.Properties<LocalizedText>().HaveConversion<LocalizedTextConverter>().HaveColumnType("jsonb");
         configuration.Properties<TranslatedText>().HaveConversion<TranslatedTextConverter>().HaveColumnType("jsonb");
+
+        foreach (
+            var converter in contextAssembly
+                .GetTypes()
+                .Where(type => type.IsDefined(typeof(JsonColumnAttribute), inherit: false))
+        )
+            configuration.Properties(KeptAsJson(converter)).HaveConversion(converter).HaveColumnType("jsonb");
 
         foreach (var type in ModuleTypes(contextAssembly))
         {
@@ -36,6 +44,15 @@ internal static class ValueObjectConventions
                 contract.IsGenericType && contract.GetGenericTypeDefinition() == typeof(IValueObject<>)
             )
             ?.GetGenericArguments()[0];
+
+    /// <summary>What a converter of a JSON column converts.</summary>
+    private static Type KeptAsJson(Type converter) =>
+        converter.BaseType is { IsGenericType: true } parent
+        && parent.GetGenericTypeDefinition() == typeof(ValueConverter<,>)
+        && parent.GetGenericArguments() is [var kept, var stored]
+        && stored == typeof(string)
+            ? kept
+            : throw new InvalidOperationException($"{converter.FullName} is a [JsonColumn] and no converter to text.");
 
     /// <summary>The types of the context's module (the assemblies sharing its name prefix) and of the platform's domain.</summary>
     private static IEnumerable<Type> ModuleTypes(Assembly contextAssembly)

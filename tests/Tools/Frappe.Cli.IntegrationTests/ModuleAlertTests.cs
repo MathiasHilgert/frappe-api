@@ -177,6 +177,9 @@ public sealed class ModuleAlertTests
                 "identity:FrappeIdentityCodesUnused",
                 "identity:FrappeIdentityLeakCheckDown",
                 "identity:FrappeIdentitySignInFailuresRise",
+                "translations:FrappeTranslationsBalanceLow",
+                "translations:FrappeTranslationsSpendUnusual",
+                "translations:FrappeTranslationsStuck",
                 "widgets:FrappeWidgetsCancellationUnconfirmed",
                 "widgets:FrappeWidgetsHeartbeatStopped",
             ]);

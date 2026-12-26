@@ -40,6 +40,8 @@ internal sealed record TextBatch
             : Error.Validation(KeysRepeatedCode, "Each text of a request has a key of its own.");
     }
 
+    public static TextBatch FromStorage(Locale language, IReadOnlyList<SourceText> texts) => new(language, texts);
+
     private static int BytesOf(SourceText text) =>
         Encoding.UTF8.GetByteCount(text.Key)
         + Encoding.UTF8.GetByteCount(text.Text.Value)

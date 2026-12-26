@@ -496,3 +496,31 @@ tests:
         exp_alerts:
           - exp_labels: { severity: ticket }
             exp_annotations: { summary: "What was written in the audit in the last three hours is in no seal." }
+
+  - name: the balance of the translator passes 80%, and an account with no limit has none
+    interval: 10m
+    input_series:
+      - series: 'frappe_translations_balance_used{instance="a"}'
+        values: "0.79x6 0.8x40"
+    alert_rule_test:
+      - { eval_time: 50m, alertname: FrappeTranslationsBalanceLow, exp_alerts: [] }
+      - eval_time: 80m
+        alertname: FrappeTranslationsBalanceLow
+        exp_alerts:
+          - exp_labels: { severity: ticket }
+            exp_annotations:
+              summary: "The translator has used 80% of what its account may: at 100% nothing is translated."
+
+  - name: the first text that is not translated, on a counter that did not exist
+    interval: 1m
+    input_series:
+      - series: 'frappe_translations_request_stuck_total{frappe_translations_stuck="late"}'
+        values: "_x20 1x250"
+    alert_rule_test:
+      - { eval_time: 15m, alertname: FrappeTranslationsStuck, exp_alerts: [] }
+      - eval_time: 25m
+        alertname: FrappeTranslationsStuck
+        exp_alerts:
+          - exp_labels: { severity: ticket, frappe_translations_stuck: late }
+            exp_annotations: { summary: "Texts are not translated: late. Look at the log of the translator." }
+      - { eval_time: 180m, alertname: FrappeTranslationsStuck, exp_alerts: [] }

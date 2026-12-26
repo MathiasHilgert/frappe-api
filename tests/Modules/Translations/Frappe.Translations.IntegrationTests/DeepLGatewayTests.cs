@@ -19,7 +19,7 @@ public sealed class DeepLGatewayTests
     [Arguments(413, "Rejected")]
     [Arguments(401, "Unavailable")]
     [Arguments(403, "Unavailable")]
-    [Arguments(429, "Unavailable")]
+    [Arguments(429, "Busy")]
     [Arguments(456, "Unavailable")]
     [Arguments(500, "Unavailable")]
     [Arguments(529, "Unavailable")]
@@ -50,18 +50,58 @@ public sealed class DeepLGatewayTests
     }
 
     [Test]
-    [Arguments("{}")]
-    [Arguments("not json")]
-    [Arguments("""{"translations":[]}""")]
-    [Arguments("""{"translations":[{"text":""}]}""")]
-    [Arguments("""{"translations":[{"text":"one"},{"text":"another"}]}""")]
-    public async Task AnswerThatIsNotOneOfEachText_IsNoAnswer(string said)
+    [Arguments("{}", "Rejected")]
+    [Arguments("""{"translations":[]}""", "Rejected")]
+    [Arguments("""{"translations":[{"text":""}]}""", "Rejected")]
+    [Arguments("""{"translations":[{"text":"one"},{"text":"another"}]}""", "Rejected")]
+    [Arguments("not json", "Unavailable")]
+    public async Task AnswerThatIsNotOneOfEachText_IsNotPaidForAgain_AndOneNobodyCanReadIsNoAnswer(
+        string said,
+        string reason
+    )
     {
         _server.Says = said;
 
         var answer = await AskAsync();
 
-        await Assert.That(answer.Failure).IsEqualTo(FailureReason.Unavailable);
+        await Assert.That(answer.Failure.ToString()).IsEqualTo(reason);
+        await Assert.That(_log.Text).IsNotEmpty();
+    }
+
+    [Test]
+    public async Task LettersThatAreNotEnglish_TakeTheRoomTheyWeigh()
+    {
+        var answer = await AskAsync(text: "Жаркое ñandú");
+
+        await Assert.That(answer.Failure).IsNull();
+        await Assert.That(_server.Calls.Single().Body).Contains("Жаркое ñandú");
+    }
+
+    [Test]
+    [Arguments("""{"character_count":800000,"character_limit":1000000}""", 0.8)]
+    [Arguments("""{"character_count":800000,"character_limit":1000000000000}""", null)]
+    [Arguments("""{"character_count":0,"character_limit":0}""", null)]
+    [Arguments("not json", null)]
+    public async Task Balance_IsTheShareThatIsUsed_AndThereIsNoneWithoutALimit(string said, double? share)
+    {
+        _server.Says = said;
+
+        await Assert
+            .That(await WithAsync(DeepLServer.Key, gateway => gateway.UsedAsync(CancellationToken.None)))
+            .IsEqualTo(share);
+    }
+
+    [Test]
+    public async Task Balance_IsUnknown_WhenDeepLDoesNotAnswer_OrThereIsNoKey()
+    {
+        _server.Says = """{"character_count":1,"character_limit":2}""";
+        var keyless = await WithAsync(null, gateway => gateway.UsedAsync(CancellationToken.None));
+        _server.Answers = HttpStatusCode.InternalServerError;
+        var down = await WithAsync(DeepLServer.Key, gateway => gateway.UsedAsync(CancellationToken.None));
+
+        await Assert.That(keyless).IsNull();
+        await Assert.That(down).IsNull();
+        await Assert.That(_log.Text).Contains("500");
     }
 
     [Test]
@@ -71,6 +111,7 @@ public sealed class DeepLGatewayTests
 
         await Assert.That(answer.Failure).IsEqualTo(FailureReason.Unavailable);
         await Assert.That(_server.Calls).IsEmpty();
+        await Assert.That(_log.Text).Contains("no key");
     }
 
     [Test]
@@ -120,14 +161,14 @@ public sealed class DeepLGatewayTests
         return await ask(new(client, Options.Create(new DeepLOptions { ApiKey = key }), _log));
     }
 
-    private Task<ProviderAnswer> AskAsync(string? key = DeepLServer.Key, string to = "en") =>
+    private Task<ProviderAnswer> AskAsync(string? key = DeepLServer.Key, string to = "en", string text = "Entrada") =>
         WithAsync(key, gateway =>
             gateway.TranslateAsync(
                 new(
                     Locale.Create(to is "es" ? "en" : "es").Value,
                     Locale.Create(to).Value,
                     TextContext.Create("Nombre de un plato", ["Categoría: Entradas"]).Value,
-                    ["Entrada"]
+                    [text]
                 ),
                 CancellationToken.None
             )

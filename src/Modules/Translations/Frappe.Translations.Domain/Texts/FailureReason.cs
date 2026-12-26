@@ -11,4 +11,7 @@ internal enum FailureReason
 
     /// <summary>The provider does not take the text. It will not later either.</summary>
     Rejected = 2,
+
+    /// <summary>There is no room for more calls now. There will be in a moment, so it is no failure of the text.</summary>
+    Busy = 3,
 }

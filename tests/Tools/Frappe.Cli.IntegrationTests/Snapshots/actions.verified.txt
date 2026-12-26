@@ -55,7 +55,11 @@ identity.sign_in_with_password: session
 identity.start_registration: change
 identity.update_profile: change
 identity.use_password_reset: change
+translations.check_balance: change
+translations.queue_request: change
+translations.run_request: change
 translations.translate_now: change
+translations.wake_requests: change
 widgets.abandon_calibration: change
 widgets.accept_translations: change
 widgets.announce_material_price: change
@@ -75,6 +79,7 @@ widgets.get_widget: only when it is refused
 widgets.get_widget_label: only when it is refused
 widgets.get_widget_overview: only when it is refused
 widgets.inspect_widget: change
+widgets.keep_translations: change
 widgets.list_materials: only when it is refused
 widgets.list_widgets: only when it is refused
 widgets.list_widgets_inventory: only when it is refused

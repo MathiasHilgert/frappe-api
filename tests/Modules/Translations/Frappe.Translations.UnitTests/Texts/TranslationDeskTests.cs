@@ -1,4 +1,3 @@
-using Frappe.Translations.Application;
 using Frappe.Translations.Application.Texts;
 
 namespace Frappe.Translations.UnitTests.Texts;
@@ -9,6 +8,7 @@ public sealed class TranslationDeskTests
     private static readonly Locale German = TextFixtures.German;
 
     private readonly FakeProvider _provider = new();
+    private readonly FakeAllowance _allowance = new();
     private readonly FakeMemory _memory = new();
     private readonly FakeUnitOfWork _unitOfWork = new();
 
@@ -110,12 +110,67 @@ public sealed class TranslationDeskTests
     }
 
     [Test]
+    public async Task WithNoRoomForMoreCalls_NobodyIsAsked_AndItSaysHowLongToWait()
+    {
+        _allowance.Leave(1);
+        var batch = TextFixtures.Batch(
+            TextFixtures.Text("1", "Provoleta"),
+            TextFixtures.Text("2", "Flan", TextFixtures.Dish("Postres"))
+        );
+
+        var first = await AskAsync(batch, English);
+        _allowance.Leave(1);
+        var second = await AskAsync(batch, English);
+
+        await Assert.That(first[0].Failure).IsEqualTo(FailureReason.Busy);
+        await Assert.That(first[0].RetryAfter).IsEqualTo(FakeAllowance.Wait);
+        await Assert.That(_allowance.Last).IsEqualTo(Haste.Later);
+        // What was paid the first time is there: only the other half had to be asked for.
+        await Assert.That(second[0].Failure).IsNull();
+        await Assert.That(_provider.Asked.Count).IsEqualTo(2);
+    }
+
+    [Test]
+    public async Task WhatIsRemembered_TakesNoRoom()
+    {
+        var batch = TextFixtures.Batch(TextFixtures.Text("a", "Flan"));
+        await AskAsync(batch, English);
+        _allowance.Leave(0);
+
+        var outcomes = await AskAsync(batch, English);
+
+        await Assert.That(outcomes[0].Failure).IsNull();
+    }
+
+    [Test]
+    [Arguments(nameof(FailureReason.Unavailable))]
+    [Arguments(nameof(FailureReason.Rejected))]
+    public async Task LanguageThatFailed_SaysThat_ThoughPartOfItOnlyHadNoRoom(string name)
+    {
+        var reason = Enum.Parse<FailureReason>(name);
+        _provider.Fails[English] = reason;
+        _allowance.Leave(1);
+
+        var outcomes = await AskAsync(
+            TextFixtures.Batch(
+                TextFixtures.Text("1", "Provoleta"),
+                TextFixtures.Text("2", "Flan", TextFixtures.Dish("Postres"))
+            ),
+            English
+        );
+
+        await Assert.That(outcomes[0].Failure).IsEqualTo(reason);
+    }
+
+    [Test]
     public async Task CallerThatLeaves_IsNotAnswered()
     {
         _provider.Hangs = German;
         using var left = new CancellationTokenSource();
         var asking = Desk()
             .TranslateAsync(
+                Asker.Unknown,
+                Haste.Later,
                 TextFixtures.Batch(TextFixtures.Text("a", "Flan")),
                 [German],
                 TimeSpan.FromMinutes(1),
@@ -139,16 +194,13 @@ public sealed class TranslationDeskTests
     }
 
     private TranslationDesk Desk() =>
-        new(
-            _provider,
-            _memory,
-            new TranslationSettings(TimeSpan.FromDays(30), TimeSpan.FromSeconds(5), TextFixtures.Limits),
-            _unitOfWork
-        );
+        new(_provider, _allowance, _memory, TextFixtures.Settings, _unitOfWork, TimeProvider.System);
 
     private Task<IReadOnlyList<LanguageOutcome>> AskAsync(TextBatch batch, params Locale[] languages) =>
         Desk()
             .TranslateAsync(
+                Asker.Unknown,
+                Haste.Later,
                 batch,
                 languages.Length == 0 ? [English, German] : languages,
                 TimeSpan.FromMilliseconds(500),

@@ -9,6 +9,8 @@ frappe.identity.account.password_recovered
 frappe.identity.account.profile_changed
 frappe.identity.account.registered
 frappe.identity.legal_document.accepted [kind]
+frappe.translations.request.language_given_up
+frappe.translations.request.language_translated
 frappe.widgets.calibration.cancelled
 frappe.widgets.calibration.completed
 frappe.widgets.calibration.expired

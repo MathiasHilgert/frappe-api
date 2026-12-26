@@ -47,9 +47,13 @@ internal sealed class DeepLServer
     private async Task<HttpResponseMessage> AnswerAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         if (request.Method != HttpMethod.Post)
-            return new(HttpStatusCode.OK);
+            return new(Answers ?? HttpStatusCode.OK)
+            {
+                Content = new StringContent(Says ?? string.Empty, mediaType: new("application/json")),
+            };
 
-        using var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken));
+        var sent = await request.Content!.ReadAsStringAsync(cancellationToken);
+        using var body = JsonDocument.Parse(sent);
         var asked = body.RootElement;
         Call call = new(
             request.RequestUri!.AbsoluteUri,
@@ -57,7 +61,8 @@ internal sealed class DeepLServer
             asked.GetProperty("source_lang").GetString()!,
             asked.GetProperty("target_lang").GetString()!,
             asked.GetProperty("context").GetString()!,
-            [.. asked.GetProperty("text").EnumerateArray().Select(one => one.GetString()!)]
+            [.. asked.GetProperty("text").EnumerateArray().Select(one => one.GetString()!)],
+            sent
         );
         _calls.Enqueue(call);
         var isTaken =
@@ -76,7 +81,8 @@ internal sealed class DeepLServer
         string From,
         string To,
         string Context,
-        IReadOnlyList<string> Texts
+        IReadOnlyList<string> Texts,
+        string Body
     );
 
     /// <summary>The wire between the client and the server. The client factory owns it.</summary>

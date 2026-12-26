@@ -16,7 +16,14 @@ internal sealed class TranslateNowHandler(
     {
         var languages = command.Languages ?? TargetLanguages.Of(command.Batch.Language, provider.Languages);
         return new Translated(
-            await desk.TranslateAsync(command.Batch, languages, settings.Patience, cancellationToken)
+            await desk.TranslateAsync(
+                command.Asker,
+                Haste.Now,
+                command.Batch,
+                languages,
+                settings.Patience,
+                cancellationToken
+            )
         );
     }
 }

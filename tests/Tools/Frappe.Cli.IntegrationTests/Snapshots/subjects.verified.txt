@@ -16,6 +16,10 @@ frappe.identity.account.password_changed.v1
 frappe.identity.account.profile_changed.v1
 frappe.identity.account.registered.v1
 frappe.identity.legal_document.accepted.v1
+frappe.translations._internal.request.due
+frappe.translations.texts.failed.v1
+frappe.translations.texts.translate.v1
+frappe.translations.texts.translated.v1
 frappe.widgets._internal.calibration.cancellation_timed_out
 frappe.widgets._internal.calibration.requested
 frappe.widgets._internal.calibration.revert_due

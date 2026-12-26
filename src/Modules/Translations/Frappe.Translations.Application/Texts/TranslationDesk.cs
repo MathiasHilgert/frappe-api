@@ -13,9 +13,11 @@ namespace Frappe.Translations.Application.Texts;
 /// </summary>
 internal sealed class TranslationDesk(
     ITranslationProvider provider,
+    ICallAllowance allowance,
     IContentMemory memory,
     TranslationSettings settings,
-    IAfterCommit afterCommit
+    IAfterCommit afterCommit,
+    TimeProvider time
 )
 {
     /// <summary>
@@ -32,6 +34,8 @@ internal sealed class TranslationDesk(
 
     /// <summary>Translates to every language asked for, and gives up what is not there within the time.</summary>
     public async Task<IReadOnlyList<LanguageOutcome>> TranslateAsync(
+        Asker asker,
+        Haste haste,
         TextBatch batch,
         IReadOnlyList<Locale> languages,
         TimeSpan patience,
@@ -52,23 +56,16 @@ internal sealed class TranslationDesk(
             where given.Contains(language)
             from texts in groups
             select (Language: language, Texts: texts);
-        ConcurrentBag<(
-            Locale Language,
-            IEnumerable<KeyValuePair<string, string>> Texts,
-            FailureReason? Failure
-        )> done = [];
+        ConcurrentBag<LanguageOutcome> parts = [];
         await Parallel.ForEachAsync(
             work,
             new ParallelOptions { MaxDegreeOfParallelism = CallsAtOnce, CancellationToken = cancellationToken },
             async (one, _) =>
-            {
-                var (texts, failure) = await TranslateAsync(batch.Language, one.Language, one.Texts, limited.Token);
-                done.Add((one.Language, texts, failure));
-            }
+                parts.Add(await TranslateAsync(asker, haste, batch.Language, one.Language, one.Texts, limited.Token))
         );
 
         cancellationToken.ThrowIfCancellationRequested();
-        var byLanguage = done.ToLookup(one => one.Language);
+        var byLanguage = parts.ToLookup(one => one.Language);
         return
         [
             .. languages
@@ -81,26 +78,28 @@ internal sealed class TranslationDesk(
         ];
     }
 
-    private static LanguageOutcome OutcomeOf(
-        Locale language,
-        IEnumerable<(Locale Language, IEnumerable<KeyValuePair<string, string>> Texts, FailureReason? Failure)> parts
-    )
+    /// <summary>One language is its parts together: with one missing there is none.</summary>
+    private static LanguageOutcome OutcomeOf(Locale language, IEnumerable<LanguageOutcome> parts)
     {
         var all = parts.ToList();
-        var failures = all.Where(part => part.Failure is not null).Select(part => part.Failure!.Value).ToList();
-        if (failures.Count == 0)
+        var failed = all.Where(part => part.Failure is not null).ToList();
+        if (failed.Count == 0)
             return new(
                 language,
                 all.SelectMany(part => part.Texts).ToDictionary(StringComparer.Ordinal),
                 Failure: null
             );
 
-        // What the provider refuses it refuses tomorrow too: waiting for the rest would change nothing.
-        var refused = failures.Contains(FailureReason.Rejected);
-        return new(language, Nothing, refused ? FailureReason.Rejected : FailureReason.Unavailable);
+        // What the provider refuses it refuses tomorrow too: waiting for the rest would change nothing. And what is only
+        // waiting for room has not failed, unless something else did.
+        FailureReason[] worst = [FailureReason.Rejected, FailureReason.Unavailable, FailureReason.Busy];
+        var reason = worst.First(one => failed.Exists(part => part.Failure == one));
+        return new(language, Nothing, reason, failed.Max(part => part.RetryAfter));
     }
 
-    private async Task<(IEnumerable<KeyValuePair<string, string>> Texts, FailureReason? Failure)> TranslateAsync(
+    private async Task<LanguageOutcome> TranslateAsync(
+        Asker asker,
+        Haste haste,
         Locale from,
         Locale to,
         IGrouping<TextContext, SourceText> group,
@@ -119,16 +118,23 @@ internal sealed class TranslationDesk(
                     missing.Add(text);
             }
 
+            if (found.Count > 0)
+                TranslationsTelemetry.Remembered(found.Count);
+
             if (missing.Count == 0)
-                return (found, null);
+                return new(to, found, Failure: null);
 
-            var answer = await provider.TranslateAsync(
-                new(from, to, group.Key, [.. missing.Select(text => text.Text.Value)]),
-                limited
-            );
+            if (await allowance.TakeAsync(haste, limited) is { } wait)
+                return new(to, Nothing, FailureReason.Busy, wait);
+
+            ProviderRequest request = new(from, to, group.Key, [.. missing.Select(text => text.Text.Value)]);
+            var started = time.GetTimestamp();
+            var answer = await provider.TranslateAsync(request, limited);
+            TranslationsTelemetry.Called(to, answer, time.GetElapsedTime(started));
             if (answer.Failure is { } failure)
-                return ([], failure);
+                return new(to, Nothing, failure, answer.RetryAfter);
 
+            TranslationsTelemetry.Paid(asker, to, request.Texts);
             foreach (var (text, translated) in missing.Zip(answer.Texts))
             {
                 found[text.Key] = translated;
@@ -141,12 +147,12 @@ internal sealed class TranslationDesk(
                 );
             }
 
-            return (found, null);
+            return new(to, found, Failure: null);
         }
         catch (OperationCanceledException)
         {
             // The time ended, or whoever asked left.
-            return ([], FailureReason.Unavailable);
+            return new(to, Nothing, FailureReason.Unavailable);
         }
     }
 

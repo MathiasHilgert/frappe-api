@@ -21,6 +21,8 @@ internal sealed class FakeProvider : ITranslationProvider
     /// <summary>A language it never answers in.</summary>
     public Locale? Hangs { get; set; }
 
+    public Task<double?> UsedAsync(CancellationToken cancellationToken) => Task.FromResult<double?>(null);
+
     public async Task<ProviderAnswer> TranslateAsync(ProviderRequest request, CancellationToken cancellationToken)
     {
         _asked.Enqueue(request);

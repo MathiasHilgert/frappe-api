@@ -32,6 +32,8 @@ x-host-environment: &host-environment
   Identity__Console: ${Identity__Console:?run `just up` to create deploy/.env}
   # Optional: with no key, Google is left out and the next address provider answers.
   Geo__Addresses__Google__ApiKey: ${Geo__Addresses__Google__ApiKey:-}
+  # Optional: with no key nothing is translated, and everything else works.
+  Translations__DeepL__ApiKey: ${Translations__DeepL__ApiKey:-}
   Cache__ConnectionString: valkey:6379,password=${VALKEY_PASSWORD:?run `just up` to create deploy/.env}
   Blobs__Endpoint: http://seaweedfs:8333/
   # Signed addresses are opened outside the network of the containers, so they name the port published below.

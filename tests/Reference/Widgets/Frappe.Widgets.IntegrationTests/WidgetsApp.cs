@@ -46,6 +46,10 @@ public class WidgetsApp() : FrappeApp([new WidgetsModule(), new TranslationsModu
         settings["Widgets:Calibrator:ApiKey"] = CalibratorServer.ApiKey;
         settings["Translations:DeepL:BaseAddress"] = "https://translator.test/";
         settings["Translations:DeepL:ApiKey"] = "translator-key";
+        // The tests ask for more in a moment than an account may.
+        settings["Translations:DeepL:Calls"] = "100000";
+        // Nothing is translated on its own until a test delivers the alarm.
+        settings["Translations:Quiet"] = "01:00:00";
     }
 
     protected override void Configure(IServiceCollection services)

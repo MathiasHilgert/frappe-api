@@ -14,4 +14,10 @@ internal interface ITranslationProvider
 
     /// <summary>Translates texts that share a context. It answers why when it cannot, and never throws for it.</summary>
     Task<ProviderAnswer> TranslateAsync(ProviderRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The share of what the account may translate that is used, from 0 to 1; none when it has no limit, or when it does not
+    /// answer.
+    /// </summary>
+    Task<double?> UsedAsync(CancellationToken cancellationToken);
 }

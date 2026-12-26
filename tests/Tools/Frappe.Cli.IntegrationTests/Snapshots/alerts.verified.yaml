@@ -699,6 +699,34 @@ groups:
           severity: ticket
         annotations:
           summary: "Most sign-ins fail: somebody may be trying passwords."
+  - name: frappe-translations
+    rules:
+      - alert: FrappeTranslationsBalanceLow
+        expr: |-
+          max(last_over_time(frappe_translations_balance_used[3h])) >= 0.8
+        for: 0m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "The translator has used {{ $value | humanizePercentage }} of what its account may: at 100% nothing is translated."
+      - alert: FrappeTranslationsSpendUnusual
+        expr: |-
+          sum(increase(frappe_translations_characters_paid_total[1h])) > 50000
+            and sum(increase(frappe_translations_characters_paid_total[1h]))
+              > 5 * sum(increase(frappe_translations_characters_paid_total[7d])) / 168
+        for: 0m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "{{ $value | humanize }} characters were paid for in an hour, far above the usual of the week."
+      - alert: FrappeTranslationsStuck
+        expr: |-
+          sum by (frappe_translations_stuck) ((frappe_translations_request_stuck_total unless last_over_time(frappe_translations_request_stuck_total[150m] offset 150m)) or increase(frappe_translations_request_stuck_total[150m])) > 0
+        for: 0m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "Texts are not translated: {{ $labels.frappe_translations_stuck }}. Look at the log of the translator."
   - name: frappe-widgets
     rules:
       - alert: FrappeWidgetsCancellationUnconfirmed

@@ -12,7 +12,22 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="action.check_balance" xml:space="preserve">
+    <value>Consultar el saldo del traductor</value>
+  </data>
+  <data name="action.queue_request" xml:space="preserve">
+    <value>Guardar textos para traducir</value>
+  </data>
+  <data name="action.run_request" xml:space="preserve">
+    <value>Traducir los textos que esperaban</value>
+  </data>
   <data name="action.translate_now" xml:space="preserve">
     <value>Traducir textos en el momento</value>
+  </data>
+  <data name="action.wake_requests" xml:space="preserve">
+    <value>Retomar los textos que nadie tradujo</value>
+  </data>
+  <data name="resource.translation_request" xml:space="preserve">
+    <value>Textos que esperan traducción</value>
   </data>
 </root>

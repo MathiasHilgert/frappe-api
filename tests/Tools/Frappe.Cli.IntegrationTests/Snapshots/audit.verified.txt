@@ -74,6 +74,7 @@ identity.subject password.changed_at: kept
 identity.subject password.hash: secret
 identity.subject sessions_valid_from: kept
 identity.subject: shown to nobody in a tenant: it belongs to none
+translations.translation_request: not audited. A queue: what a business writes, and what it takes of a translation, is audited where it is kept.
 widgets.calibrate_widget_state: not audited. How far a process got. What each step changes is recorded.
 widgets.calibration cancel_requested: kept
 widgets.calibration revert_started: kept

@@ -16,7 +16,7 @@ partial class TranslationsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225213428_Initial";
+    public override string LastMigrationId => "20261225224111_Requests";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -225,6 +225,120 @@ partial class TranslationsDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_webhook_inbox_received_at");
 
                 b.ToTable("webhook_inbox", "translations");
+            });
+
+        modelBuilder.Entity("Frappe.Translations.Domain.Requests.TranslationRequest", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("AskedAs")
+                    .HasColumnType("uuid")
+                    .HasColumnName("asked_as");
+
+                b.Property<DateTimeOffset>("AskedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("asked_at");
+
+                b.Property<int>("Attempts")
+                    .HasColumnType("integer")
+                    .HasColumnName("attempts");
+
+                b.Property<string>("Batch")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("texts");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("CreatedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("created_by");
+
+                b.Property<DateTimeOffset>("DueAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("due_at");
+
+                b.Property<DateTimeOffset>("GivesUpAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("gives_up_at");
+
+                b.Property<DateTimeOffset>("ModifiedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("modified_at");
+
+                b.Property<string>("ModifiedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("modified_by");
+
+                b.Property<long>("Revision")
+                    .HasColumnType("bigint")
+                    .HasColumnName("revision");
+
+                b.Property<string>("Subject")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("subject");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_requests");
+
+                b.HasIndex("DueAt")
+                    .HasDatabaseName("ix_requests_due_at");
+
+                b.HasIndex("TenantId", "Subject")
+                    .IsUnique()
+                    .HasDatabaseName("ux_requests_subject");
+
+                b.ToTable("requests", "translations");
+            });
+
+        modelBuilder.Entity("Frappe.Translations.Domain.Requests.TranslationRequest", b =>
+            {
+                b.OwnsMany("Frappe.Translations.Domain.Requests.RequestedLanguage", "Languages", b1 =>
+                    {
+                        b1.Property<Guid>("request_id")
+                            .HasColumnType("uuid")
+                            .HasColumnName("request_id");
+
+                        b1.Property<string>("Language")
+                            .HasColumnType("text")
+                            .HasColumnName("language");
+
+                        b1.Property<DateTimeOffset?>("TakenUntil")
+                            .HasColumnType("timestamp with time zone")
+                            .HasColumnName("taken_until");
+
+                        b1.Property<Guid>("TenantId")
+                            .HasColumnType("uuid")
+                            .HasColumnName("tenant_id");
+
+                        b1.HasKey("request_id", "Language")
+                            .HasName("pk_request_languages");
+
+                        b1.ToTable("request_languages", "translations");
+
+                        b1.WithOwner()
+                            .HasForeignKey("request_id")
+                            .HasConstraintName("fk_request_languages_requests_request_id");
+                    });
+
+                b.Navigation("Languages");
             });
 #pragma warning restore 612, 618
     }
