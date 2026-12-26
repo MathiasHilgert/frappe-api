@@ -36,10 +36,10 @@ public sealed class RetentionTests(RetentionApp app)
     }
 
     [Test]
-    public async Task Inbox_AndItsHighWaterMarks_LoseRowsAfterThirtyDays()
+    public async Task Inbox_AndItsHighWaterMarks_LoseRowsAfterThirtySixDays()
     {
         var tenant = await app.NewTenantAsync();
-        foreach (var (name, age) in new[] { ("old", 31), ("recent", 29) })
+        foreach (var (name, age) in new[] { ("old", 37), ("recent", 35) })
             await app.ExecuteAsOwnerAsync(
                 $"""
                 INSERT INTO widgets.inbox_messages (consumer, message_id, tenant_id, processed_at)

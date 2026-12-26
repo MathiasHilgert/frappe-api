@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace Frappe.Platform.Messaging.Nats;
 
 /// <summary>The knobs of the relay and the consumers. The defaults are the platform's contract.</summary>
-public sealed class MessagingOptions
+public sealed class MessagingOptions : IValidatableObject
 {
     public const string Section = "Messaging";
 
@@ -41,6 +41,38 @@ public sealed class MessagingOptions
     /// <summary>The stream's deduplication window. It only narrows duplicates; the inbox is the guarantee.</summary>
     public TimeSpan DuplicateWindow { get; set; } = TimeSpan.FromMinutes(2);
 
+    /// <summary>
+    /// How long a module's stream keeps a message, handled or not: as long as its outbox does. A scheduled one is kept
+    /// until it is due.
+    /// </summary>
+    [Range(typeof(TimeSpan), "00:00:01", "30.00:00:00")]
+    public TimeSpan StreamRetention { get; set; } = TimeSpan.FromDays(7);
+
+    /// <summary>How long a dead letter waits to be replayed.</summary>
+    [Range(typeof(TimeSpan), "00:00:01", "30.00:00:00")]
+    public TimeSpan DeadLetterRetention { get; set; } = TimeSpan.FromDays(28);
+
     /// <summary>The first delivery plus one per retry.</summary>
     public int MaxDeliver => RetrySchedule.Count + 1;
+
+    /// <inheritdoc />
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (StreamRetention + DeadLetterRetention >= InboxMemory.Length)
+            yield return new(
+                $"A message and its dead letter are kept for less than the {InboxMemory.Length.TotalDays} days an inbox remembers.",
+                [nameof(StreamRetention), nameof(DeadLetterRetention)]
+            );
+
+        // The server refuses the first. The second would drop a lost message that is sent again after half an hour.
+        if (
+            DuplicateWindow > StreamRetention
+            || DuplicateWindow > DeadLetterRetention
+            || DuplicateWindow >= TimeSpan.FromMinutes(30)
+        )
+            yield return new(
+                "The deduplication window is shorter than 30 minutes, and no longer than a message is kept.",
+                [nameof(DuplicateWindow), nameof(StreamRetention), nameof(DeadLetterRetention)]
+            );
+    }
 }

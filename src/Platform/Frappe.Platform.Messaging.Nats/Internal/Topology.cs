@@ -38,6 +38,9 @@ internal sealed class Topology(NatsSession nats, MessageCatalog catalog, IOption
                     Name = Names.Stream(module),
                     Subjects = [Names.Subjects(module)],
                     DuplicateWindow = settings.DuplicateWindow,
+                    MaxAge = settings.StreamRetention,
+                    // A scheduled message says that it never expires. The server never lets a stream give this up again.
+                    AllowMsgTTL = true,
                     // The dead-letter forwarder reads the original message by sequence.
                     AllowDirect = true,
                     // Saga timeouts wait in the stream. The server never lets a stream give this up again.
@@ -50,6 +53,8 @@ internal sealed class Topology(NatsSession nats, MessageCatalog catalog, IOption
                 {
                     Name = Names.DeadLetterStream(module),
                     Subjects = [Names.DeadLetterSubject(module)],
+                    DuplicateWindow = settings.DuplicateWindow,
+                    MaxAge = settings.DeadLetterRetention,
                 },
                 cancellationToken
             );
@@ -68,6 +73,9 @@ internal sealed class Topology(NatsSession nats, MessageCatalog catalog, IOption
             {
                 Name = Names.AdvisoryStream,
                 Subjects = [Names.MaxDeliveriesAdvisories, Names.TerminatedAdvisories],
+                DuplicateWindow = settings.DuplicateWindow,
+                // An advisory points to a message of a module's stream: it is of no use once that one is gone.
+                MaxAge = settings.StreamRetention,
             },
             cancellationToken
         );
