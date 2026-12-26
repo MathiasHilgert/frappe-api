@@ -87,7 +87,7 @@ public static class PersistenceServiceCollectionExtensions
         services.TryAddScoped<IFeatureFlagStore, PostgresFeatureFlagStore>();
         services.TryAddScoped<IInbox, PostgresInbox>();
         services.TryAddScoped<IHighWaterMarks, PostgresHighWaterMarks>();
-        services.TryAddSingleton<IOutboxStore, PostgresOutboxStore>();
+        services.AddOutboxStore();
         services.TryAddSingleton<IOutboxSignal>(provider => new PostgresOutboxSignal(
             configuration.GetConnectionString("Relay"),
             provider.GetRequiredService<TimeProvider>(),
@@ -136,6 +136,15 @@ public static class PersistenceServiceCollectionExtensions
         return services;
     }
 
+    private static void AddOutboxStore(this IServiceCollection services)
+    {
+        services.TryAddSingleton<PostgresOutboxStore>();
+        services.TryAddSingleton<IOutboxStore>(provider => new PromptOutboxStore(
+            provider.GetRequiredService<PostgresOutboxStore>(),
+            provider.GetRequiredService<TimeProvider>()
+        ));
+    }
+
     private static void AddWebhooks(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddOptions<WebhookOptions>().Bind(configuration.GetSection(WebhookOptions.Section));
@@ -144,7 +153,11 @@ public static class PersistenceServiceCollectionExtensions
         );
         services.TryAddSingleton<WebhookPayloadProtector>();
         services.TryAddScoped<IWebhookInbox, PostgresWebhookInbox>();
-        services.TryAddSingleton<IWebhookStore, PostgresWebhookStore>();
+        services.TryAddSingleton<PostgresWebhookStore>();
+        services.TryAddSingleton<IWebhookStore>(provider => new PromptWebhookStore(
+            provider.GetRequiredService<PostgresWebhookStore>(),
+            provider.GetRequiredService<TimeProvider>()
+        ));
     }
 
     private static void AddAudit(this IServiceCollection services, IConfiguration configuration)

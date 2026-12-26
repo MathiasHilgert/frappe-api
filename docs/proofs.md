@@ -178,6 +178,8 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | NATS forgets a message after 7 days and a dead letter after 28, and never a scheduled one that waits | `MessageRetentionTests` |
 | A consumer that falls behind, and a message that can never be published, are seen before anything is lost | `MessageRetentionTests.ConsumerThatStops_IsSeenFallingBehind_UntilItReadsAgain`, `MetricTests.RefusedMessage_IsCounted_AndDoesNotMakeTheOutboxLookOld`, `AlertRuleTests` |
 | A measure that fails while the host stops does not end the host with an error | `GracefulShutdownTests.MeasureThatFailsWhileTheHostStops_DoesNotEndItWithAnError` |
+| A host that has to stop while PostgreSQL is frozen does not wait for it, so its container is not killed | `FrozenDatabaseTests`, `PromptCancellationTests` |
+| A host that is told to stop before it has started ends without an error | `FrozenDatabaseTests.ClockThatIsToldToStop_WhileItStarts_EndsWithoutAnError` |
 | A saga completes, compensates on confirmation and survives each timeout | `CalibrateWidgetSagaTests`, `CalibrationTests.Timeout_AsksForTheCancellation_AndOnlyTheConfirmedReversalReleasesTheWidget` |
 | An external effect follows its state table | `CalibrationStateTests`, `CalibrationTests.CancellationThatOvertakesItsCommand_PreventsIt`, `CalibrationTests.CommandPastItsDeadline_ExpiresWithoutCallingTheProvider` |
 | A replay for a settled attempt causes no effect | `CalibrationTests.CommandReplayedForASettledAttempt_NeverReachesTheProvider` |

@@ -159,6 +159,12 @@ public abstract class FrappeApp(IEnumerable<IModule> modules) : IAsyncDisposable
 
     public Task ThawBrokerAsync() => (_nats ?? throw NotStarted()).UnpauseAsync();
 
+    /// <summary>
+    /// Freezes PostgreSQL: it keeps its connections, takes new ones and answers nothing, for good. Only a
+    /// fixture that nobody else shares may.
+    /// </summary>
+    public Task FreezeDatabaseAsync() => Postgres.PauseAsync();
+
     public async Task StartAsync()
     {
         _postgres = CreatePostgres();
