@@ -69,6 +69,36 @@ public sealed class GracefulShutdownTests(HostsApp app)
         await Assert.That(await LedgerAsync(tenant, widget)).IsEqualTo(1);
     }
 
+    [Test]
+    public async Task RelayThatWaitsForTheBroker_GivesItsRowsBack_BeforeTheHostStops()
+    {
+        var tenant = await app.NewTenantAsync();
+        app.Faults.HoldRelayAfterStreamAck(tenant);
+        await app.ExecuteAsOwnerAsync(
+            $"""
+            INSERT INTO widgets.outbox_messages (id, tenant_id, subject, source, payload, occurred_at, correlation_id)
+            VALUES ('{Guid.CreateVersion7()}', '{tenant}', 'frappe.widgets.widget.unread.v1', 'frappe.widgets', '1', now(), 'c')
+            """
+        );
+        var host = new HostFactory<WorkerHost>(app);
+        using (host.CreateClient())
+        {
+            await app.Faults.RelayHeld(tenant);
+            await Assert.That(await RowsAsync("claimed_until > now()")).IsEqualTo(1);
+        }
+
+        await host.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(20));
+        app.Faults.ReleaseRelay(tenant);
+
+        await Assert.That(await RowsAsync("published_at IS NULL AND claim_id IS NULL")).IsEqualTo(1);
+        await app.ExecuteAsOwnerAsync($"DELETE FROM widgets.outbox_messages WHERE tenant_id = '{tenant}'");
+
+        Task<long> RowsAsync(string state) =>
+            app.ScalarAsOwnerAsync<long>(
+                $"SELECT count(*) FROM widgets.outbox_messages WHERE tenant_id = '{tenant}' AND {state}"
+            );
+    }
+
     private async Task PublishAsync(TenantId tenant, Guid widget)
     {
         await FrappeApp.WaitUntilAsync(() => app.Broker.HasStreamAsync("widgets"), "the Worker declares the stream");

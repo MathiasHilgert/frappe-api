@@ -13,6 +13,7 @@ public sealed class ShortMemoryApp : WidgetsApp
         base.ConfigureMessaging(options);
         options.StreamRetention = Retention;
         options.DeadLetterRetention = Retention;
-        options.DuplicateWindow = TimeSpan.FromSeconds(1);
+        options.DuplicateWindow = TimeSpan.FromSeconds(3);
+        options.Lease = TimeSpan.FromSeconds(2);
     }
 }

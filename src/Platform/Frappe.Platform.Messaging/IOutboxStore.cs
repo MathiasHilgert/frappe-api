@@ -4,15 +4,25 @@ namespace Frappe.Platform.Messaging;
 public interface IOutboxStore
 {
     /// <summary>
-    /// Claims up to <paramref name="batchSize"/> unpublished rows that no other relay holds, hands them to
-    /// <paramref name="publish"/> and marks the acknowledged ones published, all in one transaction. A row whose
-    /// receipt is missing stays unpublished and is claimed again.
+    /// Claims up to <paramref name="batchSize"/> unpublished rows that no other relay holds. The claim outlives the
+    /// call, so nothing of the database is held while the messages are published. It ends with
+    /// <see cref="SettleAsync"/>, or alone after <paramref name="lease"/> when the relay died.
     /// </summary>
-    /// <returns>The number of rows claimed.</returns>
-    ValueTask<int> RelayAsync(
+    ValueTask<OutboxClaim> ClaimAsync(
         string moduleName,
         int batchSize,
-        Func<IReadOnlyList<OutgoingMessage>, CancellationToken, ValueTask<IReadOnlyList<OutboxReceipt>>> publish,
+        TimeSpan lease,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>
+    /// Ends a claim: marks the rows that have a receipt and gives the rest back, to be claimed again at once. It
+    /// changes no row that another relay claimed meanwhile.
+    /// </summary>
+    ValueTask SettleAsync(
+        string moduleName,
+        OutboxClaim claim,
+        IReadOnlyCollection<OutboxReceipt> receipts,
         CancellationToken cancellationToken
     );
 

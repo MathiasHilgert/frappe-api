@@ -3,7 +3,7 @@ using TUnit.Assertions.Enums;
 namespace Frappe.Widgets.IntegrationTests;
 
 /// <summary>
-/// Kills the relay and the consumers at the two points where the database and the stream disagree, and asserts
+/// Breaks the relay and kills the consumers at the two points where the database and the stream disagree, and asserts
 /// on what the database holds afterwards: nothing lost, nothing done twice.
 /// </summary>
 [ClassDataSource<WidgetsApp>(Shared = SharedType.PerTestSession)]
@@ -16,7 +16,7 @@ public sealed class FaultInjectionTests(WidgetsApp app)
     ];
 
     [Test]
-    public async Task RelayKilledBetweenStreamAckAndMarkingTheRow_PublishesAgain_WithOneEffect()
+    public async Task RelayThatFailsBetweenStreamAckAndMarkingTheRow_PublishesAgain_WithOneEffect()
     {
         var tenant = await app.NewTenantAsync();
         app.Faults.CrashRelayAfterStreamAck(tenant);
@@ -33,7 +33,7 @@ public sealed class FaultInjectionTests(WidgetsApp app)
     }
 
     [Test]
-    public async Task RelayKilledRepeatedlyMidBatch_LosesNothingAndRepeatsNothing()
+    public async Task RelayThatFailsRepeatedlyMidBatch_LosesNothingAndRepeatsNothing()
     {
         var tenant = await app.NewTenantAsync();
         var client = app.WidgetsClientFor(tenant);

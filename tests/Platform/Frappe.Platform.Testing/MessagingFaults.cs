@@ -13,7 +13,10 @@ public sealed class MessagingFaults
 
     internal MessagingFaults(RuntimeFaults faults) => _faults = faults;
 
-    /// <summary>The relay dies after the stream acknowledged a message and before its outbox row is marked.</summary>
+    /// <summary>
+    /// The relay fails after the stream acknowledged a message and before it knows, as when the connection is lost. It is
+    /// not a kill: it still gives its rows back.
+    /// </summary>
     public void CrashRelayAfterStreamAck(TenantId tenant, int times = 1) =>
         _faults.Arm(FaultPoint.RelayAfterStreamAck, tenant.ToString(), times);
 
@@ -32,6 +35,21 @@ public sealed class MessagingFaults
     public Task ConsumerHeld(TenantId tenant) => _faults.Reached(FaultPoint.ConsumerAfterCommit, tenant.ToString());
 
     public void ReleaseConsumer(TenantId tenant) => _faults.Release(FaultPoint.ConsumerAfterCommit, tenant.ToString());
+
+    /// <summary>
+    /// The answer of the stream to a tenant's messages does not reach the relay until <see cref="ReleaseRelay"/>, or
+    /// until the relay waits no longer: a stream that is slow to answer.
+    /// </summary>
+    public void HoldRelayAfterStreamAck(TenantId tenant) =>
+        _faults.Hold(FaultPoint.RelayAfterStreamAck, tenant.ToString());
+
+    /// <summary>Completes once the relay is waiting where <see cref="HoldRelayAfterStreamAck"/> put it.</summary>
+    public Task RelayHeld(TenantId tenant) => _faults.Reached(FaultPoint.RelayAfterStreamAck, tenant.ToString());
+
+    public void ReleaseRelay(TenantId tenant) => _faults.Release(FaultPoint.RelayAfterStreamAck, tenant.ToString());
+
+    /// <summary>How many times the stream took a message of the tenant from the relay.</summary>
+    public int TakenByStream(TenantId tenant) => _faults.Arrived(FaultPoint.RelayAfterStreamAck, tenant.ToString());
 
     public int RelayCrashes(TenantId tenant) => _faults.Fired(FaultPoint.RelayAfterStreamAck, tenant.ToString());
 
