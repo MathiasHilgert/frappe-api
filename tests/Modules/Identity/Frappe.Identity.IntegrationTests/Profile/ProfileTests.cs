@@ -126,6 +126,38 @@ public sealed class ProfileTests(LegalApp app)
     }
 
     [Test]
+    [Arguments("xx-nope")]
+    [Arguments("es-ZZ")]
+    [Arguments("ja")]
+    public async Task LanguageThePlatformDoesNotHave_IsRefused_AndChangesNothing(string locale)
+    {
+        var person = await SignedUpAsync("es-AR");
+
+        using var refused = await ChangeAsync(person, new { givenName = "Tina", locale });
+        var error = (await refused.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors")[0];
+        var profile = await ReadAsync(person);
+
+        await Assert.That(refused.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert.That(error.GetProperty("field").GetString()).IsEqualTo("locale");
+        await Assert.That(error.GetProperty("code").GetString()).IsEqualTo("identity.account.unknown_language");
+        await Assert.That(profile.GetProperty("locale").GetString()).IsEqualTo("es-AR");
+        await Assert.That(profile.GetProperty("givenName").GetString()).IsEqualTo("Martina");
+    }
+
+    [Test]
+    [Arguments("es-CO")]
+    [Arguments("fr")]
+    public async Task LanguageOfAnotherCountry_OrOneOnlyBusinessesWriteIn_MayBeChosen(string locale)
+    {
+        var person = await SignedUpAsync("es-AR");
+
+        using var changed = await ChangeAsync(person, new { locale });
+
+        await Assert.That(changed.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await Assert.That((await ReadAsync(person)).GetProperty("locale").GetString()).IsEqualTo(locale);
+    }
+
+    [Test]
     public async Task NewVersion_IsPendingUntilTheyAcceptIt_AndBlocksNothing()
     {
         var person = await SignedUpAsync();
