@@ -28,5 +28,5 @@ internal sealed class RequestPasswordResetEndpoint : IGlobalEndpoint
                     return result.ToAcceptedValue();
                 }
             )
-            .RequireRateLimiting(RateLimitPolicies.Strict);
+            .RequireRateLimiting(RateLimitPolicies.Mail);
 }

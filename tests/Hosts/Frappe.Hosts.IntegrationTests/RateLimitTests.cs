@@ -238,14 +238,14 @@ public sealed class RateLimitTests(Valkey valkey)
         await using var api = await StartAsync(limit: 2, clock: clock, daily: 3);
         var (address, other) = (NewAddress(), NewAddress());
 
-        using var first = await GetAsync(api, "/strict", address);
-        using var second = await GetAsync(api, "/strict", address);
+        using var first = await GetAsync(api, "/metered", address);
+        using var second = await GetAsync(api, "/metered", address);
         clock.Advance(TimeSpan.FromHours(1));
-        using var third = await GetAsync(api, "/strict", address);
-        using var fourth = await GetAsync(api, "/strict", address);
-        using var another = await GetAsync(api, "/strict", other);
+        using var third = await GetAsync(api, "/metered", address);
+        using var fourth = await GetAsync(api, "/metered", address);
+        using var another = await GetAsync(api, "/metered", other);
         clock.Advance(TimeSpan.FromHours(11));
-        using var tomorrow = await GetAsync(api, "/strict", address);
+        using var tomorrow = await GetAsync(api, "/metered", address);
 
         await Assert.That(third.StatusCode).IsEqualTo(HttpStatusCode.OK);
         await Assert.That(fourth.StatusCode).IsEqualTo(HttpStatusCode.TooManyRequests);
@@ -260,16 +260,40 @@ public sealed class RateLimitTests(Valkey valkey)
         Clock clock = new(Noon);
         await using var api = await StartAsync(limit: 3, clock: clock, daily: 2);
         var address = NewAddress();
-        using var first = await GetAsync(api, "/strict", address);
-        using var second = await GetAsync(api, "/strict", address);
+        using var first = await GetAsync(api, "/metered", address);
+        using var second = await GetAsync(api, "/metered", address);
 
         // What the day refuses takes nothing from the minute, so the wait never becomes the minute's.
         for (var refusal = 0; refusal < 4; refusal++)
         {
-            using var refused = await GetAsync(api, "/strict", address);
+            using var refused = await GetAsync(api, "/metered", address);
             await Assert.That(refused.StatusCode).IsEqualTo(HttpStatusCode.TooManyRequests);
             await Assert.That(refused.Headers.RetryAfter!.Delta!.Value).IsEqualTo(TimeSpan.FromHours(12));
         }
+    }
+
+    [Test]
+    public async Task OriginThatUsedItsBudgetOfTheHour_WaitsLessThanAnHour_AndStillDoesEverythingElse()
+    {
+        Clock clock = new(Noon);
+        await using var api = await StartAsync(limit: 2, clock: clock, hourly: 3);
+        var address = NewAddress();
+
+        using var first = await GetAsync(api, "/mail", address);
+        using var second = await GetAsync(api, "/mail", address);
+        clock.Advance(TimeSpan.FromMinutes(10));
+        using var third = await GetAsync(api, "/mail", address);
+        using var fourth = await GetAsync(api, "/mail", address);
+        using var signIn = await GetAsync(api, "/strict", address);
+        var wait = fourth.Headers.RetryAfter!.Delta!.Value;
+        clock.Advance(wait);
+        using var afterTheWait = await GetAsync(api, "/mail", address);
+
+        await Assert.That(third.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(fourth.StatusCode).IsEqualTo(HttpStatusCode.TooManyRequests);
+        await Assert.That(wait).IsLessThanOrEqualTo(TimeSpan.FromMinutes(51));
+        await Assert.That(signIn.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(afterTheWait.StatusCode).IsEqualTo(HttpStatusCode.OK);
     }
 
     private static string NewAddress()
@@ -308,6 +332,7 @@ public sealed class RateLimitTests(Valkey valkey)
         int limit,
         string? trusted = null,
         Clock? clock = null,
+        int? hourly = null,
         int? daily = null,
         string? store = null,
         string environment = "Production",
@@ -321,8 +346,11 @@ public sealed class RateLimitTests(Valkey valkey)
             settings =>
             {
                 settings["Cache:ConnectionString"] = store ?? valkey.ConnectionString;
-                settings["Api:StrictRateLimit:PermitLimit"] = limit.ToString(CultureInfo.InvariantCulture);
-                settings["Api:StrictRateLimit:DailyPermitLimit"] = daily?.ToString(CultureInfo.InvariantCulture);
+                foreach (var policy in (string[])["Strict", "Mail", "Metered"])
+                    settings[$"Api:{policy}RateLimit:PermitLimit"] = limit.ToString(CultureInfo.InvariantCulture);
+
+                settings["Api:MailRateLimit:HourlyPermitLimit"] = hourly?.ToString(CultureInfo.InvariantCulture);
+                settings["Api:MeteredRateLimit:DailyPermitLimit"] = daily?.ToString(CultureInfo.InvariantCulture);
                 settings["Api:TrustedProxies:0"] = trusted;
                 configure?.Invoke(settings);
             },

@@ -29,7 +29,7 @@ internal sealed class RequestEmailChangeEndpoint : IGlobalEndpoint
                     return result.ToAcceptedValue();
                 }
             )
-            .RequireRateLimiting(RateLimitPolicies.Strict)
+            .RequireRateLimiting(RateLimitPolicies.Mail)
             .WithMetadata(
                 ProblemBody.Response(StatusCodes.Status403Forbidden),
                 ProblemBody.Response(StatusCodes.Status404NotFound),

@@ -48,7 +48,7 @@ public class GeoApp() : FrappeApp([new GeoModule()]), IAsyncInitializer
         settings["Geo:Addresses:Google:DailyCap"] = "5";
         settings["Geo:Addresses:Google:Timeout"] = "00:00:01";
         settings["Geo:Addresses:Georef:BaseAddress"] = AddressServers.Georef;
-        settings["Api:StrictRateLimit:PermitLimit"] = AddressRequestsPerMinute.ToString(CultureInfo.InvariantCulture);
+        settings["Api:MeteredRateLimit:PermitLimit"] = AddressRequestsPerMinute.ToString(CultureInfo.InvariantCulture);
     }
 
     protected override void Configure(IServiceCollection services)

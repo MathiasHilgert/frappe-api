@@ -29,6 +29,6 @@ internal sealed class RegisterEndpoint : IGlobalEndpoint
                     return result.ToAcceptedValue();
                 }
             )
-            .RequireRateLimiting(RateLimitPolicies.Strict)
+            .RequireRateLimiting(RateLimitPolicies.Mail)
             .WithMetadata(ProblemBody.Response(StatusCodes.Status422UnprocessableEntity));
 }
