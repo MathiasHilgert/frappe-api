@@ -55,8 +55,13 @@ internal sealed class ModuleSaveInterceptor : SaveChangesInterceptor
     /// <summary>Completes the entries, and tells the audit of this unit of work what they are about to change.</summary>
     private static void Prepare(ModuleDbContext context)
     {
-        context.ChangeTracker.DetectChanges();
-        var entries = context.ChangeTracker.Entries().ToList();
+        // Entries() would compare the entities once more.
+        if (!context.IsCompared)
+            context.ChangeTracker.DetectChanges();
+
+        var entries = context
+            .ChangeTracker.GetEntriesForState(added: true, modified: true, deleted: true, unchanged: true)
+            .ToList();
 
         StampTenant(context, entries);
         ProtectPersonalData(context, entries);
@@ -64,12 +69,13 @@ internal sealed class ModuleSaveInterceptor : SaveChangesInterceptor
         var now = (context.Services?.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow();
         var principal = context.Services is null ? null : context.Principal;
         var expected = context.Services?.GetService<ITriggerContext>()?.ExpectedVersion;
-        var roots = ChangedRoots(entries);
+        var index = new EntryIndex(entries);
+        var roots = ChangedRoots(entries, index);
         if (expected is { } version)
             EnsureVersion(entries, roots, version);
 
         // With no scope it is the Migrator, loading data somebody reviewed in a file: nobody did it.
-        context.Services?.GetRequiredService<AuditTrail>().Add(AuditReader.Read(context.Schema, entries));
+        context.Services?.GetRequiredService<AuditTrail>().Add(AuditReader.Read(context.Schema, entries, index));
         foreach (var root in roots)
         {
             IncrementVersion(root);
@@ -103,12 +109,13 @@ internal sealed class ModuleSaveInterceptor : SaveChangesInterceptor
 
     private static void StampTenant(ModuleDbContext context, List<EntityEntry> entries)
     {
-        var added = entries.Where(entry =>
-            entry.State == EntityState.Added && entry.Metadata.GetGlobalAccess() is null
-        );
-        foreach (var entry in added)
+        Guid? current = null;
+        foreach (var entry in entries.Where(entry => entry.State == EntityState.Added))
         {
-            var tenant = context.CurrentTenantId;
+            if (!SavePlan.Of(entry.Metadata).IsOfTenant)
+                continue;
+
+            var tenant = current ??= context.CurrentTenantId;
             if (tenant == Guid.Empty)
             {
                 throw new InvalidOperationException(
@@ -122,38 +129,35 @@ internal sealed class ModuleSaveInterceptor : SaveChangesInterceptor
 
     private static void ProtectPersonalData(ModuleDbContext context, List<EntityEntry> entries)
     {
+        PersonalDataProtector? protector = null;
         foreach (var entry in entries.Where(entry => entry.State is not (EntityState.Deleted or EntityState.Detached)))
         {
-            var personal = PersonalProperty.Of(entry.Metadata.ClrType);
-            if (personal.Count == 0)
+            var plan = SavePlan.Of(entry.Metadata);
+            if (plan.Personal.Count == 0)
                 continue;
 
-            var protector = context.Services!.GetRequiredService<PersonalDataProtector>();
-            var tenant = entry.Metadata.GetGlobalAccess() is null
+            protector ??= context.Services!.GetRequiredService<PersonalDataProtector>();
+            var tenant = plan.IsOfTenant
                 ? (Guid)entry.Property(ShadowProperties.TenantId).CurrentValue!
                 : PersonalDataProtector.NoTenant;
-            foreach (var property in personal)
-                Protect(entry, property, protector, tenant);
+            foreach (var personal in plan.Personal)
+                Protect(entry, personal, context.Opened, protector, tenant);
         }
     }
 
     /// <summary>Re-encrypts only when the value changed: every encryption uses a new nonce, so the row would always look modified.</summary>
     private static void Protect(
         EntityEntry entry,
-        PersonalProperty property,
+        ProtectedProperty personal,
+        OpenedValues opened,
         PersonalDataProtector protector,
         Guid tenant
     )
     {
-        var stored = entry.Property(ShadowProperties.Protected(property.Name));
-        var lookup = entry.Metadata.FindProperty(ShadowProperties.Lookup(property.Name)) is null
-            ? null
-            : entry.Property(ShadowProperties.Lookup(property.Name));
-        var plaintext = property.Read(entry.Entity);
-        var location = PersonalLocations.Of(entry.Metadata, property.Name, key =>
-            entry.Property(key.Name).CurrentValue
-        );
-
+        var name = personal.Property.Name;
+        var stored = entry.Property(personal.Stored);
+        var lookup = personal.Lookup is null ? null : entry.Property(personal.Lookup);
+        var plaintext = personal.Property.Read(entry.Entity);
         if (plaintext is null)
         {
             if (stored.CurrentValue is not null)
@@ -165,8 +169,13 @@ internal sealed class ModuleSaveInterceptor : SaveChangesInterceptor
             return;
         }
 
+        var current = (string?)stored.CurrentValue;
+        if (current is not null && !IsMoved(entry) && opened.Gave(entry.Entity, name, current, plaintext))
+            return;
+
+        var location = PersonalLocations.Of(entry.Metadata, name, key => entry.Property(key.Name).CurrentValue);
         if (
-            stored.CurrentValue is string current
+            current is not null
             && string.Equals(protector.Unprotect(tenant, location, current), plaintext, StringComparison.Ordinal)
         )
             return;
@@ -175,8 +184,16 @@ internal sealed class ModuleSaveInterceptor : SaveChangesInterceptor
         lookup?.CurrentValue = protector.Hash(tenant, plaintext);
     }
 
+    /// <summary>
+    /// Whether the row is another one than was loaded. A ciphertext opens only in its own, so it has to be opened there.
+    /// EF Core lets nobody change the key of a row in any other state.
+    /// </summary>
+    private static bool IsMoved(EntityEntry entry) =>
+        entry.State == EntityState.Added
+        || (SavePlan.Of(entry.Metadata).IsOfTenant && entry.Property(ShadowProperties.TenantId).IsModified);
+
     /// <summary>The aggregate roots with a change anywhere in their graph: a changed child counts as its root.</summary>
-    private static List<EntityEntry> ChangedRoots(List<EntityEntry> entries)
+    private static List<EntityEntry> ChangedRoots(List<EntityEntry> entries, EntryIndex index)
     {
         HashSet<object> seen = new(ReferenceEqualityComparer.Instance);
         List<EntityEntry> roots = [];
@@ -186,7 +203,7 @@ internal sealed class ModuleSaveInterceptor : SaveChangesInterceptor
             )
         )
         {
-            var root = RootOf(entry, entries);
+            var root = RootOf(entry, index);
             if (root is { Entity: IAggregateRoot, State: not EntityState.Deleted } && seen.Add(root.Entity))
                 roots.Add(root);
         }
@@ -195,21 +212,15 @@ internal sealed class ModuleSaveInterceptor : SaveChangesInterceptor
     }
 
     /// <summary>Walks the ownership chain of an entry up to the entity that owns it.</summary>
-    private static EntityEntry? RootOf(EntityEntry entry, List<EntityEntry> entries)
+    private static EntityEntry? RootOf(EntityEntry entry, EntryIndex index)
     {
         var current = entry;
-        while (current.Metadata.FindOwnership() is { } ownership)
+        while (SavePlan.Of(current.Metadata).Ownership is { } ownership)
         {
-            var owner = entries.Find(candidate =>
-                candidate.Metadata == ownership.PrincipalEntityType
-                && ownership
-                    .Properties.Zip(ownership.PrincipalKey.Properties)
-                    .All(pair =>
-                        Equals(
-                            current.Property(pair.First.Name).CurrentValue,
-                            candidate.Property(pair.Second.Name).CurrentValue
-                        )
-                    )
+            var part = current;
+            var owner = index.Find(
+                ownership,
+                [.. ownership.Properties.Select(property => part.Property(property).CurrentValue)]
             );
             if (owner is null)
                 return null;

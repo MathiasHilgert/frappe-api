@@ -1,6 +1,7 @@
 using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Persistence.Internal.Conventions;
 using Frappe.Platform.Persistence.Internal.Messaging;
+using Frappe.Platform.Persistence.Internal.Personal;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
@@ -32,6 +33,12 @@ public abstract class ModuleDbContext : DbContext
     internal Guid CurrentTenantId => Principal?.TenantId?.Value ?? Guid.Empty;
 
     internal ICurrentPrincipal? Principal => Services?.GetService<ICurrentPrincipal>();
+
+    /// <summary>What the personal values it loaded said.</summary>
+    internal OpenedValues Opened { get; } = new();
+
+    /// <summary>Whether its entities were compared with what was loaded, by whoever is saving them.</summary>
+    internal bool IsCompared { get; set; }
 
     /// <summary>The scope the context was resolved from; <see langword="null"/> at design time and in the Migrator, which creates the context itself.</summary>
     internal IServiceProvider? Services =>

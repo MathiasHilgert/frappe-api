@@ -1,4 +1,5 @@
 using Frappe.Platform.Persistence.Internal.Personal;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -27,7 +28,11 @@ internal sealed class PersonalMaterializationInterceptor : IMaterializationInter
             var location = PersonalLocations.Of(materializationData.EntityType, property.Name, key =>
                 materializationData.GetPropertyValue(key.Name)
             );
-            property.Write(entity, protector.Unprotect(tenant, location, stored));
+            var plaintext = protector.Unprotect(tenant, location, stored);
+            property.Write(entity, plaintext);
+            // What nobody tracks is never saved.
+            if (materializationData.QueryTrackingBehavior is null or QueryTrackingBehavior.TrackAll)
+                context.Opened.Remember(entity, property.Name, stored, plaintext);
         }
 
         return entity;
