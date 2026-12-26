@@ -26,7 +26,9 @@ internal sealed class DependencyHealthCheck(
         bool available;
         try
         {
-            available = (await inner.CheckHealthAsync(context, cancellationToken)).Status == HealthStatus.Healthy;
+            // Not every client looks at the token, and a probe waits for the slowest check.
+            var answer = await inner.CheckHealthAsync(context, cancellationToken).WaitAsync(cancellationToken);
+            available = answer.Status == HealthStatus.Healthy;
         }
         catch (Exception)
         {

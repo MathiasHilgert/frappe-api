@@ -8,7 +8,11 @@ public static class HealthProbe
 {
     public const string Argument = "--probe";
 
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(3);
+    /// <summary>
+    /// How long the host is given to answer: longer than any check of a dependency takes, and shorter than what the
+    /// container gives the probe.
+    /// </summary>
+    internal static readonly TimeSpan Timeout = TimeSpan.FromSeconds(3);
 
     /// <summary>Probes and exits when the process was started as a probe; otherwise returns at once.</summary>
     public static async Task RunIfRequestedAsync(string[] args)

@@ -2,7 +2,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Frappe.Hosts.IntegrationTests;
 
-/// <summary>A dependency that never answers.</summary>
+/// <summary>A dependency that says it is down.</summary>
 internal sealed class DownCheck : IHealthCheck
 {
     public Task<HealthCheckResult> CheckHealthAsync(

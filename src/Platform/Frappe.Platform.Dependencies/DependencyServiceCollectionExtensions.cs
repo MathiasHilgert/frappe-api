@@ -11,7 +11,9 @@ public static class DependencyServiceCollectionExtensions
     /// <summary>The tag of every dependency's health check: readiness runs these, liveness runs none.</summary>
     public const string ReadinessTag = "ready";
 
-    private static readonly TimeSpan CheckTimeout = TimeSpan.FromSeconds(5);
+    // Less than what a container's probe waits, so it hears that a dependency is down instead of giving up. One that is
+    // degradable leaves the host in rotation, and a probe that gave up would take it out.
+    private static readonly TimeSpan CheckTimeout = TimeSpan.FromSeconds(2);
 
     // What an optional dependency answers changes nothing of readiness, so a probe does not wait long for it: a
     // probe that gives up first would take a healthy host out of rotation.
