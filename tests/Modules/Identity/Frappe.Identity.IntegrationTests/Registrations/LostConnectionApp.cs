@@ -11,9 +11,21 @@ public sealed class LostConnectionApp : IdentityApp
 {
     private int _commitsLeft;
 
-    /// <summary>A commit that writes lands, and whoever asked for it never hears of it.</summary>
+    /// <summary>Whether an answer was to be lost, and the commit it is of never came.</summary>
+    public bool IsStillToLose => Volatile.Read(ref _commitsLeft) > 0;
+
+    /// <summary>
+    /// A commit that writes lands, and whoever asked for it never hears of it. Only what a test asks for is counted: a
+    /// message that is handled in the background commits too, and would take the place of the one a test means.
+    /// </summary>
     /// <param name="commit">Which one, counting from now.</param>
-    public void LoseTheAnswerOf(int commit) => Volatile.Write(ref _commitsLeft, commit);
+    public void LoseTheAnswerOf(int commit)
+    {
+        if (IsStillToLose)
+            throw new InvalidOperationException("The answer asked for before was never lost.");
+
+        Volatile.Write(ref _commitsLeft, commit);
+    }
 
     protected override void Configure(IServiceCollection services)
     {
@@ -48,7 +60,8 @@ public sealed class LostConnectionApp : IdentityApp
         )
         {
             var session = await real.BeginAsync(scope, options, cancellationToken);
-            return options.ReadOnly ? session : new Session(app, session);
+            var isOfAMessage = scope.GetRequiredService<ITriggerContext>().MessageId is not null;
+            return options.ReadOnly || isOfAMessage ? session : new Session(app, session);
         }
     }
 

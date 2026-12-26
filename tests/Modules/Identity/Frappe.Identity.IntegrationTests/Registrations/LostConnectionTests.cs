@@ -21,6 +21,10 @@ namespace Frappe.Identity.IntegrationTests.Registrations;
 [NotInParallel]
 public sealed class LostConnectionTests(LostConnectionApp app)
 {
+    /// <summary>A test whose answer was never lost proves nothing, however it ends.</summary>
+    [After(Test)]
+    public async Task EveryAnswerToLose_WasLost() => await Assert.That(app.IsStillToLose).IsFalse();
+
     [Test]
     public async Task Registration_GoesOn_AndTheCodeIsSentOnce()
     {

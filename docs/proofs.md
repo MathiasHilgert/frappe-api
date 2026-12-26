@@ -327,7 +327,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | --- | --- |
 | A breaking change of an endpoint, a message, a subject or a permission stops the pull request | `eng/scripts/contract-changes.py`, `ContractComparerTests` |
 | Every shipped module is in the API document that is compared | `ApiContractTests.Document_MatchesTheCommittedSnapshot` |
-| Metrics are reviewed, and their changes are in the digest | `ContractSnapshotTests.Metrics_MatchTheCommittedSnapshot` |
+| The name of every metric is reviewed, with the labels of the ones of a domain event and the kind and the unit of any other, and their changes are in the digest | `ContractSnapshotTests.Metrics_MatchTheCommittedSnapshot` |
 | Every change of a model has its migration | `PersistenceModelTests.EveryModelChange_HasItsMigration` |
 | A migration neither breaks the running version nor locks a table | `eng/scripts/check-migrations.sh`, `MigratorTests.MigrationThatCannotGetItsLock_GivesUpInsteadOfBlockingTheTable` |
 | A change runs the integration tests of everything it can reach | `eng/scripts/affected-tests.py` |

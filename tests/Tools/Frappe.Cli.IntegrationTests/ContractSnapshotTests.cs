@@ -32,7 +32,16 @@ public sealed class ContractSnapshotTests
 
     [Test]
     public Task Metrics_MatchTheCommittedSnapshot() =>
-        VerifyAsync(Lines(ContractDocument.Metrics(AllModules.Descriptors)), "metrics", "txt");
+        VerifyAsync(
+            Lines(
+                ContractDocument
+                    .Metrics(AllModules.Descriptors)
+                    .Concat(MadeMetrics.Described())
+                    .Order(StringComparer.Ordinal)
+            ),
+            "metrics",
+            "txt"
+        );
 
     [Test]
     public Task AlertRules_MatchTheCommittedSnapshot() =>
