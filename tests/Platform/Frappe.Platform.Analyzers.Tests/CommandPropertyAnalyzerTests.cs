@@ -42,6 +42,7 @@ public sealed class CommandPropertyAnalyzerTests
     [Arguments("IReadOnlyList<SampleName>")]
     [Arguments("Money")]
     [Arguments("LocalizedText")]
+    [Arguments("TranslatedText")]
     [Arguments("SampleKind")]
     [Arguments("bool")]
     [Arguments("DateTimeOffset")]

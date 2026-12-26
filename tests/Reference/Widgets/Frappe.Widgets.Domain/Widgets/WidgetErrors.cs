@@ -9,6 +9,7 @@ internal static class WidgetErrors
     public const string NotFoundCode = "widgets.widget.not_found";
     public const string NotActiveCode = "widgets.widget.not_active";
     public const string PartNotFoundCode = "widgets.widget.part_not_found";
+    public const string NoDescriptionCode = "widgets.widget.no_description";
 
     public const string CalibrationRunningCode = "widgets.widget.calibration_running";
     public const string CalibrationNotRunningCode = "widgets.widget.calibration_not_running";
@@ -37,6 +38,9 @@ internal static class WidgetErrors
         Error.NotFound(PhotoNotFoundCode, $"Widget {id.Value} has no photo.");
 
     public static Error NotActive(WidgetId id) => Error.Conflict(NotActiveCode, $"Widget {id.Value} is not active.");
+
+    public static Error NoDescription(WidgetId id) =>
+        Error.NotFound(NoDescriptionCode, $"Nobody has said what widget {id.Value} is for.");
 
     public static Error CalibrationRunning(WidgetId id) =>
         Error.Conflict(CalibrationRunningCode, $"Widget {id.Value} is already being calibrated.");

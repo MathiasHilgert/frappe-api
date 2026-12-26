@@ -6,14 +6,18 @@ using Command = Frappe.Widgets.Application.Widgets.DescribeWidget.DescribeWidget
 
 namespace Frappe.Widgets.Presentation.Widgets.DescribeWidget;
 
-/// <summary>Replaces what the widget says it is for, in every language at once.</summary>
-/// <param name="Description">The text by language: <c>{ "en": "Turns", "es": "Gira" }</c>.</param>
-internal sealed record DescribeWidgetRequest(IReadOnlyDictionary<string, string> Description)
+/// <summary>Replaces what the widget says it is for. What people translated of it is kept.</summary>
+/// <param name="Language">The language it is written in: <c>es-AR</c>.</param>
+/// <param name="Text">What it is for.</param>
+/// <param name="Mode">How it gets its translations: <c>automatic</c>, <c>manual</c> or <c>original</c>.</param>
+internal sealed record DescribeWidgetRequest(string Language, string Text, string Mode)
 {
     public Result<Command> ToCommand(WidgetId widgetId)
     {
         var v = new RequestValidator();
-        var description = v.Field("description", LocalizedText.Create(Description));
-        return v.Build(() => new Command(widgetId, description));
+        var language = v.Field("language", Locale.Create(Language));
+        var text = v.Field("text", TranslatableText.Create(Text));
+        var mode = v.Choice<TranslationMode>("mode", Mode);
+        return v.Build(() => new Command(widgetId, TranslatedText.Write(language, text, mode!.Value)));
     }
 }

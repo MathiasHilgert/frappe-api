@@ -9,9 +9,9 @@ public sealed class WidgetTests
 
     private static readonly ContactEmail Contact = ContactEmail.Create("ada@example.com").Value;
 
-    private static readonly LocalizedText Description = LocalizedText
-        .Create(new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = "Turns a chain" })
-        .Value;
+    private static readonly Locale Spanish = Locale.Create("es").Value;
+
+    private static readonly TranslatedText Description = Describing("Turns a chain");
 
     [Test]
     public async Task Assemble_WithParts_RaisesWidgetAssembled()
@@ -107,6 +107,8 @@ public sealed class WidgetTests
             widget.AssignContact(Contact).Error,
             widget.AttachPhoto(PhotoId.New()).Error,
             widget.Describe(Description).Error,
+            widget.WriteTranslation(Spanish, Text("Mueve una cadena")).Error,
+            widget.DeleteTranslation(Spanish).Error,
             widget.RequestCalibration(Now).Error,
         ];
 
@@ -125,6 +127,50 @@ public sealed class WidgetTests
         await Assert.That(results.All(result => result.IsSuccess)).IsTrue();
         await Assert.That(widget.Contact).IsEqualTo(Contact);
         await Assert.That(widget.Photo).IsEqualTo(photo);
+        await Assert.That(widget.Description).IsEqualTo(Description);
+    }
+
+    [Test]
+    public async Task Describe_Again_KeepsWhatAPersonTranslated()
+    {
+        var widget = Translated();
+
+        var described = widget.Describe(Describing("Turns two chains"));
+
+        await Assert.That(described.IsSuccess).IsTrue();
+        await Assert.That(widget.Description!.Original.Value).IsEqualTo("Turns two chains");
+        await Assert.That(widget.Description.For(Spanish)).IsEqualTo("Mueve una cadena");
+        await Assert.That(widget.Description.IsOutdated(Spanish)).IsTrue();
+    }
+
+    [Test]
+    public async Task WriteTranslation_OfAWidgetNobodyDescribed_ReturnsNoDescription()
+    {
+        var result = new WidgetBuilder().Build().WriteTranslation(Spanish, Text("Mueve una cadena"));
+
+        await Assert.That(result.Error.Code).IsEqualTo(WidgetErrors.NoDescriptionCode);
+    }
+
+    [Test]
+    public async Task WriteTranslation_InTheLanguageOfTheOriginal_IsRefused()
+    {
+        var widget = Translated();
+        var before = widget.Description;
+
+        var result = widget.WriteTranslation(Description.Language, Text("Spins"));
+
+        await Assert.That(result.Error.Code).IsEqualTo(TranslatedText.SameLanguageCode);
+        await Assert.That(widget.Description).IsEqualTo(before);
+    }
+
+    [Test]
+    public async Task DeleteTranslation_ForgetsIt_AndOneThatIsNotThereIsNoError()
+    {
+        var widget = Translated();
+
+        Result[] results = [widget.DeleteTranslation(Spanish), widget.DeleteTranslation(Spanish)];
+
+        await Assert.That(results.All(result => result.IsSuccess)).IsTrue();
         await Assert.That(widget.Description).IsEqualTo(Description);
     }
 
@@ -179,4 +225,18 @@ public sealed class WidgetTests
         await Assert.That(completed.Error.Code).IsEqualTo(WidgetErrors.CalibrationNotRunningCode);
         await Assert.That(widget.DomainEvents).IsEmpty();
     }
+
+    private static Widget Translated()
+    {
+        var widget = new WidgetBuilder().Build();
+        Result[] steps = [widget.Describe(Description), widget.WriteTranslation(Spanish, Text("Mueve una cadena"))];
+        return steps.All(step => step.IsSuccess)
+            ? widget
+            : throw new InvalidOperationException("It was not translated.");
+    }
+
+    private static TranslatedText Describing(string text) =>
+        TranslatedText.Write(Locale.Create("en").Value, Text(text), TranslationMode.Automatic);
+
+    private static TranslatableText Text(string value) => TranslatableText.Create(value).Value;
 }

@@ -63,8 +63,10 @@ widgets.assemble_widget: change
 widgets.attach_photo: change
 widgets.cancel_calibration: change
 widgets.complete_calibration: change
+widgets.delete_translation: change
 widgets.describe_widget: change
 widgets.enroll_technician: change
+widgets.get_description: only when it is refused
 widgets.get_own_technician: only when it is refused
 widgets.get_photo: delicate read
 widgets.get_widget: only when it is refused
@@ -89,3 +91,4 @@ widgets.revert_calibration: change
 widgets.run_calibration: change
 widgets.start_calibration: change
 widgets.start_revert: change
+widgets.write_translation: change

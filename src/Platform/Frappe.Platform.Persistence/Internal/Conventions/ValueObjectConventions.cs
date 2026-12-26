@@ -10,6 +10,7 @@ internal static class ValueObjectConventions
     public static void Apply(ModelConfigurationBuilder configuration, Assembly contextAssembly)
     {
         configuration.Properties<LocalizedText>().HaveConversion<LocalizedTextConverter>().HaveColumnType("jsonb");
+        configuration.Properties<TranslatedText>().HaveConversion<TranslatedTextConverter>().HaveColumnType("jsonb");
 
         foreach (var type in ModuleTypes(contextAssembly))
         {
