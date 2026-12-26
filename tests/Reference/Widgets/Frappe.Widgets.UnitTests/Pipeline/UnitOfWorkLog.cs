@@ -12,7 +12,16 @@ internal sealed class UnitOfWorkLog : IUnitOfWorkFactory
 
     public Error? FlushError { get; set; }
 
+    /// <summary>What a commit answers instead of committing.</summary>
+    public Error? CommitError { get; set; }
+
     public int CommitFailures { get; set; }
+
+    /// <summary>How many units of work hold a connection now.</summary>
+    public int Open { get; private set; }
+
+    /// <summary>How many were open each time something asked for a connection of its own.</summary>
+    public List<int> OpenWhenAnotherConnectionWasAsked { get; } = [];
 
     /// <summary>Runs when a unit of work commits, so other fakes commit what they staged in it.</summary>
     public Action? Committed { get; set; }
@@ -33,6 +42,7 @@ internal sealed class UnitOfWorkLog : IUnitOfWorkFactory
     {
         Opened.Add(options);
         Entries.Add("begin");
+        Open++;
         Discarded?.Invoke();
         return ValueTask.FromResult<IUnitOfWorkSession>(new Session(this, scope));
     }
@@ -53,6 +63,9 @@ internal sealed class UnitOfWorkLog : IUnitOfWorkFactory
                 throw new TransientFailureException();
             }
 
+            if (log.CommitError is { } error)
+                return ValueTask.FromResult<Error?>(error);
+
             log.Entries.Add("commit");
             log.Committed?.Invoke();
             ((FakeWidgetRepository)scope.GetService(typeof(FakeWidgetRepository))!).Commit();
@@ -66,6 +79,10 @@ internal sealed class UnitOfWorkLog : IUnitOfWorkFactory
             return ValueTask.CompletedTask;
         }
 
-        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+        public ValueTask DisposeAsync()
+        {
+            log.Open--;
+            return ValueTask.CompletedTask;
+        }
     }
 }

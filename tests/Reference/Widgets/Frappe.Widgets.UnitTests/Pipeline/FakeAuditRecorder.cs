@@ -18,6 +18,7 @@ internal sealed class FakeAuditRecorder(UnitOfWorkLog unitOfWork) : IAuditRecord
     public ValueTask<bool> RecordAsync(AuditNotice notice, CancellationToken cancellationToken)
     {
         Notices.Add(notice);
+        unitOfWork.OpenWhenAnotherConnectionWasAsked.Add(unitOfWork.Open);
         LastStep.Add(unitOfWork.Entries[^1]);
         CanBeCancelled.Add(cancellationToken.CanBeCanceled);
         return ValueTask.FromResult(!IsDown);

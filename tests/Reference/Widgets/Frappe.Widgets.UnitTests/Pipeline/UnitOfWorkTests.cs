@@ -171,6 +171,61 @@ public sealed class UnitOfWorkTests
     }
 
     [Test]
+    public async Task CommitFailure_RollsBackAndReturnsTheTypedError()
+    {
+        await using var harness = new PipelineHarness();
+        harness.UnitOfWork.CommitError = WidgetErrors.NameTaken;
+
+        var outcome = await harness.AssembleAsync();
+
+        await Assert.That(outcome.Status).IsEqualTo(TriggerStatus.Failed);
+        await Assert.That(outcome.Error).IsEqualTo(WidgetErrors.NameTaken);
+        await Assert.That(outcome.Steps[^1]).IsEqualTo(TriggerStep.Commit);
+        await Assert
+            .That(harness.UnitOfWork.Entries)
+            .IsEquivalentTo(["begin", "flush", "rollback"], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task WhateverAsksForAConnectionOfItsOwn_FindsNoUnitOfWorkOpen()
+    {
+        await using var harness = new PipelineHarness();
+        var invocation = PipelineHarness.Invocation<AssembleWidget, AssembleWidgetHandler>() with
+        {
+            Idempotency = PipelineHarness.Key("key-1"),
+        };
+        harness.UnitOfWork.CommitFailures = 1;
+        await harness.AssembleAsync(invocation: invocation);
+        harness.Authorizer.Granted.Clear();
+        await harness.AssembleAsync();
+
+        // The reservation, its lookup on the retry, and the refusal the audit is told.
+        await Assert
+            .That(harness.UnitOfWork.OpenWhenAnotherConnectionWasAsked)
+            .IsEquivalentTo([0, 0, 0], CollectionOrdering.Matching);
+        await Assert.That(harness.UnitOfWork.Open).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task RefusedCommandWithAnIdempotencyKey_ReservesNothing()
+    {
+        await using var harness = new PipelineHarness();
+        harness.Authorizer.Granted.Clear();
+
+        var outcome = await harness.AssembleAsync(
+            invocation: PipelineHarness.Invocation<AssembleWidget, AssembleWidgetHandler>() with
+            {
+                Idempotency = PipelineHarness.Key("key-1"),
+            }
+        );
+
+        await Assert.That(outcome.Status).IsEqualTo(TriggerStatus.Forbidden);
+        await Assert
+            .That(harness.UnitOfWork.Entries)
+            .IsEquivalentTo(["begin", "rollback"], CollectionOrdering.Matching);
+    }
+
+    [Test]
     public async Task UnexpectedException_PropagatesAndCommitsNothing()
     {
         await using var harness = new PipelineHarness();

@@ -287,6 +287,106 @@ public sealed class MessageTriggerTests
         await Assert.That(run).Throws<InvalidOperationException>();
     }
 
+    [Test]
+    [Arguments(24 * 60, true)]
+    [Arguments((24 * 60) + 1, false)]
+    public async Task MessageOlderThanTheMemoryOfTheProvider_IsRefusedBeforeTheHandler(int minutesOld, bool runs)
+    {
+        await using var harness = new PipelineHarness();
+        var hasRun = false;
+
+        var outcome = await harness.Pipeline.RunAsync(
+            ExternalEffect() with
+            {
+                SentAt = WidgetBuilder.Now.AddMinutes(-minutesOld),
+            },
+            (_, _) =>
+            {
+                hasRun = true;
+                return ValueTask.FromResult(Result.Success);
+            },
+            value => TriggerVerdict.Of(value),
+            CancellationToken.None
+        );
+
+        await Assert.That(hasRun).IsEqualTo(runs);
+        await Assert.That(outcome.Status).IsEqualTo(runs ? TriggerStatus.Succeeded : TriggerStatus.Failed);
+        await Assert.That(outcome.Error).IsEqualTo(runs ? null : PlatformErrors.KeyRetentionExceeded);
+    }
+
+    [Test]
+    public async Task OldMessageAlreadyProcessed_IsStillADuplicate()
+    {
+        await using var harness = new PipelineHarness();
+        harness.Inbox.Processed.Add(Key);
+
+        var outcome = await harness.AssembleAsync(
+            invocation: ExternalEffect() with
+            {
+                SentAt = WidgetBuilder.Now.AddDays(-9),
+            }
+        );
+
+        await Assert.That(outcome.Status).IsEqualTo(TriggerStatus.Duplicate);
+    }
+
+    [Test]
+    public async Task ExternalEffectThatFails_IsNotRolledBack_AndLeavesNoInboxRow()
+    {
+        await using var harness = new PipelineHarness();
+        await harness.AssembleAsync();
+        harness.UnitOfWork.Entries.Clear();
+
+        var outcome = await harness.AssembleAsync(invocation: ExternalEffect());
+
+        await Assert.That(outcome.Status).IsEqualTo(TriggerStatus.Failed);
+        await Assert.That(outcome.Steps[^1]).IsEqualTo(TriggerStep.Handler);
+        await Assert.That(harness.UnitOfWork.Entries).IsEquivalentTo(["begin", "commit"], CollectionOrdering.Matching);
+        await Assert.That(harness.Inbox.Processed).IsEmpty();
+    }
+
+    [Test]
+    public async Task ExternalEffectWhoseChecksCannotCommit_DoesNotRunTheHandler()
+    {
+        await using var harness = new PipelineHarness();
+        harness.UnitOfWork.CommitError = PlatformErrors.DependencyUnavailable;
+
+        var outcome = await harness.AssembleAsync(invocation: ExternalEffect());
+
+        await Assert.That(outcome.Status).IsEqualTo(TriggerStatus.Failed);
+        await Assert.That(outcome.Error).IsEqualTo(PlatformErrors.DependencyUnavailable);
+        await Assert.That(outcome.Steps).DoesNotContain(TriggerStep.Handler);
+    }
+
+    [Test]
+    public async Task ExternalEffectWithAnIdempotencyKey_ReservesItBeforeTheUnitOfWorkOfTheHandler()
+    {
+        await using var harness = new PipelineHarness();
+
+        await harness.Pipeline.RunAsync(
+            ExternalEffect() with
+            {
+                Idempotency = PipelineHarness.Key("key-1"),
+            },
+            (_, _) => ValueTask.FromResult(Result.Success),
+            value => TriggerVerdict.Of(value),
+            CancellationToken.None
+        );
+
+        await Assert
+            .That(harness.UnitOfWork.Entries)
+            .IsEquivalentTo(["begin", "rollback", "reserve", "begin", "commit"], CollectionOrdering.Matching);
+        await Assert
+            .That(harness.UnitOfWork.Opened.Select(options => options.ReadOnly))
+            .IsEquivalentTo([true, true], CollectionOrdering.Matching);
+    }
+
+    private static TriggerInvocation ExternalEffect()
+    {
+        var invocation = Message();
+        return invocation with { Descriptor = invocation.Descriptor with { KeyRetention = TimeSpan.FromHours(24) } };
+    }
+
     private static TriggerInvocation Message()
     {
         var invocation = PipelineHarness.Invocation<AssembleWidget, AssembleWidgetHandler>(

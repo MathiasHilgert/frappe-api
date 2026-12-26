@@ -15,6 +15,7 @@ internal sealed class FakeIdempotencyStore(UnitOfWorkLog log) : IIdempotencyStor
     )
     {
         log.Entries.Add("reserve");
+        log.OpenWhenAnotherConnectionWasAsked.Add(log.Open);
         return ValueTask.FromResult(
             new IdempotencyReservation(_held.Add(request.Key) ? IdempotencyState.Held : IdempotencyState.InProgress)
         );
@@ -23,7 +24,11 @@ internal sealed class FakeIdempotencyStore(UnitOfWorkLog log) : IIdempotencyStor
     public ValueTask<IdempotentResponse?> FindCompletedAsync(
         IdempotencyRequest request,
         CancellationToken cancellationToken
-    ) => ValueTask.FromResult(Landed);
+    )
+    {
+        log.OpenWhenAnotherConnectionWasAsked.Add(log.Open);
+        return ValueTask.FromResult(Landed);
+    }
 
     public ValueTask<bool> CompleteAsync(
         IdempotencyRequest request,
