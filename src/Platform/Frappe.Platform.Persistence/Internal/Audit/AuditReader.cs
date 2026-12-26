@@ -20,10 +20,6 @@ internal static class AuditReader
     /// <summary>The name a thing is listed with when it is written in several languages.</summary>
     private static readonly Locale NameLocale = Locale.Create("en").Value;
 
-    public static List<AuditTarget> Read(string module, IReadOnlyList<EntityEntry> entries) =>
-        Read(module, entries, new(entries));
-
-    /// <summary>The same, when whoever asks has an index of the entries already.</summary>
     public static List<AuditTarget> Read(string module, IReadOnlyList<EntityEntry> entries, EntryIndex index)
     {
         Dictionary<(IReadOnlyEntityType Root, string Id), Changed> changed = [];

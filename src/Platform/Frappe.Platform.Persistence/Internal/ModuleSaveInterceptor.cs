@@ -55,8 +55,8 @@ internal sealed class ModuleSaveInterceptor : SaveChangesInterceptor
     /// <summary>Completes the entries, and tells the audit of this unit of work what they are about to change.</summary>
     private static void Prepare(ModuleDbContext context)
     {
-        // Off, whoever saves compared the entities already. Entries() would compare them once more.
-        if (context.ChangeTracker.AutoDetectChangesEnabled)
+        // Entries() would compare the entities once more.
+        if (!context.IsCompared)
             context.ChangeTracker.DetectChanges();
 
         var entries = context
@@ -170,7 +170,7 @@ internal sealed class ModuleSaveInterceptor : SaveChangesInterceptor
         }
 
         var current = (string?)stored.CurrentValue;
-        if (current is not null && opened.Gave(entry.Entity, name, current, plaintext))
+        if (current is not null && !IsMoved(entry) && opened.Gave(entry.Entity, name, current, plaintext))
             return;
 
         var location = PersonalLocations.Of(entry.Metadata, name, key => entry.Property(key.Name).CurrentValue);
@@ -183,6 +183,14 @@ internal sealed class ModuleSaveInterceptor : SaveChangesInterceptor
         stored.CurrentValue = protector.Protect(tenant, location, plaintext);
         lookup?.CurrentValue = protector.Hash(tenant, plaintext);
     }
+
+    /// <summary>
+    /// Whether the row is another one than was loaded. A ciphertext opens only in its own, so it has to be opened there.
+    /// EF Core lets nobody change the key of a row in any other state.
+    /// </summary>
+    private static bool IsMoved(EntityEntry entry) =>
+        entry.State == EntityState.Added
+        || (SavePlan.Of(entry.Metadata).IsOfTenant && entry.Property(ShadowProperties.TenantId).IsModified);
 
     /// <summary>The aggregate roots with a change anywhere in their graph: a changed child counts as its root.</summary>
     private static List<EntityEntry> ChangedRoots(List<EntityEntry> entries, EntryIndex index)

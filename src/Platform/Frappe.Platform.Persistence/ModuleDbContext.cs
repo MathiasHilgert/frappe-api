@@ -37,6 +37,9 @@ public abstract class ModuleDbContext : DbContext
     /// <summary>What the personal values it loaded said.</summary>
     internal OpenedValues Opened { get; } = new();
 
+    /// <summary>Whether its entities were compared with what was loaded, by whoever is saving them.</summary>
+    internal bool IsCompared { get; set; }
+
     /// <summary>The scope the context was resolved from; <see langword="null"/> at design time and in the Migrator, which creates the context itself.</summary>
     internal IServiceProvider? Services =>
         _services ??= this.GetService<IDbContextOptions>()

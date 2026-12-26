@@ -4,7 +4,7 @@ namespace Frappe.Platform.Persistence.Internal.Personal;
 
 /// <summary>
 /// What the personal values a context loaded said when they were decrypted, so that a save sees that one did not change
-/// without decrypting it again. It holds what the entity holds already, and is gone when the entity is.
+/// without decrypting it again. It may hold a text the entity no longer has, and never for longer than the entity.
 /// </summary>
 internal sealed class OpenedValues
 {
@@ -25,5 +25,9 @@ internal sealed class OpenedValues
             && string.Equals(one.Plaintext, plaintext, StringComparison.Ordinal)
         );
 
-    private readonly record struct Opened(string Property, string Ciphertext, string Plaintext);
+    private readonly record struct Opened(string Property, string Ciphertext, string Plaintext)
+    {
+        /// <summary>Never the text: this one could reach a log.</summary>
+        public override string ToString() => "***";
+    }
 }

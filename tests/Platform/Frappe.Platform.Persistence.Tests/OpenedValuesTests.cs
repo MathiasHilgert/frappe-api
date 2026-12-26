@@ -18,7 +18,7 @@ public sealed class OpenedValuesTests
         await Assert.That(_opened.Gave(new object(), Property, "k1:one", "ana")).IsFalse();
     }
 
-    /// <summary>Whatever is not exactly what was read has to be decrypted: a row that was moved or changed is found there.</summary>
+    /// <summary>Whatever is not exactly what was read has to be decrypted: a row that was changed is found there.</summary>
     [Test]
     [Arguments("Phone", "k1:one", "ana")]
     [Arguments(Property, "k1:two", "ana")]

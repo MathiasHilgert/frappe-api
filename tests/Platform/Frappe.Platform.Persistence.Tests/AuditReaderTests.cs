@@ -162,7 +162,7 @@ public sealed class AuditReaderTests
 
         context.ChangeTracker.DetectChanges();
         Counted entries = new([.. context.ChangeTracker.Entries()]);
-        var read = AuditReader.Read("platform", entries);
+        var read = AuditReader.Read("platform", entries, new(entries));
 
         await Assert.That(read.Count).IsEqualTo(500);
         // Once to see what changed, and once to find each thing by its key.
@@ -172,7 +172,8 @@ public sealed class AuditReaderTests
     private static List<AuditTarget> Read(DepotDbContext context)
     {
         context.ChangeTracker.DetectChanges();
-        return AuditReader.Read("platform", [.. context.ChangeTracker.Entries()]);
+        List<EntityEntry> entries = [.. context.ChangeTracker.Entries()];
+        return AuditReader.Read("platform", entries, new(entries));
     }
 
     private static List<Told> Fields(AuditTarget target)

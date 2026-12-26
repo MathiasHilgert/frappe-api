@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Frappe.Platform.Persistence.Internal.Audit;
 using Frappe.Platform.Persistence.Internal.Personal;
 using Microsoft.EntityFrameworkCore.Metadata;
 
@@ -26,6 +27,15 @@ internal sealed class SavePlan
                     entity.FindProperty(ShadowProperties.Lookup(property.Name))
                 )),
         ];
+        KeysOfParts =
+        [
+            .. entity
+                .GetReferencingForeignKeys()
+                .Where(key => key.PrincipalEntityType == entity)
+                .Where(key => key.IsOwnership || (key.PrincipalToDependent is { } parts && AuditFields.IsPart(parts)))
+                .Select(key => key.PrincipalKey)
+                .Distinct(),
+        ];
     }
 
     /// <summary>Whether its rows belong to the tenant of the unit of work.</summary>
@@ -35,6 +45,9 @@ internal sealed class SavePlan
     public IForeignKey? Ownership { get; }
 
     public IReadOnlyList<ProtectedProperty> Personal { get; }
+
+    /// <summary>The keys of it that a part points to; none when nothing hangs from it.</summary>
+    public IReadOnlyList<IKey> KeysOfParts { get; }
 
     public static SavePlan Of(IEntityType entity) => Plans.GetOrAdd(entity, static type => new(type));
 }

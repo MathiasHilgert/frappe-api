@@ -1,5 +1,3 @@
-using System.Collections.Concurrent;
-using Frappe.Platform.Persistence.Internal.Audit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -12,8 +10,6 @@ namespace Frappe.Platform.Persistence.Internal;
 /// </summary>
 internal sealed class EntryIndex(IReadOnlyList<EntityEntry> entries)
 {
-    private static readonly ConcurrentDictionary<IEntityType, IReadOnlyList<IKey>> KeysOfTypes = new();
-
     private Dictionary<(IReadOnlyKey Key, object Values), EntityEntry>? _principals;
 
     /// <summary>The value an entry has, or had: the key of a row that is going away may be blank already.</summary>
@@ -29,26 +25,12 @@ internal sealed class EntryIndex(IReadOnlyList<EntityEntry> entries)
 
     private static object Of(object?[] values) => values is [{ } only] ? only : new Several(values);
 
-    /// <summary>The keys of a type that a part of it points to.</summary>
-    private static IReadOnlyList<IKey> KeysOf(IEntityType entity) =>
-        KeysOfTypes.GetOrAdd(entity, static type =>
-            [
-                .. type.GetReferencingForeignKeys()
-                    .Where(key => key.PrincipalEntityType == type)
-                    .Where(key =>
-                        key.IsOwnership || (key.PrincipalToDependent is { } parts && AuditFields.IsPart(parts))
-                    )
-                    .Select(key => key.PrincipalKey)
-                    .Distinct(),
-            ]
-        );
-
     private Dictionary<(IReadOnlyKey Key, object Values), EntityEntry> Read()
     {
         Dictionary<(IReadOnlyKey Key, object Values), EntityEntry> principals = [];
         foreach (var entry in entries)
         {
-            foreach (var key in KeysOf(entry.Metadata))
+            foreach (var key in SavePlan.Of(entry.Metadata).KeysOfParts)
             {
                 // One that is replaced is there twice, going and coming: both hang from the same place.
                 principals.TryAdd((key, Of([.. key.Properties.Select(property => ValueOf(entry, property))])), entry);

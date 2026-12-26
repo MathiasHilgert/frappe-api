@@ -7,7 +7,10 @@ using Frappe.Platform.Persistence.Internal;
 using Frappe.Platform.Persistence.Internal.Audit;
 using Frappe.Platform.Persistence.Internal.Personal;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -60,6 +63,12 @@ public sealed class ModuleSaveInterceptorTests
         Prepare(context);
 
         await Assert.That(stall.Version).IsEqualTo(2);
+        var told = context.Services!.GetRequiredService<AuditTrail>().Take();
+        await Assert
+            .That(told[^1].Fields)
+            .IsEqualTo(
+                """[{"code":"trays.items.weight","part":"1/1","before":1,"after":9},{"code":"sign.width","before":1,"after":2}]"""
+            );
     }
 
     [Test]
@@ -106,19 +115,52 @@ public sealed class ModuleSaveInterceptorTests
         await Assert.That(compared).IsEqualTo(1);
     }
 
-    /// <summary>Whoever turned it off compared them already, as the unit of work does.</summary>
     [Test]
-    public async Task Entities_AreNotComparedAgain_WhenWhoeverSavesDidIt()
+    public async Task Entities_AreNotComparedAgain_WhenTheUnitOfWorkDidIt()
     {
         using var context = NewContext();
         Store(context, StallWithTrays(1));
         var compared = 0;
         context.ChangeTracker.DetectingAllChanges += (_, _) => compared++;
 
-        context.ChangeTracker.AutoDetectChangesEnabled = false;
-        Prepare(context);
+        using (new ComparedOnce([context]))
+            Prepare(context);
 
-        await Assert.That(compared).IsEqualTo(0);
+        await Assert.That(compared).IsEqualTo(1);
+    }
+
+    /// <summary>EF Core has a setting for it, and whoever loads many rows may turn it off: what they change is saved all the same.</summary>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Change_IsSeen_WhenEfCoreWasToldNotToLookForIt(bool isUnitOfWork)
+    {
+        using var context = NewContext();
+        var stall = StallWithTrays(1);
+        Store(context, stall);
+
+        context.ChangeTracker.AutoDetectChangesEnabled = false;
+        stall.Memo = "closed";
+        using (isUnitOfWork ? new ComparedOnce([context]) : null)
+            Prepare(context);
+
+        await Assert.That(context.Entry(stall).Property(one => one.Memo).IsModified).IsTrue();
+        await Assert.That(stall.Version).IsEqualTo(2);
+        await Assert.That(context.ChangeTracker.AutoDetectChangesEnabled).IsFalse();
+    }
+
+    /// <summary>A handler may go on with the same contexts after a unit of work that failed.</summary>
+    [Test]
+    public async Task ContextThatCannotBeCompared_LeavesTheOthersAsTheyWere()
+    {
+        using var context = NewContext();
+        using var broken = NewContext();
+        broken.ChangeTracker.DetectingAllChanges += (_, _) => throw new InvalidOperationException("broken");
+
+        await Assert.That(() => new ComparedOnce([context, broken])).Throws<InvalidOperationException>();
+
+        await Assert.That(context.ChangeTracker.AutoDetectChangesEnabled).IsTrue();
+        await Assert.That(context.IsCompared).IsFalse();
     }
 
     /// <summary>The model does not know the property, so nothing but reading it tells that it changed.</summary>
@@ -189,6 +231,83 @@ public sealed class ModuleSaveInterceptorTests
         await Assert.That(stall.Version).IsEqualTo(1);
     }
 
+    [Test]
+    [Arguments(QueryTrackingBehavior.TrackAll, true)]
+    [Arguments(QueryTrackingBehavior.NoTracking, false)]
+    public async Task PersonalValue_IsRememberedWhenItIsLoaded_IfItCanBeSaved(
+        QueryTrackingBehavior tracking,
+        bool isRemembered
+    )
+    {
+        using var context = NewContext();
+        var stored = StallWithTrays(1);
+        stored.Keeper = new("Ana");
+        Store(context, stored);
+        var ciphertext = CiphertextOf(context, stored)!;
+
+        Stall loaded = new(stored.Id);
+        new PersonalMaterializationInterceptor().InitializedInstance(RowOf(context, stored, tracking), loaded);
+
+        await Assert.That(loaded.Keeper).IsEqualTo(stored.Keeper);
+        await Assert.That(context.Opened.Gave(loaded, nameof(Stall.Keeper), ciphertext, "Ana")).IsEqualTo(isRemembered);
+    }
+
+    /// <summary>A ciphertext opens only in the row it was written for. In another one nobody could ever read it again.</summary>
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task PersonalValue_ThatIsMovedToAnotherRow_IsNotSaved(bool isNewRow)
+    {
+        using var context = NewContext();
+        // EF Core changes the key of nothing that has parts.
+        Stall stall = new(new(1)) { Keeper = new("Ana") };
+        Store(context, stall);
+        context.Opened.Remember(stall, nameof(Stall.Keeper), CiphertextOf(context, stall)!, "Ana");
+
+        if (isNewRow)
+        {
+            context.Entry(stall).State = EntityState.Added;
+            context.Entry(stall).Property(one => one.Id).CurrentValue = new(77);
+        }
+        else
+            context.Entry(stall).Property(ShadowProperties.TenantId).CurrentValue = Guid.CreateVersion7();
+
+        await Assert.That(() => Prepare(context)).Throws<CryptographicException>();
+    }
+
+    [Test]
+    public async Task WhatDependsOnTheTypeAlone_IsWorkedOutOnce()
+    {
+        using var context = NewContext();
+        var type = context.Model.FindEntityType(typeof(Stall))!;
+
+        await Assert.That(SavePlan.Of(type)).IsSameReferenceAs(SavePlan.Of(type));
+        await Assert.That(AuditPlan.Of(type)).IsSameReferenceAs(AuditPlan.Of(type));
+    }
+
+    /// <summary>What EF Core gives when it reads the row of an entity.</summary>
+    private static MaterializationInterceptionData RowOf(
+        StallDbContext context,
+        Stall stall,
+        QueryTrackingBehavior tracking
+    )
+    {
+        var entry = context.Entry(stall);
+        Dictionary<IPropertyBase, (object, Func<MaterializationContext, object?>)> values = [];
+        foreach (var property in entry.Metadata.GetProperties())
+        {
+            var value = entry.Property(property).CurrentValue;
+            object typed = value is Guid id
+                ? (Func<MaterializationContext, Guid>)(_ => id)
+                : (Func<MaterializationContext, string?>)(_ => value as string);
+            values[property] = (typed, _ => value);
+        }
+
+#pragma warning disable EF1001 // Only EF Core makes one of these, and it needs a database to do it.
+        return new(new(ValueBuffer.Empty, context), entry.Metadata, tracking, values);
+#pragma warning restore EF1001
+    }
+
     private static Stall StallWithTrays(int id)
     {
         Stall stall = new(new(id));
@@ -212,8 +331,7 @@ public sealed class ModuleSaveInterceptorTests
         else
             context.AddRange(stalls);
 
-        context.ChangeTracker.DetectChanges();
-        context.ChangeTracker.AutoDetectChangesEnabled = false;
+        using var compared = new ComparedOnce([context]);
         var before = StallId.Comparisons;
         Prepare(context);
         return StallId.Comparisons - before;
@@ -283,6 +401,8 @@ public sealed class ModuleSaveInterceptorTests
     internal sealed class Stall(StallId id) : AggregateRoot<StallId>(id)
     {
         public KeeperName? Keeper { get; set; }
+
+        public string? Memo { get; set; }
 
         public Sign? Sign { get; set; }
 
