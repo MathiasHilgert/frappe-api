@@ -49,6 +49,8 @@ internal sealed class UnitOfWorkLog : IUnitOfWorkFactory
 
     private sealed class Session(UnitOfWorkLog log, IServiceProvider scope) : IUnitOfWorkSession
     {
+        private bool _isOver;
+
         public ValueTask<Error?> FlushAsync(CancellationToken cancellationToken)
         {
             log.Entries.Add("flush");
@@ -67,6 +69,7 @@ internal sealed class UnitOfWorkLog : IUnitOfWorkFactory
                 return ValueTask.FromResult<Error?>(error);
 
             log.Entries.Add("commit");
+            GiveBackConnection();
             log.Committed?.Invoke();
             ((FakeWidgetRepository)scope.GetService(typeof(FakeWidgetRepository))!).Commit();
             return ValueTask.FromResult<Error?>(null);
@@ -75,14 +78,24 @@ internal sealed class UnitOfWorkLog : IUnitOfWorkFactory
         public ValueTask RollbackAsync(CancellationToken cancellationToken)
         {
             log.Entries.Add("rollback");
+            GiveBackConnection();
             log.Discarded?.Invoke();
             return ValueTask.CompletedTask;
         }
 
         public ValueTask DisposeAsync()
         {
-            log.Open--;
+            GiveBackConnection();
             return ValueTask.CompletedTask;
+        }
+
+        private void GiveBackConnection()
+        {
+            if (_isOver)
+                return;
+
+            _isOver = true;
+            log.Open--;
         }
     }
 }

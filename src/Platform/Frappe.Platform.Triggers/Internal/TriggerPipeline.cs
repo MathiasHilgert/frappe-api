@@ -3,11 +3,13 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Frappe.Platform.Triggers.Internal;
 
 /// <summary>
-/// The trigger pipeline, from the outside in: telemetry, retries, a scope per attempt, the checks, the idempotency key,
-/// the unit of work and the handler. The steps run in the order declared by <see cref="TriggerPipelineOrder"/>.
+/// The trigger pipeline, from the outside in: telemetry, retries, a scope per attempt, the unit of work, the checks and
+/// the handler, in the order declared by <see cref="TriggerPipelineOrder"/>. With an idempotency key, the checks run in a
+/// unit of work of their own, and the key is reserved before the one of the handler opens.
 /// <para>
 /// This class owns the order and which connections are open; what each step does is in a class of its own. The order
-/// is written out and not registered, because it is one and nobody adds to it from outside.
+/// is written out and not registered, because it is one and nobody adds to it from outside. Every step logs under this
+/// class, which is the category an operator filters by.
 /// </para>
 /// </summary>
 internal sealed class TriggerPipeline(
@@ -36,7 +38,7 @@ internal sealed class TriggerPipeline(
         return await telemetry.ObserveAsync(
             run,
             work,
-            token => retry.ExecuteAsync((number, inner) => AttemptAsync(run, work, number, inner), token),
+            () => retry.ExecuteAsync((number, token) => AttemptAsync(run, work, number, token), cancellationToken),
             cancellationToken
         );
     }
@@ -58,7 +60,7 @@ internal sealed class TriggerPipeline(
 
             var outcome = run.Invocation.Idempotency is { } key
                 ? await RunBehindKeyAsync(attempt, work, key, cancellationToken)
-                : await RunInUnitOfWorkAsync(attempt, work, isChecked: false, cancellationToken);
+                : await CheckAndExecuteAsync(attempt, work, isChecked: false, cancellationToken);
 
             // Told once no unit of work is open: a trigger that held one connection while it waited for another could
             // wait for ever.
@@ -82,7 +84,7 @@ internal sealed class TriggerPipeline(
         var stop = await CheckApartAsync(attempt, cancellationToken)
             ?? await TriggerIdempotency.ReserveAsync(attempt, key, cancellationToken);
         return stop?.Outcome<T>(attempt)
-            ?? await RunInUnitOfWorkAsync(attempt, work, isChecked: true, cancellationToken);
+            ?? await CheckAndExecuteAsync(attempt, work, isChecked: true, cancellationToken);
     }
 
     private async ValueTask<TriggerStop?> CheckApartAsync(TriggerAttempt attempt, CancellationToken cancellationToken)
@@ -97,8 +99,11 @@ internal sealed class TriggerPipeline(
         }
     }
 
-    /// <summary>The unit of work of an attempt: the checks, unless they already ran, and the handler.</summary>
-    private async ValueTask<TriggerOutcome<T>> RunInUnitOfWorkAsync<T>(
+    /// <summary>
+    /// The unit of work of an attempt: the checks, unless they already ran, and the handler. The handler of an external
+    /// effect runs once this unit of work is over.
+    /// </summary>
+    private async ValueTask<TriggerOutcome<T>> CheckAndExecuteAsync<T>(
         TriggerAttempt attempt,
         TriggerWork<T> work,
         bool isChecked,

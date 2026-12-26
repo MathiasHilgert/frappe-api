@@ -8,11 +8,34 @@ namespace Frappe.Platform.Triggers.Internal;
 /// <summary>Whether the principal of a run satisfies the policy of its message. It fails closed.</summary>
 internal sealed class TriggerAuthorization(TimeProvider time, ILogger<TriggerPipeline> logger)
 {
+    [SuppressMessage(
+        "Design",
+        "CA1031:Do not catch general exception types",
+        Justification = "Authorization fails closed on any error; the exception is logged."
+    )]
     public async ValueTask<TriggerStop?> CheckAsync(TriggerAttempt attempt, CancellationToken cancellationToken)
     {
         attempt.Steps.Add(TriggerStep.Authorization);
-        return await RefusalOfAsync(attempt, cancellationToken) is { } status ? new(status) : null;
+        try
+        {
+            return await RefusalOfAsync(attempt, cancellationToken) is { } status ? new(status) : null;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            Log.AuthorizerFailed(logger, exception, attempt.Descriptor.Name);
+            attempt.IsAuthorizerBroken = true;
+            return new(TriggerStatus.Forbidden);
+        }
     }
+
+    private static ValueTask<bool> IsAllowedAsync(
+        TriggerAttempt attempt,
+        PolicyAttribute policy,
+        CancellationToken cancellationToken
+    ) =>
+        attempt
+            .Services.GetRequiredService<IAuthorizer>()
+            .IsAllowedAsync(new(attempt.Invocation.Principal, policy, attempt.Descriptor.Message), cancellationToken);
 
     private async ValueTask<TriggerStatus?> RefusalOfAsync(TriggerAttempt attempt, CancellationToken cancellationToken)
     {
@@ -42,34 +65,6 @@ internal sealed class TriggerAuthorization(TimeProvider time, ILogger<TriggerPip
 
         // Asked last: whoever may not do it is not sent to prove who they are for nothing.
         return descriptor.RequiresStepUp && !IsProven(principal) ? TriggerStatus.ReauthenticationRequired : null;
-    }
-
-    [SuppressMessage(
-        "Design",
-        "CA1031:Do not catch general exception types",
-        Justification = "Authorization fails closed on any error; the exception is logged."
-    )]
-    private async ValueTask<bool> IsAllowedAsync(
-        TriggerAttempt attempt,
-        PolicyAttribute policy,
-        CancellationToken cancellationToken
-    )
-    {
-        try
-        {
-            return await attempt
-                .Services.GetRequiredService<IAuthorizer>()
-                .IsAllowedAsync(
-                    new(attempt.Invocation.Principal, policy, attempt.Descriptor.Message),
-                    cancellationToken
-                );
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            Log.AuthorizerFailed(logger, exception, attempt.Descriptor.Name);
-            attempt.IsAuthorizerBroken = true;
-            return false;
-        }
     }
 
     /// <summary>

@@ -15,7 +15,7 @@ internal sealed class TriggerTelemetry(TimeProvider time, ILogger<TriggerPipelin
     public async ValueTask<TriggerOutcome<T>> ObserveAsync<T>(
         TriggerRun run,
         TriggerWork<T> work,
-        Func<CancellationToken, ValueTask<TriggerOutcome<T>>> execute,
+        Func<ValueTask<TriggerOutcome<T>>> execute,
         CancellationToken cancellationToken
     )
     {
@@ -24,7 +24,7 @@ internal sealed class TriggerTelemetry(TimeProvider time, ILogger<TriggerPipelin
         var started = time.GetTimestamp();
         try
         {
-            var outcome = await execute(cancellationToken);
+            var outcome = await execute();
             Ended(activity, descriptor, outcome.Status, work.Read(outcome), time.GetElapsedTime(started));
             return outcome;
         }

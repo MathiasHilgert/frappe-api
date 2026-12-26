@@ -78,7 +78,7 @@ internal static class TriggerExecution
     ) => attempt is not { Inbox: { } inbox, InboxKey: { } key } || await inbox.RecordAsync(key, cancellationToken);
 
     /// <summary>
-    /// A failed body rolled everything back. A code declared as already handled still records the inbox row,
+    /// No unit of work is open any more. A code declared as already handled still records the inbox row,
     /// in its own short transaction, and counts as success.
     /// </summary>
     private static async ValueTask<TriggerOutcome<T>> FailAsync<T>(

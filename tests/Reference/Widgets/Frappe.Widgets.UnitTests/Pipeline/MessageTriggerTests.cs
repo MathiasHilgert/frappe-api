@@ -177,6 +177,7 @@ public sealed class MessageTriggerTests
         await Assert
             .That(harness.UnitOfWork.Entries)
             .IsEquivalentTo(["begin", "rollback", "inbox-separately"], CollectionOrdering.Matching);
+        await Assert.That(harness.UnitOfWork.OpenWhenAnotherConnectionWasAsked.Single()).IsEqualTo(0);
         await Assert.That(harness.Inbox.Processed).Contains(Key);
         await Assert.That(harness.Store.Committed.Count).IsEqualTo(1);
     }

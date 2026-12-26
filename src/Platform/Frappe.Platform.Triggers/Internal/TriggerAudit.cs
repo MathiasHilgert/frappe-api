@@ -32,7 +32,6 @@ internal sealed class TriggerAudit(IAuditRecorder recorder, ILogger<TriggerPipel
     private static AuditNoticeKind? NoticeOf(TriggerAttempt attempt, TriggerStatus status, TriggerVerdict read)
     {
         var descriptor = attempt.Descriptor;
-        var isTryToComeIn = descriptor.IsOfSession || attempt.State.IsTryToComeIn;
         return status switch
         {
             // An authorizer that breaks refuses everybody: that is an outage of ours, and nobody tried anything.
@@ -41,7 +40,8 @@ internal sealed class TriggerAudit(IAuditRecorder recorder, ILogger<TriggerPipel
             TriggerStatus.Succeeded when descriptor.IsDelicateRead && !attempt.State.IsReadFollowed =>
                 AuditNoticeKind.Read,
             // An outage of ours is no try to come in, and neither is a request that makes no sense.
-            TriggerStatus.Failed when isTryToComeIn && !read.IsFault && !read.IsMalformed =>
+            TriggerStatus.Failed when read.IsFault || read.IsMalformed => null,
+            TriggerStatus.Failed when attempt.State.IsTryToComeIn || descriptor.IsOfSession =>
                 AuditNoticeKind.FailedSession,
             _ => null,
         };

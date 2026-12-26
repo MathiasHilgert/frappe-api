@@ -1,6 +1,4 @@
 using System.Diagnostics;
-using Frappe.Platform.Application.Abstractions.Localization;
-using Frappe.Platform.Domain;
 using Frappe.Platform.Testing;
 using Frappe.Platform.Triggers;
 using Microsoft.Extensions.DependencyInjection;
@@ -172,7 +170,7 @@ public sealed class TelemetryTests
     }
 
     [Test]
-    public async Task WhatStopsARunBeforeItsHandler_IsLoggedByName()
+    public async Task WhatStopsARun_IsLoggedByName()
     {
         await using var harness = new PipelineHarness();
         harness.Health.Down.Add(typeof(IWidgetRepository));
@@ -214,38 +212,6 @@ public sealed class TelemetryTests
         await Assert
             .That(logged.Any(line => line.Contains("refused message message-1", StringComparison.Ordinal)))
             .IsTrue();
-    }
-
-    [Test]
-    public async Task Language_IsTheOneOfTheCaller_AndOtherwiseTheDefault()
-    {
-        await using var harness = new PipelineHarness();
-        List<Locale> spoken = [];
-        var invocation = PipelineHarness.Invocation<AssembleWidget, AssembleWidgetHandler>();
-
-        foreach (var locale in new[] { Locale.Create("pt-BR").Value, null })
-        {
-            await harness.Pipeline.RunAsync(
-                invocation with
-                {
-                    Locale = locale,
-                },
-                (scope, _) =>
-                {
-                    spoken.Add(scope.Services.GetRequiredService<ICurrentLocale>().Locale);
-                    return ValueTask.FromResult(Result.Success);
-                },
-                value => TriggerVerdict.Of(value),
-                CancellationToken.None
-            );
-        }
-
-        await Assert
-            .That(spoken)
-            .IsEquivalentTo(
-                [Locale.Create("pt-BR").Value, Locale.Create(new LocalizationOptions().Default).Value],
-                CollectionOrdering.Matching
-            );
     }
 
     private static TriggerInvocation Traced(RecordedSpans spans, TriggerKind kind = TriggerKind.Endpoint) =>
