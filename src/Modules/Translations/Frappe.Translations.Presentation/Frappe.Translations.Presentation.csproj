@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Frappe.Translations.Application\Frappe.Translations.Application.csproj" />
+    <ProjectReference Include="..\Frappe.Translations.Domain\Frappe.Translations.Domain.csproj" />
+    <ProjectReference Include="..\Frappe.Translations.Contracts\Frappe.Translations.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\Platform\Frappe.Platform.Http\Frappe.Platform.Http.csproj" />
+    <ProjectReference Include="..\..\..\Platform\Frappe.Platform.Messaging\Frappe.Platform.Messaging.csproj" />
+    <ProjectReference Include="..\..\..\Platform\Frappe.Platform.Scheduling\Frappe.Platform.Scheduling.csproj" />
+  </ItemGroup>
+</Project>

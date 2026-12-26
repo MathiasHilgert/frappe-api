@@ -100,6 +100,35 @@ internal sealed class Widget : AggregateRoot<WidgetId>
         return Result.Success;
     }
 
+    /// <summary>The description, when a machine may translate it.</summary>
+    public Result<TranslatedText> DescriptionToTranslate()
+    {
+        if (Status != WidgetStatus.Active)
+            return WidgetErrors.NotActive(Id);
+
+        if (Description is null)
+            return WidgetErrors.NoDescription(Id);
+
+        return Description.Mode == TranslationMode.Original ? WidgetErrors.DescriptionIsOriginal(Id) : Description;
+    }
+
+    /// <summary>
+    /// Takes what a machine made of it because a person asked. It may have changed since: what no longer applies is
+    /// left out.
+    /// </summary>
+    public Result<TranslatedText> AcceptTranslations(IReadOnlyList<MachineTranslation> translations)
+    {
+        var current = DescriptionToTranslate();
+        if (current.IsFailure)
+            return current;
+
+        var description = translations.Aggregate(current.Value, (text, one) =>
+            text.AcceptAsked(one.Language, one.Text, one.Of)
+        );
+        Description = description;
+        return description;
+    }
+
     public Result DeleteTranslation(Locale language)
     {
         if (Status != WidgetStatus.Active)

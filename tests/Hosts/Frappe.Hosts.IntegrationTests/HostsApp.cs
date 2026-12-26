@@ -1,14 +1,15 @@
 using Frappe.Platform.Testing;
+using Frappe.Translations.Infrastructure;
 using Frappe.Widgets.Infrastructure;
 using TUnit.Core.Interfaces;
 
 namespace Frappe.Hosts.IntegrationTests;
 
 /// <summary>
-/// PostgreSQL and NATS for the real hosts, migrated with Widgets. This fixture runs no relay and no consumer of
+/// PostgreSQL and NATS for the real hosts, migrated with Widgets and what it asks for. This fixture runs no relay and no consumer of
 /// its own: whatever happens to a message here, a host did it.
 /// </summary>
-public sealed class HostsApp() : FrappeApp([new WidgetsModule()]), IAsyncInitializer
+public sealed class HostsApp() : FrappeApp([new WidgetsModule(), new TranslationsModule()]), IAsyncInitializer
 {
     /// <summary>
     /// The key of every test that starts a Worker. Workers share the durable consumers, as replicas do, so a test

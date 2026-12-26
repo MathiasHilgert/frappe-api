@@ -124,6 +124,15 @@ public sealed record TranslatedText
         return applies ? With(to, new(translation, TranslationAuthor.Machine, of)) : this;
     }
 
+    /// <summary>
+    /// The languages, of those given, it is not written in yet: what there is to ask of a machine. One a person wrote is
+    /// not among them, though it is outdated: nothing would take its place.
+    /// </summary>
+    public IReadOnlyList<Locale> MissingFrom(IEnumerable<Locale> languages) =>
+        Mode == TranslationMode.Original
+            ? []
+            : [.. languages.Where(one => one != Language && !_translations.ContainsKey(one)).Distinct()];
+
     /// <summary>Whether the original changed since somebody translated it to that language.</summary>
     public bool IsOutdated(Locale to) =>
         _translations.GetValueOrDefault(to) is { } translation && !IsOf(translation, Fingerprint);

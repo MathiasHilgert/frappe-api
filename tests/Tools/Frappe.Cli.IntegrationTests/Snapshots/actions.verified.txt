@@ -55,7 +55,9 @@ identity.sign_in_with_password: session
 identity.start_registration: change
 identity.update_profile: change
 identity.use_password_reset: change
+translations.translate_now: change
 widgets.abandon_calibration: change
+widgets.accept_translations: change
 widgets.announce_material_price: change
 widgets.archive_stale_widgets: change
 widgets.archive_widget: change
@@ -91,4 +93,5 @@ widgets.revert_calibration: change
 widgets.run_calibration: change
 widgets.start_calibration: change
 widgets.start_revert: change
+widgets.translate_description: change
 widgets.write_translation: change

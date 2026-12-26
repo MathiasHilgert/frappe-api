@@ -109,6 +109,8 @@ public sealed class WidgetTests
             widget.Describe(Description).Error,
             widget.WriteTranslation(Spanish, Text("Mueve una cadena")).Error,
             widget.DeleteTranslation(Spanish).Error,
+            widget.DescriptionToTranslate().Error,
+            widget.AcceptTranslations([]).Error,
             widget.RequestCalibration(Now).Error,
         ];
 

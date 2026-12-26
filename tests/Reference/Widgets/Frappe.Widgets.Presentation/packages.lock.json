@@ -88,10 +88,18 @@
           "Frappe.Platform.Primitives": "[1.0.0, )"
         }
       },
+      "frappe.translations.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Frappe.Platform.Contracts": "[1.0.0, )",
+          "Frappe.Platform.Primitives": "[1.0.0, )"
+        }
+      },
       "frappe.widgets.application": {
         "type": "Project",
         "dependencies": {
           "Frappe.Platform.Application.Abstractions": "[1.0.0, )",
+          "Frappe.Translations.Contracts": "[1.0.0, )",
           "Frappe.Widgets.Contracts": "[1.0.0, )",
           "Frappe.Widgets.Domain": "[1.0.0, )"
         }

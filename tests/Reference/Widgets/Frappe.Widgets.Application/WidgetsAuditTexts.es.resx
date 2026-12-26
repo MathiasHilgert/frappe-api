@@ -15,6 +15,9 @@
   <data name="action.abandon_calibration" xml:space="preserve">
     <value>Abandonar una calibración</value>
   </data>
+  <data name="action.accept_translations" xml:space="preserve">
+    <value>Guardar lo que tradujo una máquina de un widget</value>
+  </data>
   <data name="action.announce_material_price" xml:space="preserve">
     <value>Anunciar el precio de un material</value>
   </data>
@@ -119,6 +122,9 @@
   </data>
   <data name="action.start_revert" xml:space="preserve">
     <value>Empezar a revertir una calibración</value>
+  </data>
+  <data name="action.translate_description" xml:space="preserve">
+    <value>Traducir un widget en el momento</value>
   </data>
   <data name="action.write_translation" xml:space="preserve">
     <value>Traducir un widget</value>
