@@ -50,8 +50,8 @@ public sealed class DependencyModelTests
     }
 
     [Test]
-    [Arguments(Criticality.Critical, 5)]
-    [Arguments(Criticality.Degradable, 5)]
+    [Arguments(Criticality.Critical, 2)]
+    [Arguments(Criticality.Degradable, 2)]
     [Arguments(Criticality.Optional, 1)]
     public async Task Dependency_IsWaitedFor_AsLongAsItsAnswerMatters(Criticality criticality, int seconds)
     {
