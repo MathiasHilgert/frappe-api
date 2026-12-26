@@ -34,7 +34,7 @@ internal sealed class UnitOfWorkScope(
                 var result = await work(cancellationToken);
                 if (result.IsFailure)
                 {
-                    await session.RollbackAsync(cancellationToken);
+                    await session.RollbackAsync(CancellationToken.None);
                     return result;
                 }
 
@@ -44,7 +44,7 @@ internal sealed class UnitOfWorkScope(
                     // A concurrent delivery already committed this work: discard ours and answer as it did.
                     if (!await inbox.RecordAsync(key, cancellationToken))
                     {
-                        await session.RollbackAsync(cancellationToken);
+                        await session.RollbackAsync(CancellationToken.None);
                         return result;
                     }
                 }
@@ -52,7 +52,7 @@ internal sealed class UnitOfWorkScope(
                 error ??= await session.CommitAsync(cancellationToken);
                 if (error is not null)
                 {
-                    await session.RollbackAsync(cancellationToken);
+                    await session.RollbackAsync(CancellationToken.None);
                     return T.Failure(error);
                 }
 

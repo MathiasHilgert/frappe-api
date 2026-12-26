@@ -94,7 +94,7 @@ internal sealed class TriggerPipeline(
         {
             var stop = await checks.RunAsync(attempt, cancellationToken);
             // Nothing was written, and nothing read here is kept: the handler reads in its own unit of work.
-            await session.RollbackAsync(cancellationToken);
+            await session.RollbackAsync(CancellationToken.None);
             return stop;
         }
     }
@@ -125,7 +125,7 @@ internal sealed class TriggerPipeline(
             {
                 if (!isChecked && await checks.RunAsync(attempt, cancellationToken) is { } stop)
                 {
-                    await session.RollbackAsync(cancellationToken);
+                    await session.RollbackAsync(CancellationToken.None);
                     return stop.Outcome<T>(attempt);
                 }
 

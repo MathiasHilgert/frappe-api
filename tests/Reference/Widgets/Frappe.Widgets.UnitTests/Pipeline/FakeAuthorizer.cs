@@ -13,8 +13,12 @@ internal sealed class FakeAuthorizer : IAuthorizer
 
     public bool Throws { get; set; }
 
+    /// <summary>Runs when somebody asks, before the answer.</summary>
+    public Action? Asked { get; set; }
+
     public ValueTask<bool> IsAllowedAsync(AuthorizationRequest request, CancellationToken cancellationToken)
     {
+        Asked?.Invoke();
         if (Throws)
             throw new InvalidOperationException("The permission store is down.");
 

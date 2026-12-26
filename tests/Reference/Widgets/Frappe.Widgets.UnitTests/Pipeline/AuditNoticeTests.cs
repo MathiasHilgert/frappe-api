@@ -51,6 +51,37 @@ public sealed class AuditNoticeTests
     }
 
     [Test]
+    [Arguments(false, false)]
+    [Arguments(true, false)]
+    [Arguments(false, true)]
+    public async Task RefusalOfWhoLeftMeanwhile_IsToldAllTheSame(bool isOfTheHandler, bool hasKey)
+    {
+        await using var harness = new PipelineHarness();
+        using CancellationTokenSource caller = new();
+        if (!isOfTheHandler)
+        {
+            harness.Authorizer.Granted.Clear();
+            harness.Authorizer.Asked = caller.Cancel;
+        }
+
+        await harness.Pipeline.RunAsync(
+            PipelineHarness.Invocation<AssembleWidget, AssembleWidgetHandler>() with
+            {
+                Idempotency = hasKey ? PipelineHarness.Key("key-1") : null,
+            },
+            async (_, _) =>
+            {
+                await caller.CancelAsync();
+                return Result.Failure(Error.Forbidden("widgets.test.refused", "Refused."));
+            },
+            value => TriggerVerdict.Of(value),
+            caller.Token
+        );
+
+        await Assert.That(harness.Audit.Notices.Single().Kind).IsEqualTo(AuditNoticeKind.Denied);
+    }
+
+    [Test]
     public async Task RefusalThatCannotBeWritten_IsStillARefusal()
     {
         await using var harness = new PipelineHarness();

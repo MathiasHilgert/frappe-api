@@ -16,7 +16,7 @@ internal static class TriggerExecution
         var (value, read) = await work.RunAsync(attempt, cancellationToken);
         if (!read.IsSuccess)
         {
-            await session.RollbackAsync(cancellationToken);
+            await session.RollbackAsync(CancellationToken.None);
             return await FailAsync(attempt, value, error: null, read.ErrorCode, cancellationToken);
         }
 
@@ -24,7 +24,7 @@ internal static class TriggerExecution
         var error = await session.FlushAsync(cancellationToken);
         if (error is null && !await RecordInInboxAsync(attempt, cancellationToken))
         {
-            await session.RollbackAsync(cancellationToken);
+            await session.RollbackAsync(CancellationToken.None);
             return new TriggerStop(TriggerStatus.Duplicate).Outcome<T>(attempt);
         }
 
@@ -38,7 +38,7 @@ internal static class TriggerExecution
         {
             // A named constraint reports at flush or commit what a handler check reports earlier, so a code
             // declared as already handled counts the same wherever it surfaces.
-            await session.RollbackAsync(cancellationToken);
+            await session.RollbackAsync(CancellationToken.None);
             return await FailAsync(attempt, value, error, error.Code, cancellationToken);
         }
 

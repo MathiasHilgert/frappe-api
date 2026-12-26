@@ -77,6 +77,8 @@ internal sealed class UnitOfWorkLog : IUnitOfWorkFactory
 
         public ValueTask RollbackAsync(CancellationToken cancellationToken)
         {
+            // As PostgreSQL's driver does with a caller who is no longer there.
+            cancellationToken.ThrowIfCancellationRequested();
             log.Entries.Add("rollback");
             GiveBackConnection();
             log.Discarded?.Invoke();
