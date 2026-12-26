@@ -160,6 +160,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | A relay that fails after the stream took a message, and a consumer that is killed, lose nothing and repeat nothing | `FaultInjectionTests` |
 | What a killed relay had in hand waits for its lease, is sent again and has one effect; one that is told to stop gives it back at once | `SlowBrokerTests.RelayKilledAfterTheStreamTookItsMessages_LeavesThemToTheNext_WithOneEffect`, `GracefulShutdownTests.RelayThatWaitsForTheBroker_GivesItsRowsBack_BeforeTheHostStops` |
 | A broker that is slow or frozen holds no connection, transaction or lock of the database, and what it acknowledged in time is not sent again | `SlowBrokerTests` |
+| The messages of a unit of work are inserted together, one statement for each module and thousand messages | `OutboxWriterTests` |
 | A row of an outbox is published by one relay at a time, and one that comes back late changes nothing | `OutboxClaimTests` |
 | A message the stream can never take is set aside, and the ones behind it arrive | `FaultInjectionTests.MessageTheStreamCanNeverTake_IsSetAside_AndTheOnesBehindItArrive` |
 | Transient failures retry the whole schedule; permanent ones go straight to the dead letters | `MessagingTests.CodeDeclaredRetryable_IsRetriedTheWholeSchedule_ThenDeadLetteredWithItsCode`, `MessagingTests.UnexpectedException_OnEveryDelivery_DeadLettersAfterSixDeliveries`, `MessagingTests.DomainError_IsTerminatedOnTheFirstDelivery_AndDeadLetteredWithItsCode` |
