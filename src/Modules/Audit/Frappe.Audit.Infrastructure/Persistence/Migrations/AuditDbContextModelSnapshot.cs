@@ -16,7 +16,7 @@ partial class AuditDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223213614_Verifications";
+    public override string LastMigrationId => "20261226032535_ScheduledMessagesIndex";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -396,6 +396,10 @@ partial class AuditDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id")
                     .HasName("pk_outbox_messages");
+
+                b.HasIndex("DeliverAt")
+                    .HasDatabaseName("ix_outbox_messages_deliver_at")
+                    .HasFilter("deliver_at IS NOT NULL");
 
                 b.HasIndex("Id")
                     .HasDatabaseName("ix_outbox_messages_pending")

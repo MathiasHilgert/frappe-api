@@ -10,8 +10,11 @@ internal sealed class WakeRequestsHandler(ITranslationRequestRepository requests
     // One transaction, so a bounded batch: what is left waits for the next tick.
     private const int BatchSize = 100;
 
-    /// <summary>Longer than a message is delivered again for, which is about 13 minutes: before that it may still come.</summary>
-    private static readonly TimeSpan LostAfter = TimeSpan.FromMinutes(30);
+    /// <summary>
+    /// The platform sends a lost message again for a day. Before that the alarm may still come, and with a second one the
+    /// request would be tried twice each time.
+    /// </summary>
+    private static readonly TimeSpan LostAfter = TimeSpan.FromDays(1);
 
     public async ValueTask<Result> Handle(WakeRequests command, CancellationToken cancellationToken)
     {

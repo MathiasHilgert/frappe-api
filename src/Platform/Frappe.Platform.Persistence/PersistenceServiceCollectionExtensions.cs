@@ -189,6 +189,8 @@ public static class PersistenceServiceCollectionExtensions
         services.AddFrappeJobs();
         services.TryAddSingleton<IJobLock, PostgresJobLock>();
         services.TryAddSingleton<ExpiredRows>();
+        services.TryAddSingleton<LostMessages>();
+        services.AddPlatformJob<ResendLostMessagesJob>();
         services.AddPlatformJob<PurgeOutboxJob>();
         services.AddPlatformJob<PurgeInboxJob>();
         services.AddPlatformJob<PurgeWebhookInboxJob>();

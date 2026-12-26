@@ -164,11 +164,11 @@ public sealed class RequestTests(TranslationsApp app)
         // A tick is always past when its job runs: one of the future would leave the alarm waiting for it.
         var tick = app.Services.GetRequiredService<TimeProvider>().GetUtcNow().AddMinutes(-5);
 
+        // For a day the platform sends the alarm itself again: a second one would have the request tried twice.
+        await MakeLateAsync(tenant, "23 hours");
         await app.Launcher.RunAsync(WakeRequests, tick, CancellationToken.None);
         var notLate = await AlarmsAsync(tenant);
-        await app.ExecuteAsOwnerAsync(
-            $"SET app.tenant_id = '{tenant}'; UPDATE translations.requests SET due_at = now() - interval '2 hours'"
-        );
+        await MakeLateAsync(tenant, "25 hours");
         await app.Launcher.RunAsync(WakeRequests, tick.AddMinutes(1), CancellationToken.None);
         await app.Launcher.RunAsync(WakeRequests, tick.AddMinutes(2), CancellationToken.None);
 
@@ -233,6 +233,11 @@ public sealed class RequestTests(TranslationsApp app)
     }
 
     private static string Text() => $"Entrada {Guid.NewGuid():N}";
+
+    private Task MakeLateAsync(TenantId tenant, string late) =>
+        app.ExecuteAsOwnerAsync(
+            $"SET app.tenant_id = '{tenant}'; UPDATE translations.requests SET due_at = now() - interval '{late}'"
+        );
 
     private Task QueueAsync(TenantId tenant, string text, long revision, params string[] languages) =>
         SendAsync(
