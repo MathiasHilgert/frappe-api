@@ -63,7 +63,7 @@ internal sealed class FakeWorld(int tenants)
         CancellationToken cancellationToken
     ) => throw new NotSupportedException();
 
-    public ValueTask<DateTimeOffset?> OldestWaitingAsync(string moduleName, CancellationToken cancellationToken) =>
+    public ValueTask<OutboxBacklog> BacklogAsync(string moduleName, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
     public ValueTask<TriggerOutcome<T>> RunAsync<T>(

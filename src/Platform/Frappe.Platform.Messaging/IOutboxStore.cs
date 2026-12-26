@@ -26,6 +26,6 @@ public interface IOutboxStore
         CancellationToken cancellationToken
     );
 
-    /// <summary>When the oldest message still waiting in a module's outbox was written; a refused one waits too.</summary>
-    ValueTask<DateTimeOffset?> OldestWaitingAsync(string moduleName, CancellationToken cancellationToken);
+    /// <summary>What a module's outbox has not published, with the refused apart: one alone would hide a relay that stops.</summary>
+    ValueTask<OutboxBacklog> BacklogAsync(string moduleName, CancellationToken cancellationToken);
 }

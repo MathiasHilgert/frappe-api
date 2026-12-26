@@ -26,6 +26,32 @@ groups:
           severity: page
         annotations:
           summary: "Messages of {{ $labels.frappe_module }} wait in the outbox for more than a minute."
+      - alert: FrappeMessageRefused
+        expr: |-
+          max by (frappe_module) (frappe_platform_outbox_refused) > 0
+        for: 1m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "{{ $value }} messages of {{ $labels.frappe_module }} can never be published: read their error in the outbox."
+      - alert: FrappeBacklogUnmeasured
+        expr: |-
+          time() - max(last_over_time(frappe_platform_backlog_measured_seconds[7d])) > 300
+            or absent_over_time(frappe_platform_backlog_measured_seconds[7d])
+              and on() count(last_over_time(frappe_platform_job_ticks_total[2h] offset 1h))
+        for: 5m
+        labels:
+          severity: page
+        annotations:
+          summary: "Nobody has measured what waits for more than five minutes: the Worker is down, or cannot reach NATS or PostgreSQL."
+      - alert: FrappeConsumerBehind
+        expr: |-
+          max by (frappe_messaging_consumer) (frappe_platform_consumer_oldest_age_seconds) > 3600
+        for: 15m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "{{ $labels.frappe_messaging_consumer }} is more than an hour behind. What it has not read in 7 days is lost."
       - alert: FrappeSagaExpired
         expr: |-
           sum by (frappe_saga_name) ((frappe_platform_saga_expired_total unless last_over_time(frappe_platform_saga_expired_total[15m] offset 15m)) or increase(frappe_platform_saga_expired_total[15m])) > 0

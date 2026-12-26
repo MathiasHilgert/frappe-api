@@ -1,3 +1,4 @@
+using Frappe.Platform.Messaging;
 using Frappe.Widgets.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -134,10 +135,10 @@ public sealed class MetricTests(WidgetsApp app)
     }
 
     [Test]
-    public async Task MessageThatCannotBePublished_MakesTheOutboxLookOld()
+    public async Task RefusedMessage_IsCounted_AndDoesNotMakeTheOutboxLookOld()
     {
         var tenant = await app.NewTenantAsync();
-        using MetricRecorder recorder = new("frappe.platform.outbox.oldest_age", everywhere: true);
+        using MetricRecorder refused = new("frappe.platform.outbox.refused", everywhere: true);
 
         await app.ExecuteAsOwnerAsync(
             $"""
@@ -148,9 +149,16 @@ public sealed class MetricTests(WidgetsApp app)
         );
 
         await FrappeApp.WaitUntilAsync(
-            () => Task.FromResult(recorder.Measurements.Any(one => one.Value > 10_000)),
-            "the age of the waiting message is measured"
+            () => Task.FromResult(refused.Measurements.Any(one => one.Value > 0)),
+            "the refused message is counted"
         );
+        var backlog = await app
+            .Services.GetRequiredService<IOutboxStore>()
+            .BacklogAsync("widgets", CancellationToken.None);
+        await Assert.That(backlog.Refused).IsGreaterThanOrEqualTo(1);
+        await Assert
+            .That(backlog.OldestWaiting ?? DateTimeOffset.MaxValue)
+            .IsGreaterThan(TimeProvider.System.GetUtcNow().AddHours(-1));
         await app.ExecuteAsOwnerAsync($"DELETE FROM widgets.outbox_messages WHERE tenant_id = '{tenant}'");
     }
 

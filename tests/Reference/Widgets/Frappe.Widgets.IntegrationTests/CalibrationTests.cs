@@ -221,6 +221,20 @@ public sealed class CalibrationTests(WidgetsApp app)
     }
 
     [Test]
+    public async Task MessageScheduledLongAgo_IsAsOldAsItsDueTime()
+    {
+        var (tenant, widget) = await ArrangeAsync();
+        var calibration = Guid.CreateVersion7();
+        var now = TimeProvider.System.GetUtcNow();
+        var due = Envelope(tenant, RunCommand) with { Time = now.AddDays(-3), DeliverAt = now };
+
+        await app.Broker.PublishAsync(new RunCalibrationV1(calibration, widget.Value), due);
+
+        await WaitForInboxAsync(due.Id);
+        await Assert.That(app.Calibrator.Posts(calibration)).IsEqualTo(1);
+    }
+
+    [Test]
     public async Task ScheduledMessage_IsHeldByTheStreamUntilItIsDue_AndArrivesOnce()
     {
         var (tenant, widget) = await ArrangeAsync();
