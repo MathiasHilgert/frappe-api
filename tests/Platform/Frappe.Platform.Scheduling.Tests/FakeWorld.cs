@@ -56,10 +56,17 @@ internal sealed class FakeWorld(int tenants)
         return ValueTask.CompletedTask;
     }
 
-    public ValueTask<int> RelayAsync(
+    public ValueTask<OutboxClaim> ClaimAsync(
         string moduleName,
         int batchSize,
-        Func<IReadOnlyList<OutgoingMessage>, CancellationToken, ValueTask<IReadOnlyList<OutboxReceipt>>> publish,
+        TimeSpan lease,
+        CancellationToken cancellationToken
+    ) => throw new NotSupportedException();
+
+    public ValueTask SettleAsync(
+        string moduleName,
+        OutboxClaim claim,
+        IReadOnlyCollection<OutboxReceipt> receipts,
         CancellationToken cancellationToken
     ) => throw new NotSupportedException();
 

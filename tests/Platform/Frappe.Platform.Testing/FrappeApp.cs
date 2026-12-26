@@ -154,6 +154,11 @@ public abstract class FrappeApp(IEnumerable<IModule> modules) : IAsyncDisposable
             """
         );
 
+    /// <summary>Freezes NATS: it keeps its connections and answers nothing, until <see cref="ThawBrokerAsync"/>.</summary>
+    public Task FreezeBrokerAsync() => (_nats ?? throw NotStarted()).PauseAsync();
+
+    public Task ThawBrokerAsync() => (_nats ?? throw NotStarted()).UnpauseAsync();
+
     public async Task StartAsync()
     {
         _postgres = CreatePostgres();

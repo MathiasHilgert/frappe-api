@@ -37,6 +37,12 @@ internal sealed class OutboxRow
 
     public string? InitiatorId { get; set; }
 
+    /// <summary>Until when only the relay that claimed the row publishes it. A relay that dies leaves it to expire.</summary>
+    public DateTimeOffset? ClaimedUntil { get; set; }
+
+    /// <summary>The claim the row is under: a relay that comes back late finds another one, and changes nothing.</summary>
+    public Guid? ClaimId { get; set; }
+
     public DateTimeOffset? PublishedAt { get; set; }
 
     /// <summary>Why the relay refused to publish the row. A refused row is never retried.</summary>

@@ -35,6 +35,14 @@ public sealed class MessagingOptions : IValidatableObject
     [Range(1, 10_000)]
     public int BatchSize { get; set; } = 100;
 
+    /// <summary>
+    /// How long a relay has a batch for itself. It publishes for half of it at most, and has the other half to say so:
+    /// what the stream did not acknowledge by then is sent again. It is also how long the messages of a relay that was
+    /// killed wait for another one.
+    /// </summary>
+    [Range(typeof(TimeSpan), "00:00:01", "00:10:00")]
+    public TimeSpan Lease { get; set; } = TimeSpan.FromSeconds(30);
+
     /// <summary>How long in-flight messages get to finish when the host stops.</summary>
     public TimeSpan ShutdownGrace { get; set; } = TimeSpan.FromSeconds(25);
 
@@ -73,6 +81,13 @@ public sealed class MessagingOptions : IValidatableObject
             yield return new(
                 "The deduplication window is shorter than 30 minutes, and no longer than a message is kept.",
                 [nameof(DuplicateWindow), nameof(StreamRetention), nameof(DeadLetterRetention)]
+            );
+
+        // What a killed relay had sent is then sent again while the stream still remembers it.
+        if (Lease >= DuplicateWindow)
+            yield return new(
+                "A relay has a batch for less than the deduplication window.",
+                [nameof(Lease), nameof(DuplicateWindow)]
             );
     }
 }

@@ -16,7 +16,7 @@ partial class WidgetsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226035204_Probe";
+    public override string LastMigrationId => "20261226084759_OutboxClaims";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -107,6 +107,14 @@ partial class WidgetsDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("CausationId")
                     .HasColumnType("text")
                     .HasColumnName("causation_id");
+
+                b.Property<Guid?>("ClaimId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("claim_id");
+
+                b.Property<DateTimeOffset?>("ClaimedUntil")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("claimed_until");
 
                 b.Property<string>("CorrelationId")
                     .HasColumnType("text")

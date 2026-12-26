@@ -3,11 +3,13 @@ using Frappe.Platform.Messaging.Nats.Internal;
 
 namespace Frappe.Platform.Testing;
 
-/// <summary>Throws at an armed point, as a process killed there would simply stop.</summary>
+/// <summary>Makes the runtime fail or wait at an armed point.</summary>
 internal sealed class RuntimeFaults : IRuntimeFaults
 {
     private readonly ConcurrentDictionary<(FaultPoint Point, string Tenant), int> _armed = new();
     private readonly ConcurrentDictionary<(FaultPoint Point, string Tenant), int> _fired = new();
+
+    private readonly ConcurrentDictionary<(FaultPoint Point, string Tenant), int> _arrived = new();
 
     private readonly ConcurrentDictionary<(FaultPoint Point, string Tenant), TaskCompletionSource> _held = new();
     private readonly ConcurrentDictionary<(FaultPoint Point, string Tenant), TaskCompletionSource> _reached = new();
@@ -32,6 +34,9 @@ internal sealed class RuntimeFaults : IRuntimeFaults
 
     public int Fired(FaultPoint point, string tenant) => _fired.GetValueOrDefault((point, tenant));
 
+    /// <summary>How many times the runtime came to a point, whatever happened to it there.</summary>
+    public int Arrived(FaultPoint point, string tenant) => _arrived.GetValueOrDefault((point, tenant));
+
     public async ValueTask AtAsync(
         FaultPoint point,
         string tenantId,
@@ -40,6 +45,7 @@ internal sealed class RuntimeFaults : IRuntimeFaults
     )
     {
         var key = (point, tenantId);
+        _arrived.AddOrUpdate(key, 1, (_, arrived) => arrived + 1);
         if (_held.TryGetValue(key, out var gate))
         {
             _reached[key].TrySetResult();

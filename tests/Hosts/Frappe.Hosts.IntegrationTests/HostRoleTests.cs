@@ -249,6 +249,7 @@ public sealed class HostRoleTests(HostsApp app)
     [Arguments("Concurrency", "0")]
     [Arguments("DeadLetterRetention", "29.00:00:00")]
     [Arguments("StreamRetention", "00:01:00")]
+    [Arguments("Lease", "00:02:00")]
     [Arguments("DuplicateWindow", "00:30:00")]
     public async Task Worker_WithInvalidMessagingSettings_RefusesToStart_AndNamesThem(string setting, string value)
     {
