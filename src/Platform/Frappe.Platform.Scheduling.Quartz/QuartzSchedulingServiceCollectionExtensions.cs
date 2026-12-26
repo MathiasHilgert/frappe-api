@@ -67,11 +67,17 @@ public static class QuartzSchedulingServiceCollectionExtensions
         {
             store.TablePrefix = TablePrefix;
             store.StoreJobDataAsStrings = true;
+
+            // Otherwise the threads that watch the cluster keep the process alive after the host ended, for as long as
+            // the database does not answer them.
+            store.UseBackgroundThreads = true;
         });
 
         // In this order: the stored schedules match the code before the clock starts.
         services.AddHostedService<ScheduleSynchronizer>();
-        services.AddQuartzHostedService(hosted => hosted.WaitForJobsToComplete = true);
+        services.Configure<QuartzHostedServiceOptions>(hosted => hosted.WaitForJobsToComplete = true);
+        services.TryAddSingleton<QuartzHostedService>();
+        services.AddHostedService<StoppableClock>();
         return services;
     }
 }

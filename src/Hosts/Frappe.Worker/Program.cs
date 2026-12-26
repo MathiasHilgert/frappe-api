@@ -10,4 +10,4 @@ builder.AddFrappeDefaults(HostRole.Worker);
 builder.AddModules(FrappeModules.All);
 
 var app = builder.Build();
-await app.RunAsync();
+await app.RunUntilStoppedAsync();

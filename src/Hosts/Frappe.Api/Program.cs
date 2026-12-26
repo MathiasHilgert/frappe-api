@@ -11,4 +11,4 @@ builder.AddModules(FrappeModules.All);
 
 var app = builder.Build();
 app.MapFrappe();
-await app.RunAsync();
+await app.RunUntilStoppedAsync();

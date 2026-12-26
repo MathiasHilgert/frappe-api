@@ -19,5 +19,5 @@ await using var app = builder.Build();
 if (isCommand)
     return await OperatorCommands.RunAsync(app, args, CancellationToken.None);
 
-await app.RunAsync();
+await app.RunUntilStoppedAsync();
 return 0;

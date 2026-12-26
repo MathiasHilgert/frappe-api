@@ -21,7 +21,7 @@ namespace Frappe.Hosts.IntegrationTests;
 [ClassDataSource<HostsApp>(Shared = SharedType.PerTestSession)]
 public sealed class HostRoleTests(HostsApp app)
 {
-    private static readonly string[] ClockWork = ["ScheduleSynchronizer", "QuartzHostedService"];
+    private static readonly string[] ClockWork = ["ScheduleSynchronizer", "StoppableClock"];
 
     private static readonly string[] MessagingWork =
     [
