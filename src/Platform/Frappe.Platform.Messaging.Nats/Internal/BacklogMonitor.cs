@@ -94,7 +94,9 @@ internal sealed partial class BacklogMonitor(
             await measure();
             return true;
         }
-        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        // Whatever else fails while the host stops is no reason for it to end with an error.
+        catch (Exception exception)
+            when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             Log.NotMeasured(logger, exception);
             return false;
