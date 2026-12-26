@@ -284,6 +284,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | Logging is source-generated, and Application never logs | `CA1848`, `ModuleShapeTests.DomainApplicationAndContracts_ReferenceNoPackageAndNoSharedFramework` |
 | Metric labels are bounded | `FRAPPE1004` |
 | Business metrics count only what committed | `MetricTests.ChangeThatIsSavedButNotCommitted_IsNotCounted`, `MetricTests.FailedHandler_IsNotCounted` |
+| A request that fails to be saved, or whose session ended meanwhile, is not measured as a wrong password or a refused code, so the alert on wrong passwords does not take it for somebody trying them | `OutcomeMetricTests`, `OutcomeTests` |
 | Every `HttpClient` has a resilience handler | `HttpClientTests.EveryRegisteredHttpClient_HasAResilienceHandler` |
 | A required dependency with no registration fails the start | `RequiredDependenciesTests.MessageRequiringAPortNobodyRegistered_FailsTheStart_NamingBoth` |
 | Each criticality has its effect on readiness | `ReadinessTests` |
