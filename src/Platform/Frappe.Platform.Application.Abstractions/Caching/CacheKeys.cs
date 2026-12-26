@@ -75,6 +75,16 @@ public sealed partial class CacheKeys(ICurrentPrincipal principal, ICurrentLocal
     internal static CacheKey InTenant(TenantId tenant, string name, params IReadOnlyList<string> parts) =>
         new(Build(tenant.ToString(), name, parts), family: null, isGlobal: false);
 
+    internal static void RequireName(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        if (!Name().IsMatch(name))
+            throw new ArgumentException(
+                $"The cache name '{name}' must start with its module: 'widgets.label'.",
+                nameof(name)
+            );
+    }
+
     [GeneratedRegex(
         @"^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+\z",
         RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture,
@@ -84,13 +94,8 @@ public sealed partial class CacheKeys(ICurrentPrincipal principal, ICurrentLocal
 
     private static string Build(string owner, string name, IReadOnlyList<string> parts)
     {
-        ArgumentNullException.ThrowIfNull(name);
+        RequireName(name);
         ArgumentNullException.ThrowIfNull(parts);
-        if (!Name().IsMatch(name))
-            throw new ArgumentException(
-                $"The cache name '{name}' must start with its module: 'widgets.label'.",
-                nameof(name)
-            );
 
         // Escaped, so no part can pass for the separator and reach another value's key.
         return string.Join(':', [owner, name, .. parts.Select(Uri.EscapeDataString)]);

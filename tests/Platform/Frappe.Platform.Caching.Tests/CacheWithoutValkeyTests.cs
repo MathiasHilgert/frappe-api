@@ -105,6 +105,23 @@ public sealed class CacheWithoutValkeyTests
     }
 
     [Test]
+    public async Task WhatIsRememberedOfAContent_IsRecalledByItsKeyAlone()
+    {
+        await using var provider = Build("127.0.0.1:1");
+        var memory = provider.GetRequiredService<IContentMemory>();
+        var key = ContentKey.Of("samples.text", "Entrada", "en");
+
+        var before = await memory.RecallAsync<string>(key, CancellationToken.None);
+        await memory.RememberAsync(key, "Starter", TimeSpan.FromMinutes(5), CancellationToken.None);
+
+        await Assert.That(before).IsNull();
+        await Assert.That(await memory.RecallAsync<string>(key, CancellationToken.None)).IsEqualTo("Starter");
+        await Assert
+            .That(await memory.RecallAsync<string>(ContentKey.Of("samples.text", "Otra", "en"), CancellationToken.None))
+            .IsNull();
+    }
+
+    [Test]
     public async Task WhatATenantCreatesForAGlobalKey_ReachesNoOtherCallerAtTheSameTime()
     {
         var tenant = new Someone(new TenantId(Guid.CreateVersion7()));
