@@ -1,3 +1,4 @@
+using Frappe.Geo.Application.Localities.ListLocalities;
 using Frappe.Geo.Application.Ports;
 using Frappe.Geo.Domain.Countries;
 using Frappe.Platform.Application.Abstractions;
@@ -39,12 +40,16 @@ internal sealed class ResolveAddressHandler(AddressDesk desk, IAddressLocalities
             Session: null,
             current.Locale.Language
         );
-        var (outcome, provider, found) = await desk.AskAsync(
+        var asked = await desk.AskAsync(
             own,
             AddressOperation.Resolve,
             one => one.ResolveAsync(search, cancellationToken),
             cancellationToken
         );
+        if (asked.IsFailure)
+            return asked.Error;
+
+        var (outcome, provider, found) = asked.Value;
         GeoTelemetry.Requested(AddressOperation.Resolve, outcome);
         if (found is null)
         {
@@ -59,20 +64,19 @@ internal sealed class ResolveAddressHandler(AddressDesk desk, IAddressLocalities
             found.RegionName,
             cancellationToken
         );
-        return new AddressResolution(
-            new(
-                found.Text,
-                found.Street,
-                found.Number,
-                found.PostalCode,
-                found.Latitude,
-                found.Longitude,
-                locality,
-                found.LocalityName,
-                found.RegionName
-            ),
-            null,
-            provider!.Attribution
-        );
+        return new AddressResolution(Address(found, locality), null, provider!.Attribution);
     }
+
+    private static ResolvedAddress Address(ProviderAddress found, LocalitySummary? locality) =>
+        new(
+            found.Text,
+            found.Street,
+            found.Number,
+            found.PostalCode,
+            found.Latitude,
+            found.Longitude,
+            locality,
+            found.LocalityName,
+            found.RegionName
+        );
 }

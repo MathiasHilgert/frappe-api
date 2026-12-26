@@ -27,12 +27,16 @@ internal sealed class SuggestAddressesHandler(AddressDesk desk, IAddressLocaliti
             command.Session?.Value,
             current.Locale.Language
         );
-        var (outcome, provider, found) = await desk.AskAsync(
+        var asked = await desk.AskAsync(
             desk.Of(command.Country),
             AddressOperation.Suggest,
             one => one.SuggestAsync(search, cancellationToken),
             cancellationToken
         );
+        if (asked.IsFailure)
+            return asked.Error;
+
+        var (outcome, provider, found) = asked.Value;
         if (outcome == AddressOutcome.Answered && found is { Count: 0 })
             outcome = AddressOutcome.Empty;
 
