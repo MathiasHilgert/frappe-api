@@ -132,18 +132,21 @@ public sealed record TranslatedText
     /// What a reader of <paramref name="reader"/> is shown: the text in their language or in the closest more general
     /// one, and otherwise the original.
     /// </summary>
-    public string For(Locale reader)
+    public string For(Locale reader) => _translations.GetValueOrDefault(LanguageFor(reader))?.Text ?? Original.Value;
+
+    /// <summary>The language <see cref="For"/> answers in, for whoever says it: a header, a screen reader.</summary>
+    public Locale LanguageFor(Locale reader)
     {
         if (Mode == TranslationMode.Original)
-            return Original.Value;
+            return Language;
 
         for (var candidate = reader; candidate is not null && candidate != Language; candidate = candidate.Parent)
         {
-            if (_translations.GetValueOrDefault(candidate) is { } translation)
-                return translation.Text;
+            if (_translations.ContainsKey(candidate))
+                return candidate;
         }
 
-        return Original.Value;
+        return Language;
     }
 
     public bool Equals(TranslatedText? other) =>

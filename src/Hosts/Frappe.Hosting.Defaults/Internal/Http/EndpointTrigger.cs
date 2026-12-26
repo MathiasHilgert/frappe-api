@@ -89,6 +89,7 @@ internal static partial class EndpointTrigger
             ExpectedVersion = expectedVersion,
             Idempotency = idempotency,
             Locale = locale.Current,
+            Reader = locale.Reader,
         };
         var outcome = await RunInPipelineAsync(plan, context, next, invocation);
         var result = Respond(http, outcome);

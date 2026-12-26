@@ -31,6 +31,18 @@ public sealed class CacheKeysTests
     }
 
     [Test]
+    public async Task KeyForAReader_AddsTheLanguageTheyReadIn_AndSharesItsFamilyWithTheOthers()
+    {
+        var portuguese = In(Tenant, reader: "pt-BR").ForReader("widgets.label", "7");
+        var english = In(Tenant).ForReader("widgets.label", "7");
+
+        await Assert.That(portuguese.Value).IsEqualTo($"{Tenant}:widgets.label:7@pt-BR");
+        await Assert.That(english.Value).IsEqualTo($"{Tenant}:widgets.label:7@en");
+        await Assert.That(portuguese.Family).IsEqualTo(english.Family);
+        await Assert.That(portuguese.IsGlobal).IsFalse();
+    }
+
+    [Test]
     public async Task Part_CannotPassForAnotherKey()
     {
         var keys = In(Tenant);
@@ -86,8 +98,8 @@ public sealed class CacheKeysTests
         await Assert.That(build).Throws<ArgumentException>();
     }
 
-    private static CacheKeys In(TenantId? tenant, string locale = "en") =>
-        new(new Someone(tenant), new Speaks(Locale.Create(locale).Value));
+    private static CacheKeys In(TenantId? tenant, string locale = "en", string? reader = null) =>
+        new(new Someone(tenant), new Speaks(Locale.Create(locale).Value, Locale.Create(reader ?? locale).Value));
 
     private sealed record Someone(TenantId? TenantId) : ICurrentPrincipal
     {
@@ -102,5 +114,5 @@ public sealed class CacheKeysTests
         public DateTimeOffset? ProvenAt => null;
     }
 
-    private sealed record Speaks(Locale Locale) : ICurrentLocale;
+    private sealed record Speaks(Locale Locale, Locale Reader) : ICurrentLocale;
 }

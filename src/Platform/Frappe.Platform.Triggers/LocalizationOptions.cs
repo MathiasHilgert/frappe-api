@@ -17,4 +17,11 @@ public sealed class LocalizationOptions
     /// </summary>
     [LocaleTags]
     public IList<string> Supported { get; } = [];
+
+    /// <summary>
+    /// The locales what a business writes may be read in: those of the catalogue of languages. <c>Accept-Language</c>
+    /// chooses among them too, and never outside. The system says nothing in most of them.
+    /// </summary>
+    [LocaleTags]
+    public IList<string> Content { get; } = [];
 }

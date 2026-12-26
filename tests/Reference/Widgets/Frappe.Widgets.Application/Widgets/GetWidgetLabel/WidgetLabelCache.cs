@@ -9,5 +9,5 @@ internal static class WidgetLabelCache
     public static readonly TimeSpan Lifetime = TimeSpan.FromHours(1);
 
     public static CacheKey KeyOf(CacheKeys keys, WidgetId widgetId) =>
-        keys.Localized("widgets.label", widgetId.Value.ToString("D"));
+        keys.ForReader("widgets.label", widgetId.Value.ToString("D"));
 }

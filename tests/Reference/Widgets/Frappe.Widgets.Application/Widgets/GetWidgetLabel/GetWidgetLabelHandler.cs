@@ -30,6 +30,10 @@ internal sealed class GetWidgetLabelHandler(
     private async ValueTask<WidgetLabelResponse?> ReadAsync(WidgetId widgetId, CancellationToken cancellationToken)
     {
         var label = await labels.GetAsync(widgetId, cancellationToken);
-        return label is null ? null : new(widgetId.Value, label.Name, label.Description?.For(current.Locale));
+        if (label is null)
+            return null;
+
+        var text = label.Description;
+        return new(widgetId.Value, label.Name, text?.For(current.Reader), text?.LanguageFor(current.Reader).Value);
     }
 }

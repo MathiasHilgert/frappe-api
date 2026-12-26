@@ -8565,7 +8565,8 @@
         "required": [
           "id",
           "name",
-          "description"
+          "description",
+          "language"
         ],
         "type": "object",
         "properties": {
@@ -8577,6 +8578,12 @@
             "type": "string"
           },
           "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "language": {
             "type": [
               "null",
               "string"
