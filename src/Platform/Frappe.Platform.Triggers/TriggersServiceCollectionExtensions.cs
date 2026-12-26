@@ -23,6 +23,10 @@ public static class TriggersServiceCollectionExtensions
         services.AddLogging();
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<ITriggerPipeline, TriggerPipeline>();
+        services.TryAddSingleton<TriggerTelemetry>();
+        services.TryAddSingleton<TriggerChecks>();
+        services.TryAddSingleton<TriggerAuthorization>();
+        services.TryAddSingleton<TriggerAudit>();
         services.TryAddSingleton<ITriggerRetryStrategy, NoRetryStrategy>();
         services.TryAddSingleton<IDependencyHealth, AlwaysAvailable>();
         services.TryAddSingleton<IAuthorizer, DenyByDefaultAuthorizer>();

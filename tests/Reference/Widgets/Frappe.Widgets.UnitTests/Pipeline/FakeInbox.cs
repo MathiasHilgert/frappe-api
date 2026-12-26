@@ -40,6 +40,7 @@ internal sealed class FakeInbox : IInbox
     public ValueTask RecordSeparatelyAsync(InboxKey key, CancellationToken cancellationToken)
     {
         _log.Entries.Add("inbox-separately");
+        _log.OpenWhenAnotherConnectionWasAsked.Add(_log.Open);
         Processed.Add(key);
         return ValueTask.CompletedTask;
     }

@@ -3,6 +3,7 @@ using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Triggers;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Frappe.Widgets.UnitTests.Pipeline;
@@ -39,6 +40,7 @@ internal sealed class PipelineHarness : IAsyncDisposable
             services.AddSingleton<IAuthorizer>(Authorizer);
 
         services.AddFrappeTriggers();
+        services.AddSingleton<ILoggerProvider>(Logs);
 
         services.AddSingleton(Store);
         services.AddScoped<FakeWidgetRepository>();
@@ -55,6 +57,8 @@ internal sealed class PipelineHarness : IAsyncDisposable
     }
 
     public FakeIdempotencyStore Idempotency { get; }
+
+    public CapturedLogs Logs { get; } = new();
 
     public WidgetStore Store { get; } = new();
 

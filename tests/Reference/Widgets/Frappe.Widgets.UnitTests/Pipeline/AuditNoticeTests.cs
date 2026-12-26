@@ -37,8 +37,14 @@ public sealed class AuditNoticeTests
     {
         await using var harness = new PipelineHarness();
         harness.Authorizer.Granted.Clear();
+        using CancellationTokenSource caller = new();
 
-        await harness.AssembleAsync();
+        await harness.Pipeline.RunAsync(
+            PipelineHarness.Invocation<AssembleWidget, AssembleWidgetHandler>(),
+            (_, _) => ValueTask.FromResult(Result.Success),
+            value => TriggerVerdict.Of(value),
+            caller.Token
+        );
 
         await Assert.That(harness.Audit.LastStep.Single()).IsEqualTo("rollback");
         await Assert.That(harness.Audit.CanBeCancelled.Single()).IsFalse();

@@ -12,7 +12,16 @@ internal sealed class UnitOfWorkLog : IUnitOfWorkFactory
 
     public Error? FlushError { get; set; }
 
+    /// <summary>What a commit answers instead of committing.</summary>
+    public Error? CommitError { get; set; }
+
     public int CommitFailures { get; set; }
+
+    /// <summary>How many units of work hold a connection now.</summary>
+    public int Open { get; private set; }
+
+    /// <summary>How many were open each time something asked for a connection of its own.</summary>
+    public List<int> OpenWhenAnotherConnectionWasAsked { get; } = [];
 
     /// <summary>Runs when a unit of work commits, so other fakes commit what they staged in it.</summary>
     public Action? Committed { get; set; }
@@ -33,12 +42,15 @@ internal sealed class UnitOfWorkLog : IUnitOfWorkFactory
     {
         Opened.Add(options);
         Entries.Add("begin");
+        Open++;
         Discarded?.Invoke();
         return ValueTask.FromResult<IUnitOfWorkSession>(new Session(this, scope));
     }
 
     private sealed class Session(UnitOfWorkLog log, IServiceProvider scope) : IUnitOfWorkSession
     {
+        private bool _isOver;
+
         public ValueTask<Error?> FlushAsync(CancellationToken cancellationToken)
         {
             log.Entries.Add("flush");
@@ -53,7 +65,11 @@ internal sealed class UnitOfWorkLog : IUnitOfWorkFactory
                 throw new TransientFailureException();
             }
 
+            if (log.CommitError is { } error)
+                return ValueTask.FromResult<Error?>(error);
+
             log.Entries.Add("commit");
+            GiveBackConnection();
             log.Committed?.Invoke();
             ((FakeWidgetRepository)scope.GetService(typeof(FakeWidgetRepository))!).Commit();
             return ValueTask.FromResult<Error?>(null);
@@ -62,10 +78,24 @@ internal sealed class UnitOfWorkLog : IUnitOfWorkFactory
         public ValueTask RollbackAsync(CancellationToken cancellationToken)
         {
             log.Entries.Add("rollback");
+            GiveBackConnection();
             log.Discarded?.Invoke();
             return ValueTask.CompletedTask;
         }
 
-        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+        public ValueTask DisposeAsync()
+        {
+            GiveBackConnection();
+            return ValueTask.CompletedTask;
+        }
+
+        private void GiveBackConnection()
+        {
+            if (_isOver)
+                return;
+
+            _isOver = true;
+            log.Open--;
+        }
     }
 }
