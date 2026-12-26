@@ -20,7 +20,7 @@ internal sealed class AddressFixtures(params FakeProvider[] chain)
     /// <summary>A country of the catalogue that names no provider.</summary>
     public static readonly CountryCode NoProviders = new("QQ");
 
-    public Dictionary<(AddressOperation Operation, string Provider), int> Counts { get; } = [];
+    public Dictionary<(AddressOperation Operation, string Provider), int> Counts { get; private set; } = [];
 
     /// <summary>What the last address was looked up with.</summary>
     public (string? Code, string? Name, string? Region) Looked { get; private set; }
@@ -29,6 +29,9 @@ internal sealed class AddressFixtures(params FakeProvider[] chain)
     public List<DateOnly> Days { get; } = [];
 
     public TimeProvider Time { get; init; } = TimeProvider.System;
+
+    /// <summary>What the commit of a count fails with, or nothing when it commits.</summary>
+    public Error? CommitFailure { get; init; }
 
     /// <summary>The desk of one run: asked twice, it is a run that the platform started again.</summary>
     public AddressDesk Desk => new(this, this, this, new RememberedRun(), Time);
@@ -52,7 +55,7 @@ internal sealed class AddressFixtures(params FakeProvider[] chain)
         return Task.FromResult<int?>(count + 1);
     }
 
-    public ValueTask<T> RunAsync<T>(
+    public async ValueTask<T> RunAsync<T>(
         Func<CancellationToken, ValueTask<T>> work,
         bool writesInbox,
         CancellationToken cancellationToken
@@ -60,7 +63,14 @@ internal sealed class AddressFixtures(params FakeProvider[] chain)
         where T : IOutcome<T>
     {
         ArgumentNullException.ThrowIfNull(work);
-        return work(cancellationToken);
+        Dictionary<(AddressOperation Operation, string Provider), int> before = new(Counts);
+        var result = await work(cancellationToken);
+        if (result.IsFailure || CommitFailure is not { } error)
+            return result;
+
+        // What did not commit was not counted.
+        Counts = before;
+        return T.Failure(error);
     }
 
     public Task<bool> HasCountryAsync(CountryCode country, CancellationToken cancellationToken) =>

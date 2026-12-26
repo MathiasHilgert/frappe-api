@@ -14,7 +14,8 @@ The two routes hang from the country, as everything of a country does:
 2. A provider that is not ready is skipped. Google is ready when it has a key. A country whose providers are all
    waiting for their key answers `providerUnavailable`.
 3. Each call is counted before it is made, per day, operation and provider, for the whole platform. A provider at
-   its cap is skipped.
+   its cap is skipped. A call whose count could not be saved is not made, and the request fails: it is never told
+   as `capReached`.
 4. A provider that fails or takes longer than its `Timeout` hands over to the next one.
 5. With no provider left the answer has no suggestions and a `reason`: `capReached` or `providerUnavailable`. It
    is never an error, so the address can still be typed by hand.

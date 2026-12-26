@@ -5,6 +5,7 @@ using Frappe.Geo.Domain.Addresses;
 using Frappe.Geo.Domain.Countries;
 using Frappe.Platform.Application.Abstractions.Localization;
 using Frappe.Platform.Domain;
+using Frappe.Platform.Primitives;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Frappe.Geo.UnitTests.Addresses;
@@ -114,6 +115,25 @@ public sealed class AddressHandlerTests
         await Assert.That(fixtures.Counts[(AddressOperation.Suggest, "only")]).IsEqualTo(2);
         await Assert.That(resolved.Value.Address).IsNotNull();
         await Assert.That(fixtures.Counts[(AddressOperation.Resolve, "only")]).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task CallThatCouldNotBeCounted_FailsWithItsError_NeverAsACapReached_AndNobodyIsAsked()
+    {
+        var failure = Error.Conflict("geo.address_usage.not_saved", "The count was not saved.");
+        FakeProvider capped = new("capped") { DailyCap = 0 };
+        FakeProvider uncounted = new("uncounted") { DailyCap = 10 };
+        AddressFixtures fixtures = new(uncounted, capped) { CommitFailure = failure };
+
+        var suggested = await Suggesting(fixtures).Handle(Typed, CancellationToken.None);
+        var resolved = await Resolving(fixtures)
+            .Handle(new(AddressFixtures.Zedland, SuggestionId.Of("uncounted", "ref")), CancellationToken.None);
+
+        await Assert.That(suggested.IsFailure && resolved.IsFailure).IsTrue();
+        await Assert.That(suggested.Error).IsEqualTo(failure);
+        await Assert.That(resolved.Error).IsEqualTo(failure);
+        await Assert.That(uncounted.Asked + capped.Asked).IsEqualTo(0);
+        await Assert.That(fixtures.Counts.Count).IsEqualTo(0);
     }
 
     [Test]
