@@ -3,6 +3,7 @@ using Frappe.Platform.Messaging;
 using Frappe.Platform.Testing;
 using Frappe.Widgets.Contracts.Events;
 using Frappe.Worker;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Frappe.Hosts.IntegrationTests;
 
@@ -67,6 +68,20 @@ public sealed class GracefulShutdownTests(HostsApp app)
             "the message is redelivered and settled"
         );
         await Assert.That(await LedgerAsync(tenant, widget)).IsEqualTo(1);
+    }
+
+    /// <summary>The database may go away in the same moment, and a host that ends with an error looks like one that broke.</summary>
+    [Test]
+    public async Task MeasureThatFailsWhileTheHostStops_DoesNotEndItWithAnError()
+    {
+        OutboxThatFailsWhenTheHostStops outbox = new();
+        var host = new HostFactory<WorkerHost>(app, configure: services => services.AddSingleton<IOutboxStore>(outbox));
+        using (host.CreateClient())
+            await outbox.Measuring.WaitAsync(TimeSpan.FromSeconds(20));
+
+        var stopping = host.DisposeAsync().AsTask();
+
+        await Assert.That(() => stopping.WaitAsync(TimeSpan.FromSeconds(20))).ThrowsNothing();
     }
 
     [Test]
