@@ -7,7 +7,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 allowlist="$root/eng/root-allowlist.txt"
 
 # Local-only entries that never reach a clean checkout.
-local_only=(.git .idea .vs .vscode .codegraph artifacts TestResults StrykerOutput)
+local_only=(.git .idea .vs .vscode .codegraph .agents .atl .claude forge odd artifacts TestResults StrykerOutput)
 
 status=0
 while IFS= read -r entry; do

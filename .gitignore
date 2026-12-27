@@ -18,6 +18,11 @@ StrykerOutput/
 
 # Local tooling
 .codegraph/
+/.agents/
+/.atl/
+/.claude/
+/forge/
+/odd/
 
 # Secrets: only the example is versioned
 deploy/.env
