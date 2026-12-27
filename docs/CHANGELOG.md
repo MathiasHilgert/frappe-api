@@ -2,6 +2,32 @@
 
 One version for the whole monolith. release-please writes this file from the titles of the merged pull requests.
 
+## [0.7.0](https://github.com/MathiasHilgert/frappe-api/compare/v0.6.0...v0.7.0) (2026-12-27)
+
+
+### Features
+
+* **persistence:** encrypt the keys of Data Protection ([#116](https://github.com/MathiasHilgert/frappe-api/issues/116)) ([6086abe](https://github.com/MathiasHilgert/frappe-api/commit/6086abef3bfbb0d35bcb5d071f1a927ac329d161))
+
+
+### Fixes
+
+* **dependencies:** end every check before the probe of a container gives up ([#114](https://github.com/MathiasHilgert/frappe-api/issues/114)) ([f863dae](https://github.com/MathiasHilgert/frappe-api/commit/f863daea2ccf30f412f2549a52c89ea15e78f2a5))
+* **geo:** fail when an address call cannot be counted, not as a cap reached ([#105](https://github.com/MathiasHilgert/frappe-api/issues/105)) ([c49f2cf](https://github.com/MathiasHilgert/frappe-api/commit/c49f2cf88922a9be14e95f41ce85f2a4f92da43b))
+* **http:** limit calls by what they cost, so registrations lock nobody out ([#112](https://github.com/MathiasHilgert/frappe-api/issues/112)) ([cd725be](https://github.com/MathiasHilgert/frappe-api/commit/cd725be6566f3c6f0f429c61e8d5cf8498d6aa5e))
+* **identity:** measure as a wrong password or code only one that was wrong ([#106](https://github.com/MathiasHilgert/frappe-api/issues/106)) ([5c6f2a7](https://github.com/MathiasHilgert/frappe-api/commit/5c6f2a7655d791e98b74c5dc2e6fd96868842087))
+* **identity:** refuse a language the platform does not have ([#113](https://github.com/MathiasHilgert/frappe-api/issues/113)) ([5a177b5](https://github.com/MathiasHilgert/frappe-api/commit/5a177b5d65b545b24498faa13294b4a7fa3f30ab))
+* **messaging-nats:** stop the Worker without an error when a measure fails ([#111](https://github.com/MathiasHilgert/frappe-api/issues/111)) ([81dfea8](https://github.com/MathiasHilgert/frappe-api/commit/81dfea85d2ba39244a58c3b231e8b11924e30c31))
+* **messaging:** publish the outbox with no transaction open ([#104](https://github.com/MathiasHilgert/frappe-api/issues/104)) ([ea48869](https://github.com/MathiasHilgert/frappe-api/commit/ea488694e2ded2aa0f94e986e37806384f5a7942))
+* **persistence:** stop the hosts in time when PostgreSQL is frozen ([#115](https://github.com/MathiasHilgert/frappe-api/issues/115)) ([f82ac5f](https://github.com/MathiasHilgert/frappe-api/commit/f82ac5ff54470c6c4001b2a49fac31f5a9916b11))
+* **triggers:** tell the audit of a refusal although the caller left meanwhile ([#101](https://github.com/MathiasHilgert/frappe-api/issues/101)) ([f9e39bc](https://github.com/MathiasHilgert/frappe-api/commit/f9e39bcc1ca090cecb12c81d39f58ede74311a39))
+
+
+### Performance
+
+* **messaging:** insert the messages of a unit of work in one statement ([#109](https://github.com/MathiasHilgert/frappe-api/issues/109)) ([ce6bda1](https://github.com/MathiasHilgert/frappe-api/commit/ce6bda11868b3cb17e765376682b7d64a0fd5210))
+* **persistence:** make a save cost in proportion to what it saves ([#108](https://github.com/MathiasHilgert/frappe-api/issues/108)) ([21cfa90](https://github.com/MathiasHilgert/frappe-api/commit/21cfa908b262f1365d4695d468a9a9c633a3452a))
+
 ## [0.6.0](https://github.com/MathiasHilgert/frappe-api/compare/v0.5.0...v0.6.0) (2026-12-26)
 
 
