@@ -179,6 +179,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | Creating, reading, listing and changing businesses ask the database a number of times that a test holds, through an index, with thousands of others there | `BusinessStatementTests`, `OwnerStatementTests` |
 | A profile changes only what is sent, `null` takes away what may be empty, and whoever did not see the last version changes nothing | `EditProfileTests`, `PartialRequestTests` |
 | What a business writes is translated to every language on its own, a language turned off is not paid for, and what a person wrote is not replaced | `ProfileTranslationTests`, `ProfileTests` |
+| Whoever edits a text is shown every language they may write it in, also one that nobody translates to on its own | `ProfileTranslationTests.LanguagesThatAreListed_AreTheOnesThatMayBeWritten` |
 | The provider that translates is told what the text is and never the name of the business | `ProfileTranslationTests.Provider_IsToldWhatTheTextIs_InItsLanguage_AndNotWhoseItIs` |
 | What a business writes of itself is there to be seen: no character that hides a name, or where a link or a mail goes | `ProfileValueTests` |
 | A business sees its logo once it is ready and learns why it was refused; the one before stays until then, and a business that is not open gives no address of it, not to support either | `LogoTests`, `SupportCommandTests.ShownBusinessThatIsNotOpen_GivesNoAddressOfItsLogo` |

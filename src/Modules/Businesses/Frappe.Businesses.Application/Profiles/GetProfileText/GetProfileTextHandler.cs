@@ -2,14 +2,14 @@ using Frappe.Businesses.Domain.Businesses;
 using Frappe.Businesses.Domain.Profiles;
 using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Application.Abstractions.Authorization;
+using Frappe.Platform.Application.Abstractions.Localization;
 using Frappe.Platform.Primitives;
-using Frappe.Translations.Contracts;
 
 namespace Frappe.Businesses.Application.Profiles.GetProfileText;
 
 internal sealed class GetProfileTextHandler(
     IGetProfileTextQueryService texts,
-    ITranslationsFacade translations,
+    IKnownLanguages languages,
     ICurrentPrincipal caller
 ) : IQueryHandler<GetProfileText, Result<ProfileTextResponse>>
 {
@@ -22,10 +22,8 @@ internal sealed class GetProfileTextHandler(
         if (stored is null)
             return BusinessErrors.NotFound;
 
-        if (stored.Text is not { } text)
-            return ProfileErrors.NoText;
-
-        var languages = await translations.ListLanguagesAsync(text.Language.Value, cancellationToken);
-        return languages.IsSuccess ? ProfileTextResponse.Of(text, languages.Value, stored.Version) : languages.Error;
+        return stored.Text is { } text
+            ? ProfileTextResponse.Of(text, languages.Read, stored.Version)
+            : ProfileErrors.NoText;
     }
 }

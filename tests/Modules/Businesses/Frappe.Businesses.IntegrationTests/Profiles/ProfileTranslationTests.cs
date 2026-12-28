@@ -12,6 +12,7 @@ namespace Frappe.Businesses.IntegrationTests.Profiles;
 public sealed class ProfileTranslationTests(TranslatingApp app)
 {
     private const string Settings = "profile/phrase/translation-settings";
+    private const string Argentinian = "profile/phrase/translations/es-AR";
     private const string English = "profile/phrase/translations/en";
 
     private static readonly string[] French = ["fr"];
@@ -217,6 +218,30 @@ public sealed class ProfileTranslationTests(TranslatingApp app)
         await Assert.That(context).Contains("Tipo de negocio: Restaurante, Bar");
         await Assert.That(context).DoesNotContain("La Esquina");
     }
+
+    /// <summary>
+    /// Nobody translates to another variant of the language it is written in, but somebody may write it: whoever edits is
+    /// shown every language they can write in, and none that would be refused.
+    /// </summary>
+    [Test]
+    public async Task LanguagesThatAreListed_AreTheOnesThatMayBeWritten()
+    {
+        var (client, business) = await OpenAsync();
+        using var _ = client;
+
+        var before = await client.JsonAsync($"v1/businesses/{business}/profile/phrase");
+        using var put = await client.ChangeAsync(HttpMethod.Put, business, Argentinian, new { text = "Vení" });
+
+        await Assert
+            .That(LanguagesOf(before))
+            .IsEquivalentTo(BusinessesApp.Languages.Where(language => language is not "es"));
+        await Assert.That(put.IsSuccessStatusCode).IsTrue();
+        var argentinian = await TranslationAsync(client, business, "phrase", "es-AR");
+        await Assert.That(argentinian.GetProperty("text").GetString()).IsEqualTo("Vení");
+    }
+
+    private static IEnumerable<string> LanguagesOf(JsonElement text) =>
+        text.GetProperty("translations").EnumerateArray().Select(one => one.GetProperty("language").GetString()!);
 
     /// <summary>The profile, for whoever reads that language.</summary>
     private static async Task<JsonElement> ReadInAsync(HttpClient client, Guid business, string language)
