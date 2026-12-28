@@ -21,6 +21,7 @@ internal static class BusinessSuspendedMail
             }
         );
         return new BusinessMail(
+            mail.Business,
             texts.Locale,
             texts.Get(nameof(BusinessSuspendedTexts.Title), Unlinked.Of(mail.Business.Name)),
             texts.Get(nameof(BusinessSuspendedTexts.Body), why)

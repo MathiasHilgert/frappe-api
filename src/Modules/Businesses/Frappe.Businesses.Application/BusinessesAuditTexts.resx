@@ -72,6 +72,9 @@
   <data name="action.refuse_link" xml:space="preserve">
     <value>Decline an invitation from its link</value>
   </data>
+  <data name="action.refuse_logo" xml:space="preserve">
+    <value>Refuse a logo</value>
+  </data>
   <data name="action.remove_owner" xml:space="preserve">
     <value>Remove an owner</value>
   </data>
@@ -80,6 +83,9 @@
   </data>
   <data name="action.settle_business" xml:space="preserve">
     <value>End what is due in a business</value>
+  </data>
+  <data name="action.show_logo" xml:space="preserve">
+    <value>Show the logo that was chosen</value>
   </data>
   <data name="action.turn_off_languages" xml:space="preserve">
     <value>Choose the languages a text is not translated to</value>
@@ -150,11 +156,29 @@
   <data name="field.profile.language" xml:space="preserve">
     <value>Language it writes in</value>
   </data>
+  <data name="field.profile.logo" xml:space="preserve">
+    <value>Logo that is seen</value>
+  </data>
+  <data name="field.profile.logo_large_url" xml:space="preserve">
+    <value>Address of the large logo</value>
+  </data>
+  <data name="field.profile.logo_refusal" xml:space="preserve">
+    <value>Why the logo was refused</value>
+  </data>
+  <data name="field.profile.logo_revision" xml:space="preserve">
+    <value>Number of the choice of a logo</value>
+  </data>
+  <data name="field.profile.logo_small_url" xml:space="preserve">
+    <value>Address of the small logo</value>
+  </data>
   <data name="field.profile.main_type" xml:space="preserve">
     <value>Main type</value>
   </data>
   <data name="field.profile.name" xml:space="preserve">
     <value>Name</value>
+  </data>
+  <data name="field.profile.next_logo" xml:space="preserve">
+    <value>Logo that was chosen</value>
   </data>
   <data name="field.profile.other_types" xml:space="preserve">
     <value>Other types</value>

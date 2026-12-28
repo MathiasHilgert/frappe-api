@@ -14,6 +14,7 @@ internal static class BusinessReinstatedMail
             ? texts.Get(nameof(BusinessReinstatedTexts.BodyOfClosed), LastSafeDay.Of(closesOn))
             : texts.Get(nameof(BusinessReinstatedTexts.Body));
         return new BusinessMail(
+            mail.Business,
             texts.Locale,
             texts.Get(nameof(BusinessReinstatedTexts.Title), Unlinked.Of(mail.Business.Name)),
             body

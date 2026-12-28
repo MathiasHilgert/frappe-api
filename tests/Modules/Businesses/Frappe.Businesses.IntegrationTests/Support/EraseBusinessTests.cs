@@ -13,6 +13,7 @@ public sealed class EraseBusinessTests(BusinessesApp app)
         var (juana, martin, business) = await NewPairAsync();
         await app.InvitedAsync(juana, business, KnownPeople.NewAddress());
         using var primary = app.Proven(juana);
+        await app.LogoAsync(primary, business);
         using var offered = await primary.OfferAsync(business, martin);
         offered.EnsureSuccessStatusCode();
         using var newPrimary = app.Proven(martin);
@@ -40,6 +41,7 @@ public sealed class EraseBusinessTests(BusinessesApp app)
             .That(erased.GetProperty("erasure").GetProperty("missing").GetRawText())
             .DoesNotContain("businesses")
             .And.DoesNotContain("translations")
+            .And.DoesNotContain("media")
             .And.DoesNotContain("platform");
         await Assert.That(await LeftOfAsync(business)).IsEqualTo("businesses.businesses");
         // How many businesses somebody may have is of their account, and not of this one.
@@ -60,7 +62,7 @@ public sealed class EraseBusinessTests(BusinessesApp app)
             """
             SELECT array_agg(table_schema || '.' || table_name || ':' || column_name)
             FROM information_schema.columns
-            WHERE table_schema IN ('businesses', 'translations') AND data_type IN ('uuid', 'text')
+            WHERE table_schema IN ('businesses', 'media', 'translations') AND data_type IN ('uuid', 'text')
               AND table_name NOT IN ('outbox_messages', 'inbox_messages', 'inbox_watermarks', 'webhook_inbox')
             """
         );

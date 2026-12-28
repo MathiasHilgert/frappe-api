@@ -49,7 +49,7 @@ public sealed class OwnershipTransferMailTests
         var mail = OwnershipTransferOfferedMail.Write(
             Martin.Email,
             Juana,
-            "La Esquina",
+            BusinessBuilder.Mailed(),
             new(2027, 1, 4, 11, 59, 0, TimeSpan.Zero),
             Locale.Create(language).Value,
             Page
@@ -80,7 +80,7 @@ public sealed class OwnershipTransferMailTests
         var mail = OwnershipTransferDeclinedMail.Write(
             Juana.Email,
             Martin,
-            "La Esquina",
+            BusinessBuilder.Mailed(),
             Locale.Create(language).Value,
             Page
         );
@@ -114,7 +114,7 @@ public sealed class OwnershipTransferMailTests
             Juana.Email,
             Juana,
             Martin,
-            "La Esquina",
+            BusinessBuilder.Mailed(),
             Locale.Create(language).Value,
             Page,
             "support@example.com"

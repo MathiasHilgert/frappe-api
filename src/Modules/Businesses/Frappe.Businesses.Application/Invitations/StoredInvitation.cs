@@ -11,6 +11,7 @@ namespace Frappe.Businesses.Application.Invitations;
 /// <param name="Language">The language it writes in.</param>
 /// <param name="MainType">What it is above all.</param>
 /// <param name="TypeName">The name of that, in every language.</param>
+/// <param name="LogoUrl">Where its small logo is, if it has one.</param>
 /// <param name="Invitation">The invitation.</param>
 internal sealed record StoredInvitation(
     BusinessId BusinessId,
@@ -19,6 +20,7 @@ internal sealed record StoredInvitation(
     Locale Language,
     string MainType,
     LocalizedText TypeName,
+    Uri? LogoUrl,
     OwnerInvitation Invitation
 )
 {
@@ -27,7 +29,7 @@ internal sealed record StoredInvitation(
 
     /// <summary>What whoever was invited is told of the business, in their language.</summary>
     public InvitedBusiness Told(ICurrentLocale current) =>
-        InvitedBusiness.Of(BusinessId.Value, Name, MainType, TypeName, current);
+        InvitedBusiness.Of(BusinessId.Value, Name, MainType, TypeName, LogoUrl, current);
 
     /// <inheritdoc cref="WaitsAt"/>
     /// <param name="number">The number of the link.</param>

@@ -34,7 +34,7 @@ internal sealed class ListMyInvitationsHandler(
             [
                 .. fetched.Select(one => new MyInvitation(
                     one.Id,
-                    InvitedBusiness.Of(one.BusinessId, one.Name, one.MainType, one.TypeName, current),
+                    InvitedBusiness.Of(one.BusinessId, one.Name, one.MainType, one.TypeName, one.LogoUrl, current),
                     one.ExpiresAt
                 )),
             ],

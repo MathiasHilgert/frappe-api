@@ -12,7 +12,7 @@ internal static class OwnerInvitationMail
     public static Notification Write(
         string to,
         IdentityPerson invitedBy,
-        string business,
+        MailedBusiness business,
         DateTimeOffset expiresAt,
         Locale locale,
         Uri page
@@ -22,10 +22,10 @@ internal static class OwnerInvitationMail
         var title = texts.Get(
             nameof(OwnerInvitationTexts.Title),
             Unlinked.Of(PersonName.Of(invitedBy)),
-            Unlinked.Of(business)
+            Unlinked.Of(business.Name)
         );
         var body = texts.Get(nameof(OwnerInvitationTexts.Body));
-        return new BusinessMail(texts.Locale, title, body)
+        return new BusinessMail(business, texts.Locale, title, body)
         {
             Button = new(texts.Get(nameof(OwnerInvitationTexts.Button)), page),
             Footer = texts.Get(

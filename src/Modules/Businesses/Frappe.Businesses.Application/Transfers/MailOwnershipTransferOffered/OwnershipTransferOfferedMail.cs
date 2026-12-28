@@ -12,7 +12,7 @@ internal static class OwnershipTransferOfferedMail
     public static Notification Write(
         string to,
         IdentityPerson offeredBy,
-        string business,
+        MailedBusiness business,
         DateTimeOffset expiresAt,
         Locale locale,
         Uri page
@@ -22,10 +22,10 @@ internal static class OwnershipTransferOfferedMail
         var title = texts.Get(
             nameof(OwnershipTransferOfferedTexts.Title),
             Unlinked.Of(PersonName.Of(offeredBy)),
-            Unlinked.Of(business)
+            Unlinked.Of(business.Name)
         );
         var body = texts.Get(nameof(OwnershipTransferOfferedTexts.Body), Unlinked.Of(offeredBy.GivenName));
-        return new BusinessMail(texts.Locale, title, body)
+        return new BusinessMail(business, texts.Locale, title, body)
         {
             Button = new(texts.Get(nameof(OwnershipTransferOfferedTexts.Button)), page),
             Footer = texts.Get(nameof(OwnershipTransferOfferedTexts.Footer), LastSafeDay.Of(expiresAt)),

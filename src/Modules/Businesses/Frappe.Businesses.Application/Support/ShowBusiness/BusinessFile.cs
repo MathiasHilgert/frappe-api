@@ -20,6 +20,9 @@ internal sealed record BusinessFile(
     IReadOnlyList<TransferFile> Transfers
 )
 {
+    /// <summary>Where its logo is seen, small. Nobody sees it, support neither, while the business is not open.</summary>
+    public Uri? LogoUrl { get; init; }
+
     /// <summary>How the deletion of what was kept goes; none for a business that was not erased.</summary>
     public TenantErasure? Erasure { get; init; }
 }

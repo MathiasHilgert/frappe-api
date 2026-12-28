@@ -16,7 +16,7 @@ partial class BusinessesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228082739_SupportChecks";
+    public override string LastMigrationId => "20261228093446_Logo";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -261,6 +261,10 @@ partial class BusinessesDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(35)")
                     .HasColumnName("language");
 
+                b.Property<string>("LogoUrl")
+                    .HasColumnType("text")
+                    .HasColumnName("logo_url");
+
                 b.Property<string>("MainType")
                     .IsRequired()
                     .HasMaxLength(40)
@@ -282,6 +286,30 @@ partial class BusinessesDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("cards", "businesses");
 
                 b.HasAnnotation("Frappe:GlobalAccess", "Private");
+            });
+
+        modelBuilder.Entity("Frappe.Businesses.Domain.Profiles.MailLogo", b =>
+            {
+                b.Property<Guid>("BusinessId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("business_id");
+
+                b.Property<byte[]>("Png")
+                    .IsRequired()
+                    .HasColumnType("bytea")
+                    .HasColumnName("png");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.HasKey("BusinessId")
+                    .HasName("pk_mail_logos");
+
+                b.ToTable("mail_logos", "businesses", t =>
+                    {
+                        t.HasCheckConstraint("ck_mail_logos_of_its_business", "business_id = tenant_id");
+                    });
             });
 
         modelBuilder.Entity("Frappe.Businesses.Domain.Profiles.Profile", b =>
@@ -323,6 +351,26 @@ partial class BusinessesDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(35)")
                     .HasColumnName("language");
 
+                b.Property<Guid?>("Logo")
+                    .HasColumnType("uuid")
+                    .HasColumnName("logo");
+
+                b.Property<string>("LogoLargeUrl")
+                    .HasColumnType("text")
+                    .HasColumnName("logo_large_url");
+
+                b.Property<string>("LogoRefusal")
+                    .HasColumnType("text")
+                    .HasColumnName("logo_refusal");
+
+                b.Property<long>("LogoRevision")
+                    .HasColumnType("bigint")
+                    .HasColumnName("logo_revision");
+
+                b.Property<string>("LogoSmallUrl")
+                    .HasColumnType("text")
+                    .HasColumnName("logo_small_url");
+
                 b.Property<string>("MainType")
                     .IsRequired()
                     .HasMaxLength(40)
@@ -343,6 +391,10 @@ partial class BusinessesDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(80)
                     .HasColumnType("character varying(80)")
                     .HasColumnName("name");
+
+                b.Property<Guid?>("NextLogo")
+                    .HasColumnType("uuid")
+                    .HasColumnName("next_logo");
 
                 b.PrimitiveCollection<string[]>("OtherTypes")
                     .IsRequired()
@@ -782,6 +834,16 @@ partial class BusinessesDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_cards_business_types_main_type");
+            });
+
+        modelBuilder.Entity("Frappe.Businesses.Domain.Profiles.MailLogo", b =>
+            {
+                b.HasOne("Frappe.Businesses.Domain.Businesses.Business", null)
+                    .WithOne()
+                    .HasForeignKey("Frappe.Businesses.Domain.Profiles.MailLogo", "BusinessId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_mail_logos_businesses_business_id");
             });
 
         modelBuilder.Entity("Frappe.Businesses.Domain.Profiles.Profile", b =>

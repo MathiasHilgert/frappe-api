@@ -31,7 +31,7 @@ internal sealed class OwnershipTransferredComposer(OwnerMails mails, IConsoleLin
             mail.To.Email,
             isPrevious ? mail.To : mail.About,
             isPrevious ? mail.About : mail.To,
-            mail.Business.Name,
+            mail.Business,
             mail.Locale,
             console.Business(caller.Business()),
             console.Support

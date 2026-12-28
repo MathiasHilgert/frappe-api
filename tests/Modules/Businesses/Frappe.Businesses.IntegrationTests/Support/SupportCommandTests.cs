@@ -84,11 +84,13 @@ public sealed class SupportCommandTests(BusinessesApp app)
         using var primary = app.Proven(juana);
         using var offered = await primary.OfferAsync(business, martin);
         offered.EnsureSuccessStatusCode();
+        var logo = await app.LogoAsync(primary, business);
 
         var lines = await app.SupportAsync(business, "show-business");
 
         var shown = JsonSerializer.Deserialize<JsonElement>(lines.Single());
         await Assert.That(shown.GetProperty("name").GetString()).IsEqualTo("La Esquina");
+        await Assert.That(shown.GetProperty("logoUrl").GetString()).IsEqualTo(logo.GetProperty("smallUrl").GetString());
         await Assert.That(shown.GetProperty("state").GetString()).IsEqualTo("open");
         await Assert.That(shown.GetProperty("offeredTo").GetGuid()).IsEqualTo(martin.Id);
         await Assert

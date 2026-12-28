@@ -9,12 +9,18 @@ namespace Frappe.Businesses.Application.Transfers.MailOwnershipTransferDeclined;
 /// <summary>The mail that tells the primary owner that their offer was not accepted. Its texts are in the files next to it.</summary>
 internal static class OwnershipTransferDeclinedMail
 {
-    public static Notification Write(string to, IdentityPerson declinedBy, string business, Locale locale, Uri page)
+    public static Notification Write(
+        string to,
+        IdentityPerson declinedBy,
+        MailedBusiness business,
+        Locale locale,
+        Uri page
+    )
     {
         var texts = Texts.Of(OwnershipTransferDeclinedTexts.ResourceManager, locale);
         var title = texts.Get(nameof(OwnershipTransferDeclinedTexts.Title), Unlinked.Of(PersonName.Of(declinedBy)));
-        var body = texts.Get(nameof(OwnershipTransferDeclinedTexts.Body), Unlinked.Of(business));
-        return new BusinessMail(texts.Locale, title, body)
+        var body = texts.Get(nameof(OwnershipTransferDeclinedTexts.Body), Unlinked.Of(business.Name));
+        return new BusinessMail(business, texts.Locale, title, body)
         {
             Button = new(texts.Get(nameof(OwnershipTransferDeclinedTexts.Button)), page),
         }.To(to);

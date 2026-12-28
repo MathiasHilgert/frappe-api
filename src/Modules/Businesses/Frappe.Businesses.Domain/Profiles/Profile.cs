@@ -52,6 +52,24 @@ internal sealed class Profile : AggregateRoot<BusinessId>
 
     public XUser? X { get; private set; }
 
+    /// <summary>The logo that is seen.</summary>
+    public PictureId? Logo { get; private set; }
+
+    public Uri? LogoLargeUrl { get; private set; }
+
+    public Uri? LogoSmallUrl { get; private set; }
+
+    /// <summary>
+    /// The logo that was chosen and is not seen yet, or never will when <see cref="LogoRefusal"/> says so. The one before is
+    /// seen meanwhile.
+    /// </summary>
+    public PictureId? NextLogo { get; private set; }
+
+    public LogoRefusal? LogoRefusal { get; private set; }
+
+    /// <summary>Which choice of a logo it is. An answer about an older one is of no use.</summary>
+    public LogoRevision LogoRevision { get; private set; }
+
     public static Profile Of(BusinessId id, ProfileDraft draft)
     {
         var profile = new Profile(id, draft.Name, draft.Types.Main, draft.Language)
@@ -101,6 +119,9 @@ internal sealed class Profile : AggregateRoot<BusinessId>
         if (isChanged)
             Raise(new ProfileChanged(Id, now));
 
+        if (changes.Logo.IsMade)
+            Choose(changes.Logo.Value, now);
+
         return Result.Success;
 
         T Take<T>(T before, T after)
@@ -108,6 +129,29 @@ internal sealed class Profile : AggregateRoot<BusinessId>
             isChanged |= !EqualityComparer<T>.Default.Equals(before, after);
             return after;
         }
+    }
+
+    /// <summary>
+    /// The logo that was chosen is ready. Says whether it is the one that is seen now: one that nobody waits for any more is
+    /// left alone.
+    /// </summary>
+    public bool Show(ReadyLogo logo, LogoRevision revision)
+    {
+        if (!IsWaitingFor(logo.Picture, revision))
+            return false;
+
+        Logo = logo.Picture;
+        LogoLargeUrl = logo.LargeUrl;
+        LogoSmallUrl = logo.SmallUrl;
+        NextLogo = null;
+        return true;
+    }
+
+    /// <summary>The logo that was chosen will not be seen, and whoever chose it can read why. The one before stays.</summary>
+    public void Refuse(PictureId picture, LogoRevision revision, LogoRefusal reason)
+    {
+        if (IsWaitingFor(picture, revision))
+            LogoRefusal = reason;
     }
 
     /// <summary>The text as it is written, with its translations; none when the business has not written it.</summary>
@@ -149,6 +193,25 @@ internal sealed class Profile : AggregateRoot<BusinessId>
         _otherTypes.AddRange(types.Others);
         return true;
     }
+
+    /// <summary>One that was refused may be chosen again: some were for a reason that is over.</summary>
+    private void Choose(PictureId? picture, DateTimeOffset now)
+    {
+        if (picture == (NextLogo ?? Logo) && LogoRefusal is null)
+            return;
+
+        LogoRevision = LogoRevision.Next();
+        LogoRefusal = null;
+        // Whoever goes back to the one that is seen only leaves the other: it was never left, so there is nothing to wait for.
+        NextLogo = picture == Logo ? null : picture;
+        if (picture is null)
+            (Logo, LogoLargeUrl, LogoSmallUrl) = (null, null, null);
+
+        Raise(new LogoChanged(Id, picture, now));
+    }
+
+    private bool IsWaitingFor(PictureId picture, LogoRevision revision) =>
+        NextLogo == picture && LogoRevision == revision && LogoRefusal is null;
 
     private Result Change(ProfileText text, Func<TranslatedText, Result<TranslatedText>> change, DateTimeOffset now)
     {

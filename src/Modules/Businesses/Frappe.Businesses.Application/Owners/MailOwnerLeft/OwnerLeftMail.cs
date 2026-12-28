@@ -17,7 +17,7 @@ internal static class OwnerLeftMail
         // One may leave a business that is closed, and nobody is invited to it.
         var isOpen = mail.Business.Life.State is BusinessState.Open;
         var body = texts.Get(isOpen ? nameof(OwnerLeftTexts.Body) : nameof(OwnerLeftTexts.BodyWhenNotOpen));
-        return new BusinessMail(texts.Locale, title, body)
+        return new BusinessMail(mail.Business, texts.Locale, title, body)
         {
             Button = new(texts.Get(nameof(OwnerLeftTexts.Button)), page),
         }.To(mail.To.Email);

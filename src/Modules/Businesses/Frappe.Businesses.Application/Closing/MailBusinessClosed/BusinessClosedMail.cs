@@ -18,7 +18,7 @@ internal static class BusinessClosedMail
         var body = isTheirs
             ? texts.Get(nameof(BusinessClosedTexts.BodyOfPrimary), lastDay)
             : texts.Get(nameof(BusinessClosedTexts.Body), primary, lastDay);
-        return new BusinessMail(texts.Locale, title, body)
+        return new BusinessMail(mail.Business, texts.Locale, title, body)
         {
             Button = new(texts.Get(nameof(BusinessClosedTexts.Button)), page),
             Footer = texts.Get(

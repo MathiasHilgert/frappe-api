@@ -4,14 +4,19 @@ using Frappe.Platform.Domain;
 namespace Frappe.Businesses.Application.Mails;
 
 /// <summary>How every mail of a business looks. Each one brings its words, from the files next to it.</summary>
+/// <param name="Business">The business it is about. Its logo is on top, or the one of Frappé when it has none.</param>
 /// <param name="Locale">The language its words are in.</param>
 /// <param name="Title">What happened. It is the subject too.</param>
 /// <param name="Body">What it means for whoever reads it.</param>
-internal sealed record BusinessMail(Locale Locale, string Title, string Body)
+internal sealed record BusinessMail(MailedBusiness Business, Locale Locale, string Title, string Body)
 {
     private static readonly Html Nothing = Html.Of($"");
 
-    private static readonly InlineImage Logo = InlineImage.Of<BusinessMail>("logo", "logo.png");
+    private static readonly InlineImage Frappe = InlineImage.Of<BusinessMail>("logo", "logo.png");
+
+    private static readonly Html Ours = Html.Of(
+        $"<img class=\"logo\" src=\"cid:logo\" alt=\"Frappé\" width=\"84\" height=\"84\">"
+    );
 
     private static readonly Html Style = Html.Of(
         $$"""
@@ -19,6 +24,7 @@ internal sealed record BusinessMail(Locale Locale, string Title, string Body)
         .page { margin: 0; padding: 24px 14px; background: #efefed; }
         .card { max-width: 460px; margin: 0 auto; padding: 36px 30px 28px; background: #ffffff; color: #111111; font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; }
         .logo { display: block; border: 0; }
+        .theirs { display: block; border: 0; max-width: 84px; max-height: 84px; }
         .title { margin: 22px 0 0; font-size: 30px; line-height: 1.08; font-weight: 700; letter-spacing: -0.025em; }
         .text { margin: 22px 0 0; font-size: 15px; line-height: 1.5; color: #3a3a38; }
         .action { margin: 22px 0 0; }
@@ -29,6 +35,7 @@ internal sealed record BusinessMail(Locale Locale, string Title, string Body)
           .page { background: #000000 !important; }
           .card { background: #141414 !important; color: #f2f2f2 !important; }
           .logo { filter: invert(1) !important; }
+          .theirs { background: #ffffff !important; }
           .text { color: #c9c9c6 !important; }
           .button { background: #f2f2f2 !important; color: #111111 !important; }
           .footer { color: #9a9a97 !important; border-color: #2c2c2c !important; }
@@ -63,7 +70,11 @@ internal sealed record BusinessMail(Locale Locale, string Title, string Body)
                 </head>
                 <body class="page">
                 <div class="card">
-                <img class="logo" src="cid:logo" alt="Frappé" width="84" height="84">
+                {{(
+                    Business.Logo is null
+                        ? Ours
+                        : Html.Of($"<img class=\"theirs\" src=\"cid:logo\" alt=\"{Unlinked.Of(Business.Name)}\">")
+                )}}
                 <h1 class="title">{{Title}}</h1>
                 <p class="text">{{Body}}</p>
                 {{(Button is null ? Nothing : ActionOf(Button))}}
@@ -74,7 +85,7 @@ internal sealed record BusinessMail(Locale Locale, string Title, string Body)
                 </html>
                 """
             ),
-            Images = [Logo],
+            Images = [Business.Logo is { } theirs ? new InlineImage(Frappe.Id, theirs) : Frappe],
         };
 
     /// <summary>It says who did what, so none of it is for a log.</summary>

@@ -3,6 +3,7 @@
     <ProjectReference Include="..\Frappe.Businesses.Domain\Frappe.Businesses.Domain.csproj" />
     <ProjectReference Include="..\Frappe.Businesses.Contracts\Frappe.Businesses.Contracts.csproj" />
     <ProjectReference Include="..\..\Identity\Frappe.Identity.Contracts\Frappe.Identity.Contracts.csproj" />
+    <ProjectReference Include="..\..\Media\Frappe.Media.Contracts\Frappe.Media.Contracts.csproj" />
     <ProjectReference Include="..\..\Translations\Frappe.Translations.Contracts\Frappe.Translations.Contracts.csproj" />
     <ProjectReference Include="..\..\..\Platform\Frappe.Platform.Application.Abstractions\Frappe.Platform.Application.Abstractions.csproj" />
   </ItemGroup>

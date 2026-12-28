@@ -9,6 +9,7 @@ internal sealed record OwnedBusiness(
     string Name,
     string MainType,
     LocalizedText TypeName,
+    Uri? LogoUrl,
     BusinessLife Life,
     OwnerRole Role
 );

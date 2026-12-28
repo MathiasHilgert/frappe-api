@@ -62,6 +62,13 @@ internal sealed class EditProfileRequest : PartialRequest
         init => field = Sent(value);
     }
 
+    /// <summary>Its logo. It is seen in seconds, and the one before until then.</summary>
+    public EditLogoRequest? Logo
+    {
+        get;
+        init => field = Sent(value);
+    }
+
     /// <summary>How the public reaches it.</summary>
     public EditContactRequest? Contact
     {
@@ -80,6 +87,7 @@ internal sealed class EditProfileRequest : PartialRequest
             Language = IsSent(nameof(Language)) ? v.Field("language", Locale.Create(Language)) : null,
             Phrase = IsSent(nameof(Phrase)) ? ReadPhrase(v) : default,
             Description = IsSent(nameof(Description)) ? ReadDescription(v) : default,
+            Logo = IsSent(nameof(Logo)) ? Change<PictureId>.To(Logo is null ? null : new(Logo.PictureId)) : default,
             Contact = IsSent(nameof(Contact)) ? Contact?.Read(v) ?? ContactChanges.RemoveAll : new(),
         };
         return v.Build(() => new Command(changes));

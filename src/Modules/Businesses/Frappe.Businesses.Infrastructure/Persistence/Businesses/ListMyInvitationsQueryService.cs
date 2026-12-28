@@ -24,7 +24,7 @@ internal sealed class ListMyInvitationsQueryService(BusinessesDbContext context,
         var rows = await context
             .Database.SqlQuery<Row>(
                 $"""
-                SELECT invitation.id, invitation.business_id, card.name, card.main_type, type.name::text AS type_name,
+                SELECT invitation.id, invitation.business_id, card.name, card.main_type, type.name::text AS type_name, card.logo_url,
                        invitation.expires_at
                 FROM businesses.owner_invitations AS invitation
                 JOIN businesses.businesses AS business ON business.id = invitation.business_id
@@ -48,6 +48,7 @@ internal sealed class ListMyInvitationsQueryService(BusinessesDbContext context,
                 row.Name,
                 row.MainType,
                 LocalizedText.FromStorage(JsonSerializer.Deserialize<Dictionary<string, string>>(row.TypeName)!),
+                row.LogoUrl is null ? null : new(row.LogoUrl),
                 row.ExpiresAt
             )),
         ];
@@ -64,6 +65,8 @@ internal sealed class ListMyInvitationsQueryService(BusinessesDbContext context,
         public string MainType { get; set; } = string.Empty;
 
         public string TypeName { get; set; } = string.Empty;
+
+        public string? LogoUrl { get; set; }
 
         public DateTimeOffset ExpiresAt { get; set; }
     }

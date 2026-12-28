@@ -7,6 +7,7 @@ namespace Frappe.Businesses.Application.Businesses;
 /// <param name="Language">The language it writes in.</param>
 /// <param name="Phrase">The line under its name.</param>
 /// <param name="Description">What it tells of itself.</param>
+/// <param name="Logo">Its logo; none when it has not chosen one.</param>
 /// <param name="Contact">How the public reaches it. All of it is shown.</param>
 internal sealed record BusinessProfile(
     string Name,
@@ -15,5 +16,6 @@ internal sealed record BusinessProfile(
     string Language,
     ReadText? Phrase,
     ReadText? Description,
+    BusinessLogo? Logo,
     PublicContact Contact
 );

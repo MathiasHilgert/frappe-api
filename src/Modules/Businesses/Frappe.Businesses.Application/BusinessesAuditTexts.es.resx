@@ -72,6 +72,9 @@
   <data name="action.refuse_link" xml:space="preserve">
     <value>Rechazar una invitación desde su enlace</value>
   </data>
+  <data name="action.refuse_logo" xml:space="preserve">
+    <value>Rechazar un logo</value>
+  </data>
   <data name="action.remove_owner" xml:space="preserve">
     <value>Quitar a un dueño</value>
   </data>
@@ -80,6 +83,9 @@
   </data>
   <data name="action.settle_business" xml:space="preserve">
     <value>Terminar lo vencido de un negocio</value>
+  </data>
+  <data name="action.show_logo" xml:space="preserve">
+    <value>Mostrar el logo elegido</value>
   </data>
   <data name="action.turn_off_languages" xml:space="preserve">
     <value>Elegir a qué idiomas no se traduce un texto</value>
@@ -150,11 +156,29 @@
   <data name="field.profile.language" xml:space="preserve">
     <value>Idioma en que escribe</value>
   </data>
+  <data name="field.profile.logo" xml:space="preserve">
+    <value>Logo que se ve</value>
+  </data>
+  <data name="field.profile.logo_large_url" xml:space="preserve">
+    <value>Dirección del logo grande</value>
+  </data>
+  <data name="field.profile.logo_refusal" xml:space="preserve">
+    <value>Por qué se rechazó el logo</value>
+  </data>
+  <data name="field.profile.logo_revision" xml:space="preserve">
+    <value>Número de la elección del logo</value>
+  </data>
+  <data name="field.profile.logo_small_url" xml:space="preserve">
+    <value>Dirección del logo chico</value>
+  </data>
   <data name="field.profile.main_type" xml:space="preserve">
     <value>Tipo principal</value>
   </data>
   <data name="field.profile.name" xml:space="preserve">
     <value>Nombre</value>
+  </data>
+  <data name="field.profile.next_logo" xml:space="preserve">
+    <value>Logo elegido</value>
   </data>
   <data name="field.profile.other_types" xml:space="preserve">
     <value>Otros tipos</value>

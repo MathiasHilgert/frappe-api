@@ -1,3 +1,4 @@
+using Frappe.Businesses.Application.Mails;
 using Frappe.Businesses.Domain.Businesses;
 using Frappe.Businesses.Domain.Profiles;
 using Frappe.Businesses.Domain.Types;
@@ -22,6 +23,17 @@ internal static class BusinessBuilder
         Domain.Profiles.Profile.Of(
             id,
             new(BusinessName.Create(name).Value, Types("restaurant", "bar"), Spanish, null, null, new ContactDetails())
+        );
+
+    /// <summary>What a mail says of it: open, with no logo, and with nobody it is offered to.</summary>
+    public static MailedBusiness Mailed(BusinessLife? life = null, PersonId? primary = null, byte[]? logo = null) =>
+        new(
+            "La Esquina",
+            Spanish,
+            life ?? new(ClosedAt: null, ClosesOn: null, SuspendedAt: null, ArchivedAt: null, ErasedAt: null),
+            primary,
+            TransferOffer: null,
+            logo
         );
 
     /// <summary>Of what a test does on the way to what it looks at: it has to go well.</summary>

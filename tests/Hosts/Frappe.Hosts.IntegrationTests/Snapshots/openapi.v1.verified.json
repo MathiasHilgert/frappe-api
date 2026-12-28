@@ -10398,6 +10398,49 @@
         "type": "string",
         "description": "What happened to a thing an entry is about."
       },
+      "BusinessLogo": {
+        "required": [
+          "pictureId",
+          "state",
+          "refusal",
+          "largeUrl",
+          "smallUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "pictureId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "$ref": "#/components/schemas/LogoState"
+          },
+          "refusal": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LogoRefusal"
+              }
+            ]
+          },
+          "largeUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uri"
+          },
+          "smallUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uri"
+          }
+        }
+      },
       "BusinessOwner": {
         "required": [
           "personId",
@@ -10462,6 +10505,7 @@
           "language",
           "phrase",
           "description",
+          "logo",
           "contact"
         ],
         "type": "object",
@@ -10498,6 +10542,16 @@
               },
               {
                 "$ref": "#/components/schemas/ReadText"
+              }
+            ]
+          },
+          "logo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BusinessLogo"
               }
             ]
           },
@@ -10576,6 +10630,7 @@
           "id",
           "name",
           "mainType",
+          "logoUrl",
           "state",
           "closesOn",
           "role"
@@ -10591,6 +10646,13 @@
           },
           "mainType": {
             "$ref": "#/components/schemas/NamedType"
+          },
+          "logoUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uri"
           },
           "state": {
             "$ref": "#/components/schemas/BusinessState"
@@ -11277,6 +11339,18 @@
           }
         }
       },
+      "EditLogoRequest": {
+        "required": [
+          "pictureId"
+        ],
+        "type": "object",
+        "properties": {
+          "pictureId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "EditProfileRequest": {
         "type": "object",
         "properties": {
@@ -11322,6 +11396,16 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "logo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EditLogoRequest"
+              }
             ]
           },
           "contact": {
@@ -11545,7 +11629,8 @@
         "required": [
           "id",
           "name",
-          "mainType"
+          "mainType",
+          "logoUrl"
         ],
         "type": "object",
         "properties": {
@@ -11558,6 +11643,13 @@
           },
           "mainType": {
             "$ref": "#/components/schemas/NamedType"
+          },
+          "logoUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uri"
           }
         }
       },
@@ -11772,6 +11864,24 @@
             ]
           }
         }
+      },
+      "LogoRefusal": {
+        "enum": [
+          "failed",
+          "missing",
+          "notAPicture",
+          "unreadable",
+          "tooBig"
+        ],
+        "type": "string"
+      },
+      "LogoState": {
+        "enum": [
+          "ready",
+          "preparing",
+          "refused"
+        ],
+        "type": "string"
       },
       "MaterialSummary": {
         "required": [

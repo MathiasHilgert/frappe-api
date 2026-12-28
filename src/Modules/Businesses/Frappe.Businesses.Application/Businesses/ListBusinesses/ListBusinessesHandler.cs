@@ -1,3 +1,4 @@
+using Frappe.Businesses.Domain.Businesses;
 using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Application.Abstractions.Localization;
@@ -42,6 +43,7 @@ internal sealed class ListBusinessesHandler(
             business.Id.Value,
             business.Name,
             new(business.MainType, business.TypeName.For(current.Reader, current.Locale)),
+            business.Life.State is BusinessState.Open ? business.LogoUrl : null,
             business.Life.State,
             business.Life.ClosesOn,
             business.Role

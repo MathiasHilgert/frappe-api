@@ -13,7 +13,7 @@ internal static class OwnershipTransferredMail
         string to,
         IdentityPerson from,
         IdentityPerson primary,
-        string business,
+        MailedBusiness business,
         Locale locale,
         Uri page,
         string support
@@ -22,11 +22,11 @@ internal static class OwnershipTransferredMail
         var texts = Texts.Of(OwnershipTransferredTexts.ResourceManager, locale);
         var title = texts.Get(
             nameof(OwnershipTransferredTexts.Title),
-            Unlinked.Of(business),
+            Unlinked.Of(business.Name),
             Unlinked.Of(PersonName.Of(primary))
         );
         var body = texts.Get(nameof(OwnershipTransferredTexts.Body), Unlinked.Of(PersonName.Of(from)));
-        return new BusinessMail(texts.Locale, title, body)
+        return new BusinessMail(business, texts.Locale, title, body)
         {
             Button = new(texts.Get(nameof(OwnershipTransferredTexts.Button)), page),
             Footer = texts.Get(nameof(OwnershipTransferredTexts.Footer), support),

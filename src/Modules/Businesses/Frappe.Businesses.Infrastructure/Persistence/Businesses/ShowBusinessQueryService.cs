@@ -20,10 +20,10 @@ internal sealed class ShowBusinessQueryService(BusinessesDbContext context) : IS
             return null;
 
         // An erased one has no card.
-        var name = await context
+        var card = await context
             .Cards.AsNoTracking()
             .Where(card => card.BusinessId == id)
-            .Select(card => card.Name.Value)
+            .Select(card => new { Name = card.Name.Value, card.LogoUrl })
             .SingleOrDefaultAsync(cancellationToken);
         var transfers = await context
             .OwnershipTransfers.AsNoTracking()
@@ -40,7 +40,7 @@ internal sealed class ShowBusinessQueryService(BusinessesDbContext context) : IS
             .ToListAsync(cancellationToken);
         return new(
             id.Value,
-            name,
+            card?.Name,
             business.Life.State,
             business.ClosedAt,
             business.ClosesOn,
@@ -61,6 +61,9 @@ internal sealed class ShowBusinessQueryService(BusinessesDbContext context) : IS
             business.Invitations.Count(invitation => invitation.WaitsAt(now)),
             business.TransferOffer is { } offer && offer.WaitsAt(now) ? offer.PersonId.Value : null,
             transfers
-        );
+        )
+        {
+            LogoUrl = card?.LogoUrl,
+        };
     }
 }
