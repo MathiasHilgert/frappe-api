@@ -31,6 +31,20 @@ public sealed class JobLauncherTests
     }
 
     [Test]
+    [Arguments(Job, false)]
+    [Arguments("probes.tidy", true)]
+    public async Task TenantThatDoesNotWork_IsVisitedOnlyByAJobThatSaysSo(string job, bool isVisited)
+    {
+        await using var world = new FakeWorld(tenants: 2);
+
+        await Launcher(world).RunAsync(job, Tick, CancellationToken.None);
+
+        var asked = world.Appended.SelectMany(page => page).Select(message => message.Envelope.TenantId).ToList();
+        await Assert.That(asked.Contains(world.Closed)).IsEqualTo(isVisited);
+        await Assert.That(asked.Count).IsEqualTo(isVisited ? 3 : 2);
+    }
+
+    [Test]
     public async Task RunId_DependsOnTheJobTheTenantAndTheTick_AndOnNothingElse()
     {
         var tenant = new TenantId(Guid.CreateVersion7());
@@ -79,7 +93,7 @@ public sealed class JobLauncherTests
 
     private static JobLauncher Launcher(FakeWorld world) =>
         new(
-            new JobCatalog([("probes", typeof(ReconcilePendingProbesJob))]),
+            new JobCatalog([("probes", typeof(ReconcilePendingProbesJob)), ("probes", typeof(TidyJob))]),
             world,
             world,
             world,

@@ -20,6 +20,7 @@ The tool maps the command's parameters to the event by name. When the event has 
    | `[AlreadyHandled(code)]` | The change was made before: the message is done |
    | `[RetryOn(code)]` | What it needs may not have arrived yet: try again |
    | `[LatestStateOnly]` | Only the newest version of the aggregate matters |
+   | `[AtOnce(4)]` | It is heavy, or waits for somebody slow: a host handles that many at once, and the rest waits in the stream |
 
 2. [Add the migration](change-the-schema.md) of the command, then run `just check`.
 

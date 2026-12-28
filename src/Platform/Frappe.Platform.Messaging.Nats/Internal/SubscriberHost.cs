@@ -8,8 +8,8 @@ using NATS.Client.JetStream;
 namespace Frappe.Platform.Messaging.Nats.Internal;
 
 /// <summary>
-/// Runs one durable pull consumer per subscriber. On shutdown it stops fetching, lets in-flight messages finish
-/// within the grace period and negatively acknowledges the rest.
+/// Runs one durable pull consumer per subscriber, and takes a message only when there is room to handle it. On shutdown it
+/// takes no more, lets in-flight messages finish within the grace period and negatively acknowledges the rest.
 /// </summary>
 internal sealed partial class SubscriberHost(
     NatsSession nats,
@@ -47,6 +47,26 @@ internal sealed partial class SubscriberHost(
         }
     }
 
+    /// <summary>The next message, or none after a while. With none, there is room again.</summary>
+    private static async Task<INatsJSMsg<byte[]>?> TakeAsync(
+        INatsJSConsumer consumer,
+        SemaphoreSlim slots,
+        CancellationToken stoppingToken
+    )
+    {
+        INatsJSMsg<byte[]>? delivery = null;
+        try
+        {
+            delivery = await consumer.NextAsync<byte[]>(cancellationToken: stoppingToken);
+            return delivery;
+        }
+        finally
+        {
+            if (delivery is null)
+                slots.Release();
+        }
+    }
+
     [SuppressMessage(
         "Design",
         "CA1031:Do not catch general exception types",
@@ -60,7 +80,8 @@ internal sealed partial class SubscriberHost(
     private async Task ConsumeAsync(SubscriberDescriptor subscriber, CancellationToken stoppingToken)
     {
         var settings = options.Value;
-        using var slots = new SemaphoreSlim(settings.Concurrency);
+        var atOnce = Math.Min(subscriber.AtOnce ?? settings.Concurrency, settings.Concurrency);
+        using var slots = new SemaphoreSlim(atOnce);
         using var grace = new CancellationTokenSource();
         ConcurrentDictionary<Task, byte> inFlight = new();
         while (!stoppingToken.IsCancellationRequested)
@@ -73,17 +94,12 @@ internal sealed partial class SubscriberHost(
                     subscriber.Consumer,
                     stoppingToken
                 );
-                var fetch = new NatsJSConsumeOpts { MaxMsgs = settings.Concurrency };
-                await foreach (
-                    var delivery in consumer.ConsumeAsync<byte[]>(opts: fetch, cancellationToken: stoppingToken)
-                )
+                // First the room, and then the message: one that is here and does not begin is given to another after a while,
+                // and each time is one of the few it has.
+                while (await TryEnterAsync(slots, stoppingToken))
                 {
-                    if (!await TryEnterAsync(slots, stoppingToken))
-                    {
-                        // Fetched but never started: hand it back at once.
-                        await delivery.NakAsync(cancellationToken: CancellationToken.None);
-                        break;
-                    }
+                    if (await TakeAsync(consumer, slots, stoppingToken) is not { } delivery)
+                        continue;
 
                     var task = RunAsync(subscriber, delivery, slots, grace.Token);
                     inFlight[task] = 0;

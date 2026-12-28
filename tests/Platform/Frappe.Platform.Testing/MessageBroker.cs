@@ -151,6 +151,14 @@ public sealed class MessageBroker : IAsyncDisposable
         return info is { NumPending: 0, NumAckPending: 0 };
     }
 
+    /// <summary>How many messages a consumer gave to the hosts and are not settled yet.</summary>
+    public async Task<long> TakenAsync(string module, string consumer)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(module);
+        var info = (await _jetStream.GetConsumerAsync("FRAPPE_" + module.ToUpperInvariant(), consumer)).Info;
+        return info.NumAckPending;
+    }
+
     /// <summary>Whether the server lets a client in that presents no NKey, or that does not encrypt.</summary>
     public async Task<bool> AcceptsAsync(bool withKey, bool withTls)
     {
