@@ -24,6 +24,10 @@ internal sealed class BusinessConfiguration : IEntityTypeConfiguration<Business>
                 "ck_businesses_transfer_offer",
                 "(transfer_offered_to IS NULL) = (transfer_offer_expires_at IS NULL)"
             );
+            table.HasCheckConstraint(
+                "ck_businesses_transfer_offer_id",
+                "(transfer_offer_id IS NULL) = (transfer_offered_to IS NULL)"
+            );
         });
         builder.IsGlobal(GlobalAccess.Private);
         builder.HasKey(business => business.Id);

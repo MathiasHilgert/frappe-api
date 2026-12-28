@@ -26,7 +26,7 @@ internal sealed class OwnershipTransferOfferSentComposer(
         if (found.IsFailure)
             return found.Error;
 
-        if (found.Value is not { } mail || mail.Business.OfferTo(new(notification.PersonId), time.GetUtcNow()) is null)
+        if (found.Value is not { } mail || mail.Business.Offer(new(notification.OfferId), time.GetUtcNow()) is null)
             return Result.Of<Notification?>(null);
 
         return OwnershipTransferOfferSentMail.Write(

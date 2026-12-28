@@ -38,6 +38,7 @@ businesses.business primary_owner_id: kept
 businesses.business suspended_at: kept
 businesses.business suspension_reason: kept
 businesses.business transfer_offer_expires_at: kept
+businesses.business transfer_offer_id: excluded. It tells an offer from the next one. Whom it was made to, and until when, is audited.
 businesses.business transfer_offered_to: kept
 businesses.business: shown to businesses.business.view
 businesses.business_card: not audited. It repeats what the profile says, and the profile is audited.

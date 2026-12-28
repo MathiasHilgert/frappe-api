@@ -27,6 +27,7 @@ internal sealed class BusinessReader(BusinessesDbContext context, TimeProvider t
                 business.ClosedAt,
                 business.ClosesOn,
                 business.SuspendedAt,
+                business.TransferOfferId,
                 business.TransferOfferedTo,
                 business.TransferOfferExpiresAt,
                 Profile = profile,
@@ -40,7 +41,11 @@ internal sealed class BusinessReader(BusinessesDbContext context, TimeProvider t
             return null;
 
         // One that is over is not there, whether or not the job has passed.
-        var offer = OwnershipTransferOffer.Of(found.TransferOfferedTo, found.TransferOfferExpiresAt);
+        var offer = OwnershipTransferOffer.Of(
+            found.TransferOfferId,
+            found.TransferOfferedTo,
+            found.TransferOfferExpiresAt
+        );
         if (offer?.WaitsAt(time.GetUtcNow()) is false)
             offer = null;
 

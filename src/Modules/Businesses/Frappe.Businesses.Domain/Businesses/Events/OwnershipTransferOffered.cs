@@ -4,6 +4,7 @@ namespace Frappe.Businesses.Domain.Businesses.Events;
 
 internal sealed record OwnershipTransferOffered(
     BusinessId BusinessId,
+    OwnershipTransferOfferId OfferId,
     PersonId OfferedBy,
     PersonId PersonId,
     DateTimeOffset OfferedAt,

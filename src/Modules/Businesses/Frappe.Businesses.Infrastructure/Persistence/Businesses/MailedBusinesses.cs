@@ -19,7 +19,11 @@ internal sealed class MailedBusinesses(BusinessesDbContext context) : IMailedBus
                 card.Language,
                 new(business.ClosedAt, business.ClosesOn, business.SuspendedAt, business.ArchivedAt, business.ErasedAt),
                 business.PrimaryOwnerId,
-                OwnershipTransferOffer.Of(business.TransferOfferedTo, business.TransferOfferExpiresAt),
+                OwnershipTransferOffer.Of(
+                    business.TransferOfferId,
+                    business.TransferOfferedTo,
+                    business.TransferOfferExpiresAt
+                ),
                 logo == null ? null : logo.Png
             )
         ).SingleOrDefaultAsync(cancellationToken);

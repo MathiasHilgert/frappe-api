@@ -27,7 +27,8 @@ public sealed class OwnershipTransferTests
         await Assert
             .That(Told(business))
             .IsEquivalentTo([
-                (IDomainEvent)new OwnershipTransferOffered(business.Id, _juana, _martin, Now, Now.AddDays(7)),
+                (IDomainEvent)
+                    new OwnershipTransferOffered(business.Id, offered.Value.Id, _juana, _martin, Now, Now.AddDays(7)),
             ]);
     }
 
@@ -135,7 +136,7 @@ public sealed class OwnershipTransferTests
                 break;
             case "declined":
                 BusinessBuilder.Must(business.DeclineTransfer(_martin, Now));
-                told = new OwnershipTransferDeclined(business.Id, _martin, Now);
+                told = new OwnershipTransferDeclined(business.Id, _juana, _martin, Now);
                 break;
             case "left":
                 BusinessBuilder.Must(business.Leave(_martin, Now));

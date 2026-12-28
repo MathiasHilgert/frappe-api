@@ -6,7 +6,7 @@ using Frappe.Platform.Primitives;
 
 namespace Frappe.Businesses.Application.Transfers.MailOwnershipTransferDeclined;
 
-/// <summary>Writes to whoever is the primary owner when the mail leaves.</summary>
+/// <summary>Writes to whoever offered the business. It says that they still have it, so nobody is told once it passed to another.</summary>
 internal sealed class OwnershipTransferDeclinedComposer(
     OwnerMails mails,
     IConsoleLinks console,
@@ -18,11 +18,11 @@ internal sealed class OwnershipTransferDeclinedComposer(
         CancellationToken cancellationToken
     )
     {
-        var found = await mails.ToPrimaryOwnerAsync(new(notification.PersonId), cancellationToken);
+        var found = await mails.ToAsync(new(notification.OfferedBy), new(notification.PersonId), cancellationToken);
         if (found.IsFailure)
             return found.Error;
 
-        if (found.Value is not { } mail)
+        if (found.Value is not { } mail || mail.Business.PrimaryOwnerId?.Value != notification.OfferedBy)
             return Result.Of<Notification?>(null);
 
         return OwnershipTransferDeclinedMail.Write(
