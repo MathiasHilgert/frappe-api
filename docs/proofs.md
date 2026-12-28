@@ -181,7 +181,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | What a business writes is translated to every language on its own, a language turned off is not paid for, and what a person wrote is not replaced | `ProfileTranslationTests`, `ProfileTests` |
 | The provider that translates is told what the text is and never the name of the business | `ProfileTranslationTests.Provider_IsToldWhatTheTextIs_InItsLanguage_AndNotWhoseItIs` |
 | What a business writes of itself is there to be seen: no character that hides a name, or where a link or a mail goes | `ProfileValueTests` |
-| A business sees its logo once it is ready and learns why it was refused; the one before stays until then, and a closed business gives no address of it | `LogoTests` |
+| A business sees its logo once it is ready and learns why it was refused; the one before stays until then, and a business that is not open gives no address of it, not to support either | `LogoTests`, `SupportCommandTests.ShownBusinessThatIsNotOpen_GivesNoAddressOfItsLogo` |
 | The mails of a business carry its logo, and the one of Frappé when it has none | `MailLogoTests` |
 | Somebody is woken up when nobody can work because who owns a business is not read, and told when businesses are made up or invitations reach nobody | `AlertRuleTests`, `OwnerAuthorizerTests.DatabaseThatDoesNotAnswer_IsCounted_AndNobodyIsLetIn` |
 | The names of the types are read in more languages than the system speaks, and the answer says which one they are in | `ListBusinessTypesTests.Types_AreInTheLanguageOfWhoeverReads`, `ListBusinessTypesTests.Answer_SaysTheLanguageItsNamesAreIn_AndAnErrorTheOneOfTheSystem` |
