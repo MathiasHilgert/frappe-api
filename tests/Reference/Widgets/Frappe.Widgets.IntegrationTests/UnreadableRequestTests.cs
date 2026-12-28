@@ -13,12 +13,18 @@ public sealed class UnreadableRequestTests(WidgetsApp app)
 {
     private const string Truncated = """{ "name": "Sprocket", "parts": [""";
     private const string WrongType = """{ "name": "Sprocket", "parts": [{ "name": "Bolt", "quantity": "4" }] }""";
+    private const string Unknown =
+        """{ "name": "Sprocket", "colour": "red", "parts": [{ "name": "Bolt", "quantity": 4 }] }""";
+    private const string UnknownInside =
+        """{ "name": "Sprocket", "parts": [{ "name": "Bolt", "quantity": 4, "size": 1 }] }""";
     private const string Valid = """{ "name": "Sprocket", "parts": [{ "name": "Bolt", "quantity": 4 }] }""";
 
     [Test]
     [Arguments("not json", null)]
     [Arguments(Truncated, "parts[0]")]
     [Arguments(WrongType, "parts[0].quantity")]
+    [Arguments(Unknown, "colour")]
+    [Arguments(UnknownInside, "parts[0].size")]
     public async Task Body_ThatCannotBeRead_Answers400_RunsNothing_AndHoldsNoKey(string body, string? field)
     {
         var tenant = await app.NewTenantAsync();

@@ -16,13 +16,13 @@
     <value>{0} is open again</value>
   </data>
   <data name="Body" xml:space="preserve">
-    <value>{0} opened it again. Everything is as it was, but for the invitations and the transfer that were waiting: they were cancelled.</value>
+    <value>{0} opened it again. Everything is as it was. If invitations or a transfer were waiting for an answer, they were cancelled.</value>
   </data>
   <data name="BodyOfWhoeverDid" xml:space="preserve">
-    <value>You opened it again. Everything is as it was, but for the invitations and the transfer that were waiting: they were cancelled.</value>
+    <value>You opened it again. Everything is as it was. If invitations or a transfer were waiting for an answer, they were cancelled.</value>
   </data>
   <data name="BodyOfSupport" xml:space="preserve">
-    <value>Support brought it back. Everything is as it was before it closed, but for the invitations and the transfer that were waiting: they were cancelled.</value>
+    <value>Support brought it back. Everything is as it was before it closed. If invitations or a transfer were waiting for an answer, they were cancelled.</value>
   </data>
   <data name="Button" xml:space="preserve">
     <value>View the business</value>

@@ -12,9 +12,6 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="Body" xml:space="preserve">
-    <value>Alguien más usó tu cuenta, y deshicimos lo que hizo acá: quitamos a quienes dejó entrar y cancelamos las invitaciones que dejó abiertas.</value>
-  </data>
   <data name="Footer" xml:space="preserve">
     <value>Mirá quiénes son los dueños. Si falta alguien o hay alguien de más, escribinos a {0}.</value>
   </data>
@@ -26,5 +23,8 @@
   </data>
   <data name="FooterOfOther" xml:space="preserve">
     <value>¿Algo no está bien? Escribinos a {0}.</value>
+  </data>
+  <data name="BodyOfOut" xml:space="preserve">
+    <value>Soporte deshizo unos cambios que {0} no había hecho, y tu lugar entre los dueños era uno de ellos. Si te corresponde, hablá con quien está a cargo.</value>
   </data>
 </root>

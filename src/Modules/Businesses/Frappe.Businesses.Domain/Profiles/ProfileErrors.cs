@@ -53,6 +53,16 @@ internal static class ProfileErrors
         return errors.Length == 0 ? null : Error.Validation(errors);
     }
 
+    /// <summary>Everything wrong with a request at once; none when nothing is.</summary>
+    public static Error? Together(params ReadOnlySpan<Error?> found)
+    {
+        List<FieldError> errors = [];
+        foreach (var one in found)
+            errors.AddRange(one?.FieldErrors ?? []);
+
+        return errors.Count == 0 ? null : Error.Validation(errors);
+    }
+
     /// <summary>The types that nobody can choose, each by its field; none when all of them are on offer.</summary>
     public static Error? UnknownTypes(
         BusinessTypeCode main,

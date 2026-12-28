@@ -55,7 +55,7 @@ businesses.profile language: kept
 businesses.profile logo: kept
 businesses.profile logo_large_url: hidden
 businesses.profile logo_refusal: kept
-businesses.profile logo_revision: kept
+businesses.profile logo_revision: excluded. It tells a choice from the next one. The logo that was chosen is audited.
 businesses.profile logo_small_url: hidden
 businesses.profile main_type: kept
 businesses.profile name: kept

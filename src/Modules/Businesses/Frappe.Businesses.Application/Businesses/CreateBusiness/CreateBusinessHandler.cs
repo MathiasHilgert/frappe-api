@@ -46,19 +46,17 @@ internal sealed class CreateBusinessHandler(
             return await AgainAsync(made, id, cancellationToken);
 
         var language = command.Language ?? current.Reader;
-        if (!languages.Has(language))
-            return ProfileErrors.UnknownLanguage;
+        var isSpoken = languages.Has(language);
+        if (isSpoken)
+            spoken.Settle(language);
 
-        spoken.Settle(language);
         var offered = await catalogue.OfferedAsync(cancellationToken);
         var names = offered.ToDictionary(type => type.Code, type => type.Name, StringComparer.Ordinal);
-        if (
-            ProfileErrors.UnknownTypes(command.Types.Main, command.Types.Others, code =>
-                names.ContainsKey(code.Value)
-            ) is
-            { } unknown
-        )
-            return unknown;
+        var unknownTypes = ProfileErrors.UnknownTypes(command.Types.Main, command.Types.Others, code =>
+            names.ContainsKey(code.Value)
+        );
+        if (ProfileErrors.Together(unknownTypes, isSpoken ? null : ProfileErrors.UnknownLanguage) is { } wrong)
+            return wrong;
 
         if (before.PrimaryOf >= limit)
             return BusinessErrors.LimitReached(limit);

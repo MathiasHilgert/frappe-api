@@ -10037,7 +10037,8 @@
             "maxLength": 32,
             "type": "string"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "AcceptLegalDocumentRequest": {
         "required": [
@@ -10053,7 +10054,8 @@
             "maxLength": 32,
             "type": "string"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "AddressGap": {
         "enum": [
@@ -10178,7 +10180,8 @@
               "$ref": "#/components/schemas/WidgetPartRequest"
             }
           }
-        }
+        },
+        "additionalProperties": false
       },
       "AuditEntryActor": {
         "required": [
@@ -10752,7 +10755,8 @@
             "minLength": 10,
             "type": "string"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "ChoosePhotoRequest": {
         "required": [
@@ -10764,7 +10768,8 @@
             "type": "string",
             "format": "uuid"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "ClosureResponse": {
         "required": [
@@ -10804,7 +10809,8 @@
             "minLength": 6,
             "type": "string"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "ConfirmPasswordResetRequest": {
         "required": [
@@ -10823,7 +10829,8 @@
             "minLength": 10,
             "type": "string"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "ConfirmRegistrationRequest": {
         "required": [
@@ -10836,7 +10843,8 @@
             "minLength": 6,
             "type": "string"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "ContactRequest": {
         "type": "object",
@@ -10897,7 +10905,8 @@
               "string"
             ]
           }
-        }
+        },
+        "additionalProperties": false
       },
       "CountryDetails": {
         "required": [
@@ -11024,7 +11033,8 @@
               }
             ]
           }
-        }
+        },
+        "additionalProperties": false
       },
       "CurrencySummary": {
         "required": [
@@ -11159,7 +11169,8 @@
           "mode": {
             "type": "string"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "DescriptionResponse": {
         "required": [
@@ -11337,7 +11348,8 @@
               "string"
             ]
           }
-        }
+        },
+        "additionalProperties": false
       },
       "EditLogoRequest": {
         "required": [
@@ -11349,7 +11361,8 @@
             "type": "string",
             "format": "uuid"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "EditProfileRequest": {
         "type": "object",
@@ -11418,7 +11431,8 @@
               }
             ]
           }
-        }
+        },
+        "additionalProperties": false
       },
       "EmailChangeResponse": {
         "required": [
@@ -11623,7 +11637,8 @@
           "token": {
             "type": "string"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "InvitedBusiness": {
         "required": [
@@ -11662,7 +11677,8 @@
           "email": {
             "type": "string"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "LanguageSummary": {
         "required": [
@@ -11944,7 +11960,8 @@
             "type": "string",
             "format": "uuid"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "OffsetPageOfBusinessTypeSummary": {
         "required": [
@@ -12620,7 +12637,8 @@
             "maxLength": 512,
             "type": "string"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "PublicContact": {
         "required": [
@@ -12748,7 +12766,8 @@
               "string"
             ]
           }
-        }
+        },
+        "additionalProperties": false
       },
       "RegisterRequest": {
         "required": [
@@ -12782,7 +12801,8 @@
               "string"
             ]
           }
-        }
+        },
+        "additionalProperties": false
       },
       "RegistrationResponse": {
         "required": [
@@ -12845,7 +12865,8 @@
             "maxLength": 254,
             "type": "string"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "RequestPasswordResetRequest": {
         "required": [
@@ -12857,7 +12878,8 @@
             "maxLength": 254,
             "type": "string"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "RequestPictureRequest": {
         "required": [
@@ -12873,7 +12895,8 @@
             "type": "integer",
             "format": "int64"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "ResolveAddressRequest": {
         "required": [
@@ -13059,7 +13082,8 @@
             "maxLength": 512,
             "type": "string"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "SocialAccount": {
         "required": [
@@ -13107,7 +13131,8 @@
             "maxLength": 254,
             "type": "string"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "TechnicianResponse": {
         "required": [
@@ -13221,7 +13246,8 @@
               "type": "string"
             }
           }
-        }
+        },
+        "additionalProperties": false
       },
       "UpdateProfileRequest": {
         "type": "object",
@@ -13247,7 +13273,8 @@
               "string"
             ]
           }
-        }
+        },
+        "additionalProperties": false
       },
       "ValidationProblemBody": {
         "required": [
@@ -13291,7 +13318,7 @@
             "items": {
               "$ref": "#/components/schemas/FieldProblem"
             },
-            "description": "Every invalid field."
+            "description": "Every field that is wrong by itself. What only the platform knows, such as whether a type exists, is looked at once they are all right."
           }
         },
         "description": "An invalid request, with every invalid field."
@@ -13347,7 +13374,8 @@
             "type": "integer",
             "format": "int32"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "WidgetResponse": {
         "required": [
@@ -13435,7 +13463,8 @@
           "text": {
             "type": "string"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "WriteTranslationRequest": {
         "required": [
@@ -13446,7 +13475,8 @@
           "text": {
             "type": "string"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "WritingDirection": {
         "enum": [

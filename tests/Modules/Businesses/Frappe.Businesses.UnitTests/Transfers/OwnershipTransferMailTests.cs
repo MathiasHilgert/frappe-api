@@ -98,18 +98,10 @@ public sealed class OwnershipTransferMailTests
     [Arguments(
         "en",
         "Martín Gómez did not accept the transfer",
-        "La Esquina is still in your charge. You can offer it to another owner."
+        "La Esquina is still in your charge. You can offer it again."
     )]
-    [Arguments(
-        "es",
-        "Martín Gómez no aceptó el traspaso",
-        "La Esquina sigue a tu cargo. Puedes ofrecérselo a otro dueño."
-    )]
-    [Arguments(
-        "es-AR",
-        "Martín Gómez no aceptó el traspaso",
-        "La Esquina sigue a tu cargo. Podés ofrecérselo a otro dueño."
-    )]
+    [Arguments("es", "Martín Gómez no aceptó el traspaso", "La Esquina sigue a tu cargo. Puedes volver a ofrecerlo.")]
+    [Arguments("es-AR", "Martín Gómez no aceptó el traspaso", "La Esquina sigue a tu cargo. Podés volver a ofrecerlo.")]
     public async Task Refusal(string language, string subject, string body)
     {
         var mail = OwnershipTransferDeclinedMail.Write(
@@ -128,22 +120,22 @@ public sealed class OwnershipTransferMailTests
     [Arguments(
         "en",
         "Martín Gómez is now in charge of La Esquina",
-        "Juana Pérez handed the business over",
+        "If invitations were waiting for an answer, they were cancelled.",
         "Was it not you? Write to us as soon as you can at support@example.com."
     )]
     [Arguments(
         "es",
         "La Esquina ahora está a cargo de Martín Gómez",
-        "Juana Pérez le traspasó el negocio",
+        "Si había invitaciones esperando respuesta, se cancelaron.",
         "¿No fuiste tú? Escríbenos cuanto antes a support@example.com."
     )]
     [Arguments(
         "es-AR",
         "La Esquina ahora está a cargo de Martín Gómez",
-        "Juana Pérez le traspasó el negocio",
+        "Si había invitaciones esperando respuesta, se cancelaron.",
         "¿No fuiste vos? Escribinos cuanto antes a support@example.com."
     )]
-    public async Task Transfer(string language, string subject, string body, string support)
+    public async Task Transfer(string language, string subject, string invitations, string support)
     {
         var mail = OwnershipTransferredMail.Write(
             Juana.Email,
@@ -156,7 +148,7 @@ public sealed class OwnershipTransferMailTests
         );
 
         await Assert.That(mail.Subject).IsEqualTo(subject);
-        await Assert.That(mail.Text).Contains(body).And.Contains(support);
+        await Assert.That(mail.Text).Contains(invitations).And.Contains("Juana Pérez").And.Contains(support);
         await Assert.That(mail.Html!.ToString()).Contains(support);
     }
 }

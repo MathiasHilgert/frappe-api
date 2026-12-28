@@ -33,6 +33,7 @@ internal static class ApiDescription
                 options.AddSchemaTransformer<EnumSchemaTransformer>();
                 options.AddSchemaTransformer<ValueObjectLimitsTransformer>();
                 options.AddOperationTransformer<ConventionsOperationTransformer>();
+                options.AddDocumentTransformer<AnswerSchemasTransformer>();
                 options.AddDocumentTransformer(new DocumentShapeTransformer(version));
             });
         }

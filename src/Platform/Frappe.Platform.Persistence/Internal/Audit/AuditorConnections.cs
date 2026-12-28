@@ -10,9 +10,16 @@ namespace Frappe.Platform.Persistence.Internal.Audit;
 /// </summary>
 internal sealed class AuditorConnections(IOptions<AuditorOptions> options) : IAsyncDisposable
 {
+    /// <summary>Its few jobs run one after another: the rest of the database is for the others.</summary>
+    private const int Most = 5;
+
     private readonly Lazy<NpgsqlDataSource> _source = new(() =>
         NpgsqlDataSource.Create(
-            new NpgsqlConnectionStringBuilder(options.Value.ConnectionString) { SearchPath = "pg_catalog, pg_temp" }
+            new NpgsqlConnectionStringBuilder(options.Value.ConnectionString)
+            {
+                SearchPath = "pg_catalog, pg_temp",
+                MaxPoolSize = Most,
+            }
         )
     );
 

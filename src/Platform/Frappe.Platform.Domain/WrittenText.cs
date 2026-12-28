@@ -7,6 +7,17 @@ namespace Frappe.Platform.Domain;
 public static class WrittenText
 {
     /// <summary>
+    /// How many characters it has, as the description of the API and the database count them. An emoji is one, and two of
+    /// what a <see cref="string"/> counts.
+    /// </summary>
+    /// <param name="text">What was written.</param>
+    public static int LengthOf(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return text.EnumerateRunes().Count();
+    }
+
+    /// <summary>
     /// Whether somebody sees something in it, and nothing is there that nobody sees: that hides what a text says, or turns
     /// around what comes after it. The marks that join letters and emojis are of some alphabets, and stay.
     /// </summary>

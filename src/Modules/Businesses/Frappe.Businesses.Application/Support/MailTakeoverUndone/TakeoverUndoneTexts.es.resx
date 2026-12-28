@@ -16,7 +16,7 @@
     <value>{0} está a tu cargo</value>
   </data>
   <data name="Body" xml:space="preserve">
-    <value>Alguien más usó tu cuenta, y deshicimos lo que hizo aquí: quitamos a quienes dejó entrar y cancelamos las invitaciones que dejó abiertas.</value>
+    <value>Alguien más usó tu cuenta. Quien haya entrado por eso ya no es dueño, y se canceló cualquier invitación o traspaso que hubiera dejado abierto. Si cambió los datos, quitó a otro dueño o cerró el negocio, eso no se deshizo.</value>
   </data>
   <data name="Footer" xml:space="preserve">
     <value>Mira quiénes son los dueños. Si falta alguien o hay alguien de más, escríbenos a {0}.</value>
@@ -25,7 +25,7 @@
     <value>Ya no formas parte de {0}</value>
   </data>
   <data name="BodyOfOut" xml:space="preserve">
-    <value>Soporte deshizo unos cambios que {0} no había hecho, y tu lugar entre los dueños era uno de ellos. Si te corresponde, quien está a cargo puede invitarte otra vez.</value>
+    <value>Soporte deshizo unos cambios que {0} no había hecho, y tu lugar entre los dueños era uno de ellos. Si te corresponde, habla con quien está a cargo.</value>
   </data>
   <data name="TitleOfOther" xml:space="preserve">
     <value>{0} vuelve a estar a cargo de {1}</value>

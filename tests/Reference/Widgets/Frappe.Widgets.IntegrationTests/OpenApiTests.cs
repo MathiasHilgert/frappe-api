@@ -63,6 +63,18 @@ public sealed class OpenApiTests(WidgetsApp app)
     }
 
     [Test]
+    public async Task Document_ClosesWhatIsSent_AndNeverWhatIsAnswered()
+    {
+        using var document = JsonDocument.Parse(await DocumentAsync());
+        var schemas = document.RootElement.GetProperty("components").GetProperty("schemas");
+
+        string[] closed = [.. schemas.EnumerateObject().Where(one => IsClosed(one.Value)).Select(one => one.Name)];
+
+        await Assert.That(closed).Contains("AssembleWidgetRequest").And.Contains("WidgetPartRequest");
+        await Assert.That(closed).DoesNotContain("ProblemBody").And.DoesNotContain("WidgetResponse");
+    }
+
+    [Test]
     public async Task Document_NeverFlattensAReferenceIntoSiblingIdAndName()
     {
         using var document = JsonDocument.Parse(await DocumentAsync());
@@ -91,6 +103,9 @@ public sealed class OpenApiTests(WidgetsApp app)
 
         await Assert.That(found).IsEquivalentTo(["Flat: categoryId + categoryName", "Deep.lines[]: itemId + itemName"]);
     }
+
+    private static bool IsClosed(JsonElement schema) =>
+        schema.TryGetProperty("additionalProperties", out var others) && others.ValueKind is JsonValueKind.False;
 
     private async Task<string> DocumentAsync()
     {

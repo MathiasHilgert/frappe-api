@@ -41,13 +41,13 @@ internal sealed partial class S3PictureStore(
         var expiresAt = time.GetUtcNow() + _options.UploadLifetime;
         var request = Signed.Request(clients.ForPeople, _options.PrivateBucket, HttpVerb.PUT, expiresAt);
         request.Key = keys.Original(picture);
-        request.ContentType = format.ContentType;
-        request.Headers.ContentLength = format.Length;
+        request.ContentType = format.Type.Value;
+        request.Headers.ContentLength = format.Length.Value;
         request.Headers[IfNoneMatch] = Any;
         Dictionary<string, string> headers = new(StringComparer.Ordinal)
         {
-            [ContentType] = format.ContentType,
-            [ContentLength] = format.Length.ToString(CultureInfo.InvariantCulture),
+            [ContentType] = format.Type.Value,
+            [ContentLength] = format.Length.Value.ToString(CultureInfo.InvariantCulture),
             [IfNoneMatch] = Any,
         };
         return new(new Uri(await clients.ForPeople.GetPreSignedURLAsync(request)), headers, expiresAt);

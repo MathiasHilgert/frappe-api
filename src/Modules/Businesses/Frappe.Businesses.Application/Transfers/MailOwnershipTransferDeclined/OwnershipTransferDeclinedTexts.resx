@@ -16,7 +16,10 @@
     <value>{0} did not accept the transfer</value>
   </data>
   <data name="Body" xml:space="preserve">
-    <value>{0} is still in your charge. You can offer it to another owner.</value>
+    <value>{0} is still in your charge. You can offer it again.</value>
+  </data>
+  <data name="BodyWhenNotOpen" xml:space="preserve">
+    <value>{0} is still in your charge.</value>
   </data>
   <data name="Button" xml:space="preserve">
     <value>View the owners</value>

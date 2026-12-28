@@ -19,7 +19,7 @@ internal sealed record WidgetName : IValueObject<string>
             return Error.Validation(BlankCode, "A name cannot be blank.");
 
         var trimmed = value.Trim();
-        return trimmed.Length <= MaxLength
+        return WrittenText.LengthOf(trimmed) <= MaxLength
             ? new WidgetName(trimmed)
             : Error.Validation(TooLongCode, $"A name cannot be longer than {MaxLength} characters.");
     }

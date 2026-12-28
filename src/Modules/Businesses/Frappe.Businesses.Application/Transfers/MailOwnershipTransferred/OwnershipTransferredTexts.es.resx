@@ -16,7 +16,7 @@
     <value>{0} ahora está a cargo de {1}</value>
   </data>
   <data name="Body" xml:space="preserve">
-    <value>{0} le traspasó el negocio y sigue entre los dueños. Las invitaciones que había se cancelaron.</value>
+    <value>{0} le traspasó el negocio y sigue entre los dueños. Si había invitaciones esperando respuesta, se cancelaron.</value>
   </data>
   <data name="Button" xml:space="preserve">
     <value>Ver el negocio</value>

@@ -68,6 +68,7 @@ internal sealed class Profile : AggregateRoot<BusinessId>
     public LogoRefusal? LogoRefusal { get; private set; }
 
     /// <summary>Which choice of a logo it is. An answer about an older one is of no use.</summary>
+    [NotAudited("It tells a choice from the next one. The logo that was chosen is audited.")]
     public LogoRevision LogoRevision { get; private set; }
 
     public static Profile Of(BusinessId id, ProfileDraft draft)

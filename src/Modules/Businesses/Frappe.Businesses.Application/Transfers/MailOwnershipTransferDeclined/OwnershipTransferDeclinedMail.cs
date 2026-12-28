@@ -1,4 +1,5 @@
 using Frappe.Businesses.Application.Mails;
+using Frappe.Businesses.Domain.Businesses;
 using Frappe.Identity.Contracts;
 using Frappe.Platform.Application.Abstractions.Localization;
 using Frappe.Platform.Application.Abstractions.Notifications;
@@ -19,7 +20,15 @@ internal static class OwnershipTransferDeclinedMail
     {
         var texts = Texts.Of(OwnershipTransferDeclinedTexts.ResourceManager, locale);
         var title = texts.Get(nameof(OwnershipTransferDeclinedTexts.Title), Unlinked.Of(PersonName.Of(declinedBy)));
-        var body = texts.Get(nameof(OwnershipTransferDeclinedTexts.Body), Unlinked.Of(business.Name));
+
+        // It may have been closed before the mail left, and one that is closed is not offered.
+        var isOpen = business.Life.State is BusinessState.Open;
+        var body = texts.Get(
+            isOpen
+                ? nameof(OwnershipTransferDeclinedTexts.Body)
+                : nameof(OwnershipTransferDeclinedTexts.BodyWhenNotOpen),
+            Unlinked.Of(business.Name)
+        );
         return new BusinessMail(business, texts.Locale, title, body)
         {
             Button = new(texts.Get(nameof(OwnershipTransferDeclinedTexts.Button)), page),

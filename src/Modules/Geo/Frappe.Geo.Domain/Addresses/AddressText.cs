@@ -14,7 +14,7 @@ internal readonly record struct AddressText(string Value) : IValueObject<string>
     public static Result<AddressText> Create(string? text)
     {
         var typed = text?.Trim() ?? string.Empty;
-        return typed.Length is < MinLength or > MaxLength || typed.Any(char.IsControl)
+        return WrittenText.LengthOf(typed) is < MinLength or > MaxLength || typed.Any(char.IsControl)
             ? AddressErrors.TextInvalid
             : new AddressText(typed);
     }
