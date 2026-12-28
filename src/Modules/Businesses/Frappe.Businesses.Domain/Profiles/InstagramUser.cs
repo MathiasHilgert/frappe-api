@@ -27,7 +27,7 @@ internal sealed partial record InstagramUser : IValueObject<string>
     public static InstagramUser FromStorage(string value) => new(value);
 
     [GeneratedRegex(
-        @"^[A-Za-z0-9._]{1,30}\z",
+        @"^(?!\.+\z)[A-Za-z0-9._]{1,30}\z",
         RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture,
         matchTimeoutMilliseconds: 1000
     )]

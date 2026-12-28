@@ -11,4 +11,11 @@ public interface IKnownLanguages
     /// <c>xx-nope</c>, is not.
     /// </summary>
     bool Has(Locale locale);
+
+    /// <summary>
+    /// Whether somebody is shown what a business writes in exactly this one. Nobody is in the variant of a country the
+    /// platform does not name: a reader of <c>fr-CA</c> gets <c>fr</c>. Whoever keeps a translation asks here, so that a
+    /// text has no more of them than there are readers for.
+    /// </summary>
+    bool IsRead(Locale locale);
 }

@@ -46,7 +46,7 @@ public sealed class EditProfileHandlerTests
         await Assert.That(_translations.Asked.Single().Texts.Single().Text).IsEqualTo("Mesas llenas");
     }
 
-    /// <summary>What waits for it would be paid for, and nobody would read it.</summary>
+    /// <summary>What waits for it would be paid for, and nobody would read it. What it said does not travel again.</summary>
     [Test]
     public async Task TextThatIsTakenAway_WithdrawsWhatWaitsForIt()
     {
@@ -56,6 +56,17 @@ public sealed class EditProfileHandlerTests
         BusinessBuilder.Must(await EditAsync(new() { Phrase = Change<Phrase>.To(null) }));
 
         await Assert.That(_translations.Asked.Single().TargetLanguages!).IsEmpty();
+        await Assert.That(_translations.Asked.Single().Texts).IsEmpty();
+        await Assert.That(_translations.Types.NamesAsked).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task TwoTexts_AreAskedWithTheTypesReadOnce()
+    {
+        BusinessBuilder.Must(await EditAsync(new() { Phrase = Say("Sobremesas"), Description = Tell("Una casa") }));
+
+        await Assert.That(_translations.Asked).Count().IsEqualTo(2);
+        await Assert.That(_translations.Types.NamesAsked).IsEqualTo(1);
     }
 
     [Test]

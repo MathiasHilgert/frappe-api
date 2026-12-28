@@ -37,10 +37,13 @@ public Result Describe(TranslatedText description)
 - What can wait is a `TranslateTextsV1`. Its revision has to grow each time, and the version of the aggregate does it only
   when something changed. Ask for nothing when nothing did: the next change would carry the same revision and be ignored.
 - A text that stops being translated on its own asks for no language, with an empty list. That withdraws what still
-  waits, and nobody pays for it. A list that is `null` is every language.
+  waits, and nobody pays for it. A list that is `null` is every language. Send no text with it: what is taken away does
+  not travel once more.
+- A language that somebody writes a translation in, or turns off, is one that `IKnownLanguages.IsRead`. Nobody is shown any
+  other, and a text would hold as many as somebody cares to send.
 - What cannot wait goes through `ITranslationsFacade`, from a handler marked `[ExternalEffect]`, between two units of work.
 - A language that is turned off with `TurningOff` is neither asked for nor shown, and keeps what it had for when it is
-  turned on again.
+  turned on again. Its reader gets the original, never the text of a more general language.
 - The answers of all the languages come at once. A handler that keeps them holds the row of the aggregate first, or most
   of them would be sent again. Copy `KeepProfileTranslationsHandler`.
 - An answer is taken with `Accept`, or with `AcceptAsked` when a person pressed the button. Both leave out what no longer

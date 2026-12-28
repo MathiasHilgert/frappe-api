@@ -18,8 +18,8 @@ internal sealed class TurnOffLanguagesHandler(
 {
     public async ValueTask<Result> Handle(TurnOffLanguages command, CancellationToken cancellationToken)
     {
-        if (ProfileErrors.UnknownLanguages(command.TurnedOff, languages.Has) is { } unknown)
-            return unknown;
+        if (ProfileErrors.UnreadLanguages(command.TurnedOff, languages.IsRead) is { } unread)
+            return unread;
 
         if (await profiles.HoldAsync(caller.Business(), cancellationToken) is not { } profile)
             return BusinessErrors.NotFound;

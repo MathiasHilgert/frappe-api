@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Frappe.Businesses.Infrastructure.Tenancy;
 using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Testing;
@@ -97,6 +98,74 @@ public sealed class BusinessStatementTests(CrowdedApp app)
 
         await Assert.That(recorder.Statements).Count().IsEqualTo(1);
         await AssertIsIndexedAsync(recorder.Statements);
+    }
+
+    [Test]
+    public async Task CreatingWithTexts_AsksOnceMore_ForWhatItsTypesAreCalled()
+    {
+        using var client = app.Person(_person);
+        await client.JsonAsync("v1/business-types");
+        await app.NewBusinessAsync(_person);
+        using var recorder = new StatementRecorder();
+
+        using var response = await client.CreateAsync(
+            new
+            {
+                name = "Noche",
+                mainType = "restaurant",
+                phrase = "Sobremesas largas",
+                description = "Una casa",
+            }
+        );
+
+        await Assert.That(response.IsSuccessStatusCode).IsTrue();
+        await Assert.That(recorder.Statements).Count().IsEqualTo(5);
+        await AssertIsIndexedAsync(
+            recorder.Statements.Where(statement => !statement.Text.Contains("INSERT", StringComparison.Ordinal))
+        );
+    }
+
+    /// <summary>The profile, what its types are called when there is something to translate, and the save.</summary>
+    [Test]
+    [Arguments("PUT", "translations/fr", "{\"text\":\"Longs repas\"}", 3)]
+    [Arguments("DELETE", "translations/fr", null, 3)]
+    [Arguments("PUT", "translation-settings", "{\"turnedOff\":[\"de\"]}", 3)]
+    public async Task ChangingALanguage_ReadsTheProfile_AndSavesItOnce(
+        string verb,
+        string path,
+        string? body,
+        int asked
+    )
+    {
+        var business = await app.NewBusinessAsync(_person);
+        using var client = app.Person(_person);
+        using var edited = await client.EditAsync(business, new { phrase = "Sobremesas largas" });
+        if (body is null)
+            using (
+                await client.ChangeAsync(
+                    HttpMethod.Put,
+                    business,
+                    $"profile/phrase/{path}",
+                    new { text = "Longs repas" }
+                )
+            ) { }
+
+        using var read = await client.GetAsync(BusinessSteps.At($"v1/businesses/{business}"));
+        using var recorder = new StatementRecorder();
+
+        using var changed = await client.ChangeAsync(
+            new HttpMethod(verb),
+            business,
+            $"profile/phrase/{path}",
+            body is null ? null : JsonSerializer.Deserialize<JsonElement>(body),
+            read.Headers.ETag
+        );
+
+        await Assert.That(changed.IsSuccessStatusCode).IsTrue();
+        await Assert.That(recorder.Statements).Count().IsEqualTo(asked);
+        await AssertIsIndexedAsync(
+            recorder.Statements.Where(statement => statement.Text.StartsWith("SELECT", StringComparison.Ordinal))
+        );
     }
 
     [Test]

@@ -23,7 +23,7 @@ internal sealed class DeleteProfileTranslationEndpoint : IEndpoint
                 ) =>
                 {
                     if (ProfileTextNames.Find(text) is not { } which)
-                        return Result.Failure(ProfileErrors.NoText).ToNoContent();
+                        return Result.Failure(ProfileErrors.UnknownText).ToNoContent();
 
                     var v = new RequestValidator();
                     var from = v.Field("language", Locale.Create(language));

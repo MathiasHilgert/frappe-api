@@ -121,7 +121,8 @@ public sealed record TranslatedText
 
     /// <summary>
     /// Takes what a machine translated on its own. It is ignored when it no longer applies: a person wrote that language,
-    /// the original is another since, that language was turned off, or the text is not translated on its own any more.
+    /// the original is another since, that language was turned off, the text is not translated on its own any more, or the
+    /// answer has what a person could not write.
     /// </summary>
     /// <param name="to">The language it was translated to.</param>
     /// <param name="translation">What the machine answered.</param>
@@ -142,7 +143,7 @@ public sealed record TranslatedText
             Mode != TranslationMode.Original
             && to != Language
             && !_turnedOff.Contains(to)
-            && !string.IsNullOrWhiteSpace(translation)
+            && IsReadable(translation)
             && string.Equals(of, Fingerprint, StringComparison.Ordinal)
             && _translations.GetValueOrDefault(to) is not { By: TranslationAuthor.Person };
         return applies ? With(to, new(translation, TranslationAuthor.Machine, of)) : this;
@@ -161,7 +162,7 @@ public sealed record TranslatedText
 
     /// <summary>
     /// What a reader of <paramref name="reader"/> is shown: the text in their language or in the closest more general
-    /// one, and otherwise the original.
+    /// one, and otherwise the original. It is the original too when that language is turned off.
     /// </summary>
     public string For(Locale reader) => _translations.GetValueOrDefault(LanguageFor(reader))?.Text ?? Original.Value;
 
@@ -171,9 +172,14 @@ public sealed record TranslatedText
         if (Mode == TranslationMode.Original)
             return Language;
 
-        for (var candidate = reader; candidate is not null && candidate != Language; candidate = candidate.Parent)
+        // One that is turned off ends the search: who wrote the text chose the original for whoever reads it.
+        for (
+            var candidate = reader;
+            candidate is not null && candidate != Language && !_turnedOff.Contains(candidate);
+            candidate = candidate.Parent
+        )
         {
-            if (_translations.ContainsKey(candidate) && !_turnedOff.Contains(candidate))
+            if (_translations.ContainsKey(candidate))
                 return candidate;
         }
 
@@ -210,6 +216,10 @@ public sealed record TranslatedText
 
     private TranslatedText With(IEnumerable<KeyValuePair<Locale, Translation>> translations) =>
         new(Language, Original, Mode, translations, _turnedOff);
+
+    /// <summary>What a person may write, in as many lines as the original: a phrase of one line stays in one.</summary>
+    private bool IsReadable(string translation) =>
+        WrittenText.IsPlain(translation, hasLines: Original.Value.AsSpan().ContainsAny('\n', '\r', '\t'));
 
     private bool IsMissing(Locale language) =>
         language != Language && !_translations.ContainsKey(language) && !_turnedOff.Contains(language);

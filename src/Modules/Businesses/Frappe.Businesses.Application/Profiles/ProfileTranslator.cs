@@ -28,13 +28,23 @@ internal sealed class ProfileTranslator(
         if (changed.Length == 0)
             return;
 
-        var names = await types.NamesOfAsync([profile.MainType, .. profile.OtherTypes], cancellationToken);
+        IReadOnlyList<LocalizedText>? names = null;
         foreach (var text in changed)
         {
-            // With no language it withdraws what may still wait for a text that is gone, so that nobody pays for it.
-            var missing = profile.Written(text) is { } written ? await MissingAsync(written, cancellationToken) : [];
-            if (missing.Count > 0 || before.Written(text) is not null)
-                Ask(profile, text, (profile.Written(text) ?? before.Written(text))!, missing, names);
+            if (
+                profile.Written(text) is { } written
+                && await MissingAsync(written, cancellationToken) is { Count: > 0 } missing
+            )
+            {
+                names ??= await types.NamesOfAsync([profile.MainType, .. profile.OtherTypes], cancellationToken);
+                Send(profile, text, written.Language, missing, InContext(text, written, names));
+            }
+            else if (before.Written(text) is { } gone)
+            {
+                // With no language it withdraws what may still wait for it, so that nobody pays for it. What it said is
+                // not repeated: it may have been taken away because it should not have been there.
+                Send(profile, text, gone.Language, [], []);
+            }
         }
     }
 
@@ -47,18 +57,13 @@ internal sealed class ProfileTranslator(
         return text.MissingFrom(languages.Value.Select(tag => Locale.Create(tag).Value));
     }
 
-    /// <summary>
-    /// The name of the business is not said: it may be the one of a person, and this goes to somebody else's machine.
-    /// </summary>
-    private void Ask(
+    private void Send(
         Profile profile,
         ProfileText text,
-        TranslatedText written,
+        Locale language,
         IReadOnlyList<Locale> missing,
-        IReadOnlyList<LocalizedText> typeNames
-    )
-    {
-        var (language, names) = (written.Language, typeNames.Select(name => name.For(written.Language)));
+        IReadOnlyList<TextToTranslate> texts
+    ) =>
         sender.Send(
             new TranslateTextsV1(
                 Guid.CreateVersion7(),
@@ -66,15 +71,29 @@ internal sealed class ProfileTranslator(
                 profile.Version,
                 language.Value,
                 [.. missing.Select(one => one.Value)],
-                [
-                    new(
-                        text is ProfileText.Phrase ? "phrase" : "description",
-                        written.Original.Value,
-                        context.KindOf(text).For(language),
-                        [$"{context.TypeOfBusiness.For(language)}: {string.Join(", ", names)}"]
-                    ),
-                ]
+                texts
             )
         );
+
+    /// <summary>
+    /// The name of the business is not said: it may be the one of a person, and this goes to somebody else's machine.
+    /// </summary>
+    private IReadOnlyList<TextToTranslate> InContext(
+        ProfileText text,
+        TranslatedText written,
+        IReadOnlyList<LocalizedText> typeNames
+    )
+    {
+        var language = written.Language;
+        var names = string.Join(", ", typeNames.Select(name => name.For(language)));
+        return
+        [
+            new(
+                text is ProfileText.Phrase ? "phrase" : "description",
+                written.Original.Value,
+                context.KindOf(text).For(language),
+                [$"{context.TypeOfBusiness.For(language)}: {names}"]
+            ),
+        ];
     }
 }

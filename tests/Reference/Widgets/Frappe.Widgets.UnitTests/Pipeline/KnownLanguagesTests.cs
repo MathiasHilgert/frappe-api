@@ -28,18 +28,38 @@ public sealed class KnownLanguagesTests
     [Arguments("es-AR-MX", false)]
     public async Task Language_IsKnown_WhenThePlatformHasIt_OrItIsTheOneOfAnotherCountry(string tag, bool isKnown)
     {
-        await using var services = new ServiceCollection()
+        await using var services = Platform();
+
+        var languages = services.GetRequiredService<IKnownLanguages>();
+
+        await Assert.That(languages.Has(Locale.Create(tag).Value)).IsEqualTo(isKnown);
+    }
+
+    /// <summary>Whoever asks for another gets one of these, so a translation in another is for nobody.</summary>
+    [Test]
+    [Arguments("gn", true)]
+    [Arguments("pt-BR", true)]
+    [Arguments("pt", false)]
+    [Arguments("gn-PY", false)]
+    [Arguments("es", false)]
+    public async Task Language_IsRead_WhenABusinessIsReadInExactlyThatOne(string tag, bool isRead)
+    {
+        await using var services = Platform();
+
+        var languages = services.GetRequiredService<IKnownLanguages>();
+
+        await Assert.That(languages.IsRead(Locale.Create(tag).Value)).IsEqualTo(isRead);
+    }
+
+    private static ServiceProvider Platform() =>
+        new ServiceCollection()
             .AddFrappeTriggers()
             .Configure<LocalizationOptions>(options =>
             {
                 options.Supported.Add("es");
                 options.Supported.Add("es-AR");
                 options.Content.Add("gn");
+                options.Content.Add("pt-BR");
             })
             .BuildServiceProvider();
-
-        var languages = services.GetRequiredService<IKnownLanguages>();
-
-        await Assert.That(languages.Has(Locale.Create(tag).Value)).IsEqualTo(isKnown);
-    }
 }

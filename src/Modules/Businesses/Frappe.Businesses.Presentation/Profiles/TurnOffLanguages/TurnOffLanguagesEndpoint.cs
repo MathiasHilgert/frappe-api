@@ -22,7 +22,7 @@ internal sealed class TurnOffLanguagesEndpoint : IEndpoint
                 ) =>
                 {
                     if (ProfileTextNames.Find(text) is not { } which)
-                        return Result.Failure(ProfileErrors.NoText).ToNoContent();
+                        return Result.Failure(ProfileErrors.UnknownText).ToNoContent();
 
                     var command = request.ToCommand(which);
                     if (command.IsFailure)

@@ -20,7 +20,9 @@ internal sealed class FakeTranslations : ITranslationsFacade, ITextContext, IMes
     public LocalizedText TypeOfBusiness { get; } = FakeBusinessTypes.NameOf("type");
 
     /// <summary>What a handler asks through.</summary>
-    public ProfileTranslator Translator => new(this, this, new FakeBusinessTypes(), this);
+    public ProfileTranslator Translator => new(this, this, Types, this);
+
+    public FakeBusinessTypes Types { get; } = new();
 
     public LocalizedText KindOf(ProfileText text) => FakeBusinessTypes.NameOf(text.ToString());
 

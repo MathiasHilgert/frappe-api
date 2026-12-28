@@ -15,7 +15,10 @@ internal sealed record TurnOffLanguagesRequest(IReadOnlyList<string> TurnedOff)
     public Result<Command> ToCommand(ProfileText which)
     {
         var v = new RequestValidator();
-        var languages = v.Values("turnedOff", TurnedOff, Locale.Create);
+        var languages =
+            TurnedOff?.Count > ProfileErrors.MaxTurnedOff
+                ? v.Field("turnedOff", Result.Failure<IReadOnlyList<Locale>>(ProfileErrors.TooManyLanguages))
+                : v.Values("turnedOff", TurnedOff, Locale.Create);
         return v.Build(() => new Command(which, languages));
     }
 }

@@ -198,6 +198,10 @@ public sealed class EditProfileTests(BusinessesApp app)
             $"SELECT count(*) FROM businesses.outbox_messages WHERE tenant_id = '{business}' AND subject = 'frappe.businesses.business.profile_changed.v1'"
         );
         await Assert.That(published).IsEqualTo(1);
+        var audited = await app.ScalarAsAuditorAsync<long>(
+            $"SELECT count(*) FROM platform.audit_entries WHERE tenant_id = '{business}' AND action = 'businesses.edit_profile'"
+        );
+        await Assert.That(audited).IsEqualTo(1);
     }
 
     [Test]

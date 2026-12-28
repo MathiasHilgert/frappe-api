@@ -18,8 +18,8 @@ internal sealed class WriteProfileTranslationHandler(
 {
     public async ValueTask<Result> Handle(WriteProfileTranslation command, CancellationToken cancellationToken)
     {
-        if (!languages.Has(command.Language))
-            return ProfileErrors.UnknownLanguage;
+        if (!languages.IsRead(command.Language))
+            return ProfileErrors.UnreadLanguage;
 
         if (await profiles.HoldAsync(caller.Business(), cancellationToken) is not { } profile)
             return BusinessErrors.NotFound;

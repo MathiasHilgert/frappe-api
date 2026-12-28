@@ -110,6 +110,9 @@ public sealed class ProfileValueTests
     [Arguments("https://la esquina.com")]
     [Arguments("https://laesquina..com")]
     [Arguments("https:\\\\laesquina.com")]
+    [Arguments("https://laesquina.com/\"onclick=x")]
+    [Arguments("https://laesquina.com/<script")]
+    [Arguments("https://laesquina.com/>")]
     [Arguments("https://la\u202Eesquina.com")]
     [Arguments("https://laesquina.com/\u202Egpj.exe")]
     [Arguments("https://la\u200Desquina.com")]
@@ -187,6 +190,19 @@ public sealed class ProfileValueTests
         await Assert.That(FacebookUser.Create(written).IsSuccess).IsEqualTo(pasted);
         await Assert.That(TikTokUser.Create(written).IsSuccess).IsEqualTo(pasted);
         await Assert.That(XUser.Create(written).IsSuccess).IsEqualTo(pasted);
+    }
+
+    /// <summary>A link to it would open the front page of the network.</summary>
+    [Test]
+    [Arguments(".", false)]
+    [Arguments("..", false)]
+    [Arguments("@...", false)]
+    [Arguments("..a", true)]
+    public async Task DotsAlone_AreNoUser(string written, bool isTaken)
+    {
+        await Assert.That(InstagramUser.Create(written).IsSuccess).IsEqualTo(isTaken);
+        await Assert.That(FacebookUser.Create(written).IsSuccess).IsEqualTo(isTaken);
+        await Assert.That(TikTokUser.Create(written).IsSuccess).IsEqualTo(isTaken);
     }
 
     [Test]

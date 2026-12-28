@@ -35,9 +35,7 @@ public sealed class ProfileTranslationTests(TranslatingApp app)
                 await WaitForAsync(client, business, text, language, text is "phrase" ? _phrase : _description);
         }
 
-        client.DefaultRequestHeaders.AcceptLanguage.Clear();
-        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("fr");
-        var profile = (await client.JsonAsync($"v1/businesses/{business}")).GetProperty("profile");
+        var profile = await ReadInAsync(client, business, "fr");
         await Assert.That(profile.GetProperty("phrase").GetProperty("text").GetString()).IsEqualTo($"FR: {_phrase}");
         await Assert.That(profile.GetProperty("phrase").GetProperty("language").GetString()).IsEqualTo("fr");
     }
@@ -53,6 +51,7 @@ public sealed class ProfileTranslationTests(TranslatingApp app)
         using var off = await client.ChangeAsync(HttpMethod.Put, business, Settings, new { turnedOff = French });
         var turned = await TranslationAsync(client, business, "phrase", "fr");
         var other = await TranslationAsync(client, business, "description", "fr");
+        var read = await ReadInAsync(client, business, "fr");
         using var on = await client.ChangeAsync(
             HttpMethod.Put,
             business,
@@ -62,6 +61,9 @@ public sealed class ProfileTranslationTests(TranslatingApp app)
         var back = await TranslationAsync(client, business, "phrase", "fr");
 
         await Assert.That(off.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await Assert.That(read.GetProperty("phrase").GetProperty("text").GetString()).IsEqualTo(_phrase);
+        await Assert.That(read.GetProperty("phrase").GetProperty("language").GetString()).IsEqualTo("es");
+        await Assert.That(read.GetProperty("description").GetProperty("language").GetString()).IsEqualTo("fr");
         await Assert.That(turned.GetProperty("isTurnedOff").GetBoolean()).IsTrue();
         await Assert.That(other.GetProperty("isTurnedOff").GetBoolean()).IsFalse();
         await Assert.That(back.GetProperty("isTurnedOff").GetBoolean()).IsFalse();
@@ -140,11 +142,13 @@ public sealed class ProfileTranslationTests(TranslatingApp app)
     [Test]
     [Arguments("phrase/translations/es", "{\"text\":\"Otra\"}", "platform.translated_text.same_language")]
     [Arguments("phrase/translations/tlh", "{\"text\":\"Otra\"}", "businesses.profile.unknown_language")]
+    [Arguments("phrase/translations/en-US", "{\"text\":\"Otra\"}", "businesses.profile.unknown_language")]
     [Arguments("phrase/translations/en", "{\"text\":\" \"}", "businesses.phrase.blank")]
     [Arguments("phrase/translation-settings", "{\"turnedOff\":[\"es\"]}", "platform.translated_text.same_language")]
     [Arguments("phrase/translation-settings", "{\"turnedOff\":null}", "platform.request.field_required")]
     [Arguments("phrase/translation-settings", "{\"turnedOff\":[null]}", "platform.locale")]
     [Arguments("phrase/translation-settings", "{\"turnedOff\":[\"tlh\"]}", "businesses.profile.unknown_language")]
+    [Arguments("phrase/translation-settings", "{\"turnedOff\":[\"fr-CA\"]}", "businesses.profile.unknown_language")]
     public async Task WhatMakesNoSense_IsRefused(string path, string body, string code)
     {
         var (client, business) = await OpenAsync();
@@ -162,9 +166,9 @@ public sealed class ProfileTranslationTests(TranslatingApp app)
     }
 
     [Test]
-    [Arguments("profile/motto")]
-    [Arguments("profile/phrase")]
-    public async Task TextThereIsNot_IsNotFound(string path)
+    [Arguments("profile/name", "businesses.profile.unknown_text")]
+    [Arguments("profile/phrase", "businesses.profile.no_text")]
+    public async Task TextThereIsNot_IsNotFound(string path, string code)
     {
         var person = Guid.CreateVersion7();
         var business = await app.NewBusinessAsync(person);
@@ -173,6 +177,27 @@ public sealed class ProfileTranslationTests(TranslatingApp app)
         using var missing = await client.GetAsync(BusinessSteps.At($"v1/businesses/{business}/{path}"));
 
         await Assert.That(missing.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
+        await Assert.That(await missing.ProblemAsync()).Contains(code);
+    }
+
+    [Test]
+    public async Task ListLongerThanThereAreLanguages_IsOneMistake()
+    {
+        var (client, business) = await OpenAsync();
+        using var _ = client;
+
+        using var refused = await client.ChangeAsync(
+            HttpMethod.Put,
+            business,
+            Settings,
+            new { turnedOff = Enumerable.Repeat("xx-nope", 51) }
+        );
+
+        using var problem = JsonDocument.Parse(await refused.Content.ReadAsStringAsync());
+        var mistake = problem.RootElement.GetProperty("errors").EnumerateArray().Single();
+        await Assert.That(refused.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert.That(mistake.GetProperty("field").GetString()).IsEqualTo("turnedOff");
+        await Assert.That(mistake.GetProperty("code").GetString()).IsEqualTo("businesses.profile.too_many_languages");
     }
 
     /// <summary>The name of a business may be the one of a person: it does not go to the provider.</summary>
@@ -191,6 +216,15 @@ public sealed class ProfileTranslationTests(TranslatingApp app)
         await Assert.That(context).Contains("Frase corta que un negocio gastronómico muestra debajo de su nombre");
         await Assert.That(context).Contains("Tipo de negocio: Restaurante, Bar");
         await Assert.That(context).DoesNotContain("La Esquina");
+    }
+
+    /// <summary>The profile, for whoever reads that language.</summary>
+    private static async Task<JsonElement> ReadInAsync(HttpClient client, Guid business, string language)
+    {
+        using HttpRequestMessage request = new(HttpMethod.Get, BusinessSteps.At($"v1/businesses/{business}"));
+        request.Headers.AcceptLanguage.ParseAdd(language);
+        using var response = await client.SendAsync(request);
+        return (await response.JsonAsync()).GetProperty("profile");
     }
 
     private static async Task<JsonElement> TranslationAsync(

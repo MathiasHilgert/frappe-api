@@ -27,7 +27,7 @@ internal sealed partial record TikTokUser : IValueObject<string>
     public static TikTokUser FromStorage(string value) => new(value);
 
     [GeneratedRegex(
-        @"^[A-Za-z0-9._]{1,24}\z",
+        @"^(?!\.+\z)[A-Za-z0-9._]{1,24}\z",
         RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture,
         matchTimeoutMilliseconds: 1000
     )]

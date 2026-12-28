@@ -27,7 +27,7 @@ internal sealed partial record FacebookUser : IValueObject<string>
     public static FacebookUser FromStorage(string value) => new(value);
 
     [GeneratedRegex(
-        @"^[A-Za-z0-9.\-]{1,75}\z",
+        @"^(?!\.+\z)[A-Za-z0-9.\-]{1,75}\z",
         RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture,
         matchTimeoutMilliseconds: 1000
     )]

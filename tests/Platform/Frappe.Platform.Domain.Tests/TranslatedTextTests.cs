@@ -238,12 +238,39 @@ public sealed class TranslatedTextTests
     }
 
     [Test]
-    public async Task RegionTurnedOff_ReadsTheMoreGeneralLanguage()
+    public async Task RegionTurnedOff_ReadsTheOriginal_AndTheOtherOneIsNotTouched()
     {
         var brazil = Locale.Create("pt-BR").Value;
         var text = ByMachine(ByMachine(Write("Entrada"), Portuguese, "Entrada PT"), brazil, "Entrada BR");
 
-        await Assert.That(Off(text, brazil).For(brazil)).IsEqualTo("Entrada PT");
+        // Whoever turns Brazil off does not want Portugal's shown there instead.
+        await Assert.That(Off(text, brazil).For(brazil)).IsEqualTo("Entrada");
+        await Assert.That(Off(text, brazil).For(Portuguese)).IsEqualTo("Entrada PT");
+        await Assert.That(Off(text, Portuguese).For(brazil)).IsEqualTo("Entrada BR");
+        await Assert.That(Off(text, Portuguese).For(Locale.Create("pt-AO").Value)).IsEqualTo("Entrada");
+    }
+
+    /// <summary>Whoever reads it sees it where a person writes: it follows the same rules.</summary>
+    [Test]
+    [Arguments("Entrada", "Star\u202Eter", false)]
+    [Arguments("Entrada", "Star\nter", false)]
+    [Arguments("Entrada", "\u200D", false)]
+    [Arguments("Entrada\nFría", "Cold\nstarter", true)]
+    [Arguments("Entrada", "Entr\u00E9e\u00A0!", true)]
+    public async Task WhatAMachineAnswers_IsTaken_OnlyWhenAPersonCouldHaveWrittenIt(
+        string original,
+        string answer,
+        bool isTaken
+    )
+    {
+        var text = Write(original);
+
+        await Assert
+            .That(text.Accept(English, answer, text.Fingerprint).Translations.ContainsKey(English))
+            .IsEqualTo(isTaken);
+        await Assert
+            .That(text.AcceptAsked(English, answer, text.Fingerprint).Translations.ContainsKey(English))
+            .IsEqualTo(isTaken);
     }
 
     [Test]

@@ -24,7 +24,7 @@ internal sealed class GetProfileTextEndpoint : IEndpoint
             ) =>
             {
                 if (ProfileTextNames.Find(text) is not { } which)
-                    return Result.Failure<ProfileTextResponse>(ProfileErrors.NoText).ToOk();
+                    return Result.Failure<ProfileTextResponse>(ProfileErrors.UnknownText).ToOk();
 
                 var result = await handler.Handle(new Query(which), cancellationToken);
                 if (result.IsSuccess)

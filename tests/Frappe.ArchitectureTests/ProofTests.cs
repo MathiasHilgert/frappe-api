@@ -84,7 +84,7 @@ public sealed partial class ProofTests
     private static partial Regex Rule();
 
     [GeneratedRegex(
-        "\\[Test\\][^{;]*?public (static )?(async )?Task (?<name>\\w+)\\(",
+        "\\[Test\\]((?!public )[\\s\\S])*?public (static )?(async )?Task (?<name>\\w+)\\(",
         RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture,
         1000
     )]

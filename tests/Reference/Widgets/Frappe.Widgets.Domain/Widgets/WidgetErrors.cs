@@ -12,6 +12,8 @@ internal static class WidgetErrors
     public const string NoDescriptionCode = "widgets.widget.no_description";
     public const string DescriptionIsOriginalCode = "widgets.widget.description_is_original";
 
+    public const string LanguageNobodyReadsCode = "widgets.widget.language_nobody_reads";
+
     public const string CalibrationRunningCode = "widgets.widget.calibration_running";
     public const string CalibrationNotRunningCode = "widgets.widget.calibration_not_running";
 
@@ -28,6 +30,10 @@ internal static class WidgetErrors
         PhotoNotUploadedCode,
         "The photo has not been uploaded yet."
     );
+
+    public static readonly Error LanguageNobodyReads = Error.Validation([
+        new FieldError("language", LanguageNobodyReadsCode, "Nobody reads a description in this language."),
+    ]);
 
     public static readonly Error NoParts = Error.BusinessRule(NoPartsCode, "A widget needs at least one part.");
 
