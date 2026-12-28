@@ -2,7 +2,7 @@
   "name": "frappe-pictures",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24" },
+  "engines": { "node": ">=26" },
   "scripts": {
     "start": "node simulator.js",
     "test": "node --test"
