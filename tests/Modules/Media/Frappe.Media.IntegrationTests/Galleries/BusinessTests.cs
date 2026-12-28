@@ -161,11 +161,13 @@ public sealed class BusinessTests(MediaApp app)
         });
         await CloseAsync(tenant, version: 2);
         await isLate.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        // The job that deletes pictures may have looked at this business too, and what it asked for is handled already.
         await app.ExecuteAsOwnerAsync(
             $"""
             INSERT INTO media.inbox_messages (consumer, message_id, tenant_id, processed_at)
             SELECT 'media-GalleryChangedSubscriber', id::text, tenant_id, now() FROM media.outbox_messages
             WHERE tenant_id = '{tenant}' AND subject = 'frappe.media._internal.gallery.changed'
+            ON CONFLICT DO NOTHING
             """
         );
         await ReopenAsync(tenant, version: 3);

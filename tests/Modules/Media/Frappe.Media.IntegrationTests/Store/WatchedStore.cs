@@ -40,6 +40,9 @@ internal sealed class WatchedStore(S3PictureStore store, ICurrentPrincipal princ
     /// <summary>What the tests of one host asked for.</summary>
     internal sealed class Moments
     {
+        /// <summary>A test that fails halfway tells nobody to go on, and a host waits for its messages before it stops.</summary>
+        private static readonly TimeSpan Longest = TimeSpan.FromMinutes(1);
+
         private readonly ConcurrentDictionary<Guid, Func<Task>> _afterShowing = new();
 
         private readonly ConcurrentDictionary<TenantId, Func<Task>> _beforeHiding = new();
@@ -51,9 +54,9 @@ internal sealed class WatchedStore(S3PictureStore store, ICurrentPrincipal princ
         public void BeforeHiding(TenantId tenant, Func<Task> work) => _beforeHiding[tenant] = work;
 
         internal Task PassHidingAsync(TenantId tenant) =>
-            _beforeHiding.TryRemove(tenant, out var work) ? work() : Task.CompletedTask;
+            _beforeHiding.TryRemove(tenant, out var work) ? work().WaitAsync(Longest) : Task.CompletedTask;
 
         internal Task PassAsync(PictureId picture) =>
-            _afterShowing.TryRemove(picture.Value, out var work) ? work() : Task.CompletedTask;
+            _afterShowing.TryRemove(picture.Value, out var work) ? work().WaitAsync(Longest) : Task.CompletedTask;
     }
 }
