@@ -17,7 +17,8 @@ public interface IMessageSender
 
     /// <summary>
     /// Sends one to a tenant from work of none: a global job reads what is due and tells each tenant, which does its own
-    /// part in a unit of work of its own. Only the platform itself may name a tenant this way, and only outside of any.
+    /// part in a unit of work of its own. Only the platform itself may name a tenant this way, outside of any, and never in work that
+    /// a person started, however many messages ago.
     /// </summary>
     /// <param name="tenant">The tenant it is handled in.</param>
     /// <param name="message">The message. It is handled in the language of the tenant.</param>

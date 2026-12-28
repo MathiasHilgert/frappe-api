@@ -66,12 +66,45 @@ public sealed class MessageToATenantTests
         await Assert.That(failure!.Message).Contains(nameof(EndRideV1)).And.Contains("by name");
     }
 
-    private static List<OutboxEntry> Compose(PrincipalKind kind, TenantId? tenant, Action<IMessageSender> send)
+    /// <summary>The platform runs a message somebody's request sent, and that person may have chosen what is in it.</summary>
+    [Test]
+    public async Task Tenant_IsNeverNamed_InWorkAPersonStarted_HoweverManyMessagesAgo()
+    {
+        var failure = await Assert
+            .That(() =>
+                Compose(
+                    PrincipalKind.System,
+                    tenant: null,
+                    messages => messages.SendTo(First, new EndRideV1(Guid.CreateVersion7())),
+                    SpanishWork.Ana
+                )
+            )
+            .Throws<InvalidOperationException>();
+
+        await Assert.That(failure!.Message).Contains(nameof(EndRideV1)).And.Contains("a person started");
+    }
+
+    [Test]
+    public async Task Tenant_WithNoId_IsRefused() =>
+        await Assert
+            .That(() =>
+                Compose(PrincipalKind.System, tenant: null, messages =>
+                    messages.SendTo(default, new EndRideV1(Guid.CreateVersion7()))
+                )
+            )
+            .Throws<ArgumentException>();
+
+    private static List<OutboxEntry> Compose(
+        PrincipalKind kind,
+        TenantId? tenant,
+        Action<IMessageSender> send,
+        ActorReference? initiator = null
+    )
     {
         MessageCatalog catalog = new([new ModuleDescriptor("platform", [typeof(MessageToATenantTests).Assembly])]);
         PendingMessages messages = new(catalog);
         using var services = new ServiceCollection()
-            .AddSingleton<ITriggerContext>(new SpanishWork())
+            .AddSingleton<ITriggerContext>(new SpanishWork { Initiator = initiator })
             .AddSingleton<ICurrentPrincipal>(new Caller(kind, tenant))
             .AddSingleton(messages)
             .BuildServiceProvider();

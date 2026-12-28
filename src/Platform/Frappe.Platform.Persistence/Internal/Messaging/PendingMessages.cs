@@ -38,6 +38,9 @@ internal sealed class PendingMessages(MessageCatalog catalog) : IMessageSender, 
     public void SendTo<TMessage>(TenantId tenant, TMessage message)
         where TMessage : class
     {
+        if (tenant.Value == Guid.Empty)
+            throw new ArgumentException("A tenant has an id.", nameof(tenant));
+
         Send(message);
         _sent[^1] = _sent[^1] with { Tenant = tenant };
     }

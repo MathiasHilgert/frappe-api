@@ -114,6 +114,8 @@ internal sealed class OutboxComposer(MessageCatalog catalog, TimeProvider time)
     /// <summary>
     /// A message sent goes to the tenant of its work, or to the one it names. Naming one is entering it: whoever is in a
     /// tenant stays there, and nobody who came with a session chooses one here, since nothing would check that it is theirs.
+    /// What a person started goes on being of that person however many messages later: the platform runs those, and the
+    /// person may have chosen what they carry.
     /// </summary>
     private static void RefuseATenantItMayNotName(IServiceProvider scope, PendingMessages.Sent sent, TenantId? tenant)
     {
@@ -141,6 +143,13 @@ internal sealed class OutboxComposer(MessageCatalog catalog, TimeProvider time)
         {
             throw new InvalidOperationException(
                 $"{name} was sent to a tenant by name: only the platform itself does it, in work that belongs to no tenant, such as a global job."
+            );
+        }
+
+        if (scope.GetRequiredService<ITriggerContext>().Initiator is { Type: Actor.PersonType })
+        {
+            throw new InvalidOperationException(
+                $"{name} was sent to a tenant by name in work a person started: nothing says that the tenant is theirs. A route enters it with WorksInFoundTenant."
             );
         }
     }

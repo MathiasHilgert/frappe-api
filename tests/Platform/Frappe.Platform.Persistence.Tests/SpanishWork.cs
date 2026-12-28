@@ -4,7 +4,7 @@ using Frappe.Platform.Triggers;
 
 namespace Frappe.Platform.Persistence.Tests;
 
-/// <summary>A run that Ana started, in Spanish.</summary>
+/// <summary>A run in Spanish, that Ana started unless a test says otherwise.</summary>
 internal sealed class SpanishWork : ITriggerContext
 {
     public static readonly Locale Spanish = Locale.Create("es").Value;
@@ -31,5 +31,5 @@ internal sealed class SpanishWork : ITriggerContext
 
     public Guid? OperationId => null;
 
-    public ActorReference? Initiator => Ana;
+    public ActorReference? Initiator { get; init; } = Ana;
 }
