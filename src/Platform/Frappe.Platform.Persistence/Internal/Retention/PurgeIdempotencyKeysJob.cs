@@ -6,7 +6,7 @@ namespace Frappe.Platform.Persistence.Internal.Retention;
 
 /// <summary>
 /// Deletes idempotency keys that expired. They hold responses, so they stay under row-level security and the job
-/// visits each active tenant in a transaction of its own.
+/// visits each tenant in a transaction of its own: one that closed keeps its last ones otherwise.
 /// </summary>
 [Schedule("0 40 * * * ?"), Global]
 internal sealed class PurgeIdempotencyKeysJob(ITenantDirectory tenants, ExpiredRows expired) : IJob
@@ -19,7 +19,7 @@ internal sealed class PurgeIdempotencyKeysJob(ITenantDirectory tenants, ExpiredR
         TenantId? last = null;
         while (true)
         {
-            var page = await tenants.ListActiveAsync(last, PageSize, cancellationToken);
+            var page = await tenants.ListKeptAsync(last, PageSize, cancellationToken);
             foreach (var tenant in page)
             {
                 await expired.DeleteAsync(

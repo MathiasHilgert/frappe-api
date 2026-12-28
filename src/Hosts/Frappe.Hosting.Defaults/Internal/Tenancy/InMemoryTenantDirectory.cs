@@ -27,22 +27,30 @@ internal sealed class InMemoryTenantDirectory : ITenantDirectory
         TenantId? after,
         int limit,
         CancellationToken cancellationToken
-    )
-    {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
-        IReadOnlyList<TenantId> page =
-        [
-            .. _tenants
-                .Where(tenant => tenant.Value && (after is not { } last || tenant.Key.CompareTo(last.Value) > 0))
-                .Take(limit)
-                .Select(tenant => new TenantId(tenant.Key)),
-        ];
-        return Task.FromResult(page);
-    }
+    ) => Task.FromResult(PageOf(isActiveOnly: true, after, limit));
+
+    public Task<IReadOnlyList<TenantId>> ListKeptAsync(
+        TenantId? after,
+        int limit,
+        CancellationToken cancellationToken
+    ) => Task.FromResult(PageOf(isActiveOnly: false, after, limit));
 
     public Task<bool> ExistsAsync(TenantId tenantId, CancellationToken cancellationToken) =>
         Task.FromResult(_tenants.ContainsKey(tenantId.Value));
 
     public Task<bool> IsActiveAsync(TenantId tenantId, CancellationToken cancellationToken) =>
         Task.FromResult(_tenants.TryGetValue(tenantId.Value, out var active) && active);
+
+    private IReadOnlyList<TenantId> PageOf(bool isActiveOnly, TenantId? after, int limit)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
+        return
+        [
+            .. _tenants
+                .Where(tenant => tenant.Value || !isActiveOnly)
+                .Where(tenant => after is not { } last || tenant.Key.CompareTo(last.Value) > 0)
+                .Take(limit)
+                .Select(tenant => new TenantId(tenant.Key)),
+        ];
+    }
 }
