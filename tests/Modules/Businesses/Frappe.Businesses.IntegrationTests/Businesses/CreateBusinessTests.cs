@@ -78,6 +78,41 @@ public sealed class CreateBusinessTests(BusinessesApp app)
         await Assert.That(await BusinessesAsync()).IsEqualTo(1);
     }
 
+    /// <summary>
+    /// Whoever asks for no language is answered in the one of the business, also by the request it is born in: before there
+    /// was one, nobody could look it up.
+    /// </summary>
+    [Test]
+    [Arguments(null, "es")]
+    [Arguments("pt-BR", "pt-BR")]
+    public async Task BusinessOfAnotherLanguage_IsAnsweredTheSame_WhenItIsCreated_Repeated_AndRead(
+        string? asked,
+        string answered
+    )
+    {
+        using var client = app.Person(_person);
+        if (asked is not null)
+            client.DefaultRequestHeaders.AcceptLanguage.ParseAdd(asked);
+
+        var body = new
+        {
+            name = "Noche",
+            mainType = "restaurant",
+            language = "es",
+        };
+        var key = Guid.CreateVersion7();
+
+        using var created = await client.CreateAsync(body, key);
+        using var again = await client.CreateAsync(body, key);
+        using var read = await client.GetAsync(created.Headers.Location);
+
+        var said = await created.JsonAsync();
+        await Assert.That(created.Content.Headers.ContentLanguage).IsEquivalentTo([answered]);
+        await Assert.That(again.Content.Headers.ContentLanguage).IsEquivalentTo([answered]);
+        await Assert.That((await again.JsonAsync()).ToString()).IsEqualTo(said.ToString());
+        await Assert.That((await read.JsonAsync()).ToString()).IsEqualTo(said.ToString());
+    }
+
     [Test]
     public async Task KeyOfAnotherRequest_IsRefused_AndTheSameKeyOfAnotherPerson_IsNot()
     {

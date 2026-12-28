@@ -90,6 +90,7 @@ internal static class EndpointTrigger
             RequestKey = plan.IsGlobal ? key : null,
             Locale = locale.Current,
             Reader = locale.Reader,
+            TakenByDefault = locale.TakenByDefault,
         };
         var outcome = await RunInPipelineAsync(plan, context, next, invocation);
         var result = Respond(http, outcome);

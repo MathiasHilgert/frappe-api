@@ -18,8 +18,11 @@ public sealed class LocaleResolver(ITenantLocales tenants, IOptions<Localization
     public async ValueTask<SettledLocales> DefaultsOfAsync(TenantId? tenant, CancellationToken cancellationToken)
     {
         var written = tenant is { } known ? await tenants.DefaultOfAsync(known, cancellationToken) : null;
-        return new(SpokenFor(written) ?? Default, written ?? Default);
+        return DefaultsFor(written);
     }
+
+    /// <summary>The languages of a run in a tenant that writes in that one, or in none.</summary>
+    internal SettledLocales DefaultsFor(Locale? written) => new(SpokenFor(written) ?? Default, written ?? Default);
 
     /// <summary>The closest one the system speaks: whoever writes in the Spanish of Chile is spoken to in Spanish.</summary>
     private Locale? SpokenFor(Locale? written)

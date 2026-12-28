@@ -12,6 +12,11 @@ internal sealed class RequestLocale(Locale? negotiated, Locale? reader, Locale f
     /// <summary>The locale the caller reads what a business writes in: one they asked for, or the one of the tenant.</summary>
     public Locale? Reader { get; private set; } = reader;
 
+    /// <summary>What the caller did not ask for.</summary>
+    public LocaleDefaults TakenByDefault { get; } =
+        (negotiated is null ? LocaleDefaults.System : LocaleDefaults.None)
+        | (reader is null ? LocaleDefaults.Reader : LocaleDefaults.None);
+
     /// <summary>The locale the response is written in.</summary>
     public Locale Current { get; private set; } = negotiated ?? fallback;
 
