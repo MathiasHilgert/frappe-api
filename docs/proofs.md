@@ -127,6 +127,9 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | A text its business wants as it was written is the same in every language, and loses no translation by it | `TranslatedTextTests.For_AnOriginalText_IsTheSameInEveryLanguage`, `DescriptionTests.OriginalText_IsReadTheSameInEveryLanguage_AndLosesNothingByIt` |
 | What is stored of a translated text keeps its format, and its fingerprint never changes | `TranslatedTextConverterTests`, `TranslatedTextTests.Fingerprint_NeverChanges_BecauseItIsStored` |
 | A context maps only its own schema | `PersistenceModelTests.EveryTable_LivesInTheModuleSchema` |
+| No foreign key goes from one schema to another | `SchemaTests.NoForeignKey_GoesFromOneSchemaToAnother`, `SchemaTests.ForeignKeyThatDoes_IsFound` |
+| No module queries the schema of another | `SchemaTests.NoModule_CarriesSqlOfAnotherSchema`, `SchemaTests.SchemaOfAnother_IsFound_WhereverSqlNamesIt`, `StatementTests.ModuleThatQueriesTheSchemaOfAnother_FailsWhateverTestRunsIt` |
+| What a route asks the database is counted, without what others do at once, and a table read whole is seen | `StatementTests` |
 | Query services never track, and query handlers use no repository | `FRAPPE1017`, `BuildingBlockReferenceTests.QueryHandlers_Never_UseRepositories` |
 | Modules never touch a cache library | `AdapterTests.Library_IsReferencedOnlyByItsAdapter` |
 | A cache key names its tenant, or says it is global | `CacheKeysTests.WorkWithNoTenant_HasNoKeys`, `CacheKeysTests.GlobalKey_IsTheSame_InEveryTenantAndInNone` |

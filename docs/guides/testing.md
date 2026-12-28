@@ -11,6 +11,7 @@ Write the test of the rule first, against the aggregate. Then one test per bound
 | Does no other tenant see it? | Integration, one per aggregate | `app.ScalarAsRuntimeAsync` |
 | Is a repeated message handled once? | Integration | `app.Broker.PublishAsync` |
 | Does a job reach every tenant? | Integration | The module's `JobsApp` |
+| Does a route ask the database no more than it needs, and by an index? | Integration | `StatementRecorder`, `app.ReadsOfAsync` |
 
 Integration tests run on real PostgreSQL and NATS in containers: Docker must be running.
 
@@ -28,6 +29,28 @@ dotnet test --project tests/Modules/Orders/Frappe.Orders.UnitTests
 - Wait with `FrappeApp.WaitUntilAsync`. Never sleep.
 - Never retry a flaky test: [quarantine it](pull-requests.md#a-flaky-test) with an issue.
 - Fakes are written by hand. There is no mocking library, no in-memory database and no SQLite.
+
+## What a route costs
+
+`StatementRecorder` holds what the modules ask the database while it lives. A test that says the number notices the
+query inside a loop that nobody saw in the review:
+
+```csharp
+using var recorder = new StatementRecorder();
+using var response = await client.GetAsync(new Uri($"widgets/{id.Value}", UriKind.Relative));
+
+await Assert.That(recorder.Statements).Count().IsEqualTo(1);
+
+var reads = await app.ReadsOfAsync(tenant, recorder.Statements.Single());
+await Assert.That(reads.Where(read => read.IsWhole)).IsEmpty();
+```
+
+- Arrange before the recorder exists, or call `Clear()`.
+- One save is one statement, whatever rows it writes. The session, the tenant, the idempotency, the audit and the outbox
+  are of the platform, and are not counted.
+- `IsWhole` says that PostgreSQL reads the whole table because no index helps. It knows nothing of the time a query
+  takes.
+- Every fixture refuses a statement that names the schema of another module, in whatever test sends it.
 
 ## Snapshots
 
