@@ -25,7 +25,7 @@ internal sealed class OwnershipTransferOfferedComposer(
 
         if (
             found.Value is not { } mail
-            || mail.Business.OfferTo(new(notification.PersonId), time.GetUtcNow()) is not { } offer
+            || mail.Business.Offer(new(notification.OfferId), time.GetUtcNow()) is not { } offer
         )
             return Result.Of<Notification?>(null);
 

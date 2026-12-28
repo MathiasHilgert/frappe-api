@@ -16,7 +16,7 @@ partial class BusinessesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228093446_Logo";
+    public override string LastMigrationId => "20261228152750_TransferOfferIdCheck";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -88,6 +88,10 @@ partial class BusinessesDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("transfer_offer_expires_at");
 
+                b.Property<Guid?>("TransferOfferId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("transfer_offer_id");
+
                 b.Property<Guid?>("TransferOfferedTo")
                     .HasColumnType("uuid")
                     .HasColumnName("transfer_offered_to");
@@ -123,6 +127,8 @@ partial class BusinessesDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("ck_businesses_suspension", "(suspended_at IS NULL) = (suspension_reason IS NULL)");
 
                         t.HasCheckConstraint("ck_businesses_transfer_offer", "(transfer_offered_to IS NULL) = (transfer_offer_expires_at IS NULL)");
+
+                        t.HasCheckConstraint("ck_businesses_transfer_offer_id", "(transfer_offer_id IS NULL) = (transfer_offered_to IS NULL)");
                     });
 
                 b.HasAnnotation("Frappe:GlobalAccess", "Private");

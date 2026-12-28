@@ -19,7 +19,7 @@ internal sealed record MailedBusiness(
     byte[]? Logo
 )
 {
-    /// <summary>The offer that waits for that person, if there is one.</summary>
-    public OwnershipTransferOffer? OfferTo(PersonId person, DateTimeOffset now) =>
-        TransferOffer is { } offer && offer.PersonId == person && offer.WaitsAt(now) ? offer : null;
+    /// <summary>That offer, if it still waits. Another one, also to the same person, has mails of its own.</summary>
+    public OwnershipTransferOffer? Offer(OwnershipTransferOfferId id, DateTimeOffset now) =>
+        TransferOffer is { } offer && offer.Id == id && offer.WaitsAt(now) ? offer : null;
 }

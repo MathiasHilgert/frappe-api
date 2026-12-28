@@ -32,7 +32,10 @@ internal sealed class Business : AggregateRoot<BusinessId>
 
     /// <summary>The owner it is offered to, if any. There is one offer at a time.</summary>
     public OwnershipTransferOffer? TransferOffer =>
-        OwnershipTransferOffer.Of(TransferOfferedTo, TransferOfferExpiresAt);
+        OwnershipTransferOffer.Of(TransferOfferId, TransferOfferedTo, TransferOfferExpiresAt);
+
+    [NotAudited("It tells an offer from the next one. Whom it was made to, and until when, is audited.")]
+    public OwnershipTransferOfferId? TransferOfferId { get; private set; }
 
     /// <summary>Whom it is offered to. <see cref="TransferOffer"/> as its row keeps it, with what comes next.</summary>
     public PersonId? TransferOfferedTo { get; private set; }
@@ -210,9 +213,9 @@ internal sealed class Business : AggregateRoot<BusinessId>
         if (TransferOffer is not null)
             return OwnershipTransferErrors.AlreadyOpen;
 
-        OwnershipTransferOffer offer = new(person, now + OwnershipTransferOffer.Lasts);
+        OwnershipTransferOffer offer = new(OwnershipTransferOfferId.New(), person, now + OwnershipTransferOffer.Lasts);
         Keep(offer);
-        Raise(new OwnershipTransferOffered(Id, by, person, now, offer.ExpiresAt));
+        Raise(new OwnershipTransferOffered(Id, offer.Id, by, person, now, offer.ExpiresAt));
         return offer;
     }
 
@@ -252,7 +255,7 @@ internal sealed class Business : AggregateRoot<BusinessId>
             return refused;
 
         Keep(offer: null);
-        Raise(new OwnershipTransferDeclined(Id, person, now));
+        Raise(new OwnershipTransferDeclined(Id, PrimaryOwnerId!.Value, person, now));
         return Result.Success;
     }
 
@@ -500,7 +503,7 @@ internal sealed class Business : AggregateRoot<BusinessId>
     }
 
     private void Keep(OwnershipTransferOffer? offer) =>
-        (TransferOfferedTo, TransferOfferExpiresAt) = (offer?.PersonId, offer?.ExpiresAt);
+        (TransferOfferId, TransferOfferedTo, TransferOfferExpiresAt) = (offer?.Id, offer?.PersonId, offer?.ExpiresAt);
 
     /// <summary>The offer of the business and the invitations. Nobody has to answer them any more.</summary>
     private void CancelWhatWaits(DateTimeOffset now)

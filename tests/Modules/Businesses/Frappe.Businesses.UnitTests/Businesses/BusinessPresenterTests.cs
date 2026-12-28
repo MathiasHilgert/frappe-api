@@ -73,7 +73,7 @@ public sealed class BusinessPresenterTests
             new(
                 new(ClosedAt: null, ClosesOn: null, SuspendedAt: null, ArchivedAt: null, ErasedAt: null),
                 OwnerRole.Owner,
-                new(person, BusinessBuilder.Now),
+                new(OwnershipTransferOfferId.New(), person, BusinessBuilder.Now),
                 isTheirs,
                 BusinessBuilder.Profile(BusinessId.New()),
                 FakeBusinessTypes.Names

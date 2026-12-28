@@ -7,5 +7,5 @@ internal sealed class OwnershipTransferOfferSentNotificationPublisher
     : IPublisher<OwnershipTransferOffered, OwnershipTransferOfferSentNotification>
 {
     public OwnershipTransferOfferSentNotification Map(OwnershipTransferOffered domainEvent) =>
-        new(domainEvent.OfferedBy.Value, domainEvent.PersonId.Value);
+        new(domainEvent.OfferId.Value, domainEvent.OfferedBy.Value, domainEvent.PersonId.Value);
 }
