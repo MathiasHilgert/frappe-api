@@ -1855,7 +1855,8 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412.",
+            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "required": true,
             "schema": {
               "type": "string"
             }
@@ -1927,6 +1928,16 @@
           },
           "412": {
             "description": "Precondition Failed",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {

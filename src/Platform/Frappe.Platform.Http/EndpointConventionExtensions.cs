@@ -14,7 +14,19 @@ public static class EndpointConventionExtensions
     /// </summary>
     public static TBuilder WithIfMatch<TBuilder>(this TBuilder builder)
         where TBuilder : IEndpointConventionBuilder =>
-        builder.WithMetadata(IfMatchMetadata.Instance, ProblemBody.Response(StatusCodes.Status412PreconditionFailed));
+        builder.WithMetadata(IfMatchMetadata.Optional, ProblemBody.Response(StatusCodes.Status412PreconditionFailed));
+
+    /// <summary>
+    /// The endpoint replaces what several people edit, so it takes <c>If-Match</c> as <see cref="WithIfMatch"/> does and
+    /// answers 428 without it: forgetting it would erase the work of another in silence.
+    /// </summary>
+    public static TBuilder RequireIfMatch<TBuilder>(this TBuilder builder)
+        where TBuilder : IEndpointConventionBuilder =>
+        builder.WithMetadata(
+            IfMatchMetadata.Required,
+            ProblemBody.Response(StatusCodes.Status412PreconditionFailed),
+            ProblemBody.Response(StatusCodes.Status428PreconditionRequired)
+        );
 
     /// <summary>
     /// The endpoint creates or charges: a request repeated with the same <c>Idempotency-Key</c> has one effect and

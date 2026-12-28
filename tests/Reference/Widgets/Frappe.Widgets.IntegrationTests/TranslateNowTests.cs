@@ -48,10 +48,7 @@ public sealed class TranslateNowTests(WidgetsApp app)
         var text = Text();
         var (client, id) = await DescribedAsync(text);
         using var _ = client;
-        using var written = await client.PutAsJsonAsync(
-            Route(id, "description/translations/en"),
-            new { text = "By hand" }
-        );
+        using var written = await client.WriteTranslationAsync(id, "en", "By hand");
 
         using var first = await PressAsync(client, id);
         using var second = await PressAsync(client, id);

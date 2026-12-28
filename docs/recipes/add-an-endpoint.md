@@ -21,7 +21,9 @@ delete the old ones first.
   `[System]` one is refused.
 - A delicate change adds `[StepUp]` to the message: the person must have proven who they are in the last five minutes. Otherwise the
   platform answers 403 with `platform.request.reauthentication_required`, and changes nothing.
-- What creates requires an `Idempotency-Key`; what changes one aggregate takes an `If-Match`.
+- What creates requires an `Idempotency-Key`; what changes one aggregate takes an `If-Match`. What replaces a text or a form that
+  several people edit requires it, with `RequireIfMatch()`: without it the answer is 428, and nobody erases the work of
+  another in silence.
 - The request reports every invalid field at once, through `RequestValidator`.
 - The endpoint holds no rule and opens no transaction.
 

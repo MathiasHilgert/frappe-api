@@ -33,10 +33,7 @@ public sealed class TranslateOnItsOwnTests(WidgetsApp app)
         string[] texts = [Text(), Text(), Text()];
         var (client, tenant, id) = await DescribedAsync(texts[0]);
         using var _ = client;
-        using var written = await client.PutAsJsonAsync(
-            Route(id, "description/translations/en"),
-            new { text = "By hand" }
-        );
+        using var written = await client.WriteTranslationAsync(id, "en", "By hand");
         using var second = await DescribeAsync(client, id, texts[1], "automatic");
         using var third = await DescribeAsync(client, id, texts[2], "automatic");
         await WaitForRequestAsync(tenant, texts[2]);
@@ -123,10 +120,7 @@ public sealed class TranslateOnItsOwnTests(WidgetsApp app)
         using var _ = client;
         await FireAsync(tenant);
         await WaitForAsync(client, id, 6);
-        using var written = await client.PutAsJsonAsync(
-            Route(id, "description/translations/en"),
-            new { text = "By hand" }
-        );
+        using var written = await client.WriteTranslationAsync(id, "en", "By hand");
 
         using var deleted = await client.DeleteAsync(Route(id, "description/translations/en"));
         await FireAsync(tenant);
