@@ -165,9 +165,6 @@
   <data name="field.profile.logo_refusal" xml:space="preserve">
     <value>Por qué se rechazó el logo</value>
   </data>
-  <data name="field.profile.logo_revision" xml:space="preserve">
-    <value>Número de la elección del logo</value>
-  </data>
   <data name="field.profile.logo_small_url" xml:space="preserve">
     <value>Dirección del logo chico</value>
   </data>

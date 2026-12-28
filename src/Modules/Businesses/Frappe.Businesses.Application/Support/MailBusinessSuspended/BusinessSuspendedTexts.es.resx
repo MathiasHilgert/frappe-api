@@ -34,6 +34,6 @@
     <value>Escribir a soporte</value>
   </data>
   <data name="Footer" xml:space="preserve">
-    <value>Las invitaciones y el traspaso que esperaban respuesta se cancelaron. No se perdió nada más.</value>
+    <value>Si había invitaciones o un traspaso esperando respuesta, se cancelaron. No se perdió nada más.</value>
   </data>
 </root>

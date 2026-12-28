@@ -85,7 +85,8 @@ public sealed class SupportMailTests
     [Arguments(
         "en",
         "You are in charge of La Esquina",
-        "Somebody else used your account",
+        "Somebody else used your account. Anyone they let in is out",
+        "Whatever else they changed is still changed.",
         "You are no longer part of La Esquina",
         "Support undid some changes that Juana Pérez did not make",
         "Juana Pérez is in charge of La Esquina again",
@@ -94,7 +95,8 @@ public sealed class SupportMailTests
     [Arguments(
         "es",
         "La Esquina está a tu cargo",
-        "Alguien más usó tu cuenta, y deshicimos lo que hizo aquí",
+        "Alguien más usó tu cuenta. Quien haya entrado por eso ya no es dueño",
+        "Si cambió algo más, sigue cambiado.",
         "Ya no formas parte de La Esquina",
         "Soporte deshizo unos cambios que Juana Pérez no había hecho",
         "La Esquina vuelve a estar a cargo de Juana Pérez",
@@ -103,7 +105,8 @@ public sealed class SupportMailTests
     [Arguments(
         "es-AR",
         "La Esquina está a tu cargo",
-        "Alguien más usó tu cuenta, y deshicimos lo que hizo acá",
+        "Alguien más usó tu cuenta. Quien haya entrado por eso ya no es dueño",
+        "Si cambió algo más, sigue cambiado.",
         "Ya no formás parte de La Esquina",
         "Soporte deshizo unos cambios que Juana Pérez no había hecho",
         "La Esquina vuelve a estar a cargo de Juana Pérez",
@@ -113,6 +116,7 @@ public sealed class SupportMailTests
         string language,
         string title,
         string body,
+        string rest,
         string titleOfOut,
         string bodyOfOut,
         string titleOfOther,
@@ -125,6 +129,8 @@ public sealed class SupportMailTests
 
         await Assert.That((owner.Subject, gone.Subject, stays.Subject)).IsEqualTo((title, titleOfOut, titleOfOther));
         await Assert.That(owner.Text).Contains(body).And.Contains(Page.AbsoluteUri).And.Contains(Support);
+        // Only what they let in is undone: the mail does not let its owner believe that the rest was too.
+        await Assert.That(owner.Text).Contains(rest);
         // Whoever is out may be the one who took the account: they are not told that anybody noticed.
         await Assert.That(gone.Text).Contains(bodyOfOut).And.Contains(Support).And.DoesNotContain(Page.AbsoluteUri);
         await Assert.That(stays.Text).Contains(bodyOfOther).And.Contains(Page.AbsoluteUri);

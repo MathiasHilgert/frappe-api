@@ -16,7 +16,7 @@
     <value>You are in charge of {0}</value>
   </data>
   <data name="Body" xml:space="preserve">
-    <value>Somebody else used your account, and we undid what they did here: whoever they let in is out, and the invitations they left open were cancelled.</value>
+    <value>Somebody else used your account. Anyone they let in is out, and any invitation they left open was cancelled. Whatever else they changed is still changed.</value>
   </data>
   <data name="Footer" xml:space="preserve">
     <value>Look at who the owners are. If somebody is missing or should not be there, write to us at {0}.</value>

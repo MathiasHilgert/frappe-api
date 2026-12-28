@@ -166,7 +166,10 @@ public sealed class CreateBusinessTests(BusinessesApp app)
         await Assert
             .That(both.Select(one => one.StatusCode))
             .IsEquivalentTo([HttpStatusCode.Created, HttpStatusCode.Conflict]);
-        await Assert.That(await whileItCloses.ProblemAsync()).Contains("businesses.business.limit_reached");
+        await Assert
+            .That(await whileItCloses.ProblemAsync())
+            .Contains("businesses.business.limit_reached")
+            .And.Contains("creates no more");
         await Assert.That(afterwards.StatusCode).IsEqualTo(HttpStatusCode.Created);
     }
 

@@ -71,6 +71,7 @@ internal static class BusinessErrors
     public static Error TooSoon(TimeSpan retryAfter) =>
         Error.TooSoon(TooSoonCode, "The business was closed many times today.", retryAfter);
 
+    /// <summary>It stops creating and nothing else: whoever accepts a business that is handed over may pass it.</summary>
     public static Error LimitReached(int limit) =>
-        Error.Conflict(LimitReachedCode, $"Nobody is the primary owner of more than {limit} businesses.");
+        Error.Conflict(LimitReachedCode, $"A person who already has {limit} businesses creates no more.");
 }

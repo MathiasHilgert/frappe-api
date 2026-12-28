@@ -49,18 +49,28 @@ public sealed class RequestPictureTests(MediaApp app)
     }
 
     [Test]
-    [Arguments("image/gif", 10L, "media.picture.unsupported_type")]
-    [Arguments("image/svg+xml", 10L, "media.picture.unsupported_type")]
-    [Arguments("image/png", 0L, "media.picture.length_out_of_range")]
-    [Arguments("image/png", 10_000_001L, "media.picture.length_out_of_range")]
-    public async Task WhatIsNoPicture_IsRefusedBeforeItIsUploaded(string contentType, long length, string code)
+    [Arguments("image/gif", 10L, "contentType", "media.picture.unsupported_type")]
+    [Arguments("image/svg+xml", 10L, "contentType", "media.picture.unsupported_type")]
+    [Arguments("image/png", 0L, "length", "media.picture.length_out_of_range")]
+    [Arguments("image/png", 10_000_001L, "length", "media.picture.length_out_of_range")]
+    public async Task WhatIsNoPicture_IsRefusedBeforeItIsUploaded(
+        string contentType,
+        long length,
+        string field,
+        string code
+    )
     {
         var tenant = await app.NewTenantAsync();
 
         using var response = await app.AskForUploadAsync(tenant, new { contentType, length });
 
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
-        await Assert.That(await response.Content.ReadAsStringAsync()).Contains(code);
+        var error = (await response.Content.ReadFromJsonAsync<JsonElement>())
+            .GetProperty("errors")
+            .EnumerateArray()
+            .Single();
+        await Assert.That(error.GetProperty("field").GetString()).IsEqualTo(field);
+        await Assert.That(error.GetProperty("code").GetString()).IsEqualTo(code);
     }
 
     [Test]
