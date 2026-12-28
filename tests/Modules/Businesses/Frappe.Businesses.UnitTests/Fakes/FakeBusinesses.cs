@@ -21,6 +21,9 @@ internal sealed class FakeBusinesses : IBusinessRepository, IProfileRepository, 
 
     void IProfileRepository.Add(Profile profile) => Profiles.Add(profile);
 
+    Task<Business?> IBusinessRepository.HoldAsync(BusinessId id, CancellationToken cancellationToken) =>
+        Task.FromResult(Added.Find(business => business.Id == id));
+
     public Task<Profile?> HoldAsync(BusinessId id, CancellationToken cancellationToken) =>
         Task.FromResult(Profiles.Find(profile => profile.Id == id));
 

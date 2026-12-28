@@ -16,7 +16,7 @@ partial class BusinessesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228024034_Businesses";
+    public override string LastMigrationId => "20261228051333_OwnerInvitations";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -575,6 +575,76 @@ partial class BusinessesDbContextModelSnapshot : ModelSnapshot
                             .HasForeignKey("BusinessId")
                             .HasConstraintName("fk_owners_businesses_business_id");
                     });
+
+                b.OwnsMany("Frappe.Businesses.Domain.Businesses.OwnerInvitation", "Invitations", b1 =>
+                    {
+                        b1.Property<Guid>("Id")
+                            .HasColumnType("uuid")
+                            .HasColumnName("id");
+
+                        b1.Property<Guid>("BusinessId")
+                            .HasColumnType("uuid")
+                            .HasColumnName("business_id");
+
+                        b1.Property<byte[]>("EmailLookup")
+                            .HasColumnType("bytea")
+                            .HasColumnName("email_lookup");
+
+                        b1.Property<string>("EmailProtected")
+                            .HasColumnType("text")
+                            .HasColumnName("email");
+
+                        b1.Property<DateTimeOffset?>("EndedAt")
+                            .HasColumnType("timestamp with time zone")
+                            .HasColumnName("ended_at");
+
+                        b1.Property<DateTimeOffset>("ExpiresAt")
+                            .HasColumnType("timestamp with time zone")
+                            .HasColumnName("expires_at");
+
+                        b1.Property<Guid>("InvitedBy")
+                            .HasColumnType("uuid")
+                            .HasColumnName("invited_by");
+
+                        b1.Property<int>("Number")
+                            .HasColumnType("integer")
+                            .HasColumnName("number");
+
+                        b1.Property<DateTimeOffset?>("RefusedAt")
+                            .HasColumnType("timestamp with time zone")
+                            .HasColumnName("refused_at");
+
+                        b1.HasKey("Id")
+                            .HasName("pk_owner_invitations");
+
+                        b1.HasIndex("BusinessId")
+                            .HasDatabaseName("ix_owner_invitations_business_id");
+
+                        b1.HasIndex("EmailLookup")
+                            .HasDatabaseName("ix_owner_invitations_email_lookup");
+
+                        b1.HasIndex("EndedAt")
+                            .HasDatabaseName("ix_owner_invitations_ended_at")
+                            .HasFilter("ended_at IS NOT NULL");
+
+                        b1.HasIndex("ExpiresAt")
+                            .HasDatabaseName("ix_owner_invitations_expires_at")
+                            .HasFilter("ended_at IS NULL");
+
+                        b1.HasIndex("RefusedAt")
+                            .HasDatabaseName("ix_owner_invitations_refused_at")
+                            .HasFilter("refused_at IS NOT NULL AND ended_at IS NULL");
+
+                        b1.ToTable("owner_invitations", "businesses");
+
+                        b1.HasAnnotation("Frappe:PersonalLookup:Email", true);
+
+                        b1.WithOwner()
+                            .HasForeignKey("BusinessId")
+                            .HasConstraintName("fk_owner_invitations_businesses_business_id");
+                    });
+
+                b.Navigation("Invitations");
 
                 b.Navigation("Owners");
             });

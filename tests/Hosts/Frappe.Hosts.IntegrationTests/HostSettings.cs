@@ -14,6 +14,7 @@ internal static class HostSettings
         settings["Geo:Addresses:Georef:BaseAddress"] = "https://georef.test/api/";
         settings["Translations:DeepL:BaseAddress"] = "https://deepl.test/";
         settings["Identity:CodeKey"] = Convert.ToBase64String(new byte[32]);
+        settings["Businesses:InvitationKey"] = Convert.ToBase64String(new byte[32]);
         settings["Console:Address"] = "https://console.test/";
         settings["Identity:LeakedPasswords:BaseAddress"] = "https://leaks.test/";
     }

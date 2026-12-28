@@ -5,4 +5,10 @@ namespace Frappe.Businesses.Application.Ports;
 internal interface IBusinessRepository
 {
     void Add(Business business);
+
+    /// <summary>
+    /// Holds the business until the work ends, and then reads it with its owners and invitations: whoever changes who
+    /// commands takes turns, and the second one sees what the first one did.
+    /// </summary>
+    Task<Business?> HoldAsync(BusinessId id, CancellationToken cancellationToken);
 }

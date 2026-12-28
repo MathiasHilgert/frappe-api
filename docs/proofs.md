@@ -164,13 +164,20 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | The primary owner of a business is one of its owners, whatever the code does, and that is asked when the transaction ends | `PrimaryOwnerKeyTests` |
 | A business, its owners, its card and its profile are saved together or not at all, and a profile is read by no other business | `CreateBusinessTests.WhatCannotBeSavedWhole_IsNotSavedAtAll`, `GetBusinessTests.Profile_IsReadByNobodyFromAnotherBusiness_NorFromNone` |
 | A request to create a business that is sent again finds the one it made, many at once make one, and nobody passes their limit | `CreateBusinessTests.RequestWhoseAnswerWasLost_FindsItsBusiness_AndCreatesNoOther`, `CreateBusinessTests.SixFirstClicksAtOnce_MakeOneBusiness`, `CreateBusinessTests.LastPlace_IsTakenOnce_AndOneThatWasArchivedLeavesItsOwn` |
-| Creating, reading, listing and changing businesses ask the database a number of times that a test holds, through an index, with thousands of others there | `BusinessStatementTests` |
+| Creating, reading, listing and changing businesses ask the database a number of times that a test holds, through an index, with thousands of others there | `BusinessStatementTests`, `OwnerStatementTests` |
 | A profile changes only what is sent, `null` takes away what may be empty, and whoever did not see the last version changes nothing | `EditProfileTests`, `PartialRequestTests` |
 | What a business writes is translated to every language on its own, a language turned off is not paid for, and what a person wrote is not replaced | `ProfileTranslationTests`, `ProfileTests` |
 | The provider that translates is told what the text is and never the name of the business | `ProfileTranslationTests.Provider_IsToldWhatTheTextIs_InItsLanguage_AndNotWhoseItIs` |
 | What a business writes of itself is there to be seen: no character that hides a name, or where a link or a mail goes | `ProfileValueTests` |
 | The names of the types are read in more languages than the system speaks, and the answer says which one they are in | `ListBusinessTypesTests.Types_AreInTheLanguageOfWhoeverReads`, `ListBusinessTypesTests.Answer_SaysTheLanguageItsNamesAreIn_AndAnErrorTheOneOfTheSystem` |
 | Jobs and messages know which businesses are open and which are kept, from the businesses themselves | `BusinessDirectoryTests` |
+| Whoever reads the address an invitation was sent to becomes an owner, and nobody else; the link is good once, for seven days, and only in a business that is open | `InvitationTests` |
+| Nobody makes the link of an invitation without the key of the platform, and one that nobody made is found out before the database is asked | `KeyedInvitationLinksTests`, `OwnerStatementTests.OpeningALink_AsksOnce_AndOneNobodyMadeAsksNothing` |
+| Owners invited, accepted, cancelled and removed at once take turns: there are never more than ten places, nor two invitations for one address | `InvitationRaceTests` |
+| Whoever invites is not told whether the address has an account | `InvitationTests.WhoeverInvites_IsNotToldWhetherTheAddressHasAnAccount` |
+| A name that looks like an address on the web is never a link in a mail | `UnlinkedTests`, `InvitationTests.NameThatLooksLikeALink_IsOnlyTextInTheMail` |
+| Whoever stops being an owner is out with their next request, and nobody is kept in by a business that is closing or suspended | `OwnersTests` |
+| An invitation that expired, or was refused by somebody with no account, is ended by the clock inside of its business and on record | `SettleBusinessTests` |
 
 ## Messaging, sagas, external effects and jobs
 

@@ -23,6 +23,13 @@ businesses.business archived_at: kept
 businesses.business closed_at: kept
 businesses.business closes_on: kept
 businesses.business erased_at: kept
+businesses.business invitations.email: personal
+businesses.business invitations.ended_at: kept
+businesses.business invitations.expires_at: kept
+businesses.business invitations.id: kept
+businesses.business invitations.invited_by: kept
+businesses.business invitations.number: kept
+businesses.business invitations.refused_at: kept
 businesses.business owners.person_id: kept
 businesses.business owners.since: kept
 businesses.business primary_owner_id: kept

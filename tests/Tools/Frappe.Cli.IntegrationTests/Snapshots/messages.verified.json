@@ -141,6 +141,91 @@
       ]
     }
   },
+  "frappe.businesses.owner.added.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "businessId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "personId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "businessId",
+        "personId",
+        "addedAt"
+      ]
+    }
+  },
+  "frappe.businesses.owner.invited.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "businessId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "invitationId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "invitedBy": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "invitedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "businessId",
+        "invitationId",
+        "invitedBy",
+        "invitedAt",
+        "expiresAt"
+      ]
+    }
+  },
+  "frappe.businesses.owner.removed.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "businessId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "personId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "removedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "businessId",
+        "personId",
+        "removedAt"
+      ]
+    }
+  },
   "frappe.geo.holiday.added.v1": {
     "kind": "event",
     "global": true,

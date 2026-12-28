@@ -24,6 +24,8 @@ public sealed class RateLimitPolicyTests(HostsApp app)
                 "v1/password-resets/{passwordResetId:guid}/codes",
                 "v1/me/email-changes",
                 "v1/me/email-changes/{emailChangeId:guid}/codes",
+                "v1/businesses/{businessId:guid}/owner-invitations",
+                "v1/businesses/{businessId:guid}/owner-invitations/{invitationId:guid}/links",
             ]);
     }
 

@@ -8,6 +8,11 @@ frappe.audit.store.size (gauge, By)
 frappe.audit.trail.inspected
 frappe.audit.upkeep.behind (counter)
 frappe.businesses.business.created
+frappe.businesses.owner_invitation.accepted
+frappe.businesses.owner_invitation.declined
+frappe.businesses.owner_invitation.expired
+frappe.businesses.owner_invitation.sent
+frappe.businesses.owner_invitation.sent_again
 frappe.geo.address.cap_near (counter)
 frappe.geo.address.requests (counter)
 frappe.identity.account.email_changed
