@@ -4,7 +4,16 @@ description: Installs the pinned .NET SDK with a cached NuGet folder, and restor
 runs:
   using: composite
   steps:
-    - uses: actions/setup-dotnet@v6.1.0
+    # Whoever serves the SDK does not answer now and then, and the job is lost in two seconds: it is asked once more.
+    - id: dotnet
+      continue-on-error: true
+      uses: actions/setup-dotnet@v6.1.0
+      with:
+        global-json-file: global.json
+        cache: true
+        cache-dependency-path: '**/packages.lock.json'
+    - if: steps.dotnet.outcome == 'failure'
+      uses: actions/setup-dotnet@v6.1.0
       with:
         global-json-file: global.json
         cache: true
