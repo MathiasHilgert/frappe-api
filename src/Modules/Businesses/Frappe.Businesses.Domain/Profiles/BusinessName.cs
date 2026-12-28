@@ -21,7 +21,7 @@ internal sealed record BusinessName : IValueObject<string>
             return Error.Validation(BlankCode, "A name cannot be blank.");
 
         var trimmed = value.Trim();
-        if (trimmed.Length > MaxLength)
+        if (WrittenText.LengthOf(trimmed) > MaxLength)
             return Error.Validation(TooLongCode, $"A name cannot be longer than {MaxLength} characters.");
 
         return WrittenText.IsPlain(trimmed)

@@ -3,6 +3,13 @@ namespace Frappe.Platform.Domain.Tests;
 public sealed class WrittenTextTests
 {
     [Test]
+    [Arguments("", 0)]
+    [Arguments("Ñandú", 5)]
+    [Arguments("🍕🍕", 2)]
+    public async Task Length_IsOfCharacters_AndAnEmojiIsOne(string text, int length) =>
+        await Assert.That(WrittenText.LengthOf(text)).IsEqualTo(length);
+
+    [Test]
     [Arguments("La Esquina")]
     [Arguments("ليلى")]
     [Arguments("👩\u200D🍳")]

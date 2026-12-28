@@ -19,7 +19,7 @@ public sealed record TranslatableText : IValueObject<string>
             return Error.Validation(BlankCode, "A text cannot be blank.");
 
         var trimmed = value.Trim();
-        return trimmed.Length <= MaxLength
+        return WrittenText.LengthOf(trimmed) <= MaxLength
             ? new TranslatableText(trimmed)
             : Error.Validation(TooLongCode, $"A text cannot be longer than {MaxLength} characters.");
     }

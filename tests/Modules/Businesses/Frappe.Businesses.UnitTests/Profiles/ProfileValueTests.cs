@@ -34,11 +34,13 @@ public sealed class ProfileValueTests
         await Assert.That(BusinessName.Create(written).Error.Code).IsEqualTo(code);
 
     [Test]
-    [Arguments(80, true)]
-    [Arguments(81, false)]
-    public async Task NameAndPhrase_HaveUpTo80Characters(int length, bool isTaken)
+    [Arguments("a", 80, true)]
+    [Arguments("a", 81, false)]
+    [Arguments("🍕", 80, true)]
+    [Arguments("🍕", 81, false)]
+    public async Task NameAndPhrase_HaveUpTo80Characters(string character, int length, bool isTaken)
     {
-        var text = new string('a', length);
+        var text = string.Concat(Enumerable.Repeat(character, length));
 
         await Assert.That(BusinessName.Create(text).IsSuccess).IsEqualTo(isTaken);
         await Assert.That(Phrase.Create(text).IsSuccess).IsEqualTo(isTaken);

@@ -21,7 +21,7 @@ internal sealed record PersonName : IValueObject<string>
     public static Result<PersonName> Create(string? value)
     {
         var name = value?.Trim() ?? string.Empty;
-        return name.Length is > 0 and <= MaxLength && IsOfAPerson(name)
+        return WrittenText.LengthOf(name) is > 0 and <= MaxLength && IsOfAPerson(name)
             ? new PersonName(name)
             : Error.Validation(InvalidCode, "A name has 1 to 80 characters, with no digits and nothing of an address.");
     }

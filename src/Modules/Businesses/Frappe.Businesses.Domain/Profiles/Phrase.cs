@@ -21,7 +21,7 @@ internal sealed record Phrase : IValueObject<string>
             return Error.Validation(BlankCode, "A phrase cannot be blank: leave it out.");
 
         var trimmed = value.Trim();
-        if (trimmed.Length > MaxLength)
+        if (WrittenText.LengthOf(trimmed) > MaxLength)
             return Error.Validation(TooLongCode, $"A phrase cannot be longer than {MaxLength} characters.");
 
         return WrittenText.IsPlain(trimmed)

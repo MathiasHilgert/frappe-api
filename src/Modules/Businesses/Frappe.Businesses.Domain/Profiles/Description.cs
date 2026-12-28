@@ -21,7 +21,7 @@ internal sealed record Description : IValueObject<string>
             return Error.Validation(BlankCode, "A description cannot be blank: leave it out.");
 
         var trimmed = value.Trim();
-        if (trimmed.Length > MaxLength)
+        if (WrittenText.LengthOf(trimmed) > MaxLength)
             return Error.Validation(TooLongCode, $"A description cannot be longer than {MaxLength} characters.");
 
         return WrittenText.IsPlain(trimmed, hasLines: true)
