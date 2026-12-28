@@ -55,7 +55,8 @@ builder.HasPersonalLookup(technician => technician.Email, isUnique: true); // on
 ```
 
 1. Add the table to `GlobalTables` in `PersistenceModelTests` as `Private`. Row-level security does not guard it, so
-   the reviewer approves that its queries ask for one person, never for a list.
+   the reviewer approves that its queries name the people they ask for, ten at most, and never search for them nor read
+   them all.
 2. Find a row by its value with `IPersonalLookup.HashInNoTenant`, which gives the same hash in every business. It is
    the hash of the exact text: the value object writes `Ana@` and `ana@` the same way, or they are two people.
 3. SQL that reads a private row decrypts what it needs with `IPersonalReader`, and expects that it may not be readable.

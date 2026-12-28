@@ -71,6 +71,7 @@ identity.account_recovery operator: personal
 identity.account_recovery reason: personal
 identity.account_recovery recovered_at: kept
 identity.account_recovery subject_id: kept
+identity.account_recovery taken_at: kept
 identity.account_recovery: shown to nobody in a tenant: it belongs to none
 identity.email_change code.number: kept
 identity.email_change code.sent_at: kept
@@ -97,6 +98,7 @@ identity.subject account.email: personal
 identity.subject account.family_name: personal
 identity.subject account.given_name: personal
 identity.subject account.locale: kept
+identity.subject link_id: kept
 identity.subject password.changed_at: kept
 identity.subject password.hash: secret
 identity.subject sessions_valid_from: kept

@@ -25,6 +25,12 @@ The matrix itself is `eng/Directory.Build.targets`. Do not change it without ask
 - Another module is reached only through its Contracts: an event, a command or its facade.
 - There are no foreign keys and no queries across schemas: a module keeps the id, and asks for the rest through
   Contracts.
-- A contract carries ids and plain values. Never a typed id, a value object or personal data.
+- A contract carries ids and plain values. Never a typed id or a value object.
+- No event and no command carries personal data: it would stay in a broker, a log and every module that read it. A facade
+  may answer it, because it answers in memory. Whoever asks uses it and forgets it: ask `IIdentityFacade` for the name of a
+  person each time, and keep only their id.
+- A module that others need and that may know none of them asks a port of the platform, and each of them gives an answer.
+  Identity makes an account without a code for whoever has a link that was sent to their address: the module that sends
+  such links gives an `IAddressProof` with `module.ProvesAddresses<T>()`, and Identity never learns what the link was for.
 
 The example to copy is `tests/Reference/Widgets`.

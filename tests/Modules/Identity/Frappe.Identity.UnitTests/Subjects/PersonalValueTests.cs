@@ -1,3 +1,4 @@
+using Frappe.Identity.Domain.Registrations;
 using Frappe.Identity.Domain.Subjects;
 
 namespace Frappe.Identity.UnitTests.Subjects;
@@ -24,6 +25,10 @@ public sealed class PersonalValueTests
     [Arguments("ana@[127.0.0.1]")]
     [Arguments("\"ana\"@example.com")]
     [Arguments("ana@example.com\r\nBcc: eva@example.com")]
+    [Arguments("ana\u200B@example.com")]
+    [Arguments("ana\u00AD@example.com")]
+    [Arguments("ana@exam\u3164ple.com")]
+    [Arguments("ana@example.com\U000E0061")]
     public async Task WhatIsNotAnAddressAlone_IsNotAnEmail(string? typed) =>
         await Assert.That(Email.Create(typed).IsFailure).IsTrue();
 
@@ -67,6 +72,10 @@ public sealed class PersonalValueTests
     [Arguments("evil.\u200Bcom")]
     [Arguments("evil.\u200Ccom")]
     [Arguments("Ana\u2028Hi")]
+    [Arguments("\u3164")]
+    [Arguments("\u200D")]
+    [Arguments("Ana\u202EavE")]
+    [Arguments("Ana\U000E0061")]
     public async Task NameThatCouldHoldALink_IsNotAName(string? typed) =>
         await Assert.That(PersonName.Create(typed).IsFailure).IsTrue();
 
@@ -110,8 +119,11 @@ public sealed class PersonalValueTests
             PersonName.Create("Ana").Value,
             NewPassword.Create("a long password").Value,
             new PasswordHash("$argon2id$..."),
+            AddressToken.Create("a token").Value,
         ];
 
-        await Assert.That(values.Select(value => value.ToString()!)).IsEquivalentTo(["***", "***", "***", "***"]);
+        await Assert
+            .That(values.Select(value => value.ToString()!))
+            .IsEquivalentTo(["***", "***", "***", "***", "***"]);
     }
 }

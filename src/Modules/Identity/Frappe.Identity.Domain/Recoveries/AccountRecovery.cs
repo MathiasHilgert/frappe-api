@@ -11,12 +11,14 @@ internal sealed class AccountRecovery : AggregateRoot<AccountRecoveryId>
         AccountRecoveryId id,
         SubjectId subjectId,
         EmailChangeId emailChangeId,
+        DateTimeOffset? takenAt,
         DateTimeOffset recoveredAt
     )
         : base(id)
     {
         SubjectId = subjectId;
         EmailChangeId = emailChangeId;
+        TakenAt = takenAt;
         RecoveredAt = recoveredAt;
     }
 
@@ -24,6 +26,12 @@ internal sealed class AccountRecovery : AggregateRoot<AccountRecoveryId>
 
     /// <summary>The change that was undone.</summary>
     public EmailChangeId EmailChangeId { get; private set; }
+
+    /// <summary>
+    /// When whoever had it took it. The change that says so is forgotten in time, and this stays. None in what was
+    /// recorded before it was kept.
+    /// </summary>
+    public DateTimeOffset? TakenAt { get; private set; }
 
     public OperatorNote? Reason { get; private set; }
 
@@ -41,6 +49,6 @@ internal sealed class AccountRecovery : AggregateRoot<AccountRecoveryId>
     )
     {
         ArgumentNullException.ThrowIfNull(undone);
-        return new(id, undone.SubjectId, undone.Id, now) { Reason = reason, Operator = by };
+        return new(id, undone.SubjectId, undone.Id, undone.ConfirmedAt, now) { Reason = reason, Operator = by };
     }
 }

@@ -16,7 +16,7 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226084749_OutboxClaims";
+    public override string LastMigrationId => "20261228045122_OneSubjectPerLink";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -227,6 +227,10 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("subject_id");
 
+                b.Property<DateTimeOffset?>("TakenAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("taken_at");
+
                 b.Property<long>("Version")
                     .IsConcurrencyToken()
                     .HasColumnType("bigint")
@@ -411,6 +415,10 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("text")
                     .HasColumnName("created_by");
 
+                b.Property<Guid?>("LinkId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("link_id");
+
                 b.Property<DateTimeOffset>("ModifiedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("modified_at");
@@ -431,6 +439,11 @@ partial class IdentityDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id")
                     .HasName("pk_subjects");
+
+                b.HasIndex("LinkId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_subjects_link_id")
+                    .HasAnnotation("Npgsql:CreatedConcurrently", true);
 
                 b.ToTable("subjects", "identity");
 

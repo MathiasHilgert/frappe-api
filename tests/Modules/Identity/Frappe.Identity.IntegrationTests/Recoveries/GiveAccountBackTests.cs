@@ -1,18 +1,13 @@
 using System.Net;
-using Frappe.Hosting.Defaults;
 using Frappe.Identity.Application.Recoveries.GiveAccountBack;
 using Frappe.Identity.Domain.Recoveries;
 using Frappe.Identity.Domain.Subjects;
-using Frappe.Identity.Infrastructure;
 using Frappe.Identity.IntegrationTests.EmailChanges;
 using Frappe.Identity.IntegrationTests.Passwords;
 using Frappe.Identity.IntegrationTests.Registrations;
 using Frappe.Identity.IntegrationTests.Sessions;
-using Frappe.Platform.Modules;
 using Frappe.Platform.Primitives;
 using Frappe.Platform.Triggers;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
 
 namespace Frappe.Identity.IntegrationTests.Recoveries;
 
@@ -233,15 +228,5 @@ public sealed class GiveAccountBackTests(IdentityApp app)
         await Assert.That(await RunAsync(args)).IsEqualTo(1);
 
     /// <summary>The Jobs host, started with a command as somebody would on the server.</summary>
-    private async Task<int> RunAsync(params string[] args)
-    {
-        var builder = Host.CreateApplicationBuilder();
-        builder.Configuration.AddInMemoryCollection(app.Settings);
-        builder.AddFrappeDefaults(HostRole.Jobs);
-        builder.AddModules([new IdentityModule()]);
-        using var host = builder.Build();
-        return OperatorCommands.IsRequested(args)
-            ? await OperatorCommands.RunAsync(host, args, CancellationToken.None)
-            : throw new InvalidOperationException("The arguments name no command.");
-    }
+    private Task<int> RunAsync(params string[] args) => app.RunCommandAsync(args);
 }

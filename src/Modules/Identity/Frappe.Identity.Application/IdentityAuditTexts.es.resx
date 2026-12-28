@@ -45,8 +45,14 @@
   <data name="action.create_account" xml:space="preserve">
     <value>Crear una cuenta</value>
   </data>
+  <data name="action.create_invited_account" xml:space="preserve">
+    <value>Crear la cuenta de quien recibió una invitación</value>
+  </data>
   <data name="action.delete_old_requests" xml:space="preserve">
     <value>Borrar los pedidos vencidos</value>
+  </data>
+  <data name="action.find_account" xml:space="preserve">
+    <value>Ver si una dirección tiene cuenta</value>
   </data>
   <data name="action.get_legal_document" xml:space="preserve">
     <value>Leer un documento legal</value>
@@ -63,11 +69,20 @@
   <data name="action.list_legal_documents" xml:space="preserve">
     <value>Listar los documentos legales</value>
   </data>
+  <data name="action.list_people" xml:space="preserve">
+    <value>Ver quiénes son algunas personas</value>
+  </data>
   <data name="action.list_sessions" xml:space="preserve">
     <value>Listar las sesiones propias</value>
   </data>
+  <data name="action.list_takeovers" xml:space="preserve">
+    <value>Ver cuándo otra persona tuvo una cuenta</value>
+  </data>
   <data name="action.move_account" xml:space="preserve">
     <value>Pasar una cuenta a otro correo</value>
+  </data>
+  <data name="action.prove_address" xml:space="preserve">
+    <value>Consultar de qué dirección es una invitación</value>
   </data>
   <data name="action.prove_session" xml:space="preserve">
     <value>Registrar que alguien probó quién es</value>
@@ -77,6 +92,9 @@
   </data>
   <data name="action.register" xml:space="preserve">
     <value>Registrarse</value>
+  </data>
+  <data name="action.register_invited" xml:space="preserve">
+    <value>Registrarse con una invitación</value>
   </data>
   <data name="action.request_email_change" xml:space="preserve">
     <value>Pedir cambiar el correo</value>

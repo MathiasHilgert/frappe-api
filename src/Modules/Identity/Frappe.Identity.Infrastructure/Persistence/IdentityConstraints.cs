@@ -8,6 +8,7 @@ namespace Frappe.Identity.Infrastructure.Persistence;
 internal sealed class IdentityConstraints : IConstraintErrors
 {
     public const string OneSubjectPerRegistration = "pk_subjects";
+    public const string OneSubjectPerLink = "ix_subjects_link_id";
     public const string UniqueEmail = "ix_accounts_email_lookup";
     public const string OneRecoveryPerChange = "ix_account_recoveries_email_change_id";
 
@@ -15,6 +16,7 @@ internal sealed class IdentityConstraints : IConstraintErrors
         new Dictionary<string, Error>(StringComparer.Ordinal)
         {
             [OneSubjectPerRegistration] = SubjectErrors.Exists,
+            [OneSubjectPerLink] = SubjectErrors.LinkUsed,
             [UniqueEmail] = SubjectErrors.EmailTaken,
             [OneRecoveryPerChange] = RecoveryErrors.NothingToGiveBack,
         };

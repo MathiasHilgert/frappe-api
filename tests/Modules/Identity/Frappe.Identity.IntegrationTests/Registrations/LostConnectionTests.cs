@@ -39,6 +39,23 @@ public sealed class LostConnectionTests(LostConnectionApp app)
         await Assert.That((await app.MailsAsync(email)).Count).IsEqualTo(1);
     }
 
+    /// <summary>The account was made, and by then the address has one: it is theirs, and they are not told to sign in.</summary>
+    [Test]
+    [Arguments(1)]
+    [Arguments(2)]
+    public async Task InvitedPersonWhoseAnswerIsLost_IsSignedIn(int commit)
+    {
+        var token = app.LinkTo(RegistrationSteps.NewAddress());
+        using var client = app.Http();
+        app.LoseTheAnswerOf(commit);
+
+        using var answer = await client.RegisterInvitedAsync(token);
+
+        await Assert.That(answer.StatusCode).IsEqualTo(HttpStatusCode.Created);
+        using var signedIn = app.With(await answer.TokenAsync());
+        await Assert.That(await signedIn.IsSignedInAsync()).IsTrue();
+    }
+
     [Test]
     public async Task LastTry_WithTheRightCode_OpensTheSession()
     {

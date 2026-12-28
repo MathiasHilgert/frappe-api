@@ -31,6 +31,32 @@ internal static partial class RegistrationSteps
             }
         );
 
+    /// <summary>Somebody follows a link of another module and registers with it.</summary>
+    public static Task<HttpResponseMessage> RegisterInvitedAsync(
+        this HttpClient client,
+        string token,
+        string password = Password,
+        string terms = "0"
+    ) =>
+        client.PostAsJsonAsync(
+            At("v1/invited-registrations"),
+            new
+            {
+                token,
+                givenName = "Martín",
+                password,
+                accepted = new { terms, privacy = "0" },
+            }
+        );
+
+    /// <summary>The token of a link that another module sent to that address.</summary>
+    public static string LinkTo(this IdentityApp app, string email)
+    {
+        var token = Guid.NewGuid().ToString("N");
+        app.Links[token] = email;
+        return token;
+    }
+
     public static async Task<Guid> RegisteredAsync(this HttpClient client, string email, string password = Password)
     {
         using var response = await client.RegisterAsync(email, password);

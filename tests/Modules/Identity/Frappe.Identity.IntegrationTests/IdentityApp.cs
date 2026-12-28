@@ -5,6 +5,7 @@ using Frappe.Identity.Infrastructure;
 using Frappe.Identity.Infrastructure.Codes;
 using Frappe.Identity.Infrastructure.Passwords;
 using Frappe.Identity.IntegrationTests.Sessions;
+using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Scheduling;
 using Frappe.Platform.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,6 +25,9 @@ public class IdentityApp() : FrappeApp([new IdentityModule()]), IAsyncInitialize
     /// </summary>
     public ConcurrentDictionary<string, Func<Task>> WhileChecking { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>The links another module sent: the token of each one, and the address it went to.</summary>
+    public ConcurrentDictionary<string, string> Links { get; } = new(StringComparer.Ordinal);
+
     internal JobLauncher Launcher => Services.GetRequiredService<JobLauncher>();
 
     public Task InitializeAsync() => StartAsync();
@@ -41,6 +45,7 @@ public class IdentityApp() : FrappeApp([new IdentityModule()]), IAsyncInitialize
     {
         services.AddHttpClient(nameof(ILeakedPasswords)).ConfigurePrimaryHttpMessageHandler(() => new LeaksServer());
         services.AddFrappeJobLauncher();
+        services.AddSingleton<IAddressProof>(new KnownLinks(Links));
         services.Replace(
             ServiceDescriptor.Singleton<IPasswordHasher>(new WatchedHasher(new Argon2PasswordHasher(), WhileChecking))
         );

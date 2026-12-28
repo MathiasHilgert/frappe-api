@@ -43,17 +43,23 @@ identity.count_email_change_try: change
 identity.count_password_reset_try: change
 identity.count_registration_try: change
 identity.create_account: change
+identity.create_invited_account: change
 identity.delete_old_requests: change
+identity.find_account: only when it is refused
 identity.get_legal_document: only when it is refused
 identity.get_profile: only when it is refused
 identity.give_account_back: change
 identity.keep_password: change
 identity.list_legal_documents: only when it is refused
+identity.list_people: only when it is refused
 identity.list_sessions: only when it is refused
+identity.list_takeovers: only when it is refused
 identity.move_account: change
+identity.prove_address: only when it is refused
 identity.prove_session: change
 identity.prove_with_password: session
 identity.register: change
+identity.register_invited: change
 identity.request_email_change: change
 identity.request_password_reset: change
 identity.reset_password: change

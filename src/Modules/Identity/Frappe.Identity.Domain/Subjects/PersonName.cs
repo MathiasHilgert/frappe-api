@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text;
 using Frappe.Platform.Domain;
 using Frappe.Platform.Primitives;
@@ -36,21 +35,17 @@ internal sealed record PersonName : IValueObject<string>
     // name is kept as it was written.
     private static bool IsOfAPerson(string name)
     {
-        if (name.EnumerateRunes().Contains(Rune.ReplacementChar))
+        if (!WrittenText.IsPlain(name))
             return false;
 
         var plain = name.Normalize(NormalizationForm.FormKC);
-        return !name.Any(IsOfNoName) && !plain.Any(IsOfNoName) && !HoldsAnAddress(plain);
+        return WrittenText.IsPlain(plain) && !name.Any(IsOfNoName) && !plain.Any(IsOfNoName) && !HoldsAnAddress(plain);
     }
 
-    // Digits make a phone number. The marks that join letters are of some alphabets; the other characters nobody sees
-    // are only good to hide an address.
+    // Digits make a phone number, and the rest is of an address.
     private static bool IsOfNoName(char character) =>
-        char.IsControl(character)
-        || char.IsDigit(character)
-        || character is '/' or '\\' or ':' or '@' or '<' or '>' or '\u3002' or '\uFF0E' or '\uFF61'
-        || char.GetUnicodeCategory(character) is UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator
-        || (char.GetUnicodeCategory(character) == UnicodeCategory.Format && character is not ('\u200C' or '\u200D'));
+        char.IsDigit(character)
+        || character is '/' or '\\' or ':' or '@' or '<' or '>' or '\u3002' or '\uFF0E' or '\uFF61';
 
     /// <summary>
     /// A dot with a word after it, which is what a mail client turns into a link. <c>Ma. Laura</c> and <c>J.R.</c> are
