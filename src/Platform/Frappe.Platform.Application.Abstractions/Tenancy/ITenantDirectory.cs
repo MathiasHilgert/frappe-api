@@ -1,13 +1,25 @@
 namespace Frappe.Platform.Application.Abstractions.Tenancy;
 
-/// <summary>Knows which tenants exist and which are active, and nothing else about them.</summary>
+/// <summary>
+/// Knows which tenants exist, which are active and which the platform still keeps something of, and nothing else about them.
+/// </summary>
 public interface ITenantDirectory
 {
-    /// <summary>Lists active tenants in id order, one page at a time.</summary>
+    /// <summary>Lists active tenants in id order, one page at a time: the ones that work.</summary>
     /// <param name="after">The last tenant of the previous page, or <see langword="null"/> for the first page.</param>
     /// <param name="limit">The maximum number of tenants to return.</param>
     /// <param name="cancellationToken">Cancels the listing.</param>
     Task<IReadOnlyList<TenantId>> ListActiveAsync(TenantId? after, int limit, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Lists every tenant that still has data, in id order, one page at a time: the active ones and those that are closed,
+    /// suspended or archived, and not the erased. It is for what the platform does with what it keeps, such as protecting
+    /// it with a new key; the work of a tenant is only for the active ones.
+    /// </summary>
+    /// <param name="after">The last tenant of the previous page, or <see langword="null"/> for the first page.</param>
+    /// <param name="limit">The maximum number of tenants to return.</param>
+    /// <param name="cancellationToken">Cancels the listing.</param>
+    Task<IReadOnlyList<TenantId>> ListKeptAsync(TenantId? after, int limit, CancellationToken cancellationToken);
 
     Task<bool> ExistsAsync(TenantId tenantId, CancellationToken cancellationToken);
 

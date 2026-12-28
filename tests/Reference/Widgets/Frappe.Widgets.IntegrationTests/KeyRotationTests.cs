@@ -18,10 +18,10 @@ public sealed class KeyRotationTests(RetentionApp app)
     private static readonly DateTimeOffset Tick = new(2026, 12, 16, 3, 30, 0, TimeSpan.Zero);
 
     [Test]
-    public async Task ValuesOfARetiredKey_AreProtectedWithTheCurrentOne_InEveryTenant()
+    public async Task ValuesOfARetiredKey_AreProtectedWithTheCurrentOne_InEveryTenant_AlsoAClosedOne()
     {
         var first = await ArrangeAsync();
-        var second = await ArrangeAsync();
+        var second = await ArrangeAsync(isActive: false);
 
         var outcome = await app.Launcher.RunAsync(Job, Tick, CancellationToken.None);
 
@@ -150,9 +150,9 @@ public sealed class KeyRotationTests(RetentionApp app)
         return transaction;
     }
 
-    private async Task<(TenantId Tenant, WidgetId Id)> ArrangeAsync()
+    private async Task<(TenantId Tenant, WidgetId Id)> ArrangeAsync(bool isActive = true)
     {
-        var tenant = await app.NewTenantAsync();
+        var tenant = await app.NewTenantAsync(isActive);
         var client = app.WidgetsClientFor(tenant);
         var id = await client.AssembleAsync();
         await client.ChangeWidgetAsync(id, widget => widget.AssignContact(ContactEmail.Create(Address).Value));

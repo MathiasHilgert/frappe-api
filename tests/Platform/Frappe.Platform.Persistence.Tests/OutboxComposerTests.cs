@@ -1,4 +1,3 @@
-using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Application.Abstractions.Messaging;
 using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Contracts;
@@ -95,7 +94,7 @@ public sealed class OutboxComposerTests
         var entry = Compose(trip, Tenant).Single();
 
         await Assert.That(entry.Envelope.TenantId).IsEqualTo(Tenant);
-        await Assert.That(entry.Envelope.Locale).IsEqualTo(Work.Spanish);
+        await Assert.That(entry.Envelope.Locale).IsEqualTo(SpanishWork.Spanish);
     }
 
     [Test]
@@ -106,8 +105,8 @@ public sealed class OutboxComposerTests
         var driver = new Driver(Guid.CreateVersion7());
         driver.Move();
 
-        await Assert.That(Compose(trip, Tenant).Single().Envelope.Initiator).IsEqualTo(Work.Ana);
-        await Assert.That(Compose(driver, tenant: null).Single().Envelope.Initiator).IsEqualTo(Work.Ana);
+        await Assert.That(Compose(trip, Tenant).Single().Envelope.Initiator).IsEqualTo(SpanishWork.Ana);
+        await Assert.That(Compose(driver, tenant: null).Single().Envelope.Initiator).IsEqualTo(SpanishWork.Ana);
     }
 
     [Test]
@@ -170,7 +169,7 @@ public sealed class OutboxComposerTests
 
     private static ServiceProvider Services(MessageCatalog catalog) =>
         new ServiceCollection()
-            .AddSingleton<ITriggerContext>(new Work())
+            .AddSingleton<ITriggerContext>(new SpanishWork())
             .AddSingleton(new PendingMessages(catalog))
             .BuildServiceProvider();
 
@@ -266,33 +265,4 @@ public sealed class OutboxComposerTests
 
     private sealed class FaresDbContext(string schema = "platform")
         : ModuleDbContext(new DbContextOptionsBuilder<FaresDbContext>().UseNpgsql("Host=unused").Options, schema);
-
-    private sealed class Work : ITriggerContext
-    {
-        public static readonly Locale Spanish = Locale.Create("es").Value;
-
-        public static readonly ActorReference Ana = new(Actor.PersonType, "7f3a");
-
-        public string? ModuleName => "platform";
-
-        public Type? Message => null;
-
-        public string? Reason => null;
-
-        public TriggerSource? Source => null;
-
-        public IReadOnlyList<AuditSubject> Subjects => [];
-
-        public string? MessageId => null;
-
-        public string? CorrelationId => "0193b3a000007000800000000000000b";
-
-        public long? ExpectedVersion => null;
-
-        public Locale? Locale => Spanish;
-
-        public Guid? OperationId => null;
-
-        public ActorReference? Initiator => Ana;
-    }
 }

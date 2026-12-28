@@ -11,11 +11,13 @@ namespace Frappe.Hosting.Defaults.Internal.Http;
 /// <summary>What the platform reads once from an endpoint, when the route is built.</summary>
 /// <param name="Descriptor">The trigger: its message, its policy, its module.</param>
 /// <param name="ServiceArguments">The arguments of the endpoint that come from dependency injection.</param>
-/// <param name="IsGlobal">Whether the endpoint runs in no tenant.</param>
+/// <param name="IsGlobal">Whether its route names no tenant.</param>
+/// <param name="Handler">The class that does the work.</param>
 internal sealed record EndpointPlan(
     TriggerDescriptor Descriptor,
     IReadOnlyList<EndpointPlan.ServiceArgument> ServiceArguments,
-    bool IsGlobal
+    bool IsGlobal,
+    Type Handler
 )
 {
     public static EndpointPlan For(MethodInfo method, IServiceProvider services)
@@ -75,7 +77,8 @@ internal sealed record EndpointPlan(
                     .Select((parameter, index) => new ServiceArgument(index, parameter.ParameterType))
                     .Where(argument => isService.IsService(argument.Type)),
             ],
-            isGlobal
+            isGlobal,
+            implementations[0]
         );
     }
 

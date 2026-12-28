@@ -6,7 +6,12 @@ namespace Frappe.Hosts.IntegrationTests;
 public sealed class InMemoryTenantDirectoryTests
 {
     [Test]
-    public async Task ListActive_PagesThroughActiveTenants_InIdOrder_WithoutRepeatingOrSkipping()
+    [Arguments(true, "0134")]
+    [Arguments(false, "01234")]
+    public async Task List_PagesThroughItsTenants_InIdOrder_WithoutRepeatingOrSkipping(
+        bool isActiveOnly,
+        string expected
+    )
     {
         Guid[] ids = [.. Enumerable.Range(0, 5).Select(_ => Guid.NewGuid()).Order()];
         var directory = new InMemoryTenantDirectory(ids.Reverse());
@@ -14,13 +19,18 @@ public sealed class InMemoryTenantDirectoryTests
 
         List<Guid> listed = [];
         TenantId? after = null;
-        while (await directory.ListActiveAsync(after, 2, CancellationToken.None) is { Count: > 0 } page)
+        while (await PageAsync() is { Count: > 0 } page)
         {
             listed.AddRange(page.Select(tenant => tenant.Value));
             after = page[^1];
         }
 
-        await Assert.That(listed.SequenceEqual([ids[0], ids[1], ids[3], ids[4]])).IsTrue();
+        await Assert.That(string.Concat(listed.Select(id => Array.IndexOf(ids, id)))).IsEqualTo(expected);
+
+        Task<IReadOnlyList<TenantId>> PageAsync() =>
+            isActiveOnly
+                ? directory.ListActiveAsync(after, 2, CancellationToken.None)
+                : directory.ListKeptAsync(after, 2, CancellationToken.None);
     }
 
     [Test]

@@ -9,6 +9,9 @@ public interface ITriggerContext
     /// <summary>The module the trigger belongs to; its outbox takes the messages the trigger sends.</summary>
     string? ModuleName { get; }
 
+    /// <summary>Which of the places where work enters a module started this run; none when nothing is running.</summary>
+    TriggerKind? Trigger { get; }
+
     /// <summary>What this run does: the command, or the trigger itself when it dispatches none.</summary>
     Type? Message { get; }
 

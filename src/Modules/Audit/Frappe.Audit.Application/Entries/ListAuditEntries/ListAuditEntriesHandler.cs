@@ -18,7 +18,7 @@ internal sealed class ListAuditEntriesHandler(
         CancellationToken cancellationToken
     )
     {
-        var seesAccess = await caller.HoldAsync(EntryPermissions.ViewAccess, cancellationToken);
+        var seesAccess = caller.Hold(EntryPermissions.ViewAccess);
         if (query.Filter.IsOfAccess && !seesAccess)
             return EntryErrors.AccessNotAllowed;
 
@@ -34,7 +34,7 @@ internal sealed class ListAuditEntriesHandler(
         if (page.Value.FollowsAnother)
             audit.FollowsARead();
 
-        var entries = await presenter.PresentAsync(page.Value.Entries, cancellationToken);
+        var entries = presenter.Present(page.Value.Entries);
         return new CursorPage<AuditEntryResponse>(entries, page.Value.NextCursor);
     }
 

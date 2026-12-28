@@ -10,30 +10,22 @@ internal sealed partial class CallerPermissions(
     ILogger<CallerPermissions> logger
 ) : ICallerPermissions
 {
-    private readonly Dictionary<string, bool> _answers = new(StringComparer.Ordinal);
-
     [SuppressMessage(
         "Design",
         "CA1031:Do not catch general exception types",
         Justification = "Authorization fails closed on any error; the exception is logged."
     )]
-    public async ValueTask<bool> HoldAsync(string permission, CancellationToken cancellationToken)
+    public bool Hold(string permission)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(permission);
         if (state is not { Principal: { Kind: PrincipalKind.User } principal, Message: { } message })
             return state.Kind == PrincipalKind.System;
 
-        if (_answers.TryGetValue(permission, out var known))
-            return known;
-
         try
         {
-            return _answers[permission] = await authorizer.IsAllowedAsync(
-                new(principal, new PermissionAttribute(permission), message),
-                cancellationToken
-            );
+            return authorizer.IsAllowed(new(principal, new PermissionAttribute(permission), message));
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception)
         {
             Log.NotAnswered(logger, exception, permission);
             return false;

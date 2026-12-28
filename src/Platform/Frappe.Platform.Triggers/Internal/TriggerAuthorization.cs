@@ -13,12 +13,12 @@ internal sealed class TriggerAuthorization(TimeProvider time, ILogger<TriggerPip
         "CA1031:Do not catch general exception types",
         Justification = "Authorization fails closed on any error; the exception is logged."
     )]
-    public async ValueTask<TriggerStop?> CheckAsync(TriggerAttempt attempt, CancellationToken cancellationToken)
+    public TriggerStop? Check(TriggerAttempt attempt)
     {
         attempt.Steps.Add(TriggerStep.Authorization);
         try
         {
-            return await RefusalOfAsync(attempt, cancellationToken) is { } status ? new(status) : null;
+            return RefusalOf(attempt) is { } status ? new(status) : null;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -28,16 +28,12 @@ internal sealed class TriggerAuthorization(TimeProvider time, ILogger<TriggerPip
         }
     }
 
-    private static ValueTask<bool> IsAllowedAsync(
-        TriggerAttempt attempt,
-        PolicyAttribute policy,
-        CancellationToken cancellationToken
-    ) =>
+    private static bool IsAllowed(TriggerAttempt attempt, PolicyAttribute policy) =>
         attempt
             .Services.GetRequiredService<IAuthorizer>()
-            .IsAllowedAsync(new(attempt.Invocation.Principal, policy, attempt.Descriptor.Message), cancellationToken);
+            .IsAllowed(new(attempt.Invocation.Principal, policy, attempt.Descriptor.Message));
 
-    private async ValueTask<TriggerStatus?> RefusalOfAsync(TriggerAttempt attempt, CancellationToken cancellationToken)
+    private TriggerStatus? RefusalOf(TriggerAttempt attempt)
     {
         var descriptor = attempt.Descriptor;
         var principal = attempt.Invocation.Principal;
@@ -51,7 +47,7 @@ internal sealed class TriggerAuthorization(TimeProvider time, ILogger<TriggerPip
         if (policy is SystemAttribute)
             return TriggerStatus.Forbidden;
 
-        if (principal.Kind == PrincipalKind.Anonymous && policy is not (PublicAttribute or WebhookAttribute))
+        if (principal.Kind == PrincipalKind.Anonymous && !policy.AdmitsAnyone)
             return TriggerStatus.Unauthenticated;
 
         // What is one's own is found by the id of an account, which is a UUID. A made-up session of development may
@@ -60,7 +56,7 @@ internal sealed class TriggerAuthorization(TimeProvider time, ILogger<TriggerPip
             return TriggerStatus.Unauthenticated;
 
         // What is one's own needs no permission, so nobody is asked.
-        if (policy is not SelfAttribute && !await IsAllowedAsync(attempt, policy, cancellationToken))
+        if (policy is not SelfAttribute && !IsAllowed(attempt, policy))
             return TriggerStatus.Forbidden;
 
         // Asked last: whoever may not do it is not sent to prove who they are for nothing.

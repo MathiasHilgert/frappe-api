@@ -37,6 +37,12 @@ internal sealed class FakeWorld(int tenants)
             .. _tenants.Where(id => after is not { } last || id.Value > last.Value).Take(limit),
         ]);
 
+    public Task<IReadOnlyList<TenantId>> ListKeptAsync(
+        TenantId? after,
+        int limit,
+        CancellationToken cancellationToken
+    ) => throw new NotSupportedException("A job does the work of a tenant only in the active ones.");
+
     public Task<bool> ExistsAsync(TenantId tenantId, CancellationToken cancellationToken) =>
         Task.FromResult(_tenants.Contains(tenantId));
 

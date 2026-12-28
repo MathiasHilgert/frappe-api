@@ -120,7 +120,7 @@ public sealed class EntryPresenterTests
     )
     {
         var presenter = new EntryPresenter(new Catalog(), new Caller(held), new Speaks(language));
-        return (await presenter.PresentAsync([entry], CancellationToken.None)).Single();
+        return presenter.Present([entry]).Single();
     }
 
     private static AuditLogEntry Entry() =>
@@ -155,8 +155,7 @@ public sealed class EntryPresenterTests
 
     private sealed class Caller(string[] held) : ICallerPermissions
     {
-        public ValueTask<bool> HoldAsync(string permission, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(held.Contains(permission, StringComparer.Ordinal));
+        public bool Hold(string permission) => held.Contains(permission, StringComparer.Ordinal);
     }
 
     private sealed class Speaks(string language) : ICurrentLocale

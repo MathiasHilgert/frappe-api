@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Domain;
 using Frappe.Platform.Messaging;
@@ -38,14 +39,15 @@ internal sealed class OutboxComposer(MessageCatalog catalog, TimeProvider time)
     )
     {
         var trigger = scope.GetRequiredService<ITriggerContext>();
-        var pending = scope.GetRequiredService<PendingMessages>();
         var now = time.GetUtcNow();
         var correlation = trigger.CorrelationId
             ?? Activity.Current?.TraceId.ToHexString()
             ?? Guid.NewGuid().ToString("N");
         List<OutboxEntry> entries = [];
 
-        MessageEnvelope Envelope(MessageDescriptor message, string module) =>
+        MessageEnvelope Envelope(MessageDescriptor message, string module) => EnvelopeTo(named: null, message, module);
+
+        MessageEnvelope EnvelopeTo(TenantId? named, MessageDescriptor message, string module) =>
             new()
             {
                 Id = Guid.CreateVersion7(now).ToString("D"),
@@ -55,15 +57,17 @@ internal sealed class OutboxComposer(MessageCatalog catalog, TimeProvider time)
                 // The contract decides: a global event never carries the tenant of whoever caused it.
                 TenantId = message.IsGlobal
                     ? null
-                    : tenant
+                    : named
+                        ?? tenant
                         ?? throw new InvalidOperationException(
                             $"{message.ClrType.Name} was produced by a unit of work that has no tenant. Every message belongs to a tenant unless its contract says it is global."
                         ),
                 CorrelationId = correlation,
                 CausationId = trigger.MessageId,
                 TraceParent = Activity.Current?.Id,
-                // Nor the language of whoever caused it: what a global subscriber writes is read by everyone.
-                Locale = message.IsGlobal ? null : trigger.Locale,
+                // Nor the language of whoever caused it: what a global subscriber writes is read by everyone, and a
+                // tenant that is told something by the platform hears it in its own.
+                Locale = message.IsGlobal || named is not null ? null : trigger.Locale,
                 Initiator = trigger.Initiator,
             };
 
@@ -81,17 +85,12 @@ internal sealed class OutboxComposer(MessageCatalog catalog, TimeProvider time)
             entries.AddRange(Raised(scope, context, aggregate, aggregate.Entity.Version + 1, Envelope));
         }
 
-        foreach (var sent in pending.Messages)
+        foreach (var sent in scope.GetRequiredService<PendingMessages>().Messages)
         {
-            // Its subscriber runs in no tenant: what a tenant put in it would end up outside.
-            if (sent.Descriptor.IsGlobal && tenant is not null)
-            {
-                throw new InvalidOperationException(
-                    $"{sent.Descriptor.ClrType.Name} is a global message and was sent by work of a tenant: only work of no tenant sends one."
-                );
-            }
-
-            entries.Add(Sent(sent, trigger.ModuleName, now, Envelope));
+            RefuseATenantItMayNotName(scope, sent, tenant);
+            entries.Add(
+                Sent(sent, trigger.ModuleName, now, (message, module) => EnvelopeTo(sent.Tenant, message, module))
+            );
         }
 
         return entries;
@@ -108,6 +107,49 @@ internal sealed class OutboxComposer(MessageCatalog catalog, TimeProvider time)
         {
             throw new InvalidOperationException(
                 $"{message.ClrType.Name} is a global message, and {aggregate.Metadata.ClrType.Name} belongs to a tenant: only an aggregate of no tenant publishes one."
+            );
+        }
+    }
+
+    /// <summary>
+    /// A message sent goes to the tenant of its work, or to the one it names. Naming one is entering it: whoever is in a
+    /// tenant stays there, and nobody who came with a request chooses one here, since nothing would check that it is theirs.
+    /// Only a schedule or whoever runs the platform does: a message may carry what a caller chose, however many messages
+    /// ago, and one that came with no session leaves nobody to ask.
+    /// </summary>
+    private static void RefuseATenantItMayNotName(IServiceProvider scope, PendingMessages.Sent sent, TenantId? tenant)
+    {
+        var name = sent.Descriptor.ClrType.Name;
+
+        // Its subscriber runs in no tenant: what a tenant put in it would end up outside.
+        if (sent.Descriptor.IsGlobal && tenant is not null)
+        {
+            throw new InvalidOperationException(
+                $"{name} is a global message and was sent by work of a tenant: only work of no tenant sends one."
+            );
+        }
+
+        if (sent.Tenant is null)
+            return;
+
+        if (sent.Descriptor.IsGlobal)
+        {
+            throw new InvalidOperationException(
+                $"{name} is a global message and was sent to a tenant: its subscriber runs in none."
+            );
+        }
+
+        if (tenant is not null || scope.GetRequiredService<ICurrentPrincipal>().Kind != PrincipalKind.System)
+        {
+            throw new InvalidOperationException(
+                $"{name} was sent to a tenant by name: only the platform itself does it, in work that belongs to no tenant, such as a global job."
+            );
+        }
+
+        if (scope.GetRequiredService<ITriggerContext>().Trigger is not (TriggerKind.Job or TriggerKind.Operator))
+        {
+            throw new InvalidOperationException(
+                $"{name} was sent to a tenant by name in work that a message or a request started: nothing says that the tenant is theirs. A job names it, and a route enters it with WorksInFoundTenant."
             );
         }
     }

@@ -1,3 +1,4 @@
+using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Domain;
 
@@ -31,6 +32,9 @@ public sealed record TriggerInvocation
 
     /// <summary>The idempotency key of an endpoint that opted in, when the caller sent one.</summary>
     public IdempotencyRequest? Idempotency { get; init; }
+
+    /// <summary>The key of a request whose module keeps it itself; the platform reserves nothing for it.</summary>
+    public RequestKey? RequestKey { get; init; }
 
     /// <summary>
     /// The version the caller expects the aggregate it changes to have: the <c>If-Match</c> of an endpoint that

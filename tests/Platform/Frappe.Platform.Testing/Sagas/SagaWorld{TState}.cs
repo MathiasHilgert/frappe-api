@@ -3,6 +3,7 @@ using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Application.Abstractions.Messaging;
 using Frappe.Platform.Application.Abstractions.Sagas;
+using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Domain;
 using Frappe.Platform.Messaging;
 using Frappe.Platform.Messaging.Sagas;
@@ -26,6 +27,8 @@ internal sealed class SagaWorld<TState> : ISagaStore, IMessageSender, IMessageSc
     public IReadOnlyList<RequestedTimeout> Timeouts => _timeouts;
 
     public string? ModuleName => "test";
+
+    public TriggerKind? Trigger => TriggerKind.Saga;
 
     public Type? Message => null;
 
@@ -83,6 +86,9 @@ internal sealed class SagaWorld<TState> : ISagaStore, IMessageSender, IMessageSc
 
     public void Send<TMessage>(TMessage message, TimeSpan? expiresIn = null)
         where TMessage : class => _sent.Add(new SentCommand(message, expiresIn));
+
+    public void SendTo<TMessage>(TenantId tenant, TMessage message)
+        where TMessage : class => throw new NotSupportedException("A saga lives in one tenant and sends to no other.");
 
     public void Schedule(IInternalMessage message, DateTimeOffset deliverAt, string? subjectId = null) =>
         _timeouts.Add(new RequestedTimeout(message, deliverAt - TimeProvider.System.GetUtcNow()));

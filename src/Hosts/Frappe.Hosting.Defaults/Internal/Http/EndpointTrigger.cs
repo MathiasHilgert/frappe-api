@@ -10,9 +10,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using Microsoft.Net.Http.Headers;
-using SessionPrincipal = Frappe.Hosting.Defaults.Internal.Identity.SessionPrincipal;
 
 namespace Frappe.Hosting.Defaults.Internal.Http;
 
@@ -20,7 +18,7 @@ namespace Frappe.Hosting.Defaults.Internal.Http;
 /// The endpoint trigger: the filter the route group puts on every endpoint. It resolves the tenant, if any, runs
 /// the endpoint inside the pipeline as one unit of work, and only then lets the response out.
 /// </summary>
-internal static partial class EndpointTrigger
+internal static class EndpointTrigger
 {
     /// <summary>How long a client waits before it retries a 503, in seconds.</summary>
     private const string RetryAfterSeconds = "10";
@@ -33,6 +31,12 @@ internal static partial class EndpointTrigger
         return context => RunAsync(plan, context, next);
     }
 
+    internal static TriggerSource SourceOf(HttpContext http) =>
+        new(
+            RequestOrigin.Of(http) is { Length: > 0 } address ? address : null,
+            RequestDevice.Of(http.Request.Headers.UserAgent)
+        );
+
     private static async ValueTask<object?> RunAsync(
         EndpointPlan plan,
         EndpointFilterInvocationContext context,
@@ -40,17 +44,14 @@ internal static partial class EndpointTrigger
     )
     {
         var http = context.HttpContext;
-        var services = http.RequestServices;
-        if ((plan.IsGlobal ? WithoutTenant(http) : await PrincipalAsync(plan, http)) is not { } principal)
+        var caller = plan.IsGlobal
+            ? EndpointCaller.InNoTenant(http)
+            : await EndpointCaller.InTenantOfRouteAsync(plan, http);
+        if (caller is null)
             return Problems.Of(StatusCodes.Status404NotFound);
 
         // Only a caller who may know the tenant is answered in the tenant's language.
-        var locale = http.Features.Get<RequestLocale>()!;
-        if (locale.Negotiated is null)
-        {
-            var resolver = services.GetRequiredService<LocaleResolver>();
-            locale.Settle(await resolver.DefaultOfAsync(principal.TenantId, http.RequestAborted));
-        }
+        await SettleLanguageAsync(http, caller.TenantId);
 
         // The framework could not read the route or the query: it set 400 and will not call the endpoint.
         // Nothing runs, so nothing is reserved, authorized or stored. A body it cannot read never gets here:
@@ -63,23 +64,21 @@ internal static partial class EndpointTrigger
             );
         }
 
-        long? expectedVersion = null;
-        if (http.GetEndpoint()?.Metadata.GetMetadata<IfMatchMetadata>() is not null)
-        {
-            var header = http.Request.Headers.IfMatch.ToString();
-            if (header.Length > 0 && !TryReadVersion(header, out expectedVersion))
-            {
-                return Problems.Invalid(
-                    ErrorProblems.InvalidIfMatchCode,
-                    "If-Match must carry the ETag of the resource, such as \"7\".",
-                    HeaderNames.IfMatch
-                );
-            }
-        }
+        var (expectedVersion, key, invalid) = await ReadHeadersAsync(plan, http, caller);
+        if (invalid is not null)
+            return invalid;
 
-        var (idempotency, invalidKey) = await Idempotency.ReadAsync(http, principal);
-        if (invalidKey is not null)
-            return invalidKey;
+        var (principal, refusal) = await EndpointCaller.InFoundTenantAsync(plan, http, caller, key);
+        if (refusal is not null)
+            return WithRetryAfter(http, refusal);
+
+        if (principal.TenantId != caller.TenantId)
+            await SettleLanguageAsync(http, principal.TenantId);
+
+        var locale = LocaleOf(http);
+
+        // Of a global route the module keeps the key: the platform would have to know the tenant before it is born.
+        var idempotency = key is null || plan.IsGlobal ? null : Idempotency.ReservationOf(key, principal);
 
         var invocation = new TriggerInvocation
         {
@@ -88,12 +87,45 @@ internal static partial class EndpointTrigger
             Source = SourceOf(http),
             ExpectedVersion = expectedVersion,
             Idempotency = idempotency,
+            RequestKey = plan.IsGlobal ? key : null,
             Locale = locale.Current,
             Reader = locale.Reader,
         };
         var outcome = await RunInPipelineAsync(plan, context, next, invocation);
         var result = Respond(http, outcome);
         return idempotency is null ? result : await Idempotency.SettleAsync(http, idempotency, outcome, result);
+    }
+
+    private static RequestLocale LocaleOf(HttpContext http) => http.Features.Get<RequestLocale>()!;
+
+    /// <summary>A caller who named no language is answered in the one of the tenant their work is in.</summary>
+    private static async ValueTask SettleLanguageAsync(HttpContext http, TenantId? tenant)
+    {
+        var locale = LocaleOf(http);
+        if (locale.Negotiated is not null)
+            return;
+
+        var resolver = http.RequestServices.GetRequiredService<LocaleResolver>();
+        locale.Settle(await resolver.DefaultOfAsync(tenant, http.RequestAborted));
+    }
+
+    /// <summary>The version the caller expects and the key of their request, or the problem of the first that is wrong.</summary>
+    private static async ValueTask<(long? Version, RequestKey? Key, IResult? Invalid)> ReadHeadersAsync(
+        EndpointPlan plan,
+        HttpContext http,
+        ICurrentPrincipal caller
+    )
+    {
+        // Whoever has to sign in first is told that, and not what else is wrong: the pipeline refuses them.
+        if (caller.Kind == PrincipalKind.Anonymous && plan.Descriptor.Policy is not { AdmitsAnyone: true })
+            return default;
+
+        var (version, invalidVersion) = ReadExpectedVersion(http);
+        if (invalidVersion is not null)
+            return (null, null, invalidVersion);
+
+        var (key, invalidKey) = await Idempotency.ReadAsync(http);
+        return (version, key, invalidKey);
     }
 
     private static async ValueTask<TriggerOutcome<object?>> RunInPipelineAsync(
@@ -151,100 +183,22 @@ internal static partial class EndpointTrigger
         }
     }
 
-    /// <summary>The caller of a global route, who acts in no tenant even when the session is pinned to one.</summary>
-    private static SessionPrincipal WithoutTenant(HttpContext http)
+    /// <summary>The version the caller expects, when its endpoint takes one, or the problem of a header that is not one.</summary>
+    private static (long? Version, IResult? Invalid) ReadExpectedVersion(HttpContext http)
     {
-        var session = http.Features.Get<RequestSession>()?.Principal ?? SessionPrincipal.Anonymous;
-        return new SessionPrincipal(session.Kind, session.SubjectId, TenantId: null)
-        {
-            Actor = session.Actor,
-            SessionId = session.SessionId,
-            ProvenAt = session.ProvenAt,
-        };
-    }
+        var header = http.Request.Headers.IfMatch.ToString();
+        if (http.GetEndpoint()?.Metadata.GetMetadata<IfMatchMetadata>() is null || header.Length == 0)
+            return (null, null);
 
-    /// <summary>The caller acting in the tenant of the URL, or nothing when the caller may not know that tenant.</summary>
-    private static async ValueTask<ICurrentPrincipal?> PrincipalAsync(EndpointPlan plan, HttpContext http)
-    {
-        var services = http.RequestServices;
-        if (services.GetRequiredService<ITenantResolver>().Resolve(http) is not { } id)
-            return null;
+        if (TryReadVersion(header, out var version))
+            return (version, null);
 
-        var tenant = new TenantId(id);
-        var session = http.Features.Get<RequestSession>()?.Principal ?? SessionPrincipal.Anonymous;
-        // An anonymous caller reaches only public endpoints, which belong to no member in particular.
-        var isMember = session switch
-        {
-            { TenantId: { } pinned } => pinned == tenant,
-            { Kind: not PrincipalKind.User } => true,
-            _ => await IsMemberAsync(http, session, tenant),
-        };
-        if (isMember is true)
-            return new TenantScopedPrincipal(session, tenant);
-
-        // Nobody could say whether they are: that is an outage of ours, and they tried nothing.
-        if (isMember is false)
-            await RecordStrangerAsync(plan, http, session, tenant);
-
-        return null;
-    }
-
-    /// <summary>
-    /// Somebody named a tenant they are no member of. They are answered as if it did not exist, whether or not it does, and
-    /// the audit of that tenant says nothing: this one is for whoever runs the platform.
-    /// </summary>
-    private static async Task RecordStrangerAsync(
-        EndpointPlan plan,
-        HttpContext http,
-        ICurrentPrincipal session,
-        TenantId tenant
-    ) =>
-        await http
-            .RequestServices.GetRequiredService<IAuditRecorder>()
-            .RecordAsync(
-                new()
-                {
-                    Kind = AuditNoticeKind.Denied,
-                    Descriptor = plan.Descriptor,
-                    OperationId = Guid.CreateVersion7(
-                        http.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow()
-                    ),
-                    TenantId = null,
-                    Actor = session.Actor,
-                    SessionId = session.SessionId,
-                    Source = SourceOf(http),
-                    NamedTenant = tenant,
-                },
-                CancellationToken.None
-            );
-
-    private static TriggerSource SourceOf(HttpContext http) =>
-        new(
-            RequestOrigin.Of(http) is { Length: > 0 } address ? address : null,
-            RequestDevice.Of(http.Request.Headers.UserAgent)
+        var invalid = Problems.Invalid(
+            ErrorProblems.InvalidIfMatchCode,
+            "If-Match must carry the ETag of the resource, such as \"7\".",
+            HeaderNames.IfMatch
         );
-
-    [System.Diagnostics.CodeAnalysis.SuppressMessage(
-        "Design",
-        "CA1031:Do not catch general exception types",
-        Justification = "Authorization fails closed on any error; the exception is logged."
-    )]
-    private static async ValueTask<bool?> IsMemberAsync(HttpContext http, ICurrentPrincipal session, TenantId tenant)
-    {
-        try
-        {
-            return await http
-                .RequestServices.GetRequiredService<IAuthorizer>()
-                .IsMemberAsync(session, tenant, http.RequestAborted);
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            Log.MembershipFailed(
-                http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(EndpointTrigger)),
-                exception
-            );
-            return null;
-        }
+        return (null, invalid);
     }
 
     private static bool TryReadVersion(string header, out long? version)
@@ -364,14 +318,5 @@ internal static partial class EndpointTrigger
         }
 
         return result;
-    }
-
-    private static partial class Log
-    {
-        [LoggerMessage(
-            Level = LogLevel.Error,
-            Message = "The membership check failed; the request is answered as not found."
-        )]
-        public static partial void MembershipFailed(ILogger logger, Exception exception);
     }
 }

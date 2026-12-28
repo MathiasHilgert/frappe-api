@@ -8,4 +8,9 @@ namespace Frappe.Platform.Application.Abstractions.Authorization;
 public abstract class PolicyAttribute : Attribute
 {
     private protected PolicyAttribute() { }
+
+    /// <summary>
+    /// Whether it lets in somebody who did not sign in: whoever comes, or a provider that signs what it sends.
+    /// </summary>
+    public bool AdmitsAnyone => this is PublicAttribute or WebhookAttribute;
 }

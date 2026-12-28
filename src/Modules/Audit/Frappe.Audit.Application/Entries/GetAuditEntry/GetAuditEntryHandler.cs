@@ -19,17 +19,10 @@ internal sealed class GetAuditEntryHandler(
     {
         var entry = await log.FindAsync(query.EntryId.Value, cancellationToken);
         // One they may not see is answered as one that is not there.
-        if (
-            entry is null
-            || (
-                entry.Kind != AuditEntryKind.Change
-                && !await caller.HoldAsync(EntryPermissions.ViewAccess, cancellationToken)
-            )
-        )
+        if (entry is null || (entry.Kind != AuditEntryKind.Change && !caller.Hold(EntryPermissions.ViewAccess)))
             return EntryErrors.NotFound(query.EntryId);
 
         audit.About(Subject, query.EntryId.Value.ToString("D"));
-        var presented = await presenter.PresentAsync([entry], cancellationToken);
-        return Result.Of(presented[0]);
+        return Result.Of(presenter.Present([entry])[0]);
     }
 }

@@ -83,9 +83,9 @@ public sealed class RetentionTests(RetentionApp app)
     }
 
     [Test]
-    public async Task IdempotencyKeys_AreDeletedOnceExpired_InEveryTenant()
+    public async Task IdempotencyKeys_AreDeletedOnceExpired_InEveryTenant_AlsoAClosedOne()
     {
-        TenantId[] tenants = [await app.NewTenantAsync(), await app.NewTenantAsync()];
+        TenantId[] tenants = [await app.NewTenantAsync(), await app.NewTenantAsync(active: false)];
         foreach (var tenant in tenants)
         foreach (var (key, offset) in new[] { ("expired", "- interval '1 hour'"), ("live", "+ interval '1 hour'") })
             await app.ExecuteAsOwnerAsync(

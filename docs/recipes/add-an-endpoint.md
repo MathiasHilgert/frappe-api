@@ -24,6 +24,8 @@ delete the old ones first.
 - What creates requires an `Idempotency-Key`; what changes one aggregate takes an `If-Match`.
 - The request reports every invalid field at once, through `RequestValidator`.
 - The endpoint holds no rule and opens no transaction.
+- A route carries no module, so what it starts with belongs to one: `/orders` below a business, `/countries` below none
+  and `/me/sessions` for what is the caller's own. Two modules with the same name stop the start.
 
 ## A route of no business
 
@@ -33,9 +35,12 @@ else changes.
 
 - Its use case is `[Public]`, or `[Self]` when it is of whoever is signed in: a permission is granted inside a business.
   Anything else stops the start.
-- It runs in no tenant, so it reads only global tables: every other table answers no rows.
-- Its route starts with its resource, never with `businesses`, and carries no module: two modules with the same resource stop the start.
-- It is answered in the language of the request, and takes no `Idempotency-Key`.
+- It runs in no tenant, so it reads only global tables: every other table answers no rows. The exception is
+  [the one whose work belongs to a business](#a-route-of-no-business-whose-work-belongs-to-one).
+- Its route starts with its resource. `/v1/businesses` alone is the collection of all of them, which only the module that
+  owns the tenants maps; what is below it is of one business, and is never global.
+- It is answered in the language of the request, and takes no `Idempotency-Key`, unless
+  [its work belongs to a business](#a-route-of-no-business-whose-work-belongs-to-one).
 - What it caches goes under `CacheKeys.Global` or `CacheKeys.GlobalLocalized`: every business is served the same value.
   What comes from a private table is never cached. Only work in no tenant keeps such a value. The work of a business is served it when it is there, creates its own
   and keeps nothing when it is not, and drops it after changing what it copies.
@@ -44,7 +49,7 @@ Copy `ListMaterials`, in `tests/Reference/Widgets`.
 
 ### What is the caller's own
 
-`/v1/technicians/me` answers each person with their own. The message is `[Self]` and names nobody: its handler takes the
+`/v1/me/technician` answers each person with their own. The message is `[Self]` and names nobody: its handler takes the
 person from `ICurrentPrincipal`. Nobody without a session gets there, and no permission is asked, so below a business it
 is refused: what is done there asks for one.
 
@@ -53,3 +58,26 @@ together. Somebody else's answers 404, and a test with two people proves it: not
 
 The route declares the 403, 404 and 409 it can answer, with `ProblemBody.Response`. Copy `NameBackup`, in
 `tests/Reference/Widgets`.
+
+### A route of no business whose work belongs to one
+
+Whoever creates a business, or accepts an invitation to one, names none in the route: they are not in it yet. The work is
+still of that business, with its rows, its audit and its events. The endpoint says which port of its module finds it:
+
+```csharp
+.WorksInFoundTenant((IInvitedBusinesses invited, TenantClue clue, CancellationToken token) =>
+    invited.OfAsync(clue.Id("invitationId"), clue.Caller, token))
+```
+
+- The platform asks once for each request, before the unit of work opens, and from there on the run is inside that
+  business. An error of the port is the answer, and nothing runs.
+- The message is `[Self]`: whoever has no session is answered 401 and the port is not asked. A session pinned to another
+  business gets 404.
+- The port answers only for the caller: it looks for the invitation by its id and the person's together, and for a key by
+  the key and the person's. Somebody else's is not found. Without the person, anybody signed in would enter the business,
+  and two people with the same key would share one. A test with two people proves it.
+- The port reads only tables of no business. What it read may change before the handler runs, so the handler checks
+  again whatever it depends on.
+- It may require an `Idempotency-Key`, and then the module keeps it: the platform keeps the keys inside a business, and
+  this one may never be born. The handler reads it from `ICurrentRequestKey`, saves it with the person and the work, and
+  answers `RequestKeyErrors.Reused` when its hash is another. A handler that never takes the key stops the start.

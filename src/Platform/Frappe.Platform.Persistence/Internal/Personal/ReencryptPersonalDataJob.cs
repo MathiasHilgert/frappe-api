@@ -7,9 +7,9 @@ using Frappe.Platform.Scheduling;
 namespace Frappe.Platform.Persistence.Internal.Personal;
 
 /// <summary>
-/// After a key rotation, protects old values with the current key. A key may be retired once this succeeds and no
-/// inactive tenant holds values of it: the job visits the active ones, each under its own row-level security, and once the
-/// rows of no tenant, the audit of everybody and the ring of Data Protection.
+/// After a key rotation, protects old values with the current key. A key may be retired once this succeeds: the job visits
+/// every tenant that still has data, closed ones too, each under its own row-level security, and once the rows of no
+/// tenant, the audit of everybody and the ring of Data Protection.
 /// </summary>
 [Schedule("0 30 3 * * ?"), Global]
 internal sealed class ReencryptPersonalDataJob(
@@ -33,7 +33,7 @@ internal sealed class ReencryptPersonalDataJob(
         TenantId? last = null;
         while (ofTenants.Count > 0)
         {
-            var page = await tenants.ListActiveAsync(last, PageSize, cancellationToken);
+            var page = await tenants.ListKeptAsync(last, PageSize, cancellationToken);
             foreach (var tenant in page)
             foreach (var column in ofTenants)
                 Add(await reencryptor.ReencryptAsync(column, tenant, cancellationToken));
