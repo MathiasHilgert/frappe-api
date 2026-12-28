@@ -13,6 +13,6 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="Body" xml:space="preserve">
-    <value>Ya no puede entrar. Si fue un error, podés volver a invitarlo.</value>
+    <value>Ya no puede entrar. Si fue un error, podés volver a invitar a esa persona.</value>
   </data>
 </root>
