@@ -172,6 +172,60 @@ public sealed class StolenAccountTests(BusinessesApp app)
             .IsEquivalentTo([(juana.Id, "primaryOwner"), (martin.Id, "owner"), (ana.Id, "owner")]);
     }
 
+    /// <summary>
+    /// She had the business back, and passed it on before support did anything. Whoever has it keeps it, and hears who is out;
+    /// she is not told that it is hers.
+    /// </summary>
+    [Test]
+    public async Task WhoeverTheThiefBroughtIn_IsOut_AlsoWhenSheHandedTheBusinessOverSince()
+    {
+        var juana = app.People.Register("Juana", "Pérez");
+        var business = await app.NewBusinessAsync(juana.Id, language: "es");
+        var martin = await app.JoinAsync(juana, business);
+        var zoe = await app.JoinAsync(juana, business, "Zoe");
+        var takenAt = TimeProvider.System.GetUtcNow();
+        await HandOverAsync(business, juana, martin);
+        var bruno = await app.JoinAsync(martin, business, "Bruno");
+        app.People.Steal(juana, takenAt, TimeProvider.System.GetUtcNow());
+        await HandOverAsync(business, martin, juana);
+        await HandOverAsync(business, juana, zoe);
+
+        var lines = await app.SupportAsync(business, "undo-takeover", "--person", $"{juana.Id}");
+
+        await Assert.That(lines.Single()).Contains($"{bruno.Id}").And.DoesNotContain("previousOwner");
+        await Assert
+            .That(await OwnersAsync(zoe, business))
+            .IsEquivalentTo([(zoe.Id, "primaryOwner"), (juana.Id, "owner"), (martin.Id, "owner")]);
+        var kept = await app.MailAsync(zoe.Email, "Revisamos quiénes son los dueños de La Esquina");
+        await Assert.That(kept.Text).Contains("El negocio sigue a tu cargo.");
+        var hers = await app.MailAsync(juana.Email, "Revisamos quiénes son los dueños de La Esquina");
+        await Assert
+            .That(hers.Text)
+            .Contains("Alguien más usó tu cuenta")
+            .And.Contains("a cargo de quien lo tiene ahora");
+        var gone = await app.MailAsync(bruno.Email, "Ya no formas parte de La Esquina");
+        await Assert.That(gone.Text).Contains("quien está a cargo puede invitarte otra vez");
+    }
+
+    /// <summary>Support tries every business of the account that was stolen, also those where it commands nothing.</summary>
+    [Test]
+    public async Task BusinessOfAnotherWhoNeverPassedItOn_IsLeftAsItIs()
+    {
+        var juana = app.People.Register("Juana", "Pérez");
+        var business = await app.NewBusinessAsync(juana.Id, language: "es");
+        var martin = await app.JoinAsync(juana, business);
+        var takenAt = TimeProvider.System.GetUtcNow();
+        var ana = await app.JoinAsync(juana, business, "Ana");
+        app.People.Steal(martin, takenAt, TimeProvider.System.GetUtcNow());
+
+        var (exit, _) = await app.RunAsync("undo-takeover", "--tenant", $"{business}", "--person", $"{martin.Id}");
+
+        await Assert.That(exit).IsEqualTo(1);
+        await Assert
+            .That(await OwnersAsync(juana, business))
+            .IsEquivalentTo([(juana.Id, "primaryOwner"), (martin.Id, "owner"), (ana.Id, "owner")]);
+    }
+
     /// <summary>Somebody had her account while the business was of another person, who had it from her: nothing of it was hers.</summary>
     [Test]
     public async Task WhoeverAnotherPrimaryOwnerLetInMeanwhile_Stays()

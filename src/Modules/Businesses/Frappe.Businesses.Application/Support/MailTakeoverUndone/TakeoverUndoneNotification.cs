@@ -3,9 +3,9 @@ using Frappe.Platform.Application.Abstractions.Notifications;
 
 namespace Frappe.Businesses.Application.Support.MailTakeoverUndone;
 
-/// <summary>Tells somebody that support undid what was done with the account of the primary owner.</summary>
-/// <param name="PersonId">Who reads it: that owner, somebody who is out, or whoever had the business meanwhile.</param>
+/// <summary>Tells somebody that support undid what was done with the account of an owner.</summary>
+/// <param name="PersonId">Who reads it.</param>
 /// <param name="OwnerId">Whose account it was.</param>
-/// <param name="IsOut">Whether whoever reads it is not an owner any more.</param>
+/// <param name="Reader">What whoever reads it has to do with it.</param>
 [InternalMessage("notification.takeover_undone")]
-internal sealed record TakeoverUndoneNotification(Guid PersonId, Guid OwnerId, bool IsOut) : INotification;
+internal sealed record TakeoverUndoneNotification(Guid PersonId, Guid OwnerId, TakeoverReader Reader) : INotification;

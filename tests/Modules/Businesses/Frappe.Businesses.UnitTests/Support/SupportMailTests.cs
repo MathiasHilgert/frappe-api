@@ -119,15 +119,69 @@ public sealed class SupportMailTests
         string bodyOfOther
     )
     {
-        var owner = TakeoverUndoneMail.Write(To(Juana, language), isOut: false, Page, Support);
-        var gone = TakeoverUndoneMail.Write(To(Martin, language), isOut: true, Page, Support);
-        var stays = TakeoverUndoneMail.Write(To(Martin, language), isOut: false, Page, Support);
+        var owner = TakeoverUndoneMail.Write(To(Juana, language), TakeoverReader.Owner, Page, Support)!;
+        var gone = TakeoverUndoneMail.Write(To(Martin, language), TakeoverReader.Out, Page, Support)!;
+        var stays = TakeoverUndoneMail.Write(To(Martin, language), TakeoverReader.Previous, Page, Support)!;
 
         await Assert.That((owner.Subject, gone.Subject, stays.Subject)).IsEqualTo((title, titleOfOut, titleOfOther));
         await Assert.That(owner.Text).Contains(body).And.Contains(Page.AbsoluteUri).And.Contains(Support);
         // Whoever is out may be the one who took the account: they are not told that anybody noticed.
         await Assert.That(gone.Text).Contains(bodyOfOut).And.Contains(Support).And.DoesNotContain(Page.AbsoluteUri);
         await Assert.That(stays.Text).Contains(bodyOfOther).And.Contains(Page.AbsoluteUri);
+    }
+
+    /// <summary>She passed it on since, so it is of somebody else by right.</summary>
+    [Test]
+    [Arguments(
+        "en",
+        "We went over the owners of La Esquina",
+        "Somebody else used your account",
+        "The business stays with whoever has it now.",
+        "The business is still yours."
+    )]
+    [Arguments(
+        "es",
+        "Revisamos quiénes son los dueños de La Esquina",
+        "quitamos a dueños que habían entrado por eso",
+        "El negocio sigue a cargo de quien lo tiene ahora.",
+        "El negocio sigue a tu cargo."
+    )]
+    [Arguments(
+        "es-AR",
+        "Revisamos quiénes son los dueños de La Esquina",
+        "quitamos a dueños que habían entrado por eso",
+        "El negocio sigue a cargo de quien lo tiene ahora.",
+        "El negocio sigue a tu cargo."
+    )]
+    public async Task TakeoverUndone_OfABusinessThatIsOfAnother(
+        string language,
+        string title,
+        string body,
+        string kept,
+        string bodyOfPrimary
+    )
+    {
+        var owner = TakeoverUndoneMail.Write(OfMartin(Juana, language), TakeoverReader.Owner, Page, Support)!;
+        var primary = TakeoverUndoneMail.Write(OfMartin(Martin, language), TakeoverReader.Primary, Page, Support)!;
+        // It changed hands before these left, so what they say is not true any more.
+        var previous = TakeoverUndoneMail.Write(OfMartin(Martin, language), TakeoverReader.Previous, Page, Support);
+        var late = TakeoverUndoneMail.Write(To(Martin, language), TakeoverReader.Primary, Page, Support);
+
+        await Assert.That((owner.Subject, primary.Subject)).IsEqualTo((title, title));
+        await Assert.That(owner.Text).Contains(body).And.Contains(kept).And.Contains(Page.AbsoluteUri);
+        // Only whose account it was is told that somebody had it.
+        await Assert
+            .That(primary.Text)
+            .Contains(bodyOfPrimary)
+            .And.Contains("Juana Pérez")
+            .And.Contains(Page.AbsoluteUri);
+        await Assert.That((previous, late)).IsEqualTo((null, null));
+    }
+
+    private static OwnerMail OfMartin(IdentityPerson person, string language)
+    {
+        var mail = To(person, language);
+        return mail with { Business = BusinessBuilder.Mailed(mail.Business.Life, new(Martin.Id)) };
     }
 
     private static IdentityPerson Person(string givenName, string familyName) =>

@@ -367,22 +367,22 @@ internal sealed class Business : AggregateRoot<BusinessId>
 
     /// <summary>
     /// Undoes what somebody did here with the account of its primary owner. It is theirs again if it was handed over, and
-    /// whoever was let in from that account, or by somebody who had the business because of it, is out.
+    /// whoever was let in from that account, or by somebody who had the business because of it, is out. Whoever has it for any
+    /// other reason keeps it, also when they came in like that: its owner chose them since, with the account in their hands.
     /// </summary>
     public Result<TakeoverUndone> UndoTakeover(StolenAccount stolen, DateTimeOffset now)
     {
         if (PrimaryOwnerId is not { } primary)
             return BusinessErrors.Erased;
 
-        var isAnothers = primary != stolen.PersonId;
-        if (isAnothers && stolen.HandedOver is null)
-            return BusinessErrors.NothingToUndo;
-
+        var isGivenBack = primary != stolen.PersonId && stolen.HandedOver is not null;
+        var stays = isGivenBack ? stolen.PersonId : primary;
         var gone = _owners
-            .Where(owner => owner.PersonId != stolen.PersonId && stolen.Decided(owner.LetInAt))
+            .Where(owner => owner.PersonId != stolen.PersonId && owner.PersonId != stays)
+            .Where(owner => stolen.Decided(owner.LetInAt))
             .Select(owner => owner.PersonId)
             .ToList();
-        if (!isAnothers && gone.Count == 0)
+        if (!isGivenBack && gone.Count == 0)
             return BusinessErrors.NothingToUndo;
 
         EndWhatIsOver(now);
@@ -390,7 +390,7 @@ internal sealed class Business : AggregateRoot<BusinessId>
             Withdraw(offer.PersonId, now);
 
         CancelInvitations(invitation => stolen.Decided(invitation.SentAt), now);
-        if (isAnothers)
+        if (isGivenBack)
         {
             if (!_owners.Exists(owner => owner.PersonId == stolen.PersonId))
             {
@@ -404,7 +404,7 @@ internal sealed class Business : AggregateRoot<BusinessId>
 
         _owners.RemoveAll(owner => gone.Contains(owner.PersonId));
         gone.ForEach(person => Raise(new OwnerExpelled(Id, person, now)));
-        return new TakeoverUndone(isAnothers ? primary : null, gone);
+        return new TakeoverUndone(isGivenBack ? primary : null, gone);
     }
 
     /// <summary>

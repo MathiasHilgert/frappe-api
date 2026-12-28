@@ -18,8 +18,10 @@ internal sealed class TakeoverUndoneComposer(OwnerMails mails, IConsoleLinks con
         if (found.IsFailure)
             return found.Error;
 
-        return found.Value is { } mail
-            ? TakeoverUndoneMail.Write(mail, notification.IsOut, console.Owners(caller.Business()), console.Support)
-            : Result.Of<Notification?>(null);
+        if (found.Value is not { } mail)
+            return Result.Of<Notification?>(null);
+
+        var owners = console.Owners(caller.Business());
+        return Result.Of(TakeoverUndoneMail.Write(mail, notification.Reader, owners, console.Support));
     }
 }

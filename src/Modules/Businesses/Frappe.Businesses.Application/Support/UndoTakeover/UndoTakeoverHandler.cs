@@ -31,7 +31,7 @@ internal sealed class UndoTakeoverHandler(
         if (await businesses.HoldAsync(caller.Business(), cancellationToken) is not { } business)
             return BusinessErrors.NotFound;
 
-        if (business.PrimaryOwnerId is null)
+        if (business.PrimaryOwnerId is not { } primary)
             return BusinessErrors.Erased;
 
         var now = time.GetUtcNow();
@@ -39,7 +39,7 @@ internal sealed class UndoTakeoverHandler(
         List<TakeoverUndone> undone = [];
         foreach (var takeover in takeovers.Value)
         {
-            StolenAccount stolen = new(command.PersonId, takeover.TakenAt, takeover.GivenBackAt, transfers);
+            StolenAccount stolen = new(command.PersonId, takeover.TakenAt, takeover.GivenBackAt, primary, transfers);
             if (Undo(business, stolen, now) is { } one)
                 undone.Add(one);
         }
@@ -51,7 +51,7 @@ internal sealed class UndoTakeoverHandler(
             undone.Select(one => one.PreviousOwnerId).FirstOrDefault(person => person is not null),
             [.. undone.SelectMany(one => one.Out)]
         );
-        Tell(command.PersonId, all);
+        Tell(command.PersonId, business, all);
         return await once.SayAsync(Result.Of(all), cancellationToken);
     }
 
@@ -66,14 +66,22 @@ internal sealed class UndoTakeoverHandler(
         return undone.Value;
     }
 
-    /// <summary>Whoever is back, whoever is out, and whoever had it and stays as an owner.</summary>
-    private void Tell(PersonId owner, TakeoverUndone undone)
+    /// <summary>
+    /// Whose account it was, whoever is out, whoever had it and stays as an owner, and whoever has it by right. What each one
+    /// reads depends on whose the business is. Somebody who is not in it any more, and was not put out now, hears nothing.
+    /// </summary>
+    private void Tell(PersonId owner, Business business, TakeoverUndone undone)
     {
-        sender.Send(new TakeoverUndoneNotification(owner.Value, owner.Value, IsOut: false));
+        if (business.Owners.Any(one => one.PersonId == owner))
+            sender.Send(new TakeoverUndoneNotification(owner.Value, owner.Value, TakeoverReader.Owner));
+
+        if (business.PrimaryOwnerId is { } primary && primary != owner)
+            sender.Send(new TakeoverUndoneNotification(primary.Value, owner.Value, TakeoverReader.Primary));
+
         foreach (var person in undone.Out)
-            sender.Send(new TakeoverUndoneNotification(person.Value, owner.Value, IsOut: true));
+            sender.Send(new TakeoverUndoneNotification(person.Value, owner.Value, TakeoverReader.Out));
 
         if (undone.PreviousOwnerId is { } previous && !undone.Out.Contains(previous))
-            sender.Send(new TakeoverUndoneNotification(previous.Value, owner.Value, IsOut: false));
+            sender.Send(new TakeoverUndoneNotification(previous.Value, owner.Value, TakeoverReader.Previous));
     }
 }

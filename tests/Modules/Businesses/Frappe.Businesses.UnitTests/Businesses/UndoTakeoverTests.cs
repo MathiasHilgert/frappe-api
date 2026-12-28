@@ -158,6 +158,68 @@ public sealed class UndoTakeoverTests
         await Assert.That(business.Owners.Select(owner => owner.PersonId)).IsEquivalentTo([_juana, _martin, _friend]);
     }
 
+    /// <summary>
+    /// She got it back and passed it on before support did anything. It is of whoever has it now, and whoever came in because
+    /// of the thief is out all the same.
+    /// </summary>
+    [Test]
+    public async Task PassedOnByRightSince_StaysWithWhoeverHasIt_AndWhoeverCameInIsOut()
+    {
+        var business = WithTwo();
+        Join(business, _juana, _friend, Start.AddDays(1));
+        HandOver(business, _juana, _martin, Taken);
+        Join(business, _martin, _thief, Taken.AddDays(1));
+        HandOver(business, _martin, _juana, GivenBack.AddHours(1));
+        HandOver(business, _juana, _friend, GivenBack.AddHours(2));
+        BusinessBuilder.Must(business.OfferTransfer(_thief, _friend, GivenBack.AddHours(3)));
+        Told(business);
+
+        var undone = business.UndoTakeover(Stolen(), Now);
+
+        await Assert.That(undone.Value.PreviousOwnerId).IsNull();
+        await Assert.That(undone.Value.Out).IsEquivalentTo([_thief]);
+        await Assert.That(business.PrimaryOwnerId).IsEqualTo(_friend);
+        await Assert.That(business.Owners.Select(owner => owner.PersonId)).IsEquivalentTo([_juana, _martin, _friend]);
+        await Assert.That(business.TransferOffer).IsNull();
+        await Assert.That(Told(business)).Contains(new OwnerExpelled(business.Id, _thief, Now));
+    }
+
+    /// <summary>She chose them herself once the account was hers. A business is never left with nobody in charge.</summary>
+    [Test]
+    public async Task PassedOnByRightToWhoeverTheThiefLetIn_StaysWithThem()
+    {
+        var business = WithTwo();
+        Join(business, _juana, _thief, Taken);
+        Join(business, _juana, _friend, Taken);
+        HandOver(business, _juana, _friend, GivenBack.AddHours(1));
+
+        var undone = business.UndoTakeover(Stolen(), Now);
+
+        await Assert.That(undone.Value.Out).IsEquivalentTo([_thief]);
+        await Assert.That(business.PrimaryOwnerId).IsEqualTo(_friend);
+        await Assert.That(business.Owners.Select(owner => owner.PersonId)).IsEquivalentTo([_juana, _martin, _friend]);
+    }
+
+    /// <summary>It was always of Juana. Whoever took the account of Martín, who is one more owner, decided nothing here.</summary>
+    [Test]
+    public async Task OfAnotherWhoNeverPassedItOn_NothingIsUndone()
+    {
+        var business = WithTwo();
+        Join(business, _juana, _friend, Taken.AddDays(1));
+        var waiting = business
+            .Invite(_juana, InvitedEmail.Create("other@example.com").Value, isOwner: false, Taken.AddDays(1))
+            .Value;
+        BusinessBuilder.Must(business.OfferTransfer(_friend, _juana, Taken.AddDays(2)));
+        StolenAccount ofMartin = new(_martin, Taken, GivenBack, _juana, _transfers);
+
+        var undone = business.UndoTakeover(ofMartin, Taken.AddDays(3));
+
+        await Assert.That(undone.Error.Code).IsEqualTo(BusinessErrors.NothingToUndoCode);
+        await Assert.That(business.Owners).Count().IsEqualTo(3);
+        await Assert.That(waiting.WaitsAt(Taken.AddDays(3))).IsTrue();
+        await Assert.That(business.TransferOffer).IsNotNull();
+    }
+
     /// <summary>It was of Martín, who had it from her, when somebody took her account.</summary>
     [Test]
     public async Task WhoeverAnotherPrimaryOwnerLetInMeanwhile_Stays()
@@ -200,7 +262,7 @@ public sealed class UndoTakeoverTests
         HandOver(business, _juana, _martin, Taken);
         Join(business, _martin, _thief, Taken.AddDays(1));
         HandOver(business, _martin, _thief, Taken.AddDays(2));
-        StolenAccount ofMartin = new(_martin, Taken.AddDays(1), Taken.AddDays(3), _transfers);
+        StolenAccount ofMartin = new(_martin, Taken.AddDays(1), Taken.AddDays(3), _juana, _transfers);
         var second = ofMartin.HandedOver!;
         BusinessBuilder.Must(business.UndoTakeover(ofMartin, Taken.AddDays(4)));
         second.Undo(Taken.AddDays(4));
@@ -254,7 +316,7 @@ public sealed class UndoTakeoverTests
     private OwnerInvitation Invite(Business business, PersonId person, DateTimeOffset at) =>
         business.Invite(_juana, AddressOf(person), isOwner: false, at).Value;
 
-    private StolenAccount Stolen() => new(_juana, Taken, GivenBack, _transfers);
+    private StolenAccount Stolen() => new(_juana, Taken, GivenBack, _juana, _transfers);
 
     private Business WithTwo()
     {
