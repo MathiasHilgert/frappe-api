@@ -47,7 +47,7 @@ internal sealed class TriggerAuthorization(TimeProvider time, ILogger<TriggerPip
         if (policy is SystemAttribute)
             return TriggerStatus.Forbidden;
 
-        if (principal.Kind == PrincipalKind.Anonymous && policy is not (PublicAttribute or WebhookAttribute))
+        if (principal.Kind == PrincipalKind.Anonymous && !policy.AdmitsAnyone)
             return TriggerStatus.Unauthenticated;
 
         // What is one's own is found by the id of an account, which is a UUID. A made-up session of development may

@@ -117,7 +117,7 @@ internal static class EndpointTrigger
     )
     {
         // Whoever has to sign in first is told that, and not what else is wrong: the pipeline refuses them.
-        if (caller.Kind == PrincipalKind.Anonymous && plan.Descriptor.Policy is not PublicAttribute)
+        if (caller.Kind == PrincipalKind.Anonymous && plan.Descriptor.Policy is not { AdmitsAnyone: true })
             return default;
 
         var (version, invalidVersion) = ReadExpectedVersion(http);

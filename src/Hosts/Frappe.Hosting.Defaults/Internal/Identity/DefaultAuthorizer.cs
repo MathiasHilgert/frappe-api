@@ -23,7 +23,7 @@ internal sealed class DefaultAuthorizer(IOptions<DevelopmentOptions> options) : 
     public bool IsAllowed(AuthorizationRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return request.Policy is PublicAttribute or WebhookAttribute || MayDoAnything(request.Principal);
+        return request.Policy.AdmitsAnyone || MayDoAnything(request.Principal);
     }
 
     private bool MayDoAnything(ICurrentPrincipal principal) =>

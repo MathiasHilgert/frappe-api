@@ -15,5 +15,5 @@ internal sealed class DenyByDefaultAuthorizer : IAuthorizer
         CancellationToken cancellationToken
     ) => ValueTask.FromResult<Membership?>(null);
 
-    public bool IsAllowed(AuthorizationRequest request) => request.Policy is PublicAttribute or WebhookAttribute;
+    public bool IsAllowed(AuthorizationRequest request) => request.Policy.AdmitsAnyone;
 }

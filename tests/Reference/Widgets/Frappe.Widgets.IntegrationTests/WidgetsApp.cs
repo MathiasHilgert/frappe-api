@@ -9,6 +9,7 @@ using Frappe.Widgets.Infrastructure.Persistence.Ledger;
 using Frappe.Widgets.Infrastructure.Persistence.Materials;
 using Frappe.Widgets.Infrastructure.Persistence.Widgets;
 using Frappe.Widgets.IntegrationTests.Calibrator;
+using Frappe.Widgets.IntegrationTests.Deliveries;
 using Frappe.Widgets.IntegrationTests.Members;
 using Frappe.Widgets.IntegrationTests.Notifications;
 using Frappe.Widgets.IntegrationTests.Workshops;
@@ -117,5 +118,6 @@ public class WidgetsApp() : FrappeApp([new WidgetsModule(), new TranslationsModu
             .AddSingleton(new ModuleDescriptor("widgets", [typeof(OpenWorkshopEndpoint).Assembly]))
             .AddSingleton(Workshops)
             .AddScoped<IWorkshops, WorkshopTenants>()
-            .AddScoped<ICommandHandler<OpenWorkshop, Result<WidgetId>>, OpenWorkshopHandler>();
+            .AddScoped<ICommandHandler<OpenWorkshop, Result<WidgetId>>, OpenWorkshopHandler>()
+            .AddScoped<ICommandHandler<AcceptDelivery, Result<Guid>>, AcceptDeliveryHandler>();
 }
