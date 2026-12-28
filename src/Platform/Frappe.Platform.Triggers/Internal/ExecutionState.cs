@@ -52,6 +52,8 @@ internal sealed partial class ExecutionState(ILogger<ExecutionState> logger)
 
     public string? ModuleName { get; private set; }
 
+    public TriggerKind? Trigger { get; private set; }
+
     public Type? Message { get; private set; }
 
     public string? Reason { get; private set; }
@@ -98,6 +100,7 @@ internal sealed partial class ExecutionState(ILogger<ExecutionState> logger)
         _done = done;
         _principal = invocation.Principal;
         ModuleName = invocation.Descriptor.Module;
+        Trigger = invocation.Descriptor.Kind;
         Message = invocation.Descriptor.Message;
         Reason = invocation.Reason;
         Source = invocation.Source;

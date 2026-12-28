@@ -28,6 +28,8 @@ internal sealed class SagaWorld<TState> : ISagaStore, IMessageSender, IMessageSc
 
     public string? ModuleName => "test";
 
+    public TriggerKind? Trigger => TriggerKind.Saga;
+
     public Type? Message => null;
 
     public string? Reason => null;

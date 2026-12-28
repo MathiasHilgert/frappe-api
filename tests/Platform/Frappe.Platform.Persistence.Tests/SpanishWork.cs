@@ -13,6 +13,8 @@ internal sealed class SpanishWork : ITriggerContext
 
     public string? ModuleName => "platform";
 
+    public TriggerKind? Trigger { get; init; } = TriggerKind.Endpoint;
+
     public Type? Message => null;
 
     public string? Reason => null;

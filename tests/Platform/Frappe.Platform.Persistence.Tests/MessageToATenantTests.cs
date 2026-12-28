@@ -66,9 +66,15 @@ public sealed class MessageToATenantTests
         await Assert.That(failure!.Message).Contains(nameof(EndRideV1)).And.Contains("by name");
     }
 
-    /// <summary>The platform runs a message somebody's request sent, and that person may have chosen what is in it.</summary>
+    /// <summary>
+    /// The platform runs a message somebody's request sent, and that person may have chosen what is in it. Whoever did
+    /// not sign in leaves no name in it, so what counts is where the work comes from.
+    /// </summary>
     [Test]
-    public async Task Tenant_IsNeverNamed_InWorkAPersonStarted_HoweverManyMessagesAgo()
+    [Arguments(TriggerKind.Endpoint)]
+    [Arguments(TriggerKind.Subscriber)]
+    [Arguments(TriggerKind.Saga)]
+    public async Task Tenant_IsNeverNamed_InWorkARequestOrAMessageStarted(TriggerKind trigger)
     {
         var failure = await Assert
             .That(() =>
@@ -76,12 +82,25 @@ public sealed class MessageToATenantTests
                     PrincipalKind.System,
                     tenant: null,
                     messages => messages.SendTo(First, new EndRideV1(Guid.CreateVersion7())),
-                    SpanishWork.Ana
+                    trigger
                 )
             )
             .Throws<InvalidOperationException>();
 
-        await Assert.That(failure!.Message).Contains(nameof(EndRideV1)).And.Contains("a person started");
+        await Assert.That(failure!.Message).Contains(nameof(EndRideV1)).And.Contains("a message or a request started");
+    }
+
+    [Test]
+    public async Task Tenant_IsNamedByWhoeverRunsThePlatform()
+    {
+        var entries = Compose(
+            PrincipalKind.System,
+            tenant: null,
+            messages => messages.SendTo(First, new EndRideV1(Guid.CreateVersion7())),
+            TriggerKind.Operator
+        );
+
+        await Assert.That(entries.Single().Envelope.TenantId).IsEqualTo(First);
     }
 
     [Test]
@@ -98,13 +117,13 @@ public sealed class MessageToATenantTests
         PrincipalKind kind,
         TenantId? tenant,
         Action<IMessageSender> send,
-        ActorReference? initiator = null
+        TriggerKind trigger = TriggerKind.Job
     )
     {
         MessageCatalog catalog = new([new ModuleDescriptor("platform", [typeof(MessageToATenantTests).Assembly])]);
         PendingMessages messages = new(catalog);
         using var services = new ServiceCollection()
-            .AddSingleton<ITriggerContext>(new SpanishWork { Initiator = initiator })
+            .AddSingleton<ITriggerContext>(new SpanishWork { Initiator = null, Trigger = trigger })
             .AddSingleton<ICurrentPrincipal>(new Caller(kind, tenant))
             .AddSingleton(messages)
             .BuildServiceProvider();
