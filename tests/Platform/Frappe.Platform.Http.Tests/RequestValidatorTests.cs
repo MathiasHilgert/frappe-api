@@ -23,6 +23,21 @@ public sealed class RequestValidatorTests
     }
 
     [Test]
+    public async Task ListOfValues_IsReadEachByItsPlace_AndOneThatIsMissingIsAMistake()
+    {
+        RequestValidator validator = new();
+
+        var read = validator.Values("codes", Two, code => Result.Of(code + code));
+        validator.Values("codes", Two, code => code is "b" ? Wrong : Result.Of(code));
+        validator.Values<string, string>("missing", values: null, Result.Of);
+
+        await Assert.That(string.Join(',', read)).IsEqualTo("aa,bb");
+        await Assert
+            .That(validator.Build(() => "never").Error.FieldErrors.Select(error => error.Field))
+            .IsEquivalentTo(["codes[1]", "missing"]);
+    }
+
+    [Test]
     public async Task BodyThatIsAllMistakes_IsAnsweredWithTheFirstOnes()
     {
         RequestValidator validator = new();
