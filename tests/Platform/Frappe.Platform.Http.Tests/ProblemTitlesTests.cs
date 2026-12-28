@@ -9,7 +9,7 @@ public sealed class ProblemTitlesTests
     public async Task Title_IsFoundByCodeThenByStatus()
     {
         await Assert
-            .That(ProblemTitles.Of(ErrorProblems.IdempotencyInProgressCode, 409, "en"))
+            .That(ProblemTitles.Of("platform.request.idempotency_in_progress", 409, "en"))
             .IsEqualTo("Request in progress");
         await Assert.That(ProblemTitles.Of("widgets.widget.not_active", 409, "en")).IsEqualTo("Conflict");
         await Assert.That(ProblemTitles.Of(code: null, 418, "en")).IsNull();

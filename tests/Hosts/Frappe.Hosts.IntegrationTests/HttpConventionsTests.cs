@@ -188,7 +188,9 @@ public sealed class HttpConventionsTests
     [Arguments(typeof(KeyedGlobalEndpoint), "Idempotency-Key")]
     [Arguments(typeof(UnnamedGlobalEndpoint), "name of its resource")]
     [Arguments(typeof(BusinessesGlobalEndpoint), "'/businesses'")]
-    public async Task GlobalEndpoint_ThatNeedsATenant_FailsTheStart(Type endpoint, string named)
+    [Arguments(typeof(FoundForAnyoneEndpoint), "[Self]")]
+    [Arguments(typeof(FoundInABusinessEndpoint), "already names")]
+    public async Task EndpointInATenantNobodyChecked_FailsTheStart(Type endpoint, string named)
     {
         var module = new ModuleDescriptor(
             "hosts",

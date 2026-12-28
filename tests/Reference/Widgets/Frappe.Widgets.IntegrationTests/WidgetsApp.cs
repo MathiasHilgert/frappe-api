@@ -1,4 +1,5 @@
 using Frappe.Platform.Application.Abstractions.Webhooks;
+using Frappe.Platform.Modules;
 using Frappe.Platform.Notifications;
 using Frappe.Translations.Infrastructure;
 using Frappe.Widgets.Application.Materials.ListMaterials;
@@ -8,6 +9,7 @@ using Frappe.Widgets.Infrastructure.Persistence.Materials;
 using Frappe.Widgets.Infrastructure.Persistence.Widgets;
 using Frappe.Widgets.IntegrationTests.Calibrator;
 using Frappe.Widgets.IntegrationTests.Notifications;
+using Frappe.Widgets.IntegrationTests.Workshops;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using TUnit.Core.Interfaces;
 
@@ -33,6 +35,9 @@ public class WidgetsApp() : FrappeApp([new WidgetsModule(), new TranslationsModu
     /// <summary>The provider that translates.</summary>
     internal TranslatorServer Translator { get; } = new();
 
+    /// <summary>The workshops the tests opened, and what the platform asked about them.</summary>
+    internal WorkshopWatch Workshops { get; } = new();
+
     internal GatewayCrashes GatewayCrashes { get; } = new();
 
     internal ChannelCrashes ChannelCrashes { get; } = new();
@@ -56,6 +61,7 @@ public class WidgetsApp() : FrappeApp([new WidgetsModule(), new TranslationsModu
     {
         services.AddSingleton(LedgerFaults);
         services.AddSingleton(Gate);
+        AddWorkshops(services);
         services.AddScoped<IWebhookTranslator, UnserializableTranslator>();
         services.AddScoped<IWebhookTranslator, GlobalTranslator>();
         services.AddScoped<WidgetRepository>();
@@ -90,4 +96,12 @@ public class WidgetsApp() : FrappeApp([new WidgetsModule(), new TranslationsModu
             );
         }
     }
+
+    /// <summary>A use case of the tests alone, in the module of the reference.</summary>
+    private void AddWorkshops(IServiceCollection services) =>
+        services
+            .AddSingleton(new ModuleDescriptor("widgets", [typeof(OpenWorkshopEndpoint).Assembly]))
+            .AddSingleton(Workshops)
+            .AddScoped<IWorkshops, WorkshopTenants>()
+            .AddScoped<ICommandHandler<OpenWorkshop, Result<WidgetId>>, OpenWorkshopHandler>();
 }

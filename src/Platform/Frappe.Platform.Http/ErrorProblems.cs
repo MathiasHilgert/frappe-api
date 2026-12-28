@@ -40,10 +40,6 @@ public static class ErrorProblems
 
     public const string InvalidIdempotencyKeyCode = "platform.request.invalid_idempotency_key";
 
-    public const string IdempotencyInProgressCode = "platform.request.idempotency_in_progress";
-
-    public const string IdempotencyKeyReusedCode = "platform.request.idempotency_key_reused";
-
     /// <summary>The one HTTP status of each error kind.</summary>
     public static int StatusOf(ErrorKind kind) =>
         kind switch

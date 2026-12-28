@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Http;
 using Frappe.Platform.Triggers;
@@ -41,10 +42,7 @@ internal static class Idempotency
     /// The key of the request, when its endpoint requires one. A key that is missing, empty or too long is answered
     /// with the problem returned next to it.
     /// </summary>
-    public static async ValueTask<(IdempotencyRequest? Request, IResult? Invalid)> ReadAsync(
-        HttpContext http,
-        ICurrentPrincipal principal
-    )
+    public static async ValueTask<(RequestKey? Key, IResult? Invalid)> ReadAsync(HttpContext http)
     {
         if (http.GetEndpoint()?.Metadata.GetMetadata<IdempotencyMetadata>() is null)
             return (null, null);
@@ -60,22 +58,20 @@ internal static class Idempotency
             return (null, invalid);
         }
 
-        var request = new IdempotencyRequest(
-            principal.TenantId!.Value,
-            principal.SubjectId ?? string.Empty,
-            key,
-            await HashAsync(http.Request),
-            Guid.CreateVersion7()
-        );
-        return (request, null);
+        return (new RequestKey(key, await HashAsync(http.Request)), null);
     }
 
-    public static ProblemHttpResult InProgress() =>
-        Problems.Of(
-            StatusCodes.Status409Conflict,
-            ErrorProblems.IdempotencyInProgressCode,
-            $"A request with this {IdempotencyMetadata.Header} is still in progress."
+    /// <summary>What the platform reserves for a request that has a key: one arrival of it, in its tenant.</summary>
+    public static IdempotencyRequest ReservationOf(RequestKey key, ICurrentPrincipal principal) =>
+        new(
+            principal.TenantId!.Value,
+            principal.SubjectId ?? string.Empty,
+            key.Value,
+            key.RequestHash,
+            Guid.CreateVersion7()
         );
+
+    public static ProblemHttpResult InProgress() => TypedResults.Problem(RequestKeyErrors.InProgress.ToProblem());
 
     /// <summary>Runs the result into memory: the response exists before the commit and nothing has been sent.</summary>
     public static async Task<IdempotentResponse> CaptureAsync(HttpContext http, object? result)
@@ -125,11 +121,7 @@ internal static class Idempotency
             return reservation switch
             {
                 { State: IdempotencyState.Completed, Response: { } stored } => new StoredResult(stored, isReplay: true),
-                { State: IdempotencyState.Mismatch } => Problems.Of(
-                    StatusCodes.Status422UnprocessableEntity,
-                    ErrorProblems.IdempotencyKeyReusedCode,
-                    $"This {IdempotencyMetadata.Header} was already used with a different request."
-                ),
+                { State: IdempotencyState.Mismatch } => TypedResults.Problem(RequestKeyErrors.Reused.ToProblem()),
                 _ => InProgress(),
             };
         }

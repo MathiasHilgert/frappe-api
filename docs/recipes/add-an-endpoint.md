@@ -35,7 +35,8 @@ else changes.
   Anything else stops the start.
 - It runs in no tenant, so it reads only global tables: every other table answers no rows.
 - Its route starts with its resource, never with `businesses`, and carries no module: two modules with the same resource stop the start.
-- It is answered in the language of the request, and takes no `Idempotency-Key`.
+- It is answered in the language of the request, and takes no `Idempotency-Key`, unless
+  [its work belongs to a business](#a-route-of-no-business-whose-work-belongs-to-one).
 - What it caches goes under `CacheKeys.Global` or `CacheKeys.GlobalLocalized`: every business is served the same value.
   What comes from a private table is never cached. Only work in no tenant keeps such a value. The work of a business is served it when it is there, creates its own
   and keeps nothing when it is not, and drops it after changing what it copies.
@@ -53,3 +54,23 @@ together. Somebody else's answers 404, and a test with two people proves it: not
 
 The route declares the 403, 404 and 409 it can answer, with `ProblemBody.Response`. Copy `NameBackup`, in
 `tests/Reference/Widgets`.
+
+### A route of no business whose work belongs to one
+
+Whoever creates a business, or accepts an invitation to one, names none in the route: they are not in it yet. The work is
+still of that business, with its rows, its audit and its events. The endpoint says which port of its module finds it:
+
+```csharp
+.WorksInFoundTenant((IInvitedBusinesses invited, TenantClue clue, CancellationToken token) =>
+    invited.OfAsync(clue.Id("invitationId"), token))
+```
+
+- The platform asks once for each request, before the unit of work opens, and from there on the run is inside that
+  business. An error of the port is the answer, and nothing runs.
+- The message is `[Self]`: whoever has no session is answered 401 and the port is not asked. A session pinned to another
+  business gets 404.
+- The port reads only tables of no business. What it read may change before the handler runs, so the handler checks
+  again whatever it depends on.
+- It may require an `Idempotency-Key`, and then the module keeps it: the platform keeps the keys inside a business, and
+  this one may never be born. The handler reads it from `ICurrentRequestKey`, saves it with the work, and answers
+  `RequestKeyErrors.Reused` when its hash is another.

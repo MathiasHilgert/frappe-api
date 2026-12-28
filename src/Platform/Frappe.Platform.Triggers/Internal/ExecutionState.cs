@@ -17,13 +17,15 @@ internal sealed partial class ExecutionState(ILogger<ExecutionState> logger)
         ICurrentLocale,
         ITriggerContext,
         IAuditNote,
-        IOncePerRun
+        IOncePerRun,
+        ICurrentRequestKey
 {
     private readonly List<Func<CancellationToken, ValueTask>> _afterCommit = [];
     private readonly List<AuditSubject> _subjects = [];
     private ICurrentPrincipal? _principal;
     private Locale? _reader;
     private Actor? _proved;
+    private RequestKey? _requestKey;
     private IDictionary<string, object?> _done = new Dictionary<string, object?>(StringComparer.Ordinal);
 
     /// <summary>
@@ -79,6 +81,12 @@ internal sealed partial class ExecutionState(ILogger<ExecutionState> logger)
     Locale ICurrentLocale.Locale =>
         Locale ?? throw new InvalidOperationException("No trigger is running, so there is no current locale.");
 
+    RequestKey ICurrentRequestKey.Key =>
+        _requestKey
+        ?? throw new InvalidOperationException(
+            "This run has no key of its request: its endpoint requires no Idempotency-Key, or the platform keeps it."
+        );
+
     Locale ICurrentLocale.Reader => _reader ?? ((ICurrentLocale)this).Locale;
 
     /// <summary>Starts an attempt.</summary>
@@ -99,6 +107,7 @@ internal sealed partial class ExecutionState(ILogger<ExecutionState> logger)
         Initiator = invocation.Initiator ?? invocation.Principal.Actor.AsInitiator();
         ExpectedVersion = invocation.ExpectedVersion;
         _reader = invocation.Reader;
+        _requestKey = invocation.RequestKey;
     }
 
     public void Because(string reason)
