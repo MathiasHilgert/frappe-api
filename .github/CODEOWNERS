@@ -10,3 +10,5 @@
 /tests/Modules/Audit/ @MathiasHilgert
 /src/Modules/Translations/ @MathiasHilgert
 /tests/Modules/Translations/ @MathiasHilgert
+/src/Modules/Businesses/ @MathiasHilgert
+/tests/Modules/Businesses/ @MathiasHilgert
