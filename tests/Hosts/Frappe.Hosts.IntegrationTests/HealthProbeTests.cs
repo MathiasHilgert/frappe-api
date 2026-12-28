@@ -37,8 +37,12 @@ public sealed class HealthProbeTests(HostsApp app)
         await Assert.That(answer).IsEqualTo(isHealthy);
     }
 
-    /// <summary>A check that may take as long as the probe waits is a healthy container that is started again.</summary>
+    /// <summary>
+    /// A check that may take as long as the probe waits is a healthy container that is started again. It takes its turn: its
+    /// Worker is a real one, and would take the messages of another test and stop with them in hand.
+    /// </summary>
     [Test]
+    [NotInParallel(HostsApp.WorkerKey)]
     public async Task NoCheckOfAHost_TakesAsLongAsTheProbeWaits()
     {
         await using var api = new HostFactory<ApiHost>(app);
