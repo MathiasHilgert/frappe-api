@@ -1,12 +1,13 @@
 using Frappe.Businesses.Application.Transfers.MailOwnershipTransferDeclined;
 using Frappe.Businesses.Application.Transfers.MailOwnershipTransferOffered;
+using Frappe.Businesses.Application.Transfers.MailOwnershipTransferOfferSent;
 using Frappe.Businesses.Application.Transfers.MailOwnershipTransferred;
 using Frappe.Identity.Contracts;
 using Frappe.Platform.Domain;
 
 namespace Frappe.Businesses.UnitTests.Transfers;
 
-/// <summary>The three mails of a transfer, whole, in each language of the system.</summary>
+/// <summary>The four mails of a transfer, whole, in each language of the system.</summary>
 public sealed class OwnershipTransferMailTests
 {
     private static readonly IdentityPerson Juana = new(
@@ -57,6 +58,40 @@ public sealed class OwnershipTransferMailTests
 
         await Assert.That(mail.Subject).IsEqualTo(subject);
         await Assert.That(mail.Text).Contains(body).And.Contains(expires).And.Contains(Page.AbsoluteUri);
+    }
+
+    [Test]
+    [Arguments(
+        "en",
+        "You offered to put Martín Gómez in charge of La Esquina",
+        "Nothing changes until they accept. From then on, only Martín will be able to close the business and add or remove owners.",
+        "Was it not you? Cancel the transfer and change your password as soon as you can."
+    )]
+    [Arguments(
+        "es",
+        "Ofreciste dejar La Esquina a cargo de Martín Gómez",
+        "Nada cambia hasta que acepte. Desde ese momento, solo Martín podrá cerrar el negocio y sumar o quitar dueños.",
+        "¿No fuiste tú? Cancela el traspaso y cambia tu contraseña cuanto antes."
+    )]
+    [Arguments(
+        "es-AR",
+        "Ofreciste dejar La Esquina a cargo de Martín Gómez",
+        "Nada cambia hasta que acepte. Desde ese momento, solo Martín podrá cerrar el negocio y sumar o quitar dueños.",
+        "¿No fuiste vos? Cancelá el traspaso y cambiá tu contraseña cuanto antes."
+    )]
+    public async Task OfferSent(string language, string subject, string body, string warning)
+    {
+        var mail = OwnershipTransferOfferSentMail.Write(
+            Juana.Email,
+            Martin,
+            BusinessBuilder.Mailed(),
+            Locale.Create(language).Value,
+            Page
+        );
+
+        await Assert.That(mail.Subject).IsEqualTo(subject);
+        await Assert.That(mail.Text).Contains(body).And.Contains(warning).And.Contains(Page.AbsoluteUri);
+        await Assert.That(mail.Html!.ToString()).Contains(Page.AbsoluteUri);
     }
 
     [Test]
