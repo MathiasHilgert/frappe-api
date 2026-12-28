@@ -88,6 +88,9 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | An erasure nobody ran, or of before, explains nothing that is missing | `SealTests.ErasureNobodyRan_ExplainsNothing`, `SealHistoryTests.ErasureOfBefore_ExplainsNothingOfWhatCameAfterIt` |
 | A period is missed unless what ends it did, whatever a setting says or somebody wrote down | `SealHistoryTests.MonthThatIsOver_AndSomebodyElseTook_IsMissed` |
 | Nobody says that a seal that is not there holds | `SealTests.SealThatIsNotYet_IsRefused_AndNotSaidToBeWhole` |
+| A tenant that is erased leaves in the audit who did what by their ids, and breaks no seal | `EraseTenantTests`, `EraseTenantsTests` |
+| A tenant that is erased leaves every table that carries it, twice, and a module that cannot be emptied stops no other and is told | `TenantErasureTests`, `TenantPartsTests` |
+| Nobody has a tenant erased by writing in the database, nor by hand in the audit alone | `EraseTenantTests.ErasureThatNobodySigned_EmptiesNothing`, `EraseTenantTests.TenantErasedByHand_IsRefused`, `TenantErasureTests.ErasureThatNobodySigned_EmptiesNothing` |
 | A person who is erased and a period that ended break no seal | `SealTests.PersonWhoIsErased_BreaksNoSeal`, `SealHistoryTests.PeriodThatEnded_BreaksNoSeal_AndOneThatSomebodyTookDoes`, `SealHistoryTests.MonthThatHadNoRoom_BreaksNoSeal_WhenHalfOfItIsOver` |
 | A seal whose copy was not made is told, and copied by the next run | `SealTests.SealThatWasNotCopied_IsTold_AndCopiedByTheNextRun` |
 | What did not hold is read again each day until it does | `SealHistoryTests.SealThatDidNotHold_IsReadAgainEachDay` |
@@ -183,6 +186,13 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | A business passes only to one of its owners, who accepts in seven days with their password; whoever hands it over stays, and there is always one primary owner, whatever happens at once | `OwnershipTransferTests`, `OwnershipTransferTests.AcceptedAndRemovedAtOnce_ThereIsOnePrimaryOwner_AndTheyAreAnOwner` |
 | A business that was closed is only looked at and may be opened again for thirty days, its owners are reminded once a week before, and the clock archives it | `ClosingTests`, `SettleBusinessTests.ClosedBusiness_IsRemindedOnce_AndThenArchived` |
 | Whatever is accepted while a business is closed, nobody comes in after it was | `ClosingTests.ClosedAndAcceptedAtOnce_NobodyIsLeftHalfWay` |
+| A business that support suspends is only looked at, its owners are told one reason of a short list and never what support wrote, and it works again when that is lifted | `SupportCommandTests.SuspendedBusiness_IsOnlyLookedAt_AndItsOwnersAreToldOneOfTheReasons`, `SupportMailTests.EachReason_HasItsWords` |
+| What support looks at and changes is in the audit, with who and why | `SupportCommandTests.ShownBusiness_SaysItsOwnersByTheirIds`, `SupportCommandTests.RaisedLimit_LetsThatPersonHaveMore` |
+| Support undoes what was done while somebody else had an account, and nothing that its owner did | `UndoTakeoverTests`, `StolenAccountTests` |
+| Once a stolen account is given back, nobody comes in by what was sent in its name, and what its owner sends since is good | `StolenAccountTests.AccountGivenBack_NobodyComesInByWhatWasSentInItsName`, `StolenAccountTests.AccountGivenBack_WhatSheSentSince_IsStillGood` |
+| Whoever accepts late what was sent from a stolen account loses it, and whoever got the business later in good faith keeps it | `StolenAccountTests.BusinessAcceptedAfterTheAccountWasGivenBack_IsHersAgain`, `StolenAccountTests.BusinessThatCameBackAndSheHandedOverLater_StaysWithWhoeverHasIt` |
+| A command of support whose answer is lost is told as done, and is done once | `RetriedSupportTests` |
+| A business that is erased leaves its id, and nothing else in any table of its module | `EraseBusinessTests` |
 | A business is offered to one person, and closed, five times a day at most, because each one is a mail | `OwnershipTransferTests.SixthOfferOfTheDay_ToTheSamePerson_WaitsForTomorrow`, `ClosingTests.SixthClosureOfTheDay_WaitsForTomorrow` |
 | An invitation that expired or was refused is ended by the clock inside of its business and on record | `SettleBusinessTests` |
 

@@ -140,7 +140,11 @@ public sealed class CreateBusinessTests(BusinessesApp app)
     {
         using var client = app.Person(_person);
         await app.ExecuteAsOwnerAsync(
-            $"INSERT INTO businesses.creation_limits (person_id, raised_to) VALUES ('{_person}', 11)"
+            $"""
+            INSERT INTO businesses.creation_limits
+                (person_id, raised_to, version, created_at, created_by, modified_at, modified_by)
+            VALUES ('{_person}', 11, 1, now(), 'test', now(), 'test')
+            """
         );
         for (var made = 0; made < 11; made++)
             await app.NewBusinessAsync(_person);

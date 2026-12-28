@@ -38,6 +38,12 @@ public sealed class SealTests(SealsApp app)
             ("UPDATE platform.audit_targets SET fields = '[]' WHERE entry_id = '{0}'", "content"),
             ("UPDATE platform.audit_targets SET name = 'Red' WHERE entry_id = '{0}'", "content"),
             ("DELETE FROM platform.audit_targets WHERE entry_id = '{0}'", "content"),
+            ("UPDATE platform.audit_targets SET content_proof = NULL WHERE entry_id = '{0}'", "content"),
+            ("UPDATE platform.audit_targets SET content_salt = '\\x01' WHERE entry_id = '{0}'", "content"),
+            (
+                "UPDATE platform.audit_targets SET name = NULL, fields = NULL, content_salt = NULL WHERE entry_id = '{0}'",
+                "emptied"
+            ),
             (
                 "DELETE FROM platform.audit_targets WHERE entry_id = '{0}'; DELETE FROM platform.audit_entries WHERE id = '{0}'",
                 "count"

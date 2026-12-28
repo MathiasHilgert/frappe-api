@@ -16,7 +16,7 @@ partial class BusinessesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228063923_ClosingClock";
+    public override string LastMigrationId => "20261228082739_SupportChecks";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -80,6 +80,10 @@ partial class BusinessesDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("suspended_at");
 
+                b.Property<string>("SuspensionReason")
+                    .HasColumnType("text")
+                    .HasColumnName("suspension_reason");
+
                 b.Property<DateTimeOffset?>("TransferOfferExpiresAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("transfer_offer_expires_at");
@@ -116,6 +120,8 @@ partial class BusinessesDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("ck_businesses_primary_owner", "(primary_owner_id IS NULL) = (erased_at IS NOT NULL)");
 
+                        t.HasCheckConstraint("ck_businesses_suspension", "(suspended_at IS NULL) = (suspension_reason IS NULL)");
+
                         t.HasCheckConstraint("ck_businesses_transfer_offer", "(transfer_offered_to IS NULL) = (transfer_offer_expires_at IS NULL)");
                     });
 
@@ -136,6 +142,10 @@ partial class BusinessesDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("from_person_id");
 
+                b.Property<DateTimeOffset>("OfferedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("offered_at");
+
                 b.Property<Guid>("ToPersonId")
                     .HasColumnType("uuid")
                     .HasColumnName("to_person_id");
@@ -143,6 +153,10 @@ partial class BusinessesDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("TransferredAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("transferred_at");
+
+                b.Property<DateTimeOffset?>("UndoneAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("undone_at");
 
                 b.HasKey("Id")
                     .HasName("pk_ownership_transfers");
@@ -157,15 +171,38 @@ partial class BusinessesDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Frappe.Businesses.Domain.Creations.CreationLimit", b =>
             {
-                b.Property<Guid>("PersonId")
+                b.Property<Guid>("Id")
                     .HasColumnType("uuid")
                     .HasColumnName("person_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("CreatedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("created_by");
+
+                b.Property<DateTimeOffset>("ModifiedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("modified_at");
+
+                b.Property<string>("ModifiedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("modified_by");
 
                 b.Property<int?>("RaisedTo")
                     .HasColumnType("integer")
                     .HasColumnName("raised_to");
 
-                b.HasKey("PersonId")
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
                     .HasName("pk_creation_limits");
 
                 b.ToTable("creation_limits", "businesses");
@@ -615,6 +652,10 @@ partial class BusinessesDbContextModelSnapshot : ModelSnapshot
                         b1.Property<Guid>("PersonId")
                             .HasColumnType("uuid")
                             .HasColumnName("person_id");
+
+                        b1.Property<DateTimeOffset?>("InvitedAt")
+                            .HasColumnType("timestamp with time zone")
+                            .HasColumnName("invited_at");
 
                         b1.Property<DateTimeOffset>("Since")
                             .HasColumnType("timestamp with time zone")

@@ -48,6 +48,9 @@ internal sealed class Business : AggregateRoot<BusinessId>
 
     public DateTimeOffset? SuspendedAt { get; private set; }
 
+    /// <summary>Why it is suspended, while it is.</summary>
+    public SuspensionReason? SuspensionReason { get; private set; }
+
     public DateTimeOffset? ArchivedAt { get; private set; }
 
     public DateTimeOffset? ErasedAt { get; private set; }
@@ -135,8 +138,8 @@ internal sealed class Business : AggregateRoot<BusinessId>
         if (_owners.Exists(owner => owner.PersonId == person))
             return OwnerErrors.AlreadyOwner;
 
+        _owners.Add(Owner.Of(person, now, answered.Value.SentAt));
         answered.Value.End(now);
-        _owners.Add(Owner.Of(person, now));
         Raise(new OwnerJoined(Id, person, id, now));
         return Result.Success;
     }
@@ -235,12 +238,12 @@ internal sealed class Business : AggregateRoot<BusinessId>
         if (RefusalOfAnswer(person, now) is { } refused)
             return refused;
 
-        var previous = PrimaryOwnerId!.Value;
+        var (previous, offeredAt) = (PrimaryOwnerId!.Value, TransferOffer!.OfferedAt);
         PrimaryOwnerId = person;
         Keep(offer: null);
         CancelWhatWaits(now);
         Raise(new OwnershipTransferred(Id, previous, person, now));
-        return new OwnershipTransfer(OwnershipTransferId.New(), Id, previous, person, now);
+        return new OwnershipTransfer(OwnershipTransferId.New(), Id, previous, person, offeredAt, now);
     }
 
     public Result DeclineTransfer(PersonId person, DateTimeOffset now)
@@ -287,6 +290,131 @@ internal sealed class Business : AggregateRoot<BusinessId>
         (ClosedAt, ClosesOn, ClosingRemindedAt) = (null, null, null);
         Raise(new BusinessReopened(Id, by, now));
         return Result.Success;
+    }
+
+    /// <summary>
+    /// Whoever runs the platform stops it: its owners only look, and what waited for an answer is cancelled. One that is
+    /// closing may be suspended too, and its days run all the same.
+    /// </summary>
+    public Result Suspend(SuspensionReason reason, DateTimeOffset now)
+    {
+        if (ErasedAt is not null)
+            return BusinessErrors.Erased;
+
+        if (ArchivedAt is not null)
+            return BusinessErrors.Archived;
+
+        if (SuspendedAt is not null)
+            return BusinessErrors.AlreadySuspended;
+
+        CancelWhatWaits(now);
+        (SuspendedAt, SuspensionReason) = (now, reason);
+        Raise(new BusinessSuspended(Id, reason, now));
+        return Result.Success;
+    }
+
+    /// <summary>Lifts the suspension. One that is closed goes on being so.</summary>
+    public Result Reinstate(DateTimeOffset now)
+    {
+        if (SuspendedAt is null)
+            return BusinessErrors.NotSuspended;
+
+        (SuspendedAt, SuspensionReason) = (null, null);
+        Raise(new BusinessReinstated(Id, now));
+        return Result.Success;
+    }
+
+    /// <summary>Brings back one whose days to be opened again ended. One that is suspended needs that lifted first.</summary>
+    public Result Recover(DateTimeOffset now)
+    {
+        if (ErasedAt is not null)
+            return BusinessErrors.Erased;
+
+        if (ArchivedAt is null)
+            return BusinessErrors.NotArchived;
+
+        if (SuspendedAt is not null)
+            return BusinessErrors.Suspended;
+
+        (ClosedAt, ClosesOn, ClosingRemindedAt, ArchivedAt) = (null, null, null, null);
+        Raise(new BusinessReopened(Id, ReopenedBy: null, now));
+        return Result.Success;
+    }
+
+    /// <summary>
+    /// Somebody asked for what is kept of it to be deleted. It only happens to one that was closed: an open one is closed
+    /// first by whoever owns it. Nobody owns it from here on, and it never comes back.
+    /// </summary>
+    public Result Erase(DateTimeOffset now)
+    {
+        if (ErasedAt is not null)
+            return BusinessErrors.Erased;
+
+        if (ClosedAt is null)
+            return BusinessErrors.NotClosed;
+
+        _owners.Clear();
+        _invitations.Clear();
+        Keep(offer: null);
+        (PrimaryOwnerId, SuspendedAt, SuspensionReason) = (null, null, null);
+        ErasedAt = now;
+        Raise(new BusinessErased(Id, now));
+        return Result.Success;
+    }
+
+    /// <summary>
+    /// Undoes what somebody did here with the account of its primary owner. It is theirs again if it was handed over, and
+    /// whoever came in meanwhile is out: until the account was given back, or until now when another person decided since
+    /// then who comes in.
+    /// </summary>
+    public Result<TakeoverUndone> UndoTakeover(StolenAccount stolen, DateTimeOffset now)
+    {
+        if (PrimaryOwnerId is not { } primary)
+            return BusinessErrors.Erased;
+
+        var isAnothers = primary != stolen.PersonId;
+        if (isAnothers && !stolen.HandedOver)
+            return BusinessErrors.NothingToUndo;
+
+        var until = isAnothers ? now : stolen.GivenBackAt;
+        var gone = _owners
+            .Where(owner =>
+                owner.PersonId != stolen.PersonId && owner.LetInAt >= stolen.TakenAt && owner.LetInAt <= until
+            )
+            .Select(owner => owner.PersonId)
+            .ToList();
+        if (!isAnothers && gone.Count == 0)
+            return BusinessErrors.NothingToUndo;
+
+        CancelWhatWaits(now, until);
+        if (isAnothers)
+        {
+            if (!_owners.Exists(owner => owner.PersonId == stolen.PersonId))
+            {
+                _owners.Add(Owner.Of(stolen.PersonId, now));
+                Raise(new OwnerRestored(Id, stolen.PersonId, now));
+            }
+
+            PrimaryOwnerId = stolen.PersonId;
+            Raise(new OwnershipGivenBack(Id, primary, stolen.PersonId, now));
+        }
+
+        _owners.RemoveAll(owner => gone.Contains(owner.PersonId));
+        gone.ForEach(person => Raise(new OwnerExpelled(Id, person, now)));
+        return new TakeoverUndone(isAnothers ? primary : null, gone);
+    }
+
+    /// <summary>
+    /// Nobody may answer what waits any more. It is said when the business settles, as with anything else that is over:
+    /// whoever knows that it has to end is not inside of the business.
+    /// </summary>
+    public void CutShort(DateTimeOffset sentUntil, DateTimeOffset now)
+    {
+        if (TransferOffer is { } offer && offer.WaitsAt(now) && offer.OfferedAt <= sentUntil)
+            TransferOfferExpiresAt = now;
+
+        foreach (var invitation in _invitations.Where(one => one.WaitsAt(now) && one.SentAt <= sentUntil))
+            invitation.CutShort(now);
     }
 
     /// <summary>
@@ -375,13 +503,15 @@ internal sealed class Business : AggregateRoot<BusinessId>
         (TransferOfferedTo, TransferOfferExpiresAt) = (offer?.PersonId, offer?.ExpiresAt);
 
     /// <summary>The offer of the business and the invitations. Nobody has to answer them any more.</summary>
-    private void CancelWhatWaits(DateTimeOffset now)
+    /// <param name="now">The current time.</param>
+    /// <param name="until">What was sent later still waits; none when nothing does.</param>
+    private void CancelWhatWaits(DateTimeOffset now, DateTimeOffset? until = null)
     {
         EndWhatIsOver(now);
-        if (TransferOffer is { } offer)
+        if (TransferOffer is { } offer && offer.OfferedAt <= (until ?? now))
             Withdraw(offer.PersonId, now);
 
-        foreach (var invitation in _invitations.Where(one => one.EndedAt is null))
+        foreach (var invitation in _invitations.Where(one => one.EndedAt is null && one.SentAt <= (until ?? now)))
         {
             invitation.End(now);
             Raise(new InvitationCancelled(Id, invitation.Id, now));

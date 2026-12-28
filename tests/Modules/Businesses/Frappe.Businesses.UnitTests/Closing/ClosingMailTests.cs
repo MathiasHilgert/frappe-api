@@ -97,8 +97,8 @@ public sealed class ClosingMailTests
     [Arguments("es-AR", "La Esquina volvió a abrir", "Juana Pérez lo volvió a abrir.", "Lo volviste a abrir.")]
     public async Task Reopened(string language, string subject, string body, string ofPrimary)
     {
-        var mail = BusinessReopenedMail.Write(To(Martin, language), Page);
-        var own = BusinessReopenedMail.Write(To(Juana, language), Page);
+        var mail = BusinessReopenedMail.Write(To(Martin, language), isBySupport: false, Page);
+        var own = BusinessReopenedMail.Write(To(Juana, language), isBySupport: false, Page);
 
         await Assert.That((mail.Subject, own.Subject)).IsEqualTo((subject, subject));
         await Assert.That(mail.Text).Contains(body).And.Contains(Page.AbsoluteUri);

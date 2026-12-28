@@ -8,6 +8,7 @@ namespace Frappe.Businesses.IntegrationTests;
 internal sealed class KnownPeople : IIdentityFacade
 {
     private readonly ConcurrentDictionary<Guid, IdentityPerson> _people = new();
+    private readonly ConcurrentDictionary<Guid, AccountTakeover> _takeovers = new();
 
     public static string NewAddress() => $"{Guid.CreateVersion7():N}@example.com";
 
@@ -23,6 +24,10 @@ internal sealed class KnownPeople : IIdentityFacade
         _people[person.Id] = person;
         return person;
     }
+
+    /// <summary>Somebody else had their account between the two moments.</summary>
+    public void Steal(IdentityPerson person, DateTimeOffset takenAt, DateTimeOffset givenBackAt) =>
+        _takeovers[person.Id] = new(takenAt, givenBackAt);
 
     /// <summary>They have it no more, or it cannot be read.</summary>
     public void Forget(IdentityPerson person) => _people.TryRemove(person.Id, out _);
@@ -48,7 +53,12 @@ internal sealed class KnownPeople : IIdentityFacade
     public ValueTask<Result<IReadOnlyList<AccountTakeover>>> ListTakeoversAsync(
         Guid personId,
         CancellationToken cancellationToken
-    ) => ValueTask.FromResult(Result.Of<IReadOnlyList<AccountTakeover>>([]));
+    ) =>
+        ValueTask.FromResult(
+            Result.Of<IReadOnlyList<AccountTakeover>>(
+                _takeovers.TryGetValue(personId, out var takeover) ? [takeover] : []
+            )
+        );
 
     private IdentityPerson? Find(string email) =>
         _people.Values.FirstOrDefault(person => string.Equals(person.Email, email, StringComparison.OrdinalIgnoreCase));

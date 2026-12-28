@@ -120,6 +120,9 @@
   <data name="field.business.invitations.refused_at" xml:space="preserve">
     <value>Rechazada el</value>
   </data>
+  <data name="field.business.owners.invited_at" xml:space="preserve">
+    <value>Fecha de la invitación</value>
+  </data>
   <data name="field.business.owners.person_id" xml:space="preserve">
     <value>Dueño</value>
   </data>
@@ -206,5 +209,38 @@
   </data>
   <data name="field.business.transfer_offer_expires_at" xml:space="preserve">
     <value>La oferta vence el</value>
+  </data>
+  <data name="action.suspend_business" xml:space="preserve">
+    <value>Suspender un negocio</value>
+  </data>
+  <data name="action.reinstate_business" xml:space="preserve">
+    <value>Levantar la suspensión de un negocio</value>
+  </data>
+  <data name="action.recover_business" xml:space="preserve">
+    <value>Recuperar un negocio archivado</value>
+  </data>
+  <data name="action.erase_business" xml:space="preserve">
+    <value>Borrar un negocio</value>
+  </data>
+  <data name="action.show_business" xml:space="preserve">
+    <value>Mirar un negocio desde soporte</value>
+  </data>
+  <data name="action.undo_takeover" xml:space="preserve">
+    <value>Deshacer lo que se hizo con una cuenta robada</value>
+  </data>
+  <data name="action.raise_creation_limit" xml:space="preserve">
+    <value>Subir cuántos negocios puede tener alguien</value>
+  </data>
+  <data name="action.cut_short_what_waits" xml:space="preserve">
+    <value>Terminar lo que espera respuesta, después de devolver una cuenta</value>
+  </data>
+  <data name="field.business.suspension_reason" xml:space="preserve">
+    <value>Motivo de la suspensión</value>
+  </data>
+  <data name="resource.creation_limit" xml:space="preserve">
+    <value>Cuántos negocios puede tener alguien</value>
+  </data>
+  <data name="field.creation_limit.raised_to" xml:space="preserve">
+    <value>Subido a</value>
   </data>
 </root>

@@ -1,4 +1,5 @@
 ﻿audit.erase_actor: change
+audit.erase_tenants: change
 audit.finish_erasure: change
 audit.get_audit_entry: delicate read
 audit.inspect_platform_trail: delicate read
@@ -14,11 +15,13 @@ businesses.accept_ownership_transfer: change
 businesses.cancel_invitation: change
 businesses.close_business: change
 businesses.create_business: change
+businesses.cut_short_what_waits: change
 businesses.decline_invitation: change
 businesses.decline_ownership_transfer: change
 businesses.delete_old_creation_requests: change
 businesses.delete_profile_translation: change
 businesses.edit_profile: change
+businesses.erase_business: change
 businesses.find_businesses_to_settle: change
 businesses.get_business: only when it is refused
 businesses.get_profile_text: only when it is refused
@@ -32,12 +35,18 @@ businesses.list_owner_invitations: only when it is refused
 businesses.list_owners: only when it is refused
 businesses.look_up_invitation: only when it is refused
 businesses.offer_ownership_transfer: change
+businesses.raise_creation_limit: change
+businesses.recover_business: change
 businesses.refuse_link: change
+businesses.reinstate_business: change
 businesses.remove_owner: change
 businesses.reopen_business: change
 businesses.send_invitation_again: change
 businesses.settle_business: change
+businesses.show_business: delicate read
+businesses.suspend_business: change
 businesses.turn_off_languages: change
+businesses.undo_takeover: change
 businesses.withdraw_ownership_transfer: change
 businesses.write_profile_translation: change
 geo.get_country: only when it is refused

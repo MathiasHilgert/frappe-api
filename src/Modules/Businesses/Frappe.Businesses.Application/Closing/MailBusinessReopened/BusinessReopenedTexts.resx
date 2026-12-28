@@ -21,6 +21,9 @@
   <data name="BodyOfWhoeverDid" xml:space="preserve">
     <value>You opened it again. Everything is as it was, but for the invitations and the transfer that were waiting: they were cancelled.</value>
   </data>
+  <data name="BodyOfSupport" xml:space="preserve">
+    <value>Support brought it back. Everything is as it was before it closed, but for the invitations and the transfer that were waiting: they were cancelled.</value>
+  </data>
   <data name="Button" xml:space="preserve">
     <value>View the business</value>
   </data>

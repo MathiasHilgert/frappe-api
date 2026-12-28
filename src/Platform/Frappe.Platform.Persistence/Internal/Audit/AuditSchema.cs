@@ -26,6 +26,13 @@ internal static class AuditSchema
     /// <summary>How many months ahead the Migrator leaves ready.</summary>
     public const int MonthsAhead = 3;
 
+    /// <summary>
+    /// What proves the name and the fields of a thing, for whoever writes them and whoever checks them. The database works
+    /// it out: only it knows how it writes the fields.
+    /// </summary>
+    public const string ContentProof =
+        "sha256(target.content_salt || convert_to(jsonb_build_array(target.name, target.fields)::text, 'UTF8'))";
+
     // One of no tenant is nobody's to read here: it is written, and the auditor reads it.
     private const string OwnToAdd =
         "tenant_id IS NOT DISTINCT FROM nullif(current_setting('"
@@ -41,6 +48,7 @@ internal static class AuditSchema
         "audit_bring_back(xid8)",
         "audit_drop_period(text, date, text)",
         "audit_erase_actor(text, text)",
+        "audit_erase_tenant(uuid)",
         "audit_renew_entries(text[], timestamptz[], uuid[], text[], text[], text[], text[])",
         "audit_renew_origins(text[], timestamptz[], uuid[], text[], text[])",
         "audit_spare_periods()",

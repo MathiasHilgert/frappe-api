@@ -15,6 +15,9 @@
   <data name="action.erase_actor" xml:space="preserve">
     <value>Erase what is personal of somebody from the audit</value>
   </data>
+  <data name="action.erase_tenants" xml:space="preserve">
+    <value>Empty the audit of what was erased</value>
+  </data>
   <data name="action.finish_erasure" xml:space="preserve">
     <value>Say that somebody was erased from the audit</value>
   </data>

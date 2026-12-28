@@ -37,10 +37,13 @@ internal sealed class AuditWriter(PersonalDataProtector protector, TimeProvider 
     // One statement for all of them: an operation may touch thousands of things.
     private const string InsertTargets = $"""
         INSERT INTO {PlatformSchema.Name}.{AuditSchema.Targets}
-          (stream, occurred_at, entry_id, ordinal, tenant_id, type, id, name, change, fields)
-        SELECT $1, $2, $3, ordinal - 1, $4, type, id, name, change, fields::jsonb
-        FROM unnest($5::text[], $6::text[], $7::text[], $8::text[], $9::text[])
-          WITH ORDINALITY AS target (type, id, name, change, fields, ordinal)
+          (stream, occurred_at, entry_id, ordinal, tenant_id, type, id, name, change, fields, content_salt, content_proof)
+        SELECT $1, $2, $3, ordinal - 1, $4, type, id, name, change, fields, content_salt, {AuditSchema.ContentProof}
+        FROM (
+          SELECT type, id, name, change, fields::jsonb AS fields, content_salt, ordinal
+          FROM unnest($5::text[], $6::text[], $7::text[], $8::text[], $9::text[], $10::bytea[])
+            WITH ORDINALITY AS given (type, id, name, change, fields, content_salt, ordinal)
+        ) AS target
         """;
 
     private const string InsertOrigins = $"""
@@ -221,12 +224,17 @@ internal sealed class AuditWriter(PersonalDataProtector protector, TimeProvider 
                     new() { Value = entry.Targets.Select(target => target.Name).ToArray() },
                     new() { Value = entry.Targets.Select(target => target.Change).ToArray() },
                     new() { Value = entry.Targets.Select(target => target.Fields).ToArray() },
+                    new() { Value = entry.Targets.Select(SaltOf).ToArray() },
                 ]
         )
             insert.Parameters.Add(parameter);
 
         return insert;
     }
+
+    /// <summary>None for one that says nothing: there is nothing to prove, nor to empty.</summary>
+    private static byte[]? SaltOf(AuditTarget target) =>
+        target.Name is null && target.Fields is null ? null : RandomNumberGenerator.GetBytes(SaltSize);
 
     private static NpgsqlParameter Text(string? value) =>
         new() { Value = (object?)value ?? DBNull.Value, NpgsqlDbType = NpgsqlDbType.Text };

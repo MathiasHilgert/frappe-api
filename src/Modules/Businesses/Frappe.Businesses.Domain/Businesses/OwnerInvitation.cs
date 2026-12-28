@@ -31,6 +31,9 @@ internal sealed class OwnerInvitation
 
     public DateTimeOffset ExpiresAt { get; private set; }
 
+    /// <summary>When the link that is good was sent. It says nothing of one that was cut short, which nobody accepts.</summary>
+    public DateTimeOffset SentAt => ExpiresAt - Lasts;
+
     /// <summary>
     /// When whoever was invited said no, with an account or without one. From then on it is good for nothing, and the business
     /// ends it when it settles: that request was of nobody who is inside of it.
@@ -53,6 +56,8 @@ internal sealed class OwnerInvitation
         Number++;
         ExpiresAt = now + Lasts;
     }
+
+    internal void CutShort(DateTimeOffset now) => ExpiresAt = now;
 
     internal void Refuse(DateTimeOffset now) => RefusedAt = now;
 

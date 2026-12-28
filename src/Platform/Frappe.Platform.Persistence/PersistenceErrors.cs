@@ -20,6 +20,13 @@ public static class PersistenceErrors
             "Some personal values still have an older key: their rows were being changed. The next run renews them."
         );
 
+    /// <summary>A tenant that was erased still has rows somewhere. Each one is named in the log.</summary>
+    public static Error TenantNotEmptied { get; } =
+        Error.Conflict(
+            "platform.persistence.tenant_not_emptied",
+            "A module still keeps something of a tenant that was erased. The next run tries again."
+        );
+
     /// <summary>What was repeated is counted and not in the audit yet. Each one is named in the log.</summary>
     public static Error RepetitionsUntold { get; } =
         Error.Conflict(

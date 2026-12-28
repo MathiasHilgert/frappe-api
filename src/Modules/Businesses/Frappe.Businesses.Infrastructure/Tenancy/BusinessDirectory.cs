@@ -14,7 +14,7 @@ internal sealed class BusinessDirectory(NpgsqlDataSource dataSource) : ITenantDi
 
     internal const string ListKept = $"{Page} AND {Kept} ORDER BY id LIMIT $2";
 
-    internal const string Exists = $"SELECT EXISTS (SELECT 1 FROM businesses.businesses WHERE id = $1 AND {Kept})";
+    internal const string Exists = "SELECT EXISTS (SELECT 1 FROM businesses.businesses WHERE id = $1)";
 
     internal const string IsActive = $"SELECT EXISTS (SELECT 1 FROM businesses.businesses WHERE id = $1 AND {Active})";
 

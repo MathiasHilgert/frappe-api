@@ -13,23 +13,31 @@ namespace Frappe.Platform.Persistence.Internal.Audit;
 internal sealed class SealedEntry
 {
     /// <summary>The columns, in the order they are digested. A new one goes at the end, and with another version of the text.</summary>
-    public const string Columns = """
+    public const string Columns = $"""
         entry.stream, entry.occurred_at, entry.id, entry.kind, entry.result, entry.tenant_id, entry.module, entry.action,
         entry.operation_id, entry.correlation_id, entry.session_id, entry.actor_type, entry.actor_id, entry.initiator_type,
         entry.initiator_id, entry.repeated, entry.position::text, entry.actor_name_proof, entry.reason_proof,
         entry.address_proof, entry.device_proof,
         target.ordinal, target.tenant_id, target.type, target.id, target.name, target.change, target.fields::text,
         entry.actor_name, entry.actor_name_salt, entry.reason, entry.reason_salt,
-        address.value, address.salt, device.value, device.salt, address.tenant_id, device.tenant_id
+        address.value, address.salt, device.value, device.salt, address.tenant_id, device.tenant_id,
+        target.content_proof, target.name IS NULL AND target.fields IS NULL AND target.content_salt IS NULL,
+        target.content_proof = {AuditSchema.ContentProof}
         """;
 
     public const int FirstOfTarget = 21;
     public const int LastOfTarget = 27;
 
     /// <summary>How many columns there are.</summary>
-    public const int Width = 38;
+    public const int Width = 41;
 
     private const int FirstOfPersonal = 28;
+    private const int NameOfTarget = 25;
+    private const int ChangeOfTarget = 26;
+    private const int ContentProof = 38;
+
+    /// <summary>A length no value has: what follows is what proves the name and the fields, and not them.</summary>
+    private const int Proved = -2;
 
     private readonly IncrementalHash _hash;
 
@@ -60,6 +68,12 @@ internal sealed class SealedEntry
 
     /// <summary>What is personal: its column, what is stored, its salt and its proof.</summary>
     public required IReadOnlyList<(string Column, string? Stored, byte[]? Salt, byte[]? Proof)> Personal { get; init; }
+
+    /// <summary>
+    /// What may be emptied of the things it is about, by their place: whether it is empty, and whether it is what its proof
+    /// says. One with no proof is not here: its text is in the digest.
+    /// </summary>
+    public List<(int Ordinal, bool IsEmpty, bool IsProved)> Contents { get; } = [];
 
     public DateOnly Month => new(At.UtcDateTime.Year, At.UtcDateTime.Month, 1);
 
@@ -103,8 +117,22 @@ internal sealed class SealedEntry
         if (row.IsDBNull(FirstOfTarget))
             return;
 
-        for (var column = FirstOfTarget; column <= LastOfTarget; column++)
-            Append(_hash, row, column);
+        if (row.IsDBNull(ContentProof))
+        {
+            for (var column = FirstOfTarget; column <= LastOfTarget; column++)
+                Append(_hash, row, column);
+        }
+        else
+        {
+            for (var column = FirstOfTarget; column < NameOfTarget; column++)
+                Append(_hash, row, column);
+
+            Append(_hash, Proved);
+            Append(_hash, row, ContentProof);
+            Append(_hash, row, ChangeOfTarget);
+            var isProved = !row.IsDBNull(ContentProof + 2) && row.GetBoolean(ContentProof + 2);
+            Contents.Add((row.GetInt32(FirstOfTarget), row.GetBoolean(ContentProof + 1), isProved));
+        }
 
         TargetIds.Add(row.GetString(FirstOfTarget + 3));
     }
@@ -129,11 +157,9 @@ internal sealed class SealedEntry
     /// </summary>
     private static void Append(IncrementalHash hash, NpgsqlDataReader row, int column)
     {
-        Span<byte> length = stackalloc byte[sizeof(int)];
         if (row.IsDBNull(column))
         {
-            BinaryPrimitives.WriteInt32BigEndian(length, -1);
-            hash.AppendData(length);
+            Append(hash, -1);
             return;
         }
 
@@ -146,8 +172,14 @@ internal sealed class SealedEntry
             DateTime moment => Encoding.ASCII.GetBytes(moment.ToUniversalTime().ToString("O", null)),
             var other => throw new InvalidOperationException($"A {other.GetType().Name} has no place in a seal."),
         };
-        BinaryPrimitives.WriteInt32BigEndian(length, bytes.Length);
-        hash.AppendData(length);
+        Append(hash, bytes.Length);
+        hash.AppendData(bytes);
+    }
+
+    private static void Append(IncrementalHash hash, int length)
+    {
+        Span<byte> bytes = stackalloc byte[sizeof(int)];
+        BinaryPrimitives.WriteInt32BigEndian(bytes, length);
         hash.AppendData(bytes);
     }
 }

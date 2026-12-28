@@ -81,8 +81,8 @@ public sealed class OwnershipTransferTests
             ]);
         var kept = accepted.Value;
         await Assert
-            .That((kept.BusinessId, kept.FromPersonId, kept.ToPersonId, kept.TransferredAt))
-            .IsEqualTo((business.Id, _juana, _martin, later));
+            .That((kept.BusinessId, kept.FromPersonId, kept.ToPersonId, kept.OfferedAt, kept.TransferredAt))
+            .IsEqualTo((business.Id, _juana, _martin, Now, later));
 
         // From here on it is of the other one.
         await Assert.That(business.Leave(_martin, later).Error.Code).IsEqualTo(OwnerErrors.IsPrimaryCode);

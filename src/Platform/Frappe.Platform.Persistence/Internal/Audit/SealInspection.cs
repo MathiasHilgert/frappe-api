@@ -77,11 +77,25 @@ internal sealed class SealInspection(
             if (KindOf(entry, column, stored, salt, proof) is { } kind)
                 Tell(kind, $"{column} of {entry.Id}");
         }
+
+        foreach (var (ordinal, isEmpty, isProved) in entry.Contents)
+        {
+            if (isEmpty ? !IsErased(TenantOf(entry), entry) : !isProved)
+            {
+                Tell(
+                    isEmpty ? AuditSealProblemKind.Emptied : AuditSealProblemKind.Content,
+                    $"What {entry.Id} is about, the number {ordinal}."
+                );
+            }
+        }
     }
 
     private static bool Proves(byte[] proof, byte[]? salt, string text) =>
         salt is not null
         && CryptographicOperations.FixedTimeEquals(SHA256.HashData([.. salt, .. Encoding.UTF8.GetBytes(text)]), proof);
+
+    private static ActorReference[] TenantOf(SealedEntry entry) =>
+        entry.TenantId is { } tenant ? [ActorReference.OfTenant(new(tenant))] : [];
 
     private AuditSealProblem Difference(string stream, DateOnly month, long before, long now)
     {
@@ -147,7 +161,15 @@ internal sealed class SealInspection(
                     .TargetIds.Where(id => Guid.TryParseExact(id, "D", out _))
                     .Select(id => new ActorReference(Actor.PersonType, id))
                 : [],
+            // Who of the platform came in, and why, outlives the tenant.
+            .. entry.ActorType is Actor.OperatorType ? [] : TenantOf(entry),
         ];
+        return IsErased(owners, entry);
+    }
+
+    /// <summary>Whether one of them was erased after the entry.</summary>
+    private bool IsErased(ActorReference[] owners, SealedEntry entry)
+    {
         var erased = Array.Find(owners, one =>
             absences.Erased.TryGetValue(one, out var until) && entry.At <= until + Ahead
         );

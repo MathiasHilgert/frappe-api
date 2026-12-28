@@ -1,6 +1,7 @@
 using Frappe.Platform.Application.Abstractions.Auditing;
 using Frappe.Platform.Application.Abstractions.Features;
 using Frappe.Platform.Application.Abstractions.Messaging;
+using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Dependencies;
 using Frappe.Platform.Messaging;
 using Frappe.Platform.Messaging.Sagas;
@@ -14,6 +15,7 @@ using Frappe.Platform.Persistence.Internal.Migrations;
 using Frappe.Platform.Persistence.Internal.Personal;
 using Frappe.Platform.Persistence.Internal.Retention;
 using Frappe.Platform.Persistence.Internal.Scheduling;
+using Frappe.Platform.Persistence.Internal.Tenancy;
 using Frappe.Platform.Persistence.Internal.Webhooks;
 using Frappe.Platform.Persistence.Migrations;
 using Frappe.Platform.Scheduling;
@@ -122,6 +124,17 @@ public static class PersistenceServiceCollectionExtensions
     }
 
     /// <summary>
+    /// Says that a module keeps something of a tenant out of its tables. It empties it itself: it asks
+    /// <see cref="ITenantErasures"/> which tenants are due, and answers. The tables of a module need no part.
+    /// </summary>
+    public static IServiceCollection AddTenantPart(this IServiceCollection services, string name)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        return services.AddSingleton(new TenantPart(name));
+    }
+
+    /// <summary>
     /// Registers the schema migrator. Only the Migrator host calls this: it connects as the owner role, which no
     /// runtime host ever uses.
     /// </summary>
@@ -217,5 +230,8 @@ public static class PersistenceServiceCollectionExtensions
         services.TryAddSingleton<PersonalDataReencryptor>();
         services.TryAddSingleton<KeyRingReencryptor>();
         services.AddPlatformJob<ReencryptPersonalDataJob>();
+        services.TryAddSingleton<TenantParts>();
+        services.TryAddScoped<ITenantErasures, PostgresTenantErasures>();
+        services.AddPlatformJob<EmptyErasedTenantsJob>();
     }
 }

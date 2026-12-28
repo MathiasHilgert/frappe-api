@@ -1,4 +1,5 @@
 using Frappe.Audit.Application.Entries;
+using Frappe.Audit.Application.Erasures.EraseTenants;
 using Frappe.Audit.Application.Seals;
 using Frappe.Audit.Infrastructure.Persistence;
 using Frappe.Audit.Infrastructure.Retention;
@@ -23,6 +24,7 @@ public sealed class AuditModule : IModule
         module.Services.TryAddScoped<EntryPresenter>();
         module.Services.TryAddScoped<SealCopier>();
         module.Services.TryAddScoped<SealCheck>();
+        module.Services.AddTenantPart(EraseTenantsHandler.Part);
 
         // Validated when first read, not on start: only the Jobs host seals, and it is told where.
         module.Services.AddOptions<SealCopyOptions>().Bind(module.Configuration.GetSection(SealCopyOptions.Section));

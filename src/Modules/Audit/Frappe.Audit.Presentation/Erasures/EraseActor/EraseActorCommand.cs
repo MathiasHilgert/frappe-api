@@ -1,5 +1,7 @@
 using Frappe.Audit.Domain;
+using Frappe.Audit.Domain.Erasures;
 using Frappe.Platform.Application.Abstractions;
+using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Http;
 using Frappe.Platform.Primitives;
 using Frappe.Platform.Triggers;
@@ -26,6 +28,9 @@ internal sealed class EraseActorCommand(ICommandHandler<Command, Result<long>> h
         var command = v.Build(() => new Command(kind, key));
         if (command.IsFailure)
             return command.Error;
+
+        if (string.Equals(command.Value.Kind.Value, ActorReference.TenantType, StringComparison.Ordinal))
+            return ErasureErrors.NotByHand;
 
         var erased = await handler.Handle(command.Value, cancellationToken);
         if (erased.IsFailure)

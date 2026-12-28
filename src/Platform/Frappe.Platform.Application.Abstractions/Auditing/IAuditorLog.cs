@@ -30,7 +30,9 @@ public interface IAuditorLog
 
     /// <summary>
     /// Empties what is personal in every entry of an actor: their name, their reasons, and where they were. What they did
-    /// stays, with their id. It commits by itself, and doing it again does no harm.
+    /// stays, with their id. Of a tenant (<see cref="ActorReference.OfTenant"/>) it is all of that of everybody who worked
+    /// in it, and what each thing was called and had; who of the platform came in, and why, stays. It commits by itself, and
+    /// doing it again does no harm.
     /// </summary>
     Task<AuditErasure> EraseAsync(ActorReference actor, CancellationToken cancellationToken);
 }

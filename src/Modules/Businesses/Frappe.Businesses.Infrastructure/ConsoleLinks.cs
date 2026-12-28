@@ -9,6 +9,8 @@ internal sealed class ConsoleLinks(IOptions<ConsoleOptions> console) : IConsoleL
 {
     public string Support => console.Value.Support;
 
+    public Uri WriteToSupport => new($"mailto:{console.Value.Support}");
+
     public Uri Invitation(string token) => console.Value.At($"invitations#token={token}");
 
     public Uri Owners(BusinessId business) => console.Value.At($"businesses/{business.Value:D}/owners");

@@ -17,6 +17,10 @@ internal sealed class BusinessConfiguration : IEntityTypeConfiguration<Business>
             table.HasCheckConstraint("ck_businesses_primary_owner", OwnedUntilErased);
             table.HasCheckConstraint("ck_businesses_closing", "(closed_at IS NULL) = (closes_on IS NULL)");
             table.HasCheckConstraint(
+                "ck_businesses_suspension",
+                "(suspended_at IS NULL) = (suspension_reason IS NULL)"
+            );
+            table.HasCheckConstraint(
                 "ck_businesses_transfer_offer",
                 "(transfer_offered_to IS NULL) = (transfer_offer_expires_at IS NULL)"
             );
@@ -50,6 +54,11 @@ internal sealed class BusinessConfiguration : IEntityTypeConfiguration<Business>
             }
         );
         builder.Navigation(business => business.Owners).UsePropertyAccessMode(PropertyAccessMode.Field);
+        ConfigureInvitations(builder);
+    }
+
+    private static void ConfigureInvitations(EntityTypeBuilder<Business> builder)
+    {
         builder.OwnsMany(
             business => business.Invitations,
             invitation =>

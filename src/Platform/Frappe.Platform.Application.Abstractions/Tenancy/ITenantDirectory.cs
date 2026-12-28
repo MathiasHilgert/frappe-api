@@ -21,6 +21,10 @@ public interface ITenantDirectory
     /// <param name="cancellationToken">Cancels the listing.</param>
     Task<IReadOnlyList<TenantId>> ListKeptAsync(TenantId? after, int limit, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Whether it is or was a tenant, whatever happened to it. One that was erased is too: whoever runs the platform still
+    /// has to look at how that goes.
+    /// </summary>
     Task<bool> ExistsAsync(TenantId tenantId, CancellationToken cancellationToken);
 
     Task<bool> IsActiveAsync(TenantId tenantId, CancellationToken cancellationToken);

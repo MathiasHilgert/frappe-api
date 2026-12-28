@@ -31,4 +31,7 @@ internal sealed class FakeCreationRepository : ICreationRepository
             : throw new InvalidOperationException("What somebody has is read once their row is held.");
 
     public void Keep(CreationRequest request) => Kept.Add(request);
+
+    public Task<CreationLimit> HoldLimitAsync(PersonId person, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("It is asked to the database.");
 }

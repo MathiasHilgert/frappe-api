@@ -49,11 +49,34 @@ internal sealed class PostgresAuditorLog(
         // What waits to be told first: told meanwhile, it is an entry by the time the entries are emptied.
         var isWhole = await repetitions.EraseAsync(actor, cancellationToken);
         await using var connection = await connections.OpenAsync(cancellationToken);
-        await using var command = new NpgsqlCommand("SELECT platform.audit_erase_actor($1, $2)", connection);
+        await using var command = CommandOf(actor.Type, id, connection);
         // Years of entries, and nobody waits for an answer but whoever runs it.
         command.CommandTimeout = 0;
-        command.Parameters.Add(new() { Value = actor.Type });
-        command.Parameters.Add(new() { Value = id });
         return new((long)(await command.ExecuteScalarAsync(cancellationToken))!, isWhole);
+    }
+
+    private static NpgsqlCommand CommandOf(string type, string id, NpgsqlConnection connection)
+    {
+        // Written in any other way it names no tenant: what proves the erasure says the id as the entries do.
+        if (
+            type is ActorReference.TenantType
+            && Guid.TryParseExact(id, "D", out var tenant)
+            && string.Equals(tenant.ToString("D"), id, StringComparison.Ordinal)
+        )
+        {
+            return new("SELECT platform.audit_erase_tenant($1)", connection)
+            {
+                Parameters = { new() { Value = tenant } },
+            };
+        }
+
+        return new("SELECT platform.audit_erase_actor($1, $2)", connection)
+        {
+            Parameters =
+            {
+                new() { Value = type },
+                new() { Value = id },
+            },
+        };
     }
 }

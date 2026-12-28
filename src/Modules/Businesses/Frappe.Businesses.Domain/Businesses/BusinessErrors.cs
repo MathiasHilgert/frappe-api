@@ -10,6 +10,13 @@ internal static class BusinessErrors
     public const string NotClosedCode = "businesses.business.not_closed";
     public const string TooSoonCode = "businesses.business.too_soon";
     public const string SuspendedCode = "businesses.business.is_suspended";
+    public const string AlreadySuspendedCode = "businesses.business.already_suspended";
+    public const string NotSuspendedCode = "businesses.business.not_suspended";
+    public const string ArchivedCode = "businesses.business.is_archived";
+    public const string NotArchivedCode = "businesses.business.not_archived";
+    public const string ErasedCode = "businesses.business.is_erased";
+    public const string NothingToUndoCode = "businesses.business.nothing_to_undo";
+    public const string NoSuchPersonCode = "businesses.person.not_found";
     public const string LimitReachedCode = "businesses.business.limit_reached";
 
     /// <summary>It says the same of one that does not exist and of one that is not theirs.</summary>
@@ -30,6 +37,36 @@ internal static class BusinessErrors
         SuspendedCode,
         "The business is suspended: it is opened again once support lifts that."
     );
+
+    public static readonly Error AlreadySuspended = Error.Conflict(
+        AlreadySuspendedCode,
+        "The business is suspended already."
+    );
+
+    public static readonly Error NotSuspended = Error.Conflict(NotSuspendedCode, "The business is not suspended.");
+
+    public static readonly Error Archived = Error.Conflict(
+        ArchivedCode,
+        "The business is archived, and nobody enters it: there is nothing to suspend."
+    );
+
+    public static readonly Error NotArchived = Error.Conflict(
+        NotArchivedCode,
+        "The business is not archived. Its primary owner opens one that is closing."
+    );
+
+    public static readonly Error Erased = Error.Conflict(
+        ErasedCode,
+        "The business was erased, and does not come back."
+    );
+
+    /// <summary>What was done with the account when its owner had it is theirs, and stays.</summary>
+    public static readonly Error NothingToUndo = Error.Conflict(
+        NothingToUndoCode,
+        "Nothing was done in this business while somebody else had the account of that person."
+    );
+
+    public static readonly Error NoSuchPerson = Error.NotFound(NoSuchPersonCode, "Nobody has an account with that id.");
 
     public static Error TooSoon(TimeSpan retryAfter) =>
         Error.TooSoon(TooSoonCode, "The business was closed many times today.", retryAfter);

@@ -23,4 +23,7 @@ internal interface ICreationRepository
     Task<CreationsSoFar> ReadAsync(PersonId person, string key, CancellationToken cancellationToken);
 
     void Keep(CreationRequest request);
+
+    /// <summary>Holds the row of the person as <see cref="HoldAsync"/> does, and gives it to be changed.</summary>
+    Task<CreationLimit> HoldLimitAsync(PersonId person, CancellationToken cancellationToken);
 }

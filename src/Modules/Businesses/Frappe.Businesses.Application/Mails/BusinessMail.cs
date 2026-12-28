@@ -83,13 +83,19 @@ internal sealed record BusinessMail(Locale Locale, string Title, string Body)
     private static Html ActionOf(BusinessMailButton button) =>
         Html.Of($"<p class=\"action\"><a class=\"button\" href=\"{button.Page.AbsoluteUri}\">{button.Text}</a></p>");
 
+    /// <summary>Nobody presses a button in a plain text: an address of mail is written as somebody would type it.</summary>
+    private static string AddressOf(Uri page) =>
+        string.Equals(page.Scheme, Uri.UriSchemeMailto, StringComparison.Ordinal)
+            ? $"{page.UserInfo}@{page.Host}"
+            : page.AbsoluteUri;
+
     private string Text()
     {
         string?[] parts =
         [
             Title,
             Body,
-            Button is null ? null : $"{Button.Text}: {Button.Page.AbsoluteUri}",
+            Button is null ? null : $"{Button.Text}: {AddressOf(Button.Page)}",
             Footer,
             About,
         ];
