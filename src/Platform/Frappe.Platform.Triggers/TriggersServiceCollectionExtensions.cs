@@ -45,6 +45,7 @@ public static class TriggersServiceCollectionExtensions
         services.TryAddScoped<ITriggerContext>(provider => provider.GetRequiredService<ExecutionState>());
         services.TryAddScoped<IAuditNote>(provider => provider.GetRequiredService<ExecutionState>());
         services.TryAddScoped<ICurrentLocale>(provider => provider.GetRequiredService<ExecutionState>());
+        services.TryAddScoped<INewTenantLocale, NewTenantLocale>();
         services.TryAddScoped<IOncePerRun>(provider => provider.GetRequiredService<ExecutionState>());
         services.TryAddScoped<ICurrentRequestKey>(provider => provider.GetRequiredService<ExecutionState>());
         services.TryAddScoped<IUnitOfWorkScope, UnitOfWorkScope>();

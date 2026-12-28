@@ -26,6 +26,7 @@ internal sealed class CreateBusinessHandler(
     ProfileTranslator translator,
     IKnownLanguages languages,
     ICurrentLocale current,
+    INewTenantLocale spoken,
     ICurrentPrincipal caller,
     ICurrentRequestKey request,
     ICache cache,
@@ -48,6 +49,7 @@ internal sealed class CreateBusinessHandler(
         if (!languages.Has(language))
             return ProfileErrors.UnknownLanguage;
 
+        spoken.Settle(language);
         var offered = await catalogue.OfferedAsync(cancellationToken);
         var names = offered.ToDictionary(type => type.Code, type => type.Name, StringComparer.Ordinal);
         if (
@@ -89,8 +91,11 @@ internal sealed class CreateBusinessHandler(
         if (made.BusinessId != id)
             return RequestKeyErrors.InProgress;
 
-        return await reader.FindAsync(id, made.PersonId, cancellationToken) is { } stored
-            ? presenter.Present(stored)
-            : BusinessErrors.NotFound;
+        if (await reader.FindAsync(id, made.PersonId, cancellationToken) is not { } stored)
+            return BusinessErrors.NotFound;
+
+        // Whoever repeats it at once may have been told that the business had no language yet.
+        spoken.Settle(stored.Profile.Language);
+        return presenter.Present(stored);
     }
 }

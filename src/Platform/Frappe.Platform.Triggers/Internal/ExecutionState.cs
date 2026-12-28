@@ -24,6 +24,7 @@ internal sealed partial class ExecutionState(ILogger<ExecutionState> logger)
     private readonly List<AuditSubject> _subjects = [];
     private ICurrentPrincipal? _principal;
     private Locale? _reader;
+    private LocaleDefaults _defaults;
     private Actor? _proved;
     private RequestKey? _requestKey;
     private IDictionary<string, object?> _done = new Dictionary<string, object?>(StringComparer.Ordinal);
@@ -176,10 +177,23 @@ internal sealed partial class ExecutionState(ILogger<ExecutionState> logger)
     }
 
     /// <summary>Settles the languages of the run, once the unit of work that may have to ask for it is open.</summary>
-    public void Speak(SettledLocales locales)
+    /// <param name="locales">The languages.</param>
+    /// <param name="defaults">Which of them the caller did not ask for.</param>
+    public void Speak(SettledLocales locales, LocaleDefaults defaults)
     {
         ArgumentNullException.ThrowIfNull(locales);
-        (Locale, _reader) = (locales.System, locales.Reader);
+        (Locale, _reader, _defaults) = (locales.System, locales.Reader, defaults);
+    }
+
+    /// <summary>Changes the languages that the caller did not ask for, in the run a tenant is born in.</summary>
+    public void SpeakUnlessAsked(SettledLocales locales)
+    {
+        ArgumentNullException.ThrowIfNull(locales);
+        if (_defaults.HasFlag(LocaleDefaults.System))
+            Locale = locales.System;
+
+        if (_defaults.HasFlag(LocaleDefaults.Reader))
+            _reader = locales.Reader;
     }
 
     public void Attach(IUnitOfWorkSession session) => Session = session;

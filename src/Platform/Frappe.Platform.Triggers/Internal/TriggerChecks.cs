@@ -29,12 +29,13 @@ internal sealed class TriggerChecks(
     {
         if (attempt.Invocation.Locale is { } named)
         {
-            attempt.State.Speak(new(named, attempt.Invocation.Reader ?? named));
+            attempt.State.Speak(new(named, attempt.Invocation.Reader ?? named), attempt.Invocation.TakenByDefault);
             return;
         }
 
         var resolver = attempt.Services.GetRequiredService<LocaleResolver>();
-        attempt.State.Speak(await resolver.DefaultsOfAsync(attempt.Invocation.Principal.TenantId, cancellationToken));
+        var defaults = await resolver.DefaultsOfAsync(attempt.Invocation.Principal.TenantId, cancellationToken);
+        attempt.State.Speak(defaults, LocaleDefaults.System | LocaleDefaults.Reader);
     }
 
     private static async ValueTask<TriggerStop?> CheckInboxAsync(
