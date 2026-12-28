@@ -63,6 +63,11 @@ frappe new command Kitchen AddItem --aggregate Item
 frappe new query Kitchen ListItems --aggregate Item --paging offset
 frappe new command Kitchen AddCategory --aggregate Category
 frappe new query Kitchen ListCategories --aggregate Category
+
+# Both keep an Order, and /orders is of the first: no two modules answer for one name, so the second gives its own another.
+sed -i 's#/orders#/kitchen-orders#; s#"orders"#"kitchen-orders"#' \
+    src/Modules/Kitchen/Frappe.Kitchen.Presentation/Orders/TakeOrder/TakeOrderEndpoint.cs \
+    tests/Modules/Kitchen/Frappe.Kitchen.IntegrationTests/Orders/TakeOrderEndpointTests.cs
 frappe migration add Kitchen OrdersAndDishes
 
 # Nobody can guess the Spanish of a name, so it is left marked, and the tests fail until a person writes it.
