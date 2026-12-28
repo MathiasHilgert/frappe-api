@@ -109,7 +109,6 @@ internal sealed partial class ExecutionState(ILogger<ExecutionState> logger)
         OperationId = operationId;
         Initiator = invocation.Initiator ?? invocation.Principal.Actor.AsInitiator();
         ExpectedVersion = invocation.ExpectedVersion;
-        _reader = invocation.Reader;
         _requestKey = invocation.RequestKey;
     }
 
@@ -176,8 +175,12 @@ internal sealed partial class ExecutionState(ILogger<ExecutionState> logger)
         return given;
     }
 
-    /// <summary>Settles the language of the run, once the unit of work that may have to ask for it is open.</summary>
-    public void Speak(Locale locale) => Locale = locale;
+    /// <summary>Settles the languages of the run, once the unit of work that may have to ask for it is open.</summary>
+    public void Speak(SettledLocales locales)
+    {
+        ArgumentNullException.ThrowIfNull(locales);
+        (Locale, _reader) = (locales.System, locales.Reader);
+    }
 
     public void Attach(IUnitOfWorkSession session) => Session = session;
 

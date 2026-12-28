@@ -50,8 +50,8 @@ internal static class EndpointTrigger
         if (caller is null)
             return Problems.Of(StatusCodes.Status404NotFound);
 
-        // Only a caller who may know the tenant is answered in the tenant's language.
-        await SettleLanguageAsync(http, caller.TenantId);
+        // Only a caller who may know the tenant is answered in the tenant's language: anyone else would learn that it exists.
+        await SettleLanguageAsync(http, HasToSignIn(plan, caller) ? null : caller.TenantId);
 
         // The framework could not read the route or the query: it set 400 and will not call the endpoint.
         // Nothing runs, so nothing is reserved, authorized or stored. A body it cannot read never gets here:
@@ -98,6 +98,10 @@ internal static class EndpointTrigger
 
     private static RequestLocale LocaleOf(HttpContext http) => http.Features.Get<RequestLocale>()!;
 
+    /// <summary>Whether nobody knows who the caller is and the endpoint asks for it: the pipeline refuses them.</summary>
+    private static bool HasToSignIn(EndpointPlan plan, ICurrentPrincipal caller) =>
+        caller.Kind == PrincipalKind.Anonymous && plan.Descriptor.Policy is not { AdmitsAnyone: true };
+
     /// <summary>A caller who named no language is answered in the one of the tenant their work is in.</summary>
     private static async ValueTask SettleLanguageAsync(HttpContext http, TenantId? tenant)
     {
@@ -106,7 +110,7 @@ internal static class EndpointTrigger
             return;
 
         var resolver = http.RequestServices.GetRequiredService<LocaleResolver>();
-        locale.Settle(await resolver.DefaultOfAsync(tenant, http.RequestAborted));
+        locale.Settle(await resolver.DefaultsOfAsync(tenant, http.RequestAborted));
     }
 
     /// <summary>The version the caller expects and the key of their request, or the problem of the first that is wrong.</summary>
@@ -117,7 +121,7 @@ internal static class EndpointTrigger
     )
     {
         // Whoever has to sign in first is told that, and not what else is wrong: the pipeline refuses them.
-        if (caller.Kind == PrincipalKind.Anonymous && plan.Descriptor.Policy is not { AdmitsAnyone: true })
+        if (HasToSignIn(plan, caller))
             return default;
 
         var (version, invalidVersion) = ReadExpectedVersion(http);

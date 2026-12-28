@@ -25,13 +25,17 @@ internal sealed class TriggerChecks(
         return stop;
     }
 
-    private static async ValueTask SettleLocaleAsync(TriggerAttempt attempt, CancellationToken cancellationToken) =>
-        attempt.State.Speak(
-            attempt.Invocation.Locale
-                ?? await attempt
-                    .Services.GetRequiredService<LocaleResolver>()
-                    .DefaultOfAsync(attempt.Invocation.Principal.TenantId, cancellationToken)
-        );
+    private static async ValueTask SettleLocaleAsync(TriggerAttempt attempt, CancellationToken cancellationToken)
+    {
+        if (attempt.Invocation.Locale is { } named)
+        {
+            attempt.State.Speak(new(named, attempt.Invocation.Reader ?? named));
+            return;
+        }
+
+        var resolver = attempt.Services.GetRequiredService<LocaleResolver>();
+        attempt.State.Speak(await resolver.DefaultsOfAsync(attempt.Invocation.Principal.TenantId, cancellationToken));
+    }
 
     private static async ValueTask<TriggerStop?> CheckInboxAsync(
         TriggerAttempt attempt,

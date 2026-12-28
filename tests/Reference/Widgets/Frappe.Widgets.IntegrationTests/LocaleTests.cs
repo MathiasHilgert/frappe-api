@@ -43,15 +43,37 @@ public sealed class LocaleTests(WidgetsApp app)
         await Assert.That(english.Content.Headers.ContentLanguage).IsEquivalentTo(["en"]);
     }
 
+    /// <summary>A business writes in more languages than the system speaks, and an error says the one it is in.</summary>
     [Test]
-    public async Task CallerOutsideTheTenant_IsNotAnsweredInItsLanguage()
+    [Arguments("fr", "en", "Not found")]
+    [Arguments("es-CL", "es", "No encontrado")]
+    public async Task TenantOfALanguageTheSystemDoesNotSpeak_IsToldItsErrorsInTheClosestOne(
+        string locale,
+        string spoken,
+        string title
+    )
+    {
+        var tenant = await app.NewTenantAsync(locale: locale);
+
+        using var response = await MissingWidgetAsync(tenant, accepted: null);
+        using var problem = await ReadAsync(response);
+
+        await Assert.That(response.Content.Headers.ContentLanguage).IsEquivalentTo([spoken]);
+        await Assert.That(problem.RootElement.GetProperty("title").GetString()).IsEqualTo(title);
+    }
+
+    /// <summary>Its language would tell somebody else that the tenant exists.</summary>
+    [Test]
+    [Arguments(true, HttpStatusCode.NotFound)]
+    [Arguments(false, HttpStatusCode.Unauthorized)]
+    public async Task CallerOutsideTheTenant_IsNotAnsweredInItsLanguage(bool hasSession, HttpStatusCode refused)
     {
         var tenant = await app.NewTenantAsync(locale: "es");
-        using var stranger = app.Http(new TestSession { Memberships = [] }, tenant);
+        using var stranger = app.Http(hasSession ? new TestSession { Memberships = [] } : null, tenant);
 
         using var response = await stranger.GetAsync(new Uri("widgets", UriKind.Relative));
 
-        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
+        await Assert.That(response.StatusCode).IsEqualTo(refused);
         await Assert.That(response.Content.Headers.ContentLanguage).IsEquivalentTo(["en"]);
     }
 
