@@ -61,7 +61,7 @@ public sealed class OwnerInvitationMailTests
         OwnerInvitationMail.Write(
             "ana@example.com",
             Juana,
-            "La Esquina",
+            BusinessBuilder.Mailed(),
             expiresAt,
             Locale.Create(language).Value,
             new("https://console.test/invitations#token=abc")

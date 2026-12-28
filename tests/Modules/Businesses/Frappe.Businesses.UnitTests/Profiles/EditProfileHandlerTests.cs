@@ -1,3 +1,4 @@
+using Frappe.Businesses.Application.Logos;
 using Frappe.Businesses.Application.Profiles.EditProfile;
 using Frappe.Businesses.Application.Types;
 using Frappe.Businesses.Domain.Businesses;
@@ -134,6 +135,7 @@ public sealed class EditProfileHandlerTests
             _businesses,
             new BusinessTypeCatalogue(new FakeBusinessTypes(), _cache, keys, _around),
             _translations.Translator,
+            new LogoKeeper(new SentMessages()),
             _around,
             caller,
             _cache,

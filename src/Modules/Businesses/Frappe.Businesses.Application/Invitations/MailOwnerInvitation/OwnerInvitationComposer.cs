@@ -12,6 +12,7 @@ namespace Frappe.Businesses.Application.Invitations.MailOwnerInvitation;
 /// </summary>
 internal sealed class OwnerInvitationComposer(
     IInvitationReader invitations,
+    IMailedBusinesses businesses,
     IInvitationLinks links,
     IConsoleLinks console,
     IIdentityFacade identity,
@@ -39,10 +40,13 @@ internal sealed class OwnerInvitationComposer(
         if (language.IsFailure)
             return language.Error;
 
+        if (await businesses.FindAsync(found.BusinessId, cancellationToken) is not { } business)
+            return Result.Of<Notification?>(null);
+
         return OwnerInvitationMail.Write(
             invitation.Email.Value,
             invitedBy,
-            found.Name,
+            business,
             invitation.ExpiresAt,
             OwnerMails.LanguageOf(language.Value, found.Language),
             console.Invitation(links.TokenOf(new(invitation.Id, invitation.Number)))

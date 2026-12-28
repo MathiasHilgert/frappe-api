@@ -18,7 +18,7 @@ internal static class BusinessReopenedMail
             (_, true) => texts.Get(nameof(BusinessReopenedTexts.BodyOfWhoeverDid)),
             _ => texts.Get(nameof(BusinessReopenedTexts.Body), whoever),
         };
-        return new BusinessMail(texts.Locale, title, body)
+        return new BusinessMail(mail.Business, texts.Locale, title, body)
         {
             Button = new(texts.Get(nameof(BusinessReopenedTexts.Button)), page),
         }.To(mail.To.Email);

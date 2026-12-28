@@ -47,6 +47,28 @@ internal sealed class BusinessPresenter(IPermissionCatalog catalog, ICurrentLoca
             profile.X is { } x ? new(x.Value, x.Link) : null
         );
 
+    /// <summary>While the business is not open nobody sees its pictures, so no address is given that would show nothing.</summary>
+    private static BusinessLogo? LogoOf(Profile profile, BusinessLife life)
+    {
+        if ((profile.NextLogo ?? profile.Logo) is not { } chosen)
+            return null;
+
+        var state = (profile.NextLogo, profile.LogoRefusal) switch
+        {
+            (null, _) => LogoState.Ready,
+            (_, null) => LogoState.Preparing,
+            _ => LogoState.Refused,
+        };
+        var isSeen = life.State is BusinessState.Open;
+        return new(
+            chosen.Value,
+            state,
+            profile.LogoRefusal,
+            isSeen ? profile.LogoLargeUrl : null,
+            isSeen ? profile.LogoSmallUrl : null
+        );
+    }
+
     /// <summary>
     /// What an owner may do: everything but what is of the primary one, and only look and leave while the business is closing
     /// or suspended. Whoever it is offered to may answer, and the primary one closes it and opens it again.
@@ -86,6 +108,7 @@ internal sealed class BusinessPresenter(IPermissionCatalog catalog, ICurrentLoca
                 profile.Language.Value,
                 ReadText.Of(profile.Phrase, current),
                 ReadText.Of(profile.Description, current),
+                LogoOf(profile, life),
                 ContactOf(profile)
             ),
             version

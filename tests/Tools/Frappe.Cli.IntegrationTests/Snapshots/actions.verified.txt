@@ -38,12 +38,14 @@ businesses.offer_ownership_transfer: change
 businesses.raise_creation_limit: change
 businesses.recover_business: change
 businesses.refuse_link: change
+businesses.refuse_logo: change
 businesses.reinstate_business: change
 businesses.remove_owner: change
 businesses.reopen_business: change
 businesses.send_invitation_again: change
 businesses.settle_business: change
 businesses.show_business: delicate read
+businesses.show_logo: change
 businesses.suspend_business: change
 businesses.turn_off_languages: change
 businesses.undo_takeover: change

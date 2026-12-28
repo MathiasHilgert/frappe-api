@@ -9,5 +9,6 @@ internal sealed record WaitingInvitation(
     string Name,
     string MainType,
     LocalizedText TypeName,
+    Uri? LogoUrl,
     DateTimeOffset ExpiresAt
 );

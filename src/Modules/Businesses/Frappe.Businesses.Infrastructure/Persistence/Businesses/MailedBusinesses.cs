@@ -11,13 +11,16 @@ internal sealed class MailedBusinesses(BusinessesDbContext context) : IMailedBus
         (
             from business in context.Businesses.AsNoTracking()
             join card in context.Cards.AsNoTracking() on business.Id equals card.BusinessId
+            join logo in context.MailLogos.AsNoTracking() on business.Id equals logo.BusinessId into logos
+            from logo in logos.DefaultIfEmpty()
             where business.Id == id
             select new MailedBusiness(
                 card.Name.Value,
                 card.Language,
                 new(business.ClosedAt, business.ClosesOn, business.SuspendedAt, business.ArchivedAt, business.ErasedAt),
                 business.PrimaryOwnerId,
-                OwnershipTransferOffer.Of(business.TransferOfferedTo, business.TransferOfferExpiresAt)
+                OwnershipTransferOffer.Of(business.TransferOfferedTo, business.TransferOfferExpiresAt),
+                logo == null ? null : logo.Png
             )
         ).SingleOrDefaultAsync(cancellationToken);
 }

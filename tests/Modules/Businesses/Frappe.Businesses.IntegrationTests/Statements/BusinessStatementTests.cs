@@ -86,6 +86,23 @@ public sealed class BusinessStatementTests(CrowdedApp app)
         );
     }
 
+    /// <summary>Choosing one only sends a message; taking away the one that is seen looks for the one of the mails too.</summary>
+    [Test]
+    public async Task Logo_IsChosenAndTakenAway_WithTheProfile()
+    {
+        var business = await app.NewBusinessAsync(_person);
+        using var client = app.Person(_person);
+
+        var chosen = await StatementsOfAsync(client, business, new { pictureId = Guid.CreateVersion7() });
+        await app.LogoAsync(client, business);
+        var none = await StatementsOfAsync(client, business, logo: null);
+
+        await Assert.That((chosen.Count, none.Count)).IsEqualTo((2, 3));
+        await AssertIsIndexedAsync(
+            none.Where(statement => statement.Text.StartsWith("SELECT", StringComparison.Ordinal))
+        );
+    }
+
     [Test]
     public async Task Text_IsReadWithItsTranslations_AtOnce()
     {
@@ -198,6 +215,26 @@ public sealed class BusinessStatementTests(CrowdedApp app)
         ];
 
         await AssertIsIndexedAsync([new("businesses", sql, parameters)]);
+    }
+
+    /// <summary>What an edit of the logo asks, without the reading that comes before.</summary>
+    private static async Task<IReadOnlyList<Statement>> StatementsOfAsync(
+        HttpClient client,
+        Guid business,
+        object? logo
+    )
+    {
+        using var read = await client.GetAsync(BusinessSteps.At($"v1/businesses/{business}"));
+        using var recorder = new StatementRecorder();
+        using var edited = await client.ChangeAsync(
+            HttpMethod.Patch,
+            business,
+            "profile",
+            new { logo },
+            read.Headers.ETag
+        );
+        edited.EnsureSuccessStatusCode();
+        return recorder.Statements;
     }
 
     private async Task AssertIsIndexedAsync(IEnumerable<Statement> statements)

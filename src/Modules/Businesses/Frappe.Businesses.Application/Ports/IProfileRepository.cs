@@ -15,4 +15,7 @@ internal interface IProfileRepository
 
     /// <summary>Writes the card again, if what it repeats of the profile changed.</summary>
     void KeepCard(Profile profile);
+
+    /// <summary>Keeps the logo that the mails of the business carry, in place of the one there was; none to have no logo.</summary>
+    Task KeepMailLogoAsync(BusinessId id, byte[]? png, CancellationToken cancellationToken);
 }

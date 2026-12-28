@@ -3,6 +3,7 @@ using Frappe.Businesses.Application.Ports;
 using Frappe.Businesses.Infrastructure;
 using Frappe.Businesses.Infrastructure.Tenancy;
 using Frappe.Identity.Contracts;
+using Frappe.Media.Infrastructure;
 using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Application.Abstractions.Localization;
 using Frappe.Platform.Application.Abstractions.Tenancy;
@@ -19,12 +20,17 @@ namespace Frappe.Businesses.IntegrationTests;
 /// The module on real PostgreSQL and NATS, started once per test session. The tenants are the businesses the tests create,
 /// and who enters one is decided by the module: the stand-ins of the other fixtures are out of the way.
 /// </summary>
-public class BusinessesApp() : FrappeApp([new BusinessesModule(), new TranslationsModule()]), IAsyncInitializer
+public class BusinessesApp()
+    : FrappeApp([new BusinessesModule(), new TranslationsModule(), new MediaModule()]),
+        IAsyncInitializer
 {
     public static IReadOnlyList<string> Languages { get; } = ["de", "en", "es", "es-AR", "fr", "it", "pt", "pt-BR"];
 
     /// <summary>The provider that translates.</summary>
     internal TranslatorServer Translator { get; } = new();
+
+    /// <summary>Who prepares the logos.</summary>
+    internal PictureWorker Pictures { get; } = new();
 
     /// <summary>Who has an account. Whoever only has an id has none that can be read.</summary>
     internal KnownPeople People { get; } = new();
@@ -57,6 +63,7 @@ public class BusinessesApp() : FrappeApp([new BusinessesModule(), new Translatio
     {
         services.AddFrappeJobLauncher();
         services.AddHttpClient("ITranslationProvider").ConfigurePrimaryHttpMessageHandler(() => Translator.Connect());
+        services.AddHttpClient("IPicturePreparer").ConfigurePrimaryHttpMessageHandler(() => Pictures.Connect());
         services.AddSingleton<IIdentityFacade>(People);
         services.Replace(ServiceDescriptor.Scoped<IInvitationAllowance, PatientAllowance>());
         services.RemoveAll<ITenantDirectory>().AddSingleton<ITenantDirectory, BusinessDirectory>();

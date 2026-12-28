@@ -26,9 +26,22 @@ internal sealed class ProfileRepository(BusinessesDbContext context) : IProfileR
             entry.Property(one => one.Name).IsModified
             || entry.Property(one => one.MainType).IsModified
             || entry.Property(one => one.Language).IsModified
+            || entry.Property(one => one.LogoSmallUrl).IsModified
         )
         {
             context.Cards.Update(BusinessCard.Of(profile));
         }
+    }
+
+    // Whoever changes the logo holds the profile, so nobody else is writing it.
+    public async Task KeepMailLogoAsync(BusinessId id, byte[]? png, CancellationToken cancellationToken)
+    {
+        var kept = await context.MailLogos.SingleOrDefaultAsync(logo => logo.BusinessId == id, cancellationToken);
+        if (kept is not null && png is not null)
+            kept.Become(png);
+        else if (kept is not null)
+            context.MailLogos.Remove(kept);
+        else if (png is not null)
+            context.MailLogos.Add(new MailLogo(id, png));
     }
 }

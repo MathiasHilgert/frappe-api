@@ -27,7 +27,7 @@ The mail gives one text of a short list, `--category`, and never the reason:
 
 | Category | When |
 | --- | --- |
-| `identity` | Its name or its logo may be of another business |
+| `identity` | Its name or its logo may be of another business. Look at both first: `show-business` gives them while it is open |
 | `misuse` | A use that the terms do not allow |
 | `security` | Something odd happens in it, and it is stopped to protect it |
 | `review` | None of the others |

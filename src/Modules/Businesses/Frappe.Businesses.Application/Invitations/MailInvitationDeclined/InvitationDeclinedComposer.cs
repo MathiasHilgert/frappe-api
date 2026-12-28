@@ -12,6 +12,7 @@ namespace Frappe.Businesses.Application.Invitations.MailInvitationDeclined;
 /// </summary>
 internal sealed class InvitationDeclinedComposer(
     IInvitationReader invitations,
+    IMailedBusinesses businesses,
     IIdentityFacade identity,
     IConsoleLinks console
 ) : INotificationComposer<InvitationDeclinedNotification>
@@ -31,9 +32,13 @@ internal sealed class InvitationDeclinedComposer(
         if (people.Value is not [var reader])
             return Result.Of<Notification?>(null);
 
+        if (await businesses.FindAsync(found.BusinessId, cancellationToken) is not { } business)
+            return Result.Of<Notification?>(null);
+
         return InvitationDeclinedMail.Write(
             reader.Email,
-            found,
+            found.Invitation.Email,
+            business,
             OwnerMails.LanguageOf(reader.Language, found.Language),
             console.Owners(found.BusinessId)
         );

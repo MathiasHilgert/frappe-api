@@ -21,6 +21,7 @@ internal sealed class InvitationReader(BusinessesDbContext context) : IInvitatio
                 card.Language,
                 card.MainType.Value,
                 type.Name,
+                card.LogoUrl,
                 invitation
             )
         ).SingleOrDefaultAsync(cancellationToken);

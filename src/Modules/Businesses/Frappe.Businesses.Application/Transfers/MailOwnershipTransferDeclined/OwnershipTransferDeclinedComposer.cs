@@ -28,7 +28,7 @@ internal sealed class OwnershipTransferDeclinedComposer(
         return OwnershipTransferDeclinedMail.Write(
             mail.To.Email,
             mail.About,
-            mail.Business.Name,
+            mail.Business,
             mail.Locale,
             console.Owners(caller.Business())
         );

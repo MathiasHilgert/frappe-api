@@ -32,7 +32,8 @@ Two buckets that exist already, of this module alone:
 - The public one keeps the copies that are seen. Anybody reads one by one and nobody lists it.
 
 Locally both are in SeaweedFS, and `just up` opens the public one. In production they are any S3-compatible store, such as R2, and
-the settings are `Media__Store__*`. The public address is written in the profiles and in mails: changing it breaks them.
+the settings are `Media__Store__*`. The public address is kept by whoever uses a picture, as in the profile and the card of a business:
+changing it breaks every one there is. A mail carries its picture inside, and has no address of the store.
 Browsers upload to the store, so the private bucket needs a CORS rule that lets the console `PUT` with `Content-Type` and
 `If-None-Match`.
 

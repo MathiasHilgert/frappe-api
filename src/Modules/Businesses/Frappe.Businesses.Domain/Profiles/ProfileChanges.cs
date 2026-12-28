@@ -23,5 +23,8 @@ internal sealed record ProfileChanges
 
     public Change<Description> Description { get; init; }
 
+    /// <summary>The picture of the new logo; none to have no logo.</summary>
+    public Change<PictureId> Logo { get; init; }
+
     public ContactChanges Contact { get; init; } = new();
 }

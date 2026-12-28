@@ -18,6 +18,8 @@ internal sealed class BusinessesDbContext(DbContextOptions<BusinessesDbContext> 
 
     public DbSet<BusinessCard> Cards => Set<BusinessCard>();
 
+    public DbSet<MailLogo> MailLogos => Set<MailLogo>();
+
     public DbSet<BusinessType> Types => Set<BusinessType>();
 
     public DbSet<CreationLimit> CreationLimits => Set<CreationLimit>();

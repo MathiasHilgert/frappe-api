@@ -18,6 +18,7 @@ internal static class TakeoverUndoneMail
         if (mail.To.Id == mail.About.Id)
         {
             return new BusinessMail(
+                mail.Business,
                 texts.Locale,
                 texts.Get(nameof(TakeoverUndoneTexts.Title), business),
                 texts.Get(nameof(TakeoverUndoneTexts.Body))
@@ -30,7 +31,7 @@ internal static class TakeoverUndoneMail
 
         var title = isOut ? nameof(TakeoverUndoneTexts.TitleOfOut) : nameof(TakeoverUndoneTexts.TitleOfOther);
         var body = isOut ? nameof(TakeoverUndoneTexts.BodyOfOut) : nameof(TakeoverUndoneTexts.BodyOfOther);
-        return new BusinessMail(texts.Locale, texts.Get(title, business, owner), texts.Get(body, owner))
+        return new BusinessMail(mail.Business, texts.Locale, texts.Get(title, business, owner), texts.Get(body, owner))
         {
             // Whoever is out has no page to look at.
             Button = isOut ? null : button,

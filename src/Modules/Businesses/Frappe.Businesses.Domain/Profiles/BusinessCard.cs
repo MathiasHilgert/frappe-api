@@ -11,12 +11,19 @@ namespace Frappe.Businesses.Domain.Profiles;
 [NotAudited("It repeats what the profile says, and the profile is audited.")]
 internal sealed class BusinessCard
 {
-    private BusinessCard(BusinessId businessId, BusinessName name, BusinessTypeCode mainType, Locale language)
+    private BusinessCard(
+        BusinessId businessId,
+        BusinessName name,
+        BusinessTypeCode mainType,
+        Locale language,
+        Uri? logoUrl
+    )
     {
         BusinessId = businessId;
         Name = name;
         MainType = mainType;
         Language = language;
+        LogoUrl = logoUrl;
     }
 
     public BusinessId BusinessId { get; private set; }
@@ -27,5 +34,9 @@ internal sealed class BusinessCard
 
     public Locale Language { get; private set; }
 
-    public static BusinessCard Of(Profile profile) => new(profile.Id, profile.Name, profile.MainType, profile.Language);
+    /// <summary>Where the small logo is; none when it has no logo.</summary>
+    public Uri? LogoUrl { get; private set; }
+
+    public static BusinessCard Of(Profile profile) =>
+        new(profile.Id, profile.Name, profile.MainType, profile.Language, profile.LogoSmallUrl);
 }

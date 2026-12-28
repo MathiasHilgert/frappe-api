@@ -3,6 +3,7 @@ using System.Text.Json;
 using Frappe.Businesses.Infrastructure;
 using Frappe.Hosting.Defaults;
 using Frappe.Identity.Contracts;
+using Frappe.Media.Infrastructure;
 using Frappe.Platform.Modules;
 using Frappe.Platform.Scheduling;
 using Frappe.Platform.Testing;
@@ -29,7 +30,7 @@ internal static class SupportSteps
         var builder = Host.CreateApplicationBuilder();
         builder.Configuration.AddInMemoryCollection(app.Settings);
         builder.AddFrappeDefaults(HostRole.Jobs);
-        builder.AddModules([new BusinessesModule(), new TranslationsModule()]);
+        builder.AddModules([new BusinessesModule(), new TranslationsModule(), new MediaModule()]);
         builder.Services.AddSingleton<IIdentityFacade>(app.People);
         using var host = builder.Build();
         await using var output = new StringWriter(CultureInfo.InvariantCulture);
@@ -60,22 +61,21 @@ internal static class SupportSteps
         return JsonSerializer.Deserialize<JsonElement>(lines.Single());
     }
 
-    /// <summary>The platform empties what was erased. Another test may have its turn.</summary>
+    /// <summary>The platform empties what was erased, and Media deletes the files. Another test may have its turn.</summary>
     public static async Task EmptyAsync(this BusinessesApp app)
     {
-        var outcome = JobOutcome.Skipped;
-        await FrappeApp.WaitUntilAsync(
-            async () =>
-            {
-                outcome = await app.Launcher.RunAsync(
-                    "platform.empty_erased_tenants",
-                    TimeProvider.System.GetUtcNow(),
-                    CancellationToken.None
-                );
-                return outcome is not JobOutcome.Skipped;
-            },
-            "the platform has its turn"
-        );
-        await Assert.That(outcome).IsEqualTo(JobOutcome.Completed);
+        foreach (var job in new[] { "platform.empty_erased_tenants", "media.erase_files" })
+        {
+            var outcome = JobOutcome.Skipped;
+            await FrappeApp.WaitUntilAsync(
+                async () =>
+                {
+                    outcome = await app.Launcher.RunAsync(job, TimeProvider.System.GetUtcNow(), CancellationToken.None);
+                    return outcome is not JobOutcome.Skipped;
+                },
+                $"{job} has its turn"
+            );
+            await Assert.That(outcome).IsEqualTo(JobOutcome.Completed);
+        }
     }
 }

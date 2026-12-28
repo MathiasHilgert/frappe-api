@@ -144,6 +144,6 @@ public sealed class SupportMailTests
             ErasedAt: null
         );
         var locale = Locale.Create(language).Value;
-        return new(person, locale, new("La Esquina", locale, life, new(Juana.Id), TransferOffer: null), Juana);
+        return new(person, locale, BusinessBuilder.Mailed(life, new(Juana.Id)), Juana);
     }
 }

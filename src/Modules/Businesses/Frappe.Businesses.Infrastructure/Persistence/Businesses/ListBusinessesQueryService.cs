@@ -22,7 +22,7 @@ internal sealed class ListBusinessesQueryService(BusinessesDbContext context) : 
         var rows = await context
             .Database.SqlQuery<Row>(
                 $"""
-                SELECT business.id, card.name, card.main_type, type.name::text AS type_name,
+                SELECT business.id, card.name, card.main_type, type.name::text AS type_name, card.logo_url,
                        business.primary_owner_id = owner.person_id AS is_primary_owner,
                        business.closed_at, business.closes_on, business.suspended_at
                 FROM businesses.owners AS owner
@@ -55,6 +55,8 @@ internal sealed class ListBusinessesQueryService(BusinessesDbContext context) : 
 
         public string TypeName { get; set; } = string.Empty;
 
+        public string? LogoUrl { get; set; }
+
         public bool IsPrimaryOwner { get; set; }
 
         public DateTimeOffset? ClosedAt { get; set; }
@@ -69,6 +71,7 @@ internal sealed class ListBusinessesQueryService(BusinessesDbContext context) : 
                 Name,
                 MainType,
                 LocalizedText.FromStorage(JsonSerializer.Deserialize<Dictionary<string, string>>(TypeName)!),
+                LogoUrl is null ? null : new(LogoUrl),
                 new(ClosedAt, ClosesOn, SuspendedAt, ArchivedAt: null, ErasedAt: null),
                 IsPrimaryOwner ? OwnerRole.PrimaryOwner : OwnerRole.Owner
             );

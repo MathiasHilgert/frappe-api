@@ -19,6 +19,6 @@ internal sealed class OwnerRemovedComposer(OwnerMails mails) : INotificationComp
         if (found.Value is not { } mail)
             return Result.Of<Notification?>(null);
 
-        return OwnerRemovedMail.Write(mail.To.Email, mail.About, mail.Business.Name, mail.Locale);
+        return OwnerRemovedMail.Write(mail.To.Email, mail.About, mail.Business, mail.Locale);
     }
 }

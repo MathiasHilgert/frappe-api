@@ -1,4 +1,5 @@
 using Frappe.Businesses.Application.Businesses;
+using Frappe.Businesses.Application.Logos;
 using Frappe.Businesses.Application.Ports;
 using Frappe.Businesses.Application.Types;
 using Frappe.Businesses.Domain.Businesses;
@@ -15,6 +16,7 @@ internal sealed class EditProfileHandler(
     IProfileRepository profiles,
     BusinessTypeCatalogue catalogue,
     ProfileTranslator translator,
+    LogoKeeper logos,
     IKnownLanguages languages,
     ICurrentPrincipal caller,
     ICache cache,
@@ -34,12 +36,16 @@ internal sealed class EditProfileHandler(
         if (await UnknownTypesAsync(profile, changes, cancellationToken) is { } unknown)
             return unknown;
 
-        var (language, texts) = (profile.Language, ProfileTexts.Of(profile));
+        var (language, texts, logo) = (profile.Language, ProfileTexts.Of(profile), ChosenLogo.Of(profile));
         var edited = profile.Edit(changes, time.GetUtcNow());
         if (edited.IsFailure)
             return edited;
 
         profiles.KeepCard(profile);
+        logos.Tell(profile, logo);
+        if (logo.IsSeen && profile.Logo is null)
+            await profiles.KeepMailLogoAsync(profile.Id, png: null, cancellationToken);
+
         await translator.AskAsync(profile, texts, cancellationToken);
         if (profile.Language != language)
             await cache.InvalidateAsync(keys.For(BusinessLanguage.Name), cancellationToken);

@@ -497,6 +497,7 @@
           "Frappe.Businesses.Contracts": "[1.0.0, )",
           "Frappe.Businesses.Domain": "[1.0.0, )",
           "Frappe.Identity.Contracts": "[1.0.0, )",
+          "Frappe.Media.Contracts": "[1.0.0, )",
           "Frappe.Platform.Application.Abstractions": "[1.0.0, )",
           "Frappe.Translations.Contracts": "[1.0.0, )"
         }
@@ -530,6 +531,7 @@
           "Frappe.Businesses.Application": "[1.0.0, )",
           "Frappe.Businesses.Contracts": "[1.0.0, )",
           "Frappe.Businesses.Domain": "[1.0.0, )",
+          "Frappe.Media.Contracts": "[1.0.0, )",
           "Frappe.Platform.Http": "[1.0.0, )",
           "Frappe.Platform.Messaging": "[1.0.0, )",
           "Frappe.Platform.Scheduling": "[1.0.0, )",
@@ -564,6 +566,13 @@
         }
       },
       "frappe.identity.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Frappe.Platform.Contracts": "[1.0.0, )",
+          "Frappe.Platform.Primitives": "[1.0.0, )"
+        }
+      },
+      "frappe.media.contracts": {
         "type": "Project",
         "dependencies": {
           "Frappe.Platform.Contracts": "[1.0.0, )",

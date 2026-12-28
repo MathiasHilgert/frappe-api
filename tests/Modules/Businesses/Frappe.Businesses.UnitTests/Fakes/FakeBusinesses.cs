@@ -19,6 +19,9 @@ internal sealed class FakeBusinesses : IBusinessRepository, IProfileRepository, 
 
     public StoredBusiness? Stored { get; set; }
 
+    /// <summary>The logo that the mails carry.</summary>
+    public byte[]? MailLogo { get; private set; }
+
     void IBusinessRepository.Add(Business business) => Added.Add(business);
 
     void IBusinessRepository.Keep(OwnershipTransfer transfer) => Transfers.Add(transfer);
@@ -50,6 +53,12 @@ internal sealed class FakeBusinesses : IBusinessRepository, IProfileRepository, 
 
     public Task<Profile?> HoldAsync(BusinessId id, CancellationToken cancellationToken) =>
         Task.FromResult(Profiles.Find(profile => profile.Id == id));
+
+    public Task KeepMailLogoAsync(BusinessId id, byte[]? png, CancellationToken cancellationToken)
+    {
+        MailLogo = png;
+        return Task.CompletedTask;
+    }
 
     public void KeepCard(Profile profile) => Cards.Add(profile.Name.Value);
 

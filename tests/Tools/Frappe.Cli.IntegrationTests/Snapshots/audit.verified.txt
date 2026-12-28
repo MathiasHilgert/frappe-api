@@ -44,14 +44,21 @@ businesses.business_card: not audited. It repeats what the profile says, and the
 businesses.creation_limit raised_to: kept
 businesses.creation_limit: shown to nobody in a tenant: it belongs to none
 businesses.creation_request: not audited. It is kept for a day, to know a request that is sent again. The business it created is audited.
+businesses.mail_logo: not audited. It is the logo of the profile again, and the profile is audited.
 businesses.ownership_transfer: not audited. Who became the primary owner, and who is again, is in the audit of the business.
 businesses.profile description: kept
 businesses.profile email: personal
 businesses.profile facebook: kept
 businesses.profile instagram: kept
 businesses.profile language: kept
+businesses.profile logo: kept
+businesses.profile logo_large_url: hidden
+businesses.profile logo_refusal: kept
+businesses.profile logo_revision: kept
+businesses.profile logo_small_url: hidden
 businesses.profile main_type: kept
 businesses.profile name: kept
+businesses.profile next_logo: kept
 businesses.profile other_types: kept
 businesses.profile phone: personal
 businesses.profile phrase: kept

@@ -32,7 +32,7 @@ internal sealed class OwnershipTransferOfferedComposer(
         return OwnershipTransferOfferedMail.Write(
             mail.To.Email,
             mail.About,
-            mail.Business.Name,
+            mail.Business,
             offer.ExpiresAt,
             mail.Locale,
             console.OwnershipTransfer(caller.Business())
