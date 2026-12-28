@@ -180,4 +180,22 @@
   <data name="resource.profile" xml:space="preserve">
     <value>Perfil del negocio</value>
   </data>
+  <data name="action.offer_ownership_transfer" xml:space="preserve">
+    <value>Ofrecer el negocio a otro dueño</value>
+  </data>
+  <data name="action.withdraw_ownership_transfer" xml:space="preserve">
+    <value>Retirar la oferta del negocio</value>
+  </data>
+  <data name="action.accept_ownership_transfer" xml:space="preserve">
+    <value>Aceptar quedar a cargo del negocio</value>
+  </data>
+  <data name="action.decline_ownership_transfer" xml:space="preserve">
+    <value>No aceptar quedar a cargo del negocio</value>
+  </data>
+  <data name="field.business.transfer_offered_to" xml:space="preserve">
+    <value>Ofrecido a</value>
+  </data>
+  <data name="field.business.transfer_offer_expires_at" xml:space="preserve">
+    <value>La oferta vence el</value>
+  </data>
 </root>

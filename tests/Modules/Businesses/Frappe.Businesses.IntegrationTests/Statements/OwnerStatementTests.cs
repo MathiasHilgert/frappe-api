@@ -89,6 +89,31 @@ public sealed class OwnerStatementTests(CrowdedApp app)
         await AssertAsksAsync(recorder, times: 4);
     }
 
+    /// <summary>The offer is in the row of the business: it costs no statement, and neither does showing it.</summary>
+    [Test]
+    public async Task Transferring_HoldsTheBusiness_AndSavesOnce()
+    {
+        var (juana, business) = await NewOwnerAsync();
+        var martin = await app.JoinAsync(juana, business);
+        using var primary = app.Proven(juana);
+        using var chosen = app.Proven(martin);
+        using var recorder = new StatementRecorder();
+
+        using var offered = await primary.OfferAsync(business, martin);
+        await AssertAsksAsync(recorder, times: 4);
+
+        recorder.Clear();
+        await chosen.JsonAsync($"v1/businesses/{business}");
+        await AssertAsksAsync(recorder, times: 1);
+
+        recorder.Clear();
+        using var accepted = await chosen.AnswerOfferAsync(business, "acceptance");
+
+        await Assert.That(offered.StatusCode).IsEqualTo(HttpStatusCode.Created);
+        await Assert.That(accepted.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await AssertAsksAsync(recorder, times: 4);
+    }
+
     [Test]
     public async Task Removing_HoldsTheBusiness_AndSavesOnce()
     {

@@ -24,6 +24,30 @@ public sealed class SettleBusinessTests(HousekeepingApp app)
     }
 
     [Test]
+    public async Task ExpiredOffer_IsEndedByTheClock_AndNobodyIsWrittenTo()
+    {
+        var (juana, business) = await NewOwnerAsync();
+        var martin = await app.JoinAsync(juana, business);
+        using var client = app.Proven(juana);
+        using var offered = await client.OfferAsync(business, martin);
+        offered.EnsureSuccessStatusCode();
+        await app.ExecuteAsOwnerAsync(
+            $"UPDATE businesses.businesses SET transfer_offer_expires_at = now() WHERE id = '{business}'"
+        );
+
+        await app.SettleAsync();
+
+        await FrappeApp.WaitUntilAsync(
+            async () =>
+                await app.ScalarAsOwnerAsync<long>(
+                    $"SELECT count(*) FROM businesses.businesses WHERE id = '{business}' AND transfer_offered_to IS NULL"
+                ) == 1,
+            "the offer is over"
+        );
+        await Assert.That(await HistoryOfAsync(business)).Contains("businesses.settle_business|system|");
+    }
+
+    [Test]
     public async Task RefusedLink_IsOnRecordOfNobody_AndItsEndOfTheBusiness()
     {
         var (juana, business) = await NewOwnerAsync();

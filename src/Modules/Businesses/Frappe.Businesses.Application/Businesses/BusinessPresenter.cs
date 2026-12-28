@@ -13,13 +13,27 @@ internal sealed class BusinessPresenter(IPermissionCatalog catalog, ICurrentLoca
     private const long FirstVersion = 1;
 
     public BusinessResponse Present(StoredBusiness stored) =>
-        Present(stored.Life, stored.Role, stored.Profile, stored.Profile.Version, code =>
-            stored.TypeNames[code.Value].For(current.Reader, current.Locale)
+        Present(
+            stored.Life,
+            stored.Role,
+            PermissionsOf(stored.Role, stored.IsOfferedToThem, stored.Life.State),
+            stored.TransferOffer,
+            stored.Profile,
+            stored.Profile.Version,
+            code => stored.TypeNames[code.Value].For(current.Reader, current.Locale)
         );
 
     /// <summary>One that is being born, for whoever creates it. It has no version until it is saved.</summary>
     public BusinessResponse PresentNew(Business business, Profile profile, Func<BusinessTypeCode, string> nameOf) =>
-        Present(business.Life, OwnerRole.PrimaryOwner, profile, FirstVersion, nameOf);
+        Present(
+            business.Life,
+            OwnerRole.PrimaryOwner,
+            PermissionsOf(OwnerRole.PrimaryOwner, isOffered: false, business.Life.State),
+            offer: null,
+            profile,
+            FirstVersion,
+            nameOf
+        );
 
     private static PublicContact ContactOf(Profile profile) =>
         new(
@@ -35,13 +49,13 @@ internal sealed class BusinessPresenter(IPermissionCatalog catalog, ICurrentLoca
 
     /// <summary>
     /// What an owner may do: everything but what is of the primary one, and only look and leave while the business is closing
-    /// or suspended.
+    /// or suspended. Whoever it is offered to may answer.
     /// </summary>
-    private IReadOnlyList<string> PermissionsOf(OwnerRole role, BusinessState state) =>
+    private IReadOnlyList<string> PermissionsOf(OwnerRole role, bool isOffered, BusinessState state) =>
         [
             .. catalog
                 .Permissions.Where(permission =>
-                    BusinessPermissions.AreFor(role, permission.Name)
+                    BusinessPermissions.AreFor(role, isOffered, permission.Name)
                     && (
                         state is BusinessState.Open
                         || permission.IsToLook
@@ -55,6 +69,8 @@ internal sealed class BusinessPresenter(IPermissionCatalog catalog, ICurrentLoca
     private BusinessResponse Present(
         BusinessLife life,
         OwnerRole role,
+        IReadOnlyList<string> permissions,
+        OwnershipTransferOffer? offer,
         Profile profile,
         long version,
         Func<BusinessTypeCode, string> nameOf
@@ -65,7 +81,8 @@ internal sealed class BusinessPresenter(IPermissionCatalog catalog, ICurrentLoca
             life.State,
             life.ClosesOn,
             role,
-            PermissionsOf(role, life.State),
+            permissions,
+            offer is null ? null : new(offer.PersonId.Value, offer.ExpiresAt),
             new(
                 profile.Name.Value,
                 Named(profile.MainType),

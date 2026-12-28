@@ -25,7 +25,7 @@ internal sealed class InvitationAcceptedComposer(OwnerMails mails, IConsoleLinks
         return InvitationAcceptedMail.Write(
             mail.To.Email,
             mail.About,
-            mail.Business,
+            mail.Business.Name,
             mail.Locale,
             console.Owners(caller.Business())
         );

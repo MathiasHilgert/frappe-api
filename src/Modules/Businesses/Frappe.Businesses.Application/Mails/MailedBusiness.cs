@@ -7,4 +7,15 @@ namespace Frappe.Businesses.Application.Mails;
 /// <param name="Name">What it is called.</param>
 /// <param name="Language">The language it writes in.</param>
 /// <param name="PrimaryOwnerId">Its primary owner; none once it was erased.</param>
-internal sealed record MailedBusiness(string Name, Locale Language, PersonId? PrimaryOwnerId);
+/// <param name="TransferOffer">The offer of the business that waits for an answer, if any.</param>
+internal sealed record MailedBusiness(
+    string Name,
+    Locale Language,
+    PersonId? PrimaryOwnerId,
+    OwnershipTransferOffer? TransferOffer
+)
+{
+    /// <summary>The offer that waits for that person, if there is one.</summary>
+    public OwnershipTransferOffer? OfferTo(PersonId person, DateTimeOffset now) =>
+        TransferOffer is { } offer && offer.PersonId == person && offer.WaitsAt(now) ? offer : null;
+}

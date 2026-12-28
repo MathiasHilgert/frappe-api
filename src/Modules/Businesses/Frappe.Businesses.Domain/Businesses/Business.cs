@@ -30,6 +30,15 @@ internal sealed class Business : AggregateRoot<BusinessId>
     /// <summary>The ones that wait for an answer, and for a day the ones that are over.</summary>
     public IReadOnlyList<OwnerInvitation> Invitations => _invitations;
 
+    /// <summary>The owner it is offered to, if any. There is one offer at a time.</summary>
+    public OwnershipTransferOffer? TransferOffer =>
+        OwnershipTransferOffer.Of(TransferOfferedTo, TransferOfferExpiresAt);
+
+    /// <summary>Whom it is offered to. <see cref="TransferOffer"/> as its row keeps it, with what comes next.</summary>
+    public PersonId? TransferOfferedTo { get; private set; }
+
+    public DateTimeOffset? TransferOfferExpiresAt { get; private set; }
+
     public DateTimeOffset? ClosedAt { get; private set; }
 
     public DateTimeOffset? ClosesOn { get; private set; }
@@ -159,7 +168,7 @@ internal sealed class Business : AggregateRoot<BusinessId>
         if (RefusalOf(by) is { } refused)
             return refused;
 
-        var gone = TakeOut(person);
+        var gone = TakeOut(person, now);
         if (gone.IsSuccess)
             Raise(new OwnerRemoved(Id, person, by, now));
 
@@ -169,11 +178,76 @@ internal sealed class Business : AggregateRoot<BusinessId>
     /// <summary>An owner goes on their own. It is the one thing they may do in a business that is not open.</summary>
     public Result Leave(PersonId person, DateTimeOffset now)
     {
-        var gone = TakeOut(person);
+        var gone = TakeOut(person, now);
         if (gone.IsSuccess)
             Raise(new OwnerLeft(Id, person, now));
 
         return gone;
+    }
+
+    /// <summary>Offers the business to another of its owners. It changes nothing until they accept.</summary>
+    /// <param name="person">Whom it is offered to.</param>
+    /// <param name="by">Whoever offers it.</param>
+    /// <param name="now">The current time.</param>
+    public Result<OwnershipTransferOffer> OfferTransfer(PersonId person, PersonId by, DateTimeOffset now)
+    {
+        if (RefusalOf(by) is { } refused)
+            return refused;
+
+        EndWhatIsOver(now);
+        if (person == PrimaryOwnerId)
+            return OwnershipTransferErrors.AlreadyPrimary;
+
+        if (!_owners.Exists(owner => owner.PersonId == person))
+            return OwnerErrors.NotFound;
+
+        if (TransferOffer is not null)
+            return OwnershipTransferErrors.AlreadyOpen;
+
+        OwnershipTransferOffer offer = new(person, now + OwnershipTransferOffer.Lasts);
+        Keep(offer);
+        Raise(new OwnershipTransferOffered(Id, by, person, now, offer.ExpiresAt));
+        return offer;
+    }
+
+    /// <summary>The primary owner takes the offer back.</summary>
+    public Result WithdrawTransfer(PersonId by, DateTimeOffset now)
+    {
+        if (RefusalOf(by) is { } refused)
+            return refused;
+
+        if (TransferOffer is not { } offer || !offer.WaitsAt(now))
+            return OwnershipTransferErrors.NotFound;
+
+        Withdraw(offer.PersonId, now);
+        return Result.Success;
+    }
+
+    /// <summary>
+    /// Whoever it was offered to is the primary owner from now on, and whoever was stays as an owner. The invitations that
+    /// wait are cancelled: from here on another person decides who comes in.
+    /// </summary>
+    public Result<OwnershipTransfer> AcceptTransfer(PersonId person, DateTimeOffset now)
+    {
+        if (RefusalOfAnswer(person, now) is { } refused)
+            return refused;
+
+        var previous = PrimaryOwnerId!.Value;
+        PrimaryOwnerId = person;
+        Keep(offer: null);
+        CancelInvitations(now);
+        Raise(new OwnershipTransferred(Id, previous, person, now));
+        return new OwnershipTransfer(OwnershipTransferId.New(), Id, previous, person, now);
+    }
+
+    public Result DeclineTransfer(PersonId person, DateTimeOffset now)
+    {
+        if (RefusalOfAnswer(person, now) is { } refused)
+            return refused;
+
+        Keep(offer: null);
+        Raise(new OwnershipTransferDeclined(Id, person, now));
+        return Result.Success;
     }
 
     /// <summary>Ends what is over, and forgets what ended a day ago. Once more changes nothing.</summary>
@@ -195,6 +269,14 @@ internal sealed class Business : AggregateRoot<BusinessId>
         return Life.State is BusinessState.Open ? null : BusinessErrors.NotOpen;
     }
 
+    private Error? RefusalOfAnswer(PersonId person, DateTimeOffset now)
+    {
+        if (Life.State is not BusinessState.Open || TransferOffer is not { } offer || !offer.WaitsAt(now))
+            return OwnershipTransferErrors.NotFound;
+
+        return offer.PersonId == person ? null : OwnershipTransferErrors.OtherPerson;
+    }
+
     private OwnerInvitation? Waiting(OwnerInvitationId id, DateTimeOffset now) =>
         Life.State is BusinessState.Open ? _invitations.Find(one => one.Id == id && one.WaitsAt(now)) : null;
 
@@ -206,16 +288,48 @@ internal sealed class Business : AggregateRoot<BusinessId>
         return invitation.Email == email ? invitation : OwnerInvitationErrors.OtherAddress;
     }
 
-    private Result TakeOut(PersonId person)
+    private Result TakeOut(PersonId person, DateTimeOffset now)
     {
         if (person == PrimaryOwnerId)
             return OwnerErrors.IsPrimary;
 
-        return _owners.RemoveAll(owner => owner.PersonId == person) > 0 ? Result.Success : OwnerErrors.NotFound;
+        if (_owners.RemoveAll(owner => owner.PersonId == person) == 0)
+            return OwnerErrors.NotFound;
+
+        // A business is offered to one of its owners.
+        if (TransferOfferedTo == person)
+            Withdraw(person, now);
+
+        return Result.Success;
+    }
+
+    private void Withdraw(PersonId offeredTo, DateTimeOffset now)
+    {
+        Keep(offer: null);
+        Raise(new OwnershipTransferWithdrawn(Id, offeredTo, now));
+    }
+
+    private void Keep(OwnershipTransferOffer? offer) =>
+        (TransferOfferedTo, TransferOfferExpiresAt) = (offer?.PersonId, offer?.ExpiresAt);
+
+    private void CancelInvitations(DateTimeOffset now)
+    {
+        EndWhatIsOver(now);
+        foreach (var invitation in _invitations.Where(one => one.EndedAt is null))
+        {
+            invitation.End(now);
+            Raise(new InvitationCancelled(Id, invitation.Id, now));
+        }
     }
 
     private void EndWhatIsOver(DateTimeOffset now)
     {
+        if (TransferOffer is { } offer && !offer.WaitsAt(now))
+        {
+            Keep(offer: null);
+            Raise(new OwnershipTransferExpired(Id, offer.PersonId, now));
+        }
+
         foreach (var invitation in _invitations.Where(one => one.EndedAt is null && !one.WaitsAt(now)))
         {
             var isRefused = invitation.RefusedAt is not null;

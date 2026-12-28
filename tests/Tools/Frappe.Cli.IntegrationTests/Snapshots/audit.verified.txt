@@ -34,10 +34,13 @@ businesses.business owners.person_id: kept
 businesses.business owners.since: kept
 businesses.business primary_owner_id: kept
 businesses.business suspended_at: kept
+businesses.business transfer_offer_expires_at: kept
+businesses.business transfer_offered_to: kept
 businesses.business: shown to businesses.business.view
 businesses.business_card: not audited. It repeats what the profile says, and the profile is audited.
 businesses.creation_limit: not audited. Creating a business holds the row and changes nothing. Whoever raises the limit is in the audit by their command.
 businesses.creation_request: not audited. It is kept for a day, to know a request that is sent again. The business it created is audited.
+businesses.ownership_transfer: not audited. It is written once and never changes. Who became the primary owner is in the audit of the business.
 businesses.profile description: kept
 businesses.profile email: personal
 businesses.profile facebook: kept

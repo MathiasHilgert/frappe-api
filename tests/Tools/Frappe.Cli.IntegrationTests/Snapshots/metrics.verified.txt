@@ -8,6 +8,7 @@ frappe.audit.store.size (gauge, By)
 frappe.audit.trail.inspected
 frappe.audit.upkeep.behind (counter)
 frappe.businesses.business.created
+frappe.businesses.business.ownership_transferred
 frappe.businesses.owner_invitation.accepted
 frappe.businesses.owner_invitation.declined
 frappe.businesses.owner_invitation.expired

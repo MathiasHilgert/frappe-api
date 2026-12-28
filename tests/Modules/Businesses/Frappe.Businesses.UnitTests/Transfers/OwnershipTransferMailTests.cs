@@ -1,0 +1,127 @@
+using Frappe.Businesses.Application.Transfers.MailOwnershipTransferDeclined;
+using Frappe.Businesses.Application.Transfers.MailOwnershipTransferOffered;
+using Frappe.Businesses.Application.Transfers.MailOwnershipTransferred;
+using Frappe.Identity.Contracts;
+using Frappe.Platform.Domain;
+
+namespace Frappe.Businesses.UnitTests.Transfers;
+
+/// <summary>The three mails of a transfer, whole, in each language of the system.</summary>
+public sealed class OwnershipTransferMailTests
+{
+    private static readonly IdentityPerson Juana = new(
+        Guid.CreateVersion7(),
+        "Juana",
+        "Pérez",
+        "juana@example.com",
+        "es"
+    );
+    private static readonly IdentityPerson Martin = new(
+        Guid.CreateVersion7(),
+        "Martín",
+        "Gómez",
+        "martin@example.com",
+        "es"
+    );
+    private static readonly Uri Page = new("https://console.test/businesses/1");
+
+    [Test]
+    [Arguments(
+        "en",
+        "Juana Pérez wants to put you in charge of La Esquina",
+        "If you accept, only you will be able to close the business and add or remove owners. Juana stays among the owners.",
+        "It expires on January 3."
+    )]
+    [Arguments(
+        "es",
+        "Juana Pérez quiere dejarte a cargo de La Esquina",
+        "Si aceptas, solo tú podrás cerrar el negocio y sumar o quitar dueños. Juana sigue entre los dueños.",
+        "Vence el 3 de enero."
+    )]
+    [Arguments(
+        "es-AR",
+        "Juana Pérez quiere dejarte a cargo de La Esquina",
+        "Si aceptás, solo vos vas a poder cerrar el negocio y sumar o quitar dueños. Juana sigue entre los dueños.",
+        "Vence el 3 de enero."
+    )]
+    public async Task Offer(string language, string subject, string body, string expires)
+    {
+        var mail = OwnershipTransferOfferedMail.Write(
+            Martin.Email,
+            Juana,
+            "La Esquina",
+            new(2027, 1, 4, 11, 59, 0, TimeSpan.Zero),
+            Locale.Create(language).Value,
+            Page
+        );
+
+        await Assert.That(mail.Subject).IsEqualTo(subject);
+        await Assert.That(mail.Text).Contains(body).And.Contains(expires).And.Contains(Page.AbsoluteUri);
+    }
+
+    [Test]
+    [Arguments(
+        "en",
+        "Martín Gómez did not accept the transfer",
+        "La Esquina is still in your charge. You can offer it to another owner."
+    )]
+    [Arguments(
+        "es",
+        "Martín Gómez no aceptó el traspaso",
+        "La Esquina sigue a tu cargo. Puedes ofrecérselo a otro dueño."
+    )]
+    [Arguments(
+        "es-AR",
+        "Martín Gómez no aceptó el traspaso",
+        "La Esquina sigue a tu cargo. Podés ofrecérselo a otro dueño."
+    )]
+    public async Task Refusal(string language, string subject, string body)
+    {
+        var mail = OwnershipTransferDeclinedMail.Write(
+            Juana.Email,
+            Martin,
+            "La Esquina",
+            Locale.Create(language).Value,
+            Page
+        );
+
+        await Assert.That(mail.Subject).IsEqualTo(subject);
+        await Assert.That(mail.Text).Contains(body).And.Contains(Page.AbsoluteUri);
+    }
+
+    [Test]
+    [Arguments(
+        "en",
+        "Martín Gómez is now in charge of La Esquina",
+        "Juana Pérez handed the business over",
+        "Was it not you? Write to us as soon as you can at support@example.com."
+    )]
+    [Arguments(
+        "es",
+        "La Esquina ahora está a cargo de Martín Gómez",
+        "Juana Pérez le traspasó el negocio",
+        "¿No fuiste tú? Escríbenos cuanto antes a support@example.com."
+    )]
+    [Arguments(
+        "es-AR",
+        "La Esquina ahora está a cargo de Martín Gómez",
+        "Juana Pérez le traspasó el negocio",
+        "¿No fuiste vos? Escribinos cuanto antes a support@example.com."
+    )]
+    public async Task Transfer(string language, string subject, string body, string support)
+    {
+        var mail = OwnershipTransferredMail.Write(
+            Juana.Email,
+            Juana,
+            Martin,
+            "La Esquina",
+            Locale.Create(language).Value,
+            Page,
+            "support@example.com"
+        );
+
+        await Assert.That(mail.Subject).IsEqualTo(subject);
+        await Assert.That(mail.Text).Contains(body).And.Contains(support);
+        await Assert.That(mail.Html!.ToString()).Contains(support);
+    }
+}

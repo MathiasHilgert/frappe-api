@@ -25,7 +25,7 @@ internal sealed class OwnerLeftComposer(OwnerMails mails, IConsoleLinks console,
         return OwnerLeftMail.Write(
             mail.To.Email,
             mail.About,
-            mail.Business,
+            mail.Business.Name,
             mail.Locale,
             console.Owners(caller.Business())
         );

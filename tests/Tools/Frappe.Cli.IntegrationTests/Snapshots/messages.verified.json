@@ -121,6 +121,36 @@
       ]
     }
   },
+  "frappe.businesses.business.ownership_transferred.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "businessId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "previousOwnerId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "primaryOwnerId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "transferredAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "businessId",
+        "previousOwnerId",
+        "primaryOwnerId",
+        "transferredAt"
+      ]
+    }
+  },
   "frappe.businesses.business.profile_changed.v1": {
     "kind": "event",
     "schema": {

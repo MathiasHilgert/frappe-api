@@ -180,6 +180,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | Whoever invites is not told whether the address has an account | `InvitationTests.WhoeverInvites_IsNotToldWhetherTheAddressHasAnAccount` |
 | A name that looks like an address on the web is never a link in a mail | `UnlinkedTests`, `InvitationTests.NameThatLooksLikeALink_IsOnlyTextInTheMail` |
 | Whoever stops being an owner is out with their next request, and nobody is kept in by a business that is closing or suspended | `OwnersTests` |
+| A business passes only to one of its owners, who accepts in seven days with their password; whoever hands it over stays, and there is always one primary owner, whatever happens at once | `OwnershipTransferTests`, `OwnershipTransferTests.AcceptedAndRemovedAtOnce_ThereIsOnePrimaryOwner_AndTheyAreAnOwner` |
 | An invitation that expired, or was refused by somebody with no account, is ended by the clock inside of its business and on record | `SettleBusinessTests` |
 
 ## Messaging, sagas, external effects and jobs

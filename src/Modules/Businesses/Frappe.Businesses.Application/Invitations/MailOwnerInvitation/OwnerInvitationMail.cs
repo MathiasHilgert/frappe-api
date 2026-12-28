@@ -55,7 +55,7 @@ internal static class OwnerInvitationMail
         var button = texts.Get(nameof(OwnerInvitationTexts.Button));
         var footer = texts.Get(
             nameof(OwnerInvitationTexts.Footer),
-            LastSafeDay(expiresAt),
+            LastSafeDay.Of(expiresAt),
             Unlinked.Of(invitedBy.GivenName)
         );
         var about = texts.Get(nameof(OwnerInvitationTexts.About));
@@ -92,11 +92,4 @@ internal static class OwnerInvitationMail
             Images = [Logo],
         };
     }
-
-    /// <summary>
-    /// The day it is everywhere, or the one before, when it expires. Nobody knows where the reader is, and whoever is told a
-    /// later day than the true one comes too late.
-    /// </summary>
-    private static DateOnly LastSafeDay(DateTimeOffset expiresAt) =>
-        DateOnly.FromDateTime(expiresAt.ToOffset(TimeSpan.FromHours(-12)).DateTime);
 }

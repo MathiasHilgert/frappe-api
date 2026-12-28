@@ -47,6 +47,18 @@ public sealed class RequestValidator
         return default!;
     }
 
+    /// <summary>
+    /// Takes the id of something. One that did not come is read as zeros, which would be looked for and not found: the
+    /// field is what is wrong.
+    /// </summary>
+    public Guid Id(string name, Guid value)
+    {
+        if (value == Guid.Empty)
+            Required(_prefix + name);
+
+        return value;
+    }
+
     /// <summary>Maps every element of a list field with a validator scoped to <c>name[index]</c>.</summary>
     public IReadOnlyList<TOut> Each<TIn, TOut>(
         string name,

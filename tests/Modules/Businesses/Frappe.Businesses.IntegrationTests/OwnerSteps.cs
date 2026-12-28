@@ -65,6 +65,16 @@ internal static class OwnerSteps
         return person;
     }
 
+    /// <summary>Offers the business to one of its owners.</summary>
+    public static Task<HttpResponseMessage> OfferAsync(this HttpClient client, Guid business, IdentityPerson person) =>
+        client.PostAsJsonAsync(TransferAt(business), new { personId = person.Id });
+
+    public static Task<HttpResponseMessage> AnswerOfferAsync(this HttpClient client, Guid business, string answer) =>
+        client.PostAsync(TransferAt(business, $"/{answer}"), content: null);
+
+    public static Uri TransferAt(Guid business, string answer = "") =>
+        BusinessSteps.At($"v1/businesses/{business}/ownership-transfer{answer}");
+
     /// <summary>
     /// What the clock does every ten minutes. It runs once at a time, and the one of another test may have looked before
     /// this one asked: it waits for its turn.

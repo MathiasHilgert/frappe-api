@@ -15,9 +15,13 @@ internal sealed class FakeBusinesses : IBusinessRepository, IProfileRepository, 
     /// <summary>The names of the cards that were written again.</summary>
     public List<string> Cards { get; } = [];
 
+    public List<OwnershipTransfer> Transfers { get; } = [];
+
     public StoredBusiness? Stored { get; set; }
 
     void IBusinessRepository.Add(Business business) => Added.Add(business);
+
+    void IBusinessRepository.Keep(OwnershipTransfer transfer) => Transfers.Add(transfer);
 
     void IProfileRepository.Add(Profile profile) => Profiles.Add(profile);
 

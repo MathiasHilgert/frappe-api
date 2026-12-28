@@ -53,7 +53,7 @@ internal sealed class OwnerMails(IMailedBusinesses businesses, IIdentityFacade i
         var reader = people.Value.FirstOrDefault(person => person.Id == to.Value);
         var other = people.Value.FirstOrDefault(person => person.Id == about.Value);
         return reader is not null && other is not null
-            ? new OwnerMail(reader, LanguageOf(reader.Language, business.Language), business.Name, other)
+            ? new OwnerMail(reader, LanguageOf(reader.Language, business.Language), business, other)
             : Result.Of<OwnerMail?>(null);
     }
 }
