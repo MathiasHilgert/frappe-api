@@ -1,8 +1,8 @@
 namespace Frappe.ArchitectureTests;
 
 /// <summary>
-/// A library that implements a platform capability is known to one assembly. Everything else, modules first, sees the
-/// port, so replacing the library changes one project.
+/// A library that implements a capability is known to one assembly for each part that owns it. Everything else, modules first, sees the
+/// port, so replacing the library changes that project alone.
 /// </summary>
 public sealed class AdapterTests
 {
@@ -11,11 +11,11 @@ public sealed class AdapterTests
     [Arguments("StackExchange.Redis", "Frappe.Platform.Caching")]
     [Arguments("Microsoft.Extensions.Caching", "Frappe.Platform.Caching")]
     [Arguments("OpenFeature", "Frappe.Platform.FeatureFlags")]
-    [Arguments("AWSSDK", "Frappe.Platform.Blobs")]
+    [Arguments("AWSSDK", "Frappe.Platform.Blobs", "Frappe.Media.Infrastructure")]
     [Arguments("Resend", "Frappe.Platform.Notifications")]
     [Arguments("PreMailer.Net", "Frappe.Platform.Notifications")]
     [Arguments("NSec.Cryptography", "Frappe.Identity.Infrastructure")]
-    public async Task Library_IsReferencedOnlyByItsAdapter(string library, string adapter)
+    public async Task Library_IsReferencedOnlyByItsAdapter(string library, params string[] adapters)
     {
         var users = FrappeAssemblies
             .All.Where(assembly =>
@@ -28,6 +28,6 @@ public sealed class AdapterTests
             )
             .Select(assembly => assembly.GetName().Name!);
 
-        await Assert.That(users.ToArray()).IsEquivalentTo([adapter]);
+        await Assert.That(users.ToArray()).IsEquivalentTo(adapters);
     }
 }

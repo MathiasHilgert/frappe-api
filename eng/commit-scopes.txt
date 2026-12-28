@@ -45,3 +45,4 @@ identity
 audit
 translations
 businesses
+media

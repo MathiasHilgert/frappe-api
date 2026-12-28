@@ -31,3 +31,6 @@ deploy/local/
 # OS
 .DS_Store
 Thumbs.db
+
+# Dependencies of the Worker of pictures
+node_modules/

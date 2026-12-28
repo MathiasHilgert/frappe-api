@@ -12,6 +12,7 @@ namespace Frappe.Platform.Testing;
 internal sealed class BackingServices : IAsyncDisposable
 {
     private const string Bucket = "frappe";
+    private const string PublicBucket = "frappe-public";
     private const string AccessKey = "frappe";
     private const string SecretKey = "frappe-secret";
     private const ushort BlobPort = 8333;
@@ -22,7 +23,7 @@ internal sealed class BackingServices : IAsyncDisposable
     private readonly IContainer _blobs = new ContainerBuilder("chrislusf/seaweedfs:4.58")
         .WithEnvironment("AWS_ACCESS_KEY_ID", AccessKey)
         .WithEnvironment("AWS_SECRET_ACCESS_KEY", SecretKey)
-        .WithEnvironment("S3_BUCKET", Bucket)
+        .WithEnvironment("S3_BUCKET", $"{Bucket},{PublicBucket}")
         .WithCommand("mini", "-dir=/data")
         .WithPortBinding(BlobPort, assignRandomHostPort: true)
         .WithWaitStrategy(
@@ -41,7 +42,7 @@ internal sealed class BackingServices : IAsyncDisposable
 
     public Mailbox Mailbox => _mailbox ??= new Mailbox(Address(_mail, MailPort));
 
-    public Task StartAsync() => Task.WhenAll(_valkey.StartAsync(), _blobs.StartAsync(), _mail.StartAsync());
+    public Task StartAsync() => Task.WhenAll(_valkey.StartAsync(), StartStoreAsync(), _mail.StartAsync());
 
     public void AddTo(IDictionary<string, string?> settings)
     {
@@ -50,6 +51,7 @@ internal sealed class BackingServices : IAsyncDisposable
         settings[$"{BlobOptions.Section}:Bucket"] = Bucket;
         settings[$"{BlobOptions.Section}:AccessKey"] = AccessKey;
         settings[$"{BlobOptions.Section}:SecretKey"] = SecretKey;
+        AddPicturesTo(settings);
         settings[$"{EmailOptions.Section}:Provider"] = nameof(EmailProvider.Mailpit);
         settings[$"{EmailOptions.Section}:Endpoint"] = Address(_mail, MailPort).AbsoluteUri;
         settings[$"{EmailOptions.Section}:From"] = "no-reply@frappe.test";
@@ -65,4 +67,31 @@ internal sealed class BackingServices : IAsyncDisposable
 
     private static Uri Address(IContainer container, ushort port) =>
         new UriBuilder(Uri.UriSchemeHttp, container.Hostname, container.GetMappedPublicPort(port)).Uri;
+
+    /// <summary>The module of the pictures uses the same store here, and a stand-in prepares them.</summary>
+    private void AddPicturesTo(IDictionary<string, string?> settings)
+    {
+        var store = Address(_blobs, BlobPort).AbsoluteUri;
+        settings["Media:Store:Endpoint"] = store;
+        settings["Media:Store:AccessKey"] = AccessKey;
+        settings["Media:Store:SecretKey"] = SecretKey;
+        settings["Media:Store:PrivateBucket"] = Bucket;
+        settings["Media:Store:PublicBucket"] = PublicBucket;
+        settings["Media:Store:PublicAddress"] = $"{store}{PublicBucket}/";
+        settings["Media:Worker:BaseAddress"] = PictureWorker.Address;
+        settings["Media:Worker:Secret"] = PictureWorker.Secret;
+    }
+
+    /// <summary>Anybody reads what is in the public bucket, one by one, as deploy/compose.yaml has it.</summary>
+    private async Task StartStoreAsync()
+    {
+        await _blobs.StartAsync();
+        var opened = await _blobs.ExecAsync([
+            "sh",
+            "-c",
+            $"echo 's3.anonymous.set -bucket {PublicBucket} -access Read' | weed shell",
+        ]);
+        if (opened.ExitCode != 0)
+            throw new InvalidOperationException($"The public bucket is not public: {opened.Stderr}");
+    }
 }

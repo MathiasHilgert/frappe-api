@@ -33,6 +33,7 @@ Identity: the accounts of people, who register and sign in with a mail address a
 The third is Audit: who did what, when and to what in a business, for whoever may read it.
 The fourth is Translations: it gives the other modules their texts in every language of the catalogue, and keeps none.
 The fifth is Businesses: the tenants of the platform, who owns each one, and what it says of itself.
+The sixth is Media: the pictures of every business, from whoever uploads one to where everybody sees it.
 `tests/Reference/Widgets` is a complete sample module.
 
 ## Architecture

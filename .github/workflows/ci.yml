@@ -149,6 +149,9 @@ jobs:
       - name: Every check passes a good input and fails a bad one
         if: steps.layer.outputs.full == 'true'
         run: eng/scripts/tests/run.sh --with-network
+      - name: The Worker that prepares the pictures
+        if: steps.layer.outputs.full == 'true'
+        run: eng/scripts/test-pictures.sh
 
   scaffold:
     name: scaffold
@@ -240,7 +243,8 @@ jobs:
           export REGISTRY="ghcr.io/${GITHUB_REPOSITORY,,}"
           (
             dotnet run --project src/Tools/Frappe.Cli -- local init &&
-              docker compose --file deploy/compose.yaml pull --quiet
+              docker compose --file deploy/compose.yaml pull --quiet --ignore-buildable &&
+              docker compose --file deploy/compose.yaml build --quiet pictures
           ) > "$RUNNER_TEMP/services.log" 2>&1 &
           services=$!
           docker buildx bake --file deploy/docker/docker-bake.hcl --load

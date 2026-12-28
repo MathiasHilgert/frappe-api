@@ -642,6 +642,123 @@
       ]
     }
   },
+  "frappe.media.picture.ready.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "pictureId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "usedAs": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "largeUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "smallUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "inlinePng": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "pictureId",
+        "usedAs",
+        "revision",
+        "largeUrl",
+        "smallUrl",
+        "inlinePng"
+      ]
+    }
+  },
+  "frappe.media.picture.refused.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "pictureId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "usedAs": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "pictureId",
+        "usedAs",
+        "revision",
+        "reason"
+      ]
+    }
+  },
+  "frappe.media.picture.retire.v1": {
+    "kind": "command",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "pictureId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "usedAs": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "pictureId",
+        "usedAs",
+        "revision"
+      ]
+    }
+  },
+  "frappe.media.picture.use.v1": {
+    "kind": "command",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "pictureId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "usedAs": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "withInline": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "pictureId",
+        "usedAs",
+        "revision",
+        "withInline"
+      ]
+    }
+  },
   "frappe.translations.texts.failed.v1": {
     "kind": "event",
     "schema": {

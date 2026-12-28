@@ -1,0 +1,14 @@
+{
+  "name": "frappe-pictures",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node simulator.js",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "miniflare": "5.20261217.1",
+    "sharp": "0.35.5"
+  }
+}

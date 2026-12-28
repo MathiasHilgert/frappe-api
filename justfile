@@ -39,7 +39,7 @@ accept-snapshots:
 
 # Start the local infrastructure (PostgreSQL, NATS, telemetry); hosts run from the IDE or `just run <host>`.
 up: local-init
-    docker compose --file deploy/compose.yaml up --wait
+    docker compose --file deploy/compose.yaml up --build --wait
 
 # Start the infrastructure and the four hosts in containers, as in production.
 up-all: local-init
@@ -127,9 +127,13 @@ contracts:
 check-scripts:
     eng/scripts/tests/run.sh --with-network
 
+# Run the tests of the Worker that prepares the pictures, in the simulator of Cloudflare (needs Node and a network).
+test-pictures:
+    eng/scripts/test-pictures.sh
+
 # Generate two modules with every kind of artifact into a scratch copy, build it and run their tests.
 check-scaffold:
     eng/scripts/check-scaffold.sh
 
 # Run every local verification of the fast gate.
-check: format-check check-root check-suppressions check-codeowners check-env check-compose check-scripts test check-licenses
+check: format-check check-root check-suppressions check-codeowners check-env check-compose check-scripts test-pictures test check-licenses

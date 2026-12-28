@@ -20,6 +20,9 @@
 - name: 'module: businesses'
   color: '8957e5'
   description: "The Businesses module"
+- name: 'module: media'
+  color: '8957e5'
+  description: "The Media module"
 
 # Platform
 - name: 'platform: analyzers'

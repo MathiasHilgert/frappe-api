@@ -131,3 +131,7 @@
 'module: businesses':
   - changed-files:
       - any-glob-to-any-file: ['src/Modules/Businesses/**', 'tests/Modules/Businesses/**']
+
+'module: media':
+  - changed-files:
+      - any-glob-to-any-file: ['src/Modules/Media/**', 'tests/Modules/Media/**']

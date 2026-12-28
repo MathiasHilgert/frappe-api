@@ -22,6 +22,7 @@ Each recipe starts with the command that creates the code; the rest is what only
 | Send somebody a mail | [Send a mail](recipes/send-a-mail.md) |
 | Say something in the person's language | [Write a text of the system](recipes/write-a-text.md) |
 | Read what a business writes in every language | [Translate what a business writes](recipes/translate-a-text.md) |
+| Show a picture that somebody uploads | [Use a picture](recipes/use-a-picture.md) |
 | Be told when something of a module goes wrong | [Add an alert](recipes/add-an-alert.md) |
 
 ## Guides
@@ -34,5 +35,6 @@ Each recipe starts with the command that creates the code; the rest is what only
 | [Local environment](guides/local-environment.md) | How do I run it on my machine? |
 | [The audit](guides/audit.md) | Who sees what was done, and what can be done with it? |
 | [Support](guides/support.md) | How is a business suspended, brought back or erased, and a stolen account undone? |
+| [Pictures](guides/pictures.md) | Where are the pictures, who opens them, and how is that deployed? |
 | [What proves each guarantee](proofs.md) | What fails if this breaks? |
 | [Changelog](CHANGELOG.md) | What did each version bring? |
