@@ -128,22 +128,22 @@ public sealed class OwnershipTransferMailTests
     [Arguments(
         "en",
         "Martín Gómez is now in charge of La Esquina",
-        "Juana Pérez handed the business over",
+        "If invitations were waiting for an answer, they were cancelled.",
         "Was it not you? Write to us as soon as you can at support@example.com."
     )]
     [Arguments(
         "es",
         "La Esquina ahora está a cargo de Martín Gómez",
-        "Juana Pérez le traspasó el negocio",
+        "Si había invitaciones esperando respuesta, se cancelaron.",
         "¿No fuiste tú? Escríbenos cuanto antes a support@example.com."
     )]
     [Arguments(
         "es-AR",
         "La Esquina ahora está a cargo de Martín Gómez",
-        "Juana Pérez le traspasó el negocio",
+        "Si había invitaciones esperando respuesta, se cancelaron.",
         "¿No fuiste vos? Escribinos cuanto antes a support@example.com."
     )]
-    public async Task Transfer(string language, string subject, string body, string support)
+    public async Task Transfer(string language, string subject, string invitations, string support)
     {
         var mail = OwnershipTransferredMail.Write(
             Juana.Email,
@@ -156,7 +156,7 @@ public sealed class OwnershipTransferMailTests
         );
 
         await Assert.That(mail.Subject).IsEqualTo(subject);
-        await Assert.That(mail.Text).Contains(body).And.Contains(support);
+        await Assert.That(mail.Text).Contains(invitations).And.Contains("Juana Pérez").And.Contains(support);
         await Assert.That(mail.Html!.ToString()).Contains(support);
     }
 }

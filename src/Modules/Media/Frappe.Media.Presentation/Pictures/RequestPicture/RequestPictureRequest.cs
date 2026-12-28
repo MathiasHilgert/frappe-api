@@ -14,9 +14,8 @@ internal sealed record RequestPictureRequest(string ContentType, long Length)
     public Result<Command> ToCommand(MediaSettings settings)
     {
         var v = new RequestValidator();
-        var created = PictureFormat.Create(ContentType, Length, settings.MostBytes);
-        var isLength = created.IsFailure && created.Error.Code is PictureFormat.LengthOutOfRangeCode;
-        var format = v.Field(isLength ? "length" : "contentType", created);
-        return v.Build(() => new Command(format));
+        var type = v.Field("contentType", PictureType.Create(ContentType));
+        var length = v.Field("length", PictureLength.Create(Length, settings.MostBytes));
+        return v.Build(() => new Command(new PictureFormat(type, length)));
     }
 }

@@ -16,7 +16,7 @@
     <value>{0} está a tu cargo</value>
   </data>
   <data name="Body" xml:space="preserve">
-    <value>Alguien más usó tu cuenta. Quien haya entrado por eso ya no es dueño, y se canceló cualquier invitación que hubiera dejado abierta. Si cambió algo más, sigue cambiado.</value>
+    <value>Alguien más usó tu cuenta. Quien haya entrado por eso ya no es dueño, y se canceló cualquier invitación o traspaso que hubiera dejado abierto. Si cambió los datos, quitó a otro dueño o cerró el negocio, eso no se deshizo.</value>
   </data>
   <data name="Footer" xml:space="preserve">
     <value>Mira quiénes son los dueños. Si falta alguien o hay alguien de más, escríbenos a {0}.</value>

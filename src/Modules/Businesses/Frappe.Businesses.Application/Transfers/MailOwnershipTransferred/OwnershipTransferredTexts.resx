@@ -16,7 +16,7 @@
     <value>{1} is now in charge of {0}</value>
   </data>
   <data name="Body" xml:space="preserve">
-    <value>{0} handed the business over and is still among the owners. The invitations that were open were cancelled.</value>
+    <value>{0} handed the business over and is still among the owners. If invitations were waiting for an answer, they were cancelled.</value>
   </data>
   <data name="Button" xml:space="preserve">
     <value>View the business</value>

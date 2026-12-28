@@ -74,6 +74,19 @@ public sealed class RequestPictureTests(MediaApp app)
     }
 
     [Test]
+    public async Task EverythingThatIsWrong_IsToldAtOnce()
+    {
+        var tenant = await app.NewTenantAsync();
+
+        using var response = await app.AskForUploadAsync(tenant, new { contentType = "image/gif", length = 0 });
+
+        var errors = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors").EnumerateArray();
+        await Assert
+            .That(errors.Select(error => error.GetProperty("field").GetString()!))
+            .IsEquivalentTo(["contentType", "length"]);
+    }
+
+    [Test]
     public async Task RequestThatIsRepeated_IsTheSamePicture()
     {
         var tenant = await app.NewTenantAsync();
