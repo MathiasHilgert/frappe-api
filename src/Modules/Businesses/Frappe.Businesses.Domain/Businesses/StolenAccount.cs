@@ -4,7 +4,9 @@ namespace Frappe.Businesses.Domain.Businesses;
 /// <param name="PersonId">Whose account.</param>
 /// <param name="TakenAt">Since when somebody else had it.</param>
 /// <param name="GivenBackAt">Until when.</param>
-/// <param name="HandedOver">Whether the business was passed to another primary owner meanwhile.</param>
+/// <param name="HandedOver">
+/// Whether the business was offered from it to whoever became the primary owner, and never came back to that person since.
+/// </param>
 internal sealed record StolenAccount(
     PersonId PersonId,
     DateTimeOffset TakenAt,

@@ -1,13 +1,18 @@
+using Frappe.Platform.Application.Abstractions.Auditing;
+using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Application.Abstractions.Tenancy;
+using Microsoft.Extensions.Logging;
 using Npgsql;
 
 namespace Frappe.Platform.Persistence.Internal.Tenancy;
 
-internal sealed class PostgresTenantErasures(
+internal sealed partial class PostgresTenantErasures(
     UnitOfWorkConnection unitOfWork,
     NpgsqlDataSource dataSource,
     TenantParts parts,
-    TimeProvider time
+    IAuditSeals seals,
+    TimeProvider time,
+    ILogger<PostgresTenantErasures> logger
 ) : ITenantErasures
 {
     /// <summary>What answers. <c>$1</c> is the tenant, <c>$2</c> the part, <c>$3</c> now and <c>$4</c> <see cref="Again"/>.</summary>
@@ -24,17 +29,21 @@ internal sealed class PostgresTenantErasures(
     /// </summary>
     internal static readonly TimeSpan Again = TimeSpan.FromDays(3);
 
+    private const int MostAtOnce = 100;
+
     private const string Table = $"{PlatformSchema.Name}.{PlatformSchema.TenantErasures}";
 
     private const string Ask = $"""
-        INSERT INTO {Table} (tenant_id, part, asked_at) SELECT $1, part, $3 FROM unnest($2::text[]) AS part
-        ON CONFLICT (tenant_id, part) DO NOTHING
+        INSERT INTO {Table} (tenant_id, part, asked_at, signature)
+        SELECT $1, part, $3, $4 FROM unnest($2::text[]) AS part
+        ON CONFLICT (tenant_id, part) DO UPDATE
+        SET asked_at = excluded.asked_at, signature = excluded.signature, emptied_at = NULL, emptied_again_at = NULL
         """;
 
     private const string ListDue = $"""
-        SELECT tenant_id FROM {Table}
+        SELECT tenant_id, asked_at, signature FROM {Table}
         WHERE part = $1 AND emptied_again_at IS NULL AND (emptied_at IS NULL OR asked_at + $3 <= $2)
-        ORDER BY asked_at, tenant_id LIMIT 100
+        ORDER BY asked_at, tenant_id
         """;
 
     private const string Find = $"""
@@ -51,7 +60,9 @@ internal sealed class PostgresTenantErasures(
         await using var command = new NpgsqlCommand(Ask, unitOfWork.Connection, unitOfWork.Transaction);
         command.Parameters.Add(new() { Value = tenant.Value });
         command.Parameters.Add(new() { Value = parts.Names.ToArray() });
-        command.Parameters.Add(new() { Value = time.GetUtcNow() });
+        var now = time.GetUtcNow();
+        command.Parameters.Add(new() { Value = now });
+        command.Parameters.Add(new() { Value = seals.SignErasure(tenant.Value, ActorReference.OfTenant(tenant), now) });
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
@@ -63,8 +74,16 @@ internal sealed class PostgresTenantErasures(
         command.Parameters.Add(new() { Value = Again });
         await using var rows = await command.ExecuteReaderAsync(cancellationToken);
         List<TenantId> due = [];
-        while (await rows.ReadAsync(cancellationToken))
-            due.Add(new(rows.GetGuid(0)));
+        while (due.Count < MostAtOnce && await rows.ReadAsync(cancellationToken))
+        {
+            TenantId tenant = new(rows.GetGuid(0));
+            var askedAt = await rows.GetFieldValueAsync<DateTimeOffset>(1, cancellationToken);
+            var signature = rows.GetString(2);
+            if (seals.IsErasureSigned(tenant.Value, ActorReference.OfTenant(tenant), askedAt, signature))
+                due.Add(tenant);
+            else
+                Log.AskedByNobody(logger, tenant.Value, part);
+        }
 
         return due;
     }
@@ -108,4 +127,13 @@ internal sealed class PostgresTenantErasures(
                 new() { Value = Again },
             },
         };
+
+    private static partial class Log
+    {
+        [LoggerMessage(
+            Level = LogLevel.Critical,
+            Message = "The database says that the tenant {TenantId} was erased, and nobody signed it, so {Part} was not emptied. Somebody wrote that row by hand."
+        )]
+        public static partial void AskedByNobody(ILogger logger, Guid tenantId, string part);
+    }
 }

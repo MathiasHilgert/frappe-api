@@ -7,15 +7,30 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Frappe.Businesses.Infrastructure.Persistence.Migrations;
 
 /// <inheritdoc />
-internal sealed partial class _20261228074249_Support : Migration
+internal sealed partial class _20261228082724_Support : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
     {
         migrationBuilder.AddColumn<DateTimeOffset>(
+            name: "offered_at",
+            schema: "businesses",
+            table: "ownership_transfers",
+            type: "timestamp with time zone",
+            nullable: false,
+            defaultValueSql: "now()");
+
+        migrationBuilder.AddColumn<DateTimeOffset>(
             name: "undone_at",
             schema: "businesses",
             table: "ownership_transfers",
+            type: "timestamp with time zone",
+            nullable: true);
+
+        migrationBuilder.AddColumn<DateTimeOffset>(
+            name: "invited_at",
+            schema: "businesses",
+            table: "owners",
             type: "timestamp with time zone",
             nullable: true);
 
@@ -83,9 +98,19 @@ internal sealed partial class _20261228074249_Support : Migration
             table: "businesses");
 
         migrationBuilder.DropColumn(
+            name: "offered_at",
+            schema: "businesses",
+            table: "ownership_transfers");
+
+        migrationBuilder.DropColumn(
             name: "undone_at",
             schema: "businesses",
             table: "ownership_transfers");
+
+        migrationBuilder.DropColumn(
+            name: "invited_at",
+            schema: "businesses",
+            table: "owners");
 
         migrationBuilder.DropColumn(
             name: "created_at",

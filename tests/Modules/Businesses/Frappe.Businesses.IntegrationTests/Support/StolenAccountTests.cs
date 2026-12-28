@@ -1,7 +1,7 @@
 using System.Net;
-using Frappe.Businesses.Application.Support.CutShortWhatWaits;
 using Frappe.Identity.Contracts;
-using Frappe.Platform.Primitives;
+using Frappe.Identity.Contracts.Events;
+using Frappe.Platform.Messaging;
 using Frappe.Platform.Testing;
 
 namespace Frappe.Businesses.IntegrationTests.Support;
@@ -76,9 +76,8 @@ public sealed class StolenAccountTests(BusinessesApp app)
         using var offered = await primary.OfferAsync(business, martin);
         offered.EnsureSuccessStatusCode();
 
-        var done = await app.SystemInNoTenant().SendAsync<CutShortWhatWaits, Result>(new(new(juana.Id)));
+        await GiveBackAsync(juana, TimeProvider.System.GetUtcNow());
 
-        await Assert.That(done.Value!.IsSuccess).IsTrue();
         using var guest = app.Person(ana);
         using var late = await guest.AnswerAsync(invitation, "acceptance");
         await Assert.That(late.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
@@ -90,6 +89,99 @@ public sealed class StolenAccountTests(BusinessesApp app)
         await FrappeApp.WaitUntilAsync(
             async () => (await app.ShowAsync(business)).TryGetProperty("offeredTo", out _) is false,
             "the business ends what was cut short"
+        );
+    }
+
+    /// <summary>Whoever helps the thief accepts once the account is hers, before anybody cuts it short.</summary>
+    [Test]
+    public async Task BusinessAcceptedAfterTheAccountWasGivenBack_IsHersAgain()
+    {
+        var juana = app.People.Register("Juana", "Pérez");
+        var business = await app.NewBusinessAsync(juana.Id, language: "es");
+        var martin = await app.JoinAsync(juana, business);
+        var takenAt = TimeProvider.System.GetUtcNow();
+        using var primary = app.Proven(juana);
+        using var offered = await primary.OfferAsync(business, martin);
+        offered.EnsureSuccessStatusCode();
+        app.People.Steal(juana, takenAt, TimeProvider.System.GetUtcNow());
+        using var chosen = app.Proven(martin);
+        using var accepted = await chosen.AnswerOfferAsync(business, "acceptance");
+        accepted.EnsureSuccessStatusCode();
+
+        var lines = await app.SupportAsync(business, "undo-takeover", "--person", $"{juana.Id}");
+
+        await Assert.That(lines.Single()).Contains($"\"previousOwner\":\"{martin.Id}\"");
+        var shown = await app.ShowAsync(business);
+        await Assert.That(shown.GetProperty("transfers")[0].TryGetProperty("undoneAt", out _)).IsTrue();
+        await Assert
+            .That(shown.GetProperty("owners").EnumerateArray().Count(one => one.TryGetProperty("invitedAt", out _)))
+            .IsEqualTo(1);
+    }
+
+    /// <summary>
+    /// Whoever the thief handed it to gave it back by themselves, and later on she passed it on: nobody takes it from them.
+    /// </summary>
+    [Test]
+    public async Task BusinessThatCameBackAndSheHandedOverLater_StaysWithWhoeverHasIt()
+    {
+        var juana = app.People.Register("Juana", "Pérez");
+        var business = await app.NewBusinessAsync(juana.Id, language: "es");
+        var martin = await app.JoinAsync(juana, business);
+        var zoe = await app.JoinAsync(juana, business, "Zoe");
+        var takenAt = TimeProvider.System.GetUtcNow();
+        await HandOverAsync(business, juana, martin);
+        app.People.Steal(juana, takenAt, TimeProvider.System.GetUtcNow());
+        await HandOverAsync(business, martin, juana);
+        await HandOverAsync(business, juana, zoe);
+
+        var (exit, _) = await app.RunAsync("undo-takeover", "--tenant", $"{business}", "--person", $"{juana.Id}");
+
+        await Assert.That(exit).IsEqualTo(1);
+        var owners = await app.OwnersAsync(zoe, business);
+        await Assert
+            .That(
+                owners.Select(owner =>
+                    (owner.GetProperty("personId").GetGuid(), owner.GetProperty("role").GetString()!)
+                )
+            )
+            .IsEquivalentTo([(zoe.Id, "primaryOwner"), (juana.Id, "owner"), (martin.Id, "owner")]);
+    }
+
+    /// <summary>The event is heard late: what she sent since her account is hers is good.</summary>
+    [Test]
+    public async Task AccountGivenBack_WhatSheSentSince_IsStillGood()
+    {
+        var juana = app.People.Register("Juana", "Pérez");
+        var business = await app.NewBusinessAsync(juana.Id, language: "es");
+        var givenBackAt = TimeProvider.System.GetUtcNow();
+        var ana = app.People.Register("Ana");
+        var invitation = await app.InvitedAsync(juana, business, ana.Email);
+
+        await GiveBackAsync(juana, givenBackAt);
+
+        using var guest = app.Person(ana);
+        using var accepted = await guest.AnswerAsync(invitation, "acceptance");
+        await Assert.That(accepted.IsSuccessStatusCode).IsTrue();
+    }
+
+    /// <summary>Identity says it, and the module has heard it when this ends.</summary>
+    private async Task GiveBackAsync(IdentityPerson person, DateTimeOffset at)
+    {
+        MessageEnvelope envelope = new()
+        {
+            Id = Guid.CreateVersion7().ToString("D"),
+            Source = "frappe.identity",
+            Type = "frappe.identity.account.given_back.v1",
+            Time = at,
+            CorrelationId = Guid.CreateVersion7().ToString("N"),
+        };
+        await app.Broker.PublishAsync(new AccountGivenBackV1(person.Id, at.AddDays(-1), at), envelope);
+        await FrappeApp.WaitUntilAsync(
+            async () =>
+                await app.ScalarAsOwnerAsync<long>(
+                    $"SELECT count(*) FROM businesses.inbox_messages WHERE message_id = '{envelope.Id}'"
+                ) == 1,
+            "the module hears that the account was given back"
         );
     }
 

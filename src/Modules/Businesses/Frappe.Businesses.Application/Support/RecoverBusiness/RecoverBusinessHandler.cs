@@ -13,6 +13,7 @@ namespace Frappe.Businesses.Application.Support.RecoverBusiness;
 internal sealed class RecoverBusinessHandler(
     IBusinessRepository businesses,
     IMessageSender sender,
+    IOncePerRun once,
     ICurrentPrincipal caller,
     TimeProvider time
 ) : ICommandHandler<RecoverBusiness, Result>
@@ -24,9 +25,9 @@ internal sealed class RecoverBusinessHandler(
 
         var recovered = business.Recover(time.GetUtcNow());
         if (recovered.IsFailure)
-            return recovered.Error;
+            return await once.SayAsync(recovered, cancellationToken);
 
         sender.SendToOwners(business, person => new BusinessReopenedNotification(person, ReopenedBy: null));
-        return Result.Success;
+        return await once.SayAsync(recovered, cancellationToken);
     }
 }

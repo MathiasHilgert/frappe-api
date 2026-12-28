@@ -112,6 +112,8 @@ internal static class PlatformSchema
             tenant_id uuid NOT NULL,
             part text NOT NULL,
             asked_at timestamptz NOT NULL,
+            -- Signed with the key of the seals: nobody has a tenant emptied by writing its row.
+            signature text NOT NULL,
             emptied_at timestamptz NULL,
             emptied_again_at timestamptz NULL,
             CONSTRAINT pk_tenant_erasures PRIMARY KEY (tenant_id, part)

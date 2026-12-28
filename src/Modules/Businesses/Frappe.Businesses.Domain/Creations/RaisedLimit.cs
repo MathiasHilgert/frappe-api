@@ -3,7 +3,10 @@ using Frappe.Platform.Primitives;
 
 namespace Frappe.Businesses.Domain.Creations;
 
-/// <summary>A limit somebody is given over the one of everybody. It is only raised: nobody loses a business they have.</summary>
+/// <summary>
+/// A limit somebody is given over the one of everybody. It may be corrected later, up or down, and nobody loses a business
+/// they have.
+/// </summary>
 internal sealed record RaisedLimit : IValueObject<int>
 {
     /// <summary>The most it is raised to. Nobody runs so many, and one more zero typed by mistake is told.</summary>

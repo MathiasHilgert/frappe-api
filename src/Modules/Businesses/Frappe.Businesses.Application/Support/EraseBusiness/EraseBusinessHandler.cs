@@ -14,6 +14,7 @@ namespace Frappe.Businesses.Application.Support.EraseBusiness;
 internal sealed class EraseBusinessHandler(
     IBusinessRepository businesses,
     ITenantErasures erasures,
+    IOncePerRun once,
     ICurrentPrincipal caller,
     TimeProvider time
 ) : ICommandHandler<EraseBusiness, Result>
@@ -25,10 +26,10 @@ internal sealed class EraseBusinessHandler(
 
         var erased = business.Erase(time.GetUtcNow());
         if (erased.IsFailure)
-            return erased.Error;
+            return await once.SayAsync(erased, cancellationToken);
 
         await businesses.ForgetAsync(business.Id, cancellationToken);
         await erasures.AskAsync(new(business.Id.Value), cancellationToken);
-        return Result.Success;
+        return await once.SayAsync(erased, cancellationToken);
     }
 }

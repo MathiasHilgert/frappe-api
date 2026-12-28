@@ -16,6 +16,9 @@ internal sealed class AccountGivenBackSubscriber(ICommandHandler<Command, Result
     )
     {
         ArgumentNullException.ThrowIfNull(incoming);
-        return await handler.Handle(new(new(incoming.Payload.AccountId)), cancellationToken);
+        return await handler.Handle(
+            new(new(incoming.Payload.AccountId), incoming.Payload.GivenBackAt),
+            cancellationToken
+        );
     }
 }

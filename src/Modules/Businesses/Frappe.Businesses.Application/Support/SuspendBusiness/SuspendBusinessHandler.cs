@@ -12,6 +12,7 @@ namespace Frappe.Businesses.Application.Support.SuspendBusiness;
 internal sealed class SuspendBusinessHandler(
     IBusinessRepository businesses,
     IMessageSender sender,
+    IOncePerRun once,
     ICurrentPrincipal caller,
     TimeProvider time
 ) : ICommandHandler<SuspendBusiness, Result>
@@ -23,9 +24,9 @@ internal sealed class SuspendBusinessHandler(
 
         var suspended = business.Suspend(command.Reason, time.GetUtcNow());
         if (suspended.IsFailure)
-            return suspended.Error;
+            return await once.SayAsync(suspended, cancellationToken);
 
         sender.SendToOwners(business, person => new BusinessSuspendedNotification(person, command.Reason));
-        return Result.Success;
+        return await once.SayAsync(suspended, cancellationToken);
     }
 }

@@ -341,14 +341,20 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
     theirs bigint;
 BEGIN
-    SELECT count(*) INTO theirs FROM platform.audit_entries AS entry WHERE entry.tenant_id = erased;
+    -- Where they were is found by their entries: it has no index of its own by tenant, and is of every business.
+    WITH entries AS MATERIALIZED (
+        SELECT entry.occurred_at, entry.id FROM platform.audit_entries AS entry WHERE entry.tenant_id = erased
+    ), gone AS (
+        DELETE FROM platform.audit_origins AS origin USING entries AS entry
+        WHERE origin.occurred_at = entry.occurred_at AND origin.entry_id = entry.id
+    )
+    SELECT count(*) INTO theirs FROM entries;
     UPDATE platform.audit_entries AS entry
     SET actor_name = NULL, actor_name_salt = NULL, reason = NULL, reason_salt = NULL
     WHERE entry.tenant_id = erased AND entry.actor_type <> 'operator'
       AND (entry.actor_name IS NOT NULL OR entry.reason IS NOT NULL);
     UPDATE platform.audit_targets AS target SET name = NULL, fields = NULL, content_salt = NULL
     WHERE target.tenant_id = erased AND target.content_salt IS NOT NULL;
-    DELETE FROM platform.audit_origins AS origin WHERE origin.tenant_id = erased;
     RETURN theirs;
 END;
 $$;

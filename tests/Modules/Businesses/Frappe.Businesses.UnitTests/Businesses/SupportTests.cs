@@ -139,7 +139,7 @@ public sealed class SupportTests
         Told(business);
         var later = Now.AddHours(1);
 
-        business.CutShort(later);
+        business.CutShort(Now, later);
 
         await Assert.That(Told(business)).IsEmpty();
         await Assert
@@ -153,6 +153,22 @@ public sealed class SupportTests
                 (IDomainEvent)new OwnershipTransferExpired(business.Id, _martin, later),
                 new InvitationExpired(business.Id, invitation.Id, later),
             ]);
+    }
+
+    /// <summary>It is heard of late, and she has been at work since.</summary>
+    [Test]
+    public async Task CutShort_WhatSheSentSinceStillWaits()
+    {
+        var business = WithTwo();
+        var email = InvitedEmail.Create("friend@example.com").Value;
+        var later = Now.AddHours(1);
+        var invitation = business.Invite(_juana, email, isOwner: false, later).Value;
+        BusinessBuilder.Must(business.OfferTransfer(_martin, _juana, later));
+
+        business.CutShort(later.AddTicks(-10), later);
+
+        await Assert.That(invitation.WaitsAt(later)).IsTrue();
+        BusinessBuilder.Must(business.AcceptTransfer(_martin, later));
     }
 
     private static List<IDomainEvent> Told(Business business)

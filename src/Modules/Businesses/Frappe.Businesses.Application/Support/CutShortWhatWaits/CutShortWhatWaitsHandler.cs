@@ -17,7 +17,7 @@ internal sealed class CutShortWhatWaitsHandler(IBusinessRepository businesses, T
         {
             var business = await businesses.HoldAsync(id, cancellationToken);
             if (business?.PrimaryOwnerId == command.PersonId)
-                business.CutShort(time.GetUtcNow());
+                business.CutShort(command.GivenBackAt, time.GetUtcNow());
         }
 
         return Result.Success;

@@ -120,6 +120,9 @@
   <data name="field.business.invitations.refused_at" xml:space="preserve">
     <value>Declined on</value>
   </data>
+  <data name="field.business.owners.invited_at" xml:space="preserve">
+    <value>Invited on</value>
+  </data>
   <data name="field.business.owners.person_id" xml:space="preserve">
     <value>Owner</value>
   </data>

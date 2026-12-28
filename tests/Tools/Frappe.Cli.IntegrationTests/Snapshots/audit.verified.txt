@@ -31,6 +31,7 @@ businesses.business invitations.id: kept
 businesses.business invitations.invited_by: kept
 businesses.business invitations.number: kept
 businesses.business invitations.refused_at: kept
+businesses.business owners.invited_at: kept
 businesses.business owners.person_id: kept
 businesses.business owners.since: kept
 businesses.business primary_owner_id: kept

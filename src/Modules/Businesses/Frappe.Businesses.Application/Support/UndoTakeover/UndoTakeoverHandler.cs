@@ -17,6 +17,7 @@ internal sealed class UndoTakeoverHandler(
     IBusinessRepository businesses,
     IIdentityFacade identity,
     IMessageSender sender,
+    IOncePerRun once,
     ICurrentPrincipal caller,
     TimeProvider time
 ) : ICommandHandler<UndoTakeover, Result<TakeoverUndone>>
@@ -30,29 +31,53 @@ internal sealed class UndoTakeoverHandler(
         if (await businesses.HoldAsync(caller.Business(), cancellationToken) is not { } business)
             return BusinessErrors.NotFound;
 
+        if (business.PrimaryOwnerId is null)
+            return BusinessErrors.Erased;
+
         var now = time.GetUtcNow();
+        List<TakeoverUndone> undone = [];
         foreach (var takeover in takeovers.Value)
         {
-            var transfer = await businesses.FindTransferAsync(
-                business.Id,
-                command.PersonId,
-                takeover.TakenAt,
-                takeover.GivenBackAt,
-                cancellationToken
-            );
-            var undone = business.UndoTakeover(
-                new(command.PersonId, takeover.TakenAt, takeover.GivenBackAt, HandedOver: transfer is not null),
-                now
-            );
-            if (undone.IsFailure)
-                continue;
-
-            transfer?.Undo(now);
-            Tell(command.PersonId, undone.Value);
-            return undone;
+            if (await UndoAsync(business, command.PersonId, takeover, now, cancellationToken) is { } one)
+                undone.Add(one);
         }
 
-        return BusinessErrors.NothingToUndo;
+        if (undone.Count == 0)
+            return await once.SayAsync(Result.Failure<TakeoverUndone>(BusinessErrors.NothingToUndo), cancellationToken);
+
+        TakeoverUndone all = new(
+            undone.Select(one => one.PreviousOwnerId).FirstOrDefault(person => person is not null),
+            [.. undone.SelectMany(one => one.Out)]
+        );
+        Tell(command.PersonId, all);
+        return await once.SayAsync(Result.Of(all), cancellationToken);
+    }
+
+    /// <summary>One of the times that somebody else had the account; none when it left nothing in this business.</summary>
+    private async Task<TakeoverUndone?> UndoAsync(
+        Business business,
+        PersonId person,
+        AccountTakeover takeover,
+        DateTimeOffset now,
+        CancellationToken cancellationToken
+    )
+    {
+        var transfer = await businesses.FindTransferAsync(
+            business.Id,
+            person,
+            takeover.TakenAt,
+            takeover.GivenBackAt,
+            cancellationToken
+        );
+        var undone = business.UndoTakeover(
+            new(person, takeover.TakenAt, takeover.GivenBackAt, HandedOver: transfer is not null),
+            now
+        );
+        if (undone.IsFailure)
+            return null;
+
+        transfer?.Undo(now);
+        return undone.Value;
     }
 
     /// <summary>Whoever is back, whoever is out, and whoever had it and stays as an owner.</summary>

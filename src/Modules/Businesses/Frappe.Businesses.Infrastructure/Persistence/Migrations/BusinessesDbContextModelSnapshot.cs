@@ -16,7 +16,7 @@ partial class BusinessesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228074255_SupportChecks";
+    public override string LastMigrationId => "20261228082739_SupportChecks";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -141,6 +141,10 @@ partial class BusinessesDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("FromPersonId")
                     .HasColumnType("uuid")
                     .HasColumnName("from_person_id");
+
+                b.Property<DateTimeOffset>("OfferedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("offered_at");
 
                 b.Property<Guid>("ToPersonId")
                     .HasColumnType("uuid")
@@ -648,6 +652,10 @@ partial class BusinessesDbContextModelSnapshot : ModelSnapshot
                         b1.Property<Guid>("PersonId")
                             .HasColumnType("uuid")
                             .HasColumnName("person_id");
+
+                        b1.Property<DateTimeOffset?>("InvitedAt")
+                            .HasColumnType("timestamp with time zone")
+                            .HasColumnName("invited_at");
 
                         b1.Property<DateTimeOffset>("Since")
                             .HasColumnType("timestamp with time zone")

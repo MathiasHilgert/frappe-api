@@ -13,11 +13,11 @@ docker compose --file deploy/compose.yaml --profile apps run --rm jobs \
 | --- | --- | --- |
 | See how a business is and who owns it, by their ids | `show-business --tenant <id>` | Find in their audit that support looked |
 | Stop it | `suspend-business --tenant <id> --category <why>` | Only look at it, and get a mail |
-| Lift that | `reinstate-business --tenant <id>` | Get a mail, which says so when it is still closed |
+| Lift that | `reinstate-business --tenant <id>` | Get a mail, which says so when it is still closed. One that is archived gets none until it is recovered |
 | Bring back one whose thirty days ended | `recover-business --tenant <id>` | Get a mail |
 | Delete everything of one that is closed | `erase-business --tenant <id>` | Get nothing: whoever asked is told by hand |
 | Give back what a stolen account lost | `undo-takeover --tenant <id> --person <id>` | Whoever is back, whoever is out and whoever had it get a mail |
-| Let somebody have more than ten businesses | `raise-business-limit --person <id> --limit <number>` | Get nothing |
+| Let somebody have more than ten businesses, or correct what they were let | `raise-business-limit --person <id> --limit <number>` | Get nothing |
 
 The id of a business is in the address of its page in the console.
 
@@ -37,22 +37,31 @@ not opened again until the suspension is lifted.
 
 ## A stolen account
 
-1. `give-account-back --email <the address they had>`. From that moment nobody comes in by an invitation or an offer that was
-   sent in their name.
-2. `show-business` for each of their businesses. It says who the owners are and since when, and the last transfers.
-3. `undo-takeover`, for each one where somebody came in or that was handed over. The business is theirs again, and whoever came in
-   since the account was taken is out.
+1. `give-account-back --email <the address they had>`. The invitations and the offer that were sent in their name are cut short
+   within seconds.
+2. `show-business` for each of their businesses. It says who the owners are, when each one was invited and came in, and the last
+   transfers, with when each was offered.
+3. `undo-takeover`, for each one where somebody came in or that was handed over. The business is theirs again, and whoever was
+   let in from their account is out, however late they accepted. When it had been handed over, so is whoever came in since.
 
-It undoes only what happened between the moment the address of the account was changed and the moment it was given back. What was
-done before is taken for theirs, and the command says that there is nothing to undo.
+It undoes what was sent or offered between the moment the address of the account was changed and the moment it was given back,
+every time that this happened. What was done before or after is taken for theirs, and so is a business that came back to them
+since and that they passed on later: the command says that there is nothing to undo.
 
 ## Erasing
 
 Only one that is closed: its primary owner closes it first. It does not come back.
 
+Whoever has a stolen account can close a business and ask for this the same day. Look at it with `show-business` first: when it
+was closed or handed over in the last days, or the account of its primary owner changed its address, wait until the thirty days
+end. Nobody but its owners uses it meanwhile.
+
 Who owned it goes at once, and the rest within ten minutes, module by module. `show-business` says in `erasure.missing` who still
 keeps something, and `erasure.isOver` that it was done twice: what was on its way that day goes three days later. A module that
 stays there for an hour failed: look at the log of the job `platform.empty_erased_tenants`, or of `audit.erase_tenants` for
 `audit_log`.
+
+What the business had sent already, like a description to translate, stays in the messages for a week, and for 28 days in the
+ones that failed. Never replay one of a business that was erased: it would write it again, and nobody would delete it.
 
 What stays is the id of the business, when it was erased, and in the audit who did what, by their ids.

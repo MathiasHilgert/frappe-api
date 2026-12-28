@@ -1,4 +1,5 @@
 using Frappe.Audit.IntegrationTests.Operators;
+using Frappe.Platform.Scheduling;
 
 namespace Frappe.Audit.IntegrationTests.Seals;
 
@@ -16,10 +17,8 @@ public sealed class EraseTenantTests(SealsApp app)
         await app.ShowAsync("show-audit", "--tenant", $"{gone}");
         await app.SealAsync();
 
-        var (exit, lines) = await app.RunAsync("erase-from-audit", "--actor-type", "tenant", "--actor-id", $"{gone}");
+        await app.EraseTenantAsync(gone);
 
-        await Assert.That(exit).IsEqualTo(0);
-        await Assert.That(lines.Single()).StartsWith("2 ");
         var left = await app.ScalarAsAuditorAsync<string>(
             $"""
             SELECT string_agg(concat_ws(' ', entry.actor_type, coalesce(entry.actor_id, '-'), (entry.actor_name IS NULL)::text, (entry.reason IS NULL)::text,
@@ -48,31 +47,56 @@ public sealed class EraseTenantTests(SealsApp app)
         await Assert.That(await app.ProblemsAsync()).IsEmpty();
     }
 
-    /// <summary>Written with another letter it is the same id, and what proves the erasure would not say so.</summary>
+    /// <summary>It would be signed that it was erased, while the rest of the platform still has it.</summary>
     [Test]
-    public async Task TenantWrittenInAnotherWay_IsNobody()
+    public async Task TenantErasedByHand_IsRefused()
     {
         var tenant = await app.NewTenantAsync();
-        await app.WriteAsync(tenant);
-        await app.SealAsync();
+        var id = await app.WriteAsync(tenant);
 
-        var (_, lines) = await app.RunAsync(
-            "erase-from-audit",
-            "--actor-type",
-            "tenant",
-            "--actor-id",
-            $"{tenant}".ToUpperInvariant()
+        var (exit, _) = await app.RunAsync("erase-from-audit", "--actor-type", "tenant", "--actor-id", $"{tenant}");
+
+        await Assert.That(exit).IsEqualTo(1);
+        await Assert.That(await HasContentAsync(id)).IsTrue();
+    }
+
+    /// <summary>Whoever can write in the database, and does not have the key, would have a business of theirs forgotten.</summary>
+    [Test]
+    [Arguments("made-up")]
+    [Arguments("of-another")]
+    public async Task ErasureThatNobodySigned_EmptiesNothing(string signature)
+    {
+        var (tenant, another) = (await app.NewTenantAsync(), await app.NewTenantAsync());
+        var id = await app.WriteAsync(tenant);
+        await app.EraseTenantAsync(another);
+        await app.ExecuteAsOwnerAsync(
+            $"""
+            INSERT INTO platform.tenant_erasures (tenant_id, part, asked_at, signature)
+            SELECT '{tenant}', part, asked_at, CASE '{signature}' WHEN 'of-another' THEN signature ELSE 'AAAA' END
+            FROM platform.tenant_erasures WHERE tenant_id = '{another}'
+            """
         );
 
-        await Assert.That(lines.Single()).StartsWith("0 ");
-        await Assert.That(await app.ProblemsAsync()).IsEmpty();
+        await Assert.That(await app.RunJobAsync("audit.erase_tenants")).IsEqualTo(JobOutcome.Completed);
+
+        await Assert.That(await HasContentAsync(id)).IsTrue();
+        await Assert
+            .That(
+                await app.ScalarAsOwnerAsync<long>(
+                    $"SELECT count(*) FROM audit.erasures WHERE actor_kind = 'tenant' AND actor_key = '{tenant}'"
+                )
+            )
+            .IsEqualTo(0);
+        // Asked for by who may, it is done: a row that somebody wrote before is in nobody's way.
+        await app.EraseTenantAsync(tenant);
+        await Assert.That(await HasContentAsync(id)).IsFalse();
     }
 
     [Test]
     public async Task WhatWasWrittenAfterTheErasure_IsMissedWhenItGoes()
     {
         var tenant = await app.NewTenantAsync();
-        await app.RunAsync("erase-from-audit", "--actor-type", "tenant", "--actor-id", $"{tenant}");
+        await app.EraseTenantAsync(tenant);
         var later = await app.WriteAsync(
             tenant,
             $"{TimeProvider.System.GetUtcNow().AddMinutes(30):yyyy-MM-dd HH:mm:ss}+00"
@@ -104,7 +128,7 @@ public sealed class EraseTenantTests(SealsApp app)
         );
         await app.SealAsync();
 
-        await app.RunAsync("erase-from-audit", "--actor-type", "tenant", "--actor-id", $"{tenant}");
+        await app.EraseTenantAsync(tenant);
 
         await Assert
             .That(
@@ -115,4 +139,9 @@ public sealed class EraseTenantTests(SealsApp app)
             .IsTrue();
         await Assert.That(await app.ProblemsAsync()).IsEmpty();
     }
+
+    private Task<bool> HasContentAsync(Guid entry) =>
+        app.ScalarAsAuditorAsync<bool>(
+            $"SELECT fields IS NOT NULL FROM platform.audit_targets WHERE entry_id = '{entry}'"
+        );
 }

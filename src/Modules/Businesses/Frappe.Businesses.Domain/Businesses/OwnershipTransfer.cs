@@ -12,6 +12,7 @@ internal sealed class OwnershipTransfer(
     BusinessId businessId,
     PersonId fromPersonId,
     PersonId toPersonId,
+    DateTimeOffset offeredAt,
     DateTimeOffset transferredAt
 )
 {
@@ -22,6 +23,12 @@ internal sealed class OwnershipTransfer(
     public PersonId FromPersonId { get; private set; } = fromPersonId;
 
     public PersonId ToPersonId { get; private set; } = toPersonId;
+
+    /// <summary>
+    /// When whoever had it decided to pass it. A transfer is of a stolen account when it was offered from it, whenever it was
+    /// accepted.
+    /// </summary>
+    public DateTimeOffset OfferedAt { get; private set; } = offeredAt;
 
     public DateTimeOffset TransferredAt { get; private set; } = transferredAt;
 

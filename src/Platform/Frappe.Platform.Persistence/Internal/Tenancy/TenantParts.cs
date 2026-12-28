@@ -22,8 +22,8 @@ internal sealed class TenantParts(IEnumerable<ModuleDbContextRegistration> modul
         [.. Tables.Select(tables => tables.Part), .. others.Select(part => part.Name)];
 
     /// <summary>
-    /// The tables of a tenant, the ones that point to another before it. A cycle stops the start of whoever asks: no order
-    /// would empty it.
+    /// The tables of a tenant, the ones that point to another before it. With a cycle nobody is
+    /// erased, since no order would empty them: whoever asks is told, and nothing is written.
     /// </summary>
     internal static IReadOnlyList<string> InOrder(IModel model)
     {
@@ -71,8 +71,10 @@ internal sealed class TenantParts(IEnumerable<ModuleDbContextRegistration> modul
             module.Module,
             [
                 .. InOrder(context.Model).Select(table => Delete(Sql.Table(module.Module, table))),
-                // What was published goes by itself in days. One that was refused would stay for ever, with what it says.
-                Delete(Sql.Table(module.Module, MessagingTables.Outbox)) + " AND error IS NOT NULL",
+                // One that still waits has to leave. One of today may have to leave again, when the stream loses it: it goes
+                // the second time.
+                Delete(Sql.Table(module.Module, MessagingTables.Outbox))
+                    + " AND (error IS NOT NULL OR published_at < now() - interval '1 day')",
             ]
         );
     }

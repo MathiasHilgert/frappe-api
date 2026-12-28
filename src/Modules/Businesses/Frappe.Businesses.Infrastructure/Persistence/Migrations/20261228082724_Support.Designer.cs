@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Frappe.Businesses.Infrastructure.Persistence.Migrations;
 
 [DbContext(typeof(BusinessesDbContext))]
-[Migration("20261228074255_SupportChecks")]
-partial class _20261228074255_SupportChecks
+[Migration("20261228082724_Support")]
+partial class _20261228082724_Support
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -139,6 +139,10 @@ partial class _20261228074255_SupportChecks
                 b.Property<Guid>("FromPersonId")
                     .HasColumnType("uuid")
                     .HasColumnName("from_person_id");
+
+                b.Property<DateTimeOffset>("OfferedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("offered_at");
 
                 b.Property<Guid>("ToPersonId")
                     .HasColumnType("uuid")
@@ -646,6 +650,10 @@ partial class _20261228074255_SupportChecks
                         b1.Property<Guid>("PersonId")
                             .HasColumnType("uuid")
                             .HasColumnName("person_id");
+
+                        b1.Property<DateTimeOffset?>("InvitedAt")
+                            .HasColumnType("timestamp with time zone")
+                            .HasColumnName("invited_at");
 
                         b1.Property<DateTimeOffset>("Since")
                             .HasColumnType("timestamp with time zone")

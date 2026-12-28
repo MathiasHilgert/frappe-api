@@ -1,3 +1,5 @@
+using Frappe.Platform.Application.Abstractions.Auditing;
+using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Scheduling;
 
 namespace Frappe.Widgets.IntegrationTests;
@@ -43,14 +45,28 @@ public sealed class TenantErasureTests(RetentionApp app)
 
         await RunAsync(JobOutcome.Completed);
         var late = await TablesWithAsync(tenant);
-        await app.ExecuteAsOwnerAsync(
-            $"UPDATE platform.tenant_erasures SET asked_at = asked_at - interval '3 days' WHERE tenant_id = '{tenant}'"
-        );
+        await AskedDaysAgoAsync(tenant, 3);
         await RunAsync(JobOutcome.Completed);
 
         await Assert.That(late).IsNotEmpty();
         await Assert.That(await TablesWithAsync(tenant)).IsEmpty();
         await Assert.That((await FindAsync(tenant))!.IsOver).IsTrue();
+    }
+
+    /// <summary>A row that somebody wrote in the database has nobody emptied: only who has the key of the seals asks.</summary>
+    [Test]
+    public async Task ErasureThatNobodySigned_EmptiesNothing()
+    {
+        var tenant = await NewTenantWithDataAsync();
+        var before = await TablesWithAsync(tenant);
+        await EraseAsync(tenant);
+        await app.ExecuteAsOwnerAsync(
+            $"UPDATE platform.tenant_erasures SET asked_at = asked_at - interval '1 day' WHERE tenant_id = '{tenant}'"
+        );
+
+        await RunAsync(JobOutcome.Completed);
+
+        await Assert.That(await TablesWithAsync(tenant)).IsEquivalentTo(before);
     }
 
     [Test]
@@ -107,6 +123,17 @@ public sealed class TenantErasureTests(RetentionApp app)
         await Assert.That(await session.CommitAsync(CancellationToken.None)).IsNull();
     }
 
+    private async Task AskedDaysAgoAsync(TenantId tenant, int days)
+    {
+        var at = TimeProvider.System.GetUtcNow().AddDays(-days);
+        var signature = app
+            .Services.GetRequiredService<IAuditSeals>()
+            .SignErasure(tenant.Value, ActorReference.OfTenant(tenant), at);
+        await app.ExecuteAsOwnerAsync(
+            $"UPDATE platform.tenant_erasures SET asked_at = '{at:O}', signature = '{signature}' WHERE tenant_id = '{tenant}'"
+        );
+    }
+
     private async Task<TenantErasure?> FindAsync(TenantId tenant)
     {
         await using var scope = app.Services.CreateAsyncScope();
@@ -133,13 +160,15 @@ public sealed class TenantErasureTests(RetentionApp app)
             INSERT INTO platform.feature_flags (tenant_id, name, enabled) VALUES ('{tenant}', gen_random_uuid()::text, true);
             INSERT INTO widgets.outbox_messages (id, tenant_id, subject, source, payload, occurred_at, correlation_id, error)
             VALUES (gen_random_uuid(), '{tenant}', 's', 'test', 'x', now(), 'c', 'refused');
+            INSERT INTO widgets.outbox_messages (id, tenant_id, subject, source, payload, occurred_at, correlation_id, published_at)
+            VALUES (gen_random_uuid(), '{tenant}', 's', 'test', 'x', now(), 'c', now() - interval '2 days');
             """
         );
     }
 
     /// <summary>
-    /// The tables that say something of the tenant, found in the database and not in the model. The messages that were
-    /// published, or wait to be, go by themselves in days, and the audit has a role of its own.
+    /// The tables that say something of the tenant, found in the database and not in the model. The messages that wait
+    /// to be published, or were today, go the second time, and the audit has a role of its own.
     /// </summary>
     private async Task<IReadOnlyList<string>> TablesWithAsync(TenantId tenant)
     {
@@ -153,13 +182,12 @@ public sealed class TenantErasureTests(RetentionApp app)
         List<string> found = [];
         foreach (var table in tables!)
         {
-            var isRefused = table.EndsWith("outbox_messages", StringComparison.Ordinal)
-                ? " AND error IS NOT NULL"
+            var isOver = table.EndsWith("outbox_messages", StringComparison.Ordinal)
+                ? " AND (error IS NOT NULL OR published_at < now() - interval '1 day')"
                 : string.Empty;
             if (
-                await app.ScalarAsOwnerAsync<long>(
-                    $"SELECT count(*) FROM {table} WHERE tenant_id = '{tenant}'{isRefused}"
-                ) > 0
+                await app.ScalarAsOwnerAsync<long>($"SELECT count(*) FROM {table} WHERE tenant_id = '{tenant}'{isOver}")
+                > 0
             )
                 found.Add(table);
         }

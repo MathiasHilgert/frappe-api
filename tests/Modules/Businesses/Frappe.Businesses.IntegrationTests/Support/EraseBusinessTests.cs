@@ -42,22 +42,25 @@ public sealed class EraseBusinessTests(BusinessesApp app)
             .And.DoesNotContain("translations")
             .And.DoesNotContain("platform");
         await Assert.That(await LeftOfAsync(business)).IsEqualTo("businesses.businesses");
+        // How many businesses somebody may have is of their account, and not of this one.
+        await Assert.That(await LeftOfAsync(juana.Id)).IsEqualTo("businesses.creation_limits");
+        await Assert.That(await LeftOfAsync(martin.Id)).IsEmpty();
         var (again, _) = await app.RunAsync("erase-business", "--tenant", $"{business}");
         var (back, _) = await app.RunAsync("recover-business", "--tenant", $"{business}");
         await Assert.That((again, back)).IsEqualTo((1, 1));
     }
 
     /// <summary>
-    /// The tables of the module that name the business, found in the database: a new one is looked at without anybody
+    /// The tables of the module that name somebody or a business, found in the database: a new one is looked at without anybody
     /// remembering to. Messages go by themselves in days.
     /// </summary>
-    private async Task<string> LeftOfAsync(Guid business)
+    private async Task<string> LeftOfAsync(Guid id)
     {
         var columns = await app.ScalarAsOwnerAsync<string[]>(
             """
             SELECT array_agg(table_schema || '.' || table_name || ':' || column_name)
             FROM information_schema.columns
-            WHERE table_schema IN ('businesses', 'translations') AND data_type = 'uuid'
+            WHERE table_schema IN ('businesses', 'translations') AND data_type IN ('uuid', 'text')
               AND table_name NOT IN ('outbox_messages', 'inbox_messages', 'inbox_watermarks', 'webhook_inbox')
             """
         );
@@ -65,7 +68,7 @@ public sealed class EraseBusinessTests(BusinessesApp app)
         foreach (var column in columns!)
         {
             var (table, name) = (column.Split(':')[0], column.Split(':')[1]);
-            if (await app.ScalarAsOwnerAsync<long>($"SELECT count(*) FROM {table} WHERE {name} = '{business}'") > 0)
+            if (await app.ScalarAsOwnerAsync<long>($"SELECT count(*) FROM {table} WHERE {name} = '{id}'") > 0)
                 left.Add(table);
         }
 

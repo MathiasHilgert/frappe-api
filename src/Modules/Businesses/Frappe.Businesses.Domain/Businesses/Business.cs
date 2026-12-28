@@ -138,8 +138,8 @@ internal sealed class Business : AggregateRoot<BusinessId>
         if (_owners.Exists(owner => owner.PersonId == person))
             return OwnerErrors.AlreadyOwner;
 
+        _owners.Add(Owner.Of(person, now, answered.Value.SentAt));
         answered.Value.End(now);
-        _owners.Add(Owner.Of(person, now));
         Raise(new OwnerJoined(Id, person, id, now));
         return Result.Success;
     }
@@ -238,12 +238,12 @@ internal sealed class Business : AggregateRoot<BusinessId>
         if (RefusalOfAnswer(person, now) is { } refused)
             return refused;
 
-        var previous = PrimaryOwnerId!.Value;
+        var (previous, offeredAt) = (PrimaryOwnerId!.Value, TransferOffer!.OfferedAt);
         PrimaryOwnerId = person;
         Keep(offer: null);
         CancelWhatWaits(now);
         Raise(new OwnershipTransferred(Id, previous, person, now));
-        return new OwnershipTransfer(OwnershipTransferId.New(), Id, previous, person, now);
+        return new OwnershipTransfer(OwnershipTransferId.New(), Id, previous, person, offeredAt, now);
     }
 
     public Result DeclineTransfer(PersonId person, DateTimeOffset now)
@@ -378,13 +378,15 @@ internal sealed class Business : AggregateRoot<BusinessId>
 
         var until = isAnothers ? now : stolen.GivenBackAt;
         var gone = _owners
-            .Where(owner => owner.PersonId != stolen.PersonId && owner.Since >= stolen.TakenAt && owner.Since <= until)
+            .Where(owner =>
+                owner.PersonId != stolen.PersonId && owner.LetInAt >= stolen.TakenAt && owner.LetInAt <= until
+            )
             .Select(owner => owner.PersonId)
             .ToList();
         if (!isAnothers && gone.Count == 0)
             return BusinessErrors.NothingToUndo;
 
-        CancelWhatWaits(now);
+        CancelWhatWaits(now, until);
         if (isAnothers)
         {
             if (!_owners.Exists(owner => owner.PersonId == stolen.PersonId))
@@ -406,12 +408,12 @@ internal sealed class Business : AggregateRoot<BusinessId>
     /// Nobody may answer what waits any more. It is said when the business settles, as with anything else that is over:
     /// whoever knows that it has to end is not inside of the business.
     /// </summary>
-    public void CutShort(DateTimeOffset now)
+    public void CutShort(DateTimeOffset sentUntil, DateTimeOffset now)
     {
-        if (TransferOffer is { } offer && offer.WaitsAt(now))
+        if (TransferOffer is { } offer && offer.WaitsAt(now) && offer.OfferedAt <= sentUntil)
             TransferOfferExpiresAt = now;
 
-        foreach (var invitation in _invitations.Where(one => one.WaitsAt(now)))
+        foreach (var invitation in _invitations.Where(one => one.WaitsAt(now) && one.SentAt <= sentUntil))
             invitation.CutShort(now);
     }
 
@@ -501,13 +503,15 @@ internal sealed class Business : AggregateRoot<BusinessId>
         (TransferOfferedTo, TransferOfferExpiresAt) = (offer?.PersonId, offer?.ExpiresAt);
 
     /// <summary>The offer of the business and the invitations. Nobody has to answer them any more.</summary>
-    private void CancelWhatWaits(DateTimeOffset now)
+    /// <param name="now">The current time.</param>
+    /// <param name="until">What was sent later still waits; none when nothing does.</param>
+    private void CancelWhatWaits(DateTimeOffset now, DateTimeOffset? until = null)
     {
         EndWhatIsOver(now);
-        if (TransferOffer is { } offer)
+        if (TransferOffer is { } offer && offer.OfferedAt <= (until ?? now))
             Withdraw(offer.PersonId, now);
 
-        foreach (var invitation in _invitations.Where(one => one.EndedAt is null))
+        foreach (var invitation in _invitations.Where(one => one.EndedAt is null && one.SentAt <= (until ?? now)))
         {
             invitation.End(now);
             Raise(new InvitationCancelled(Id, invitation.Id, now));

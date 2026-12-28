@@ -12,6 +12,7 @@ namespace Frappe.Businesses.Application.Support.ReinstateBusiness;
 internal sealed class ReinstateBusinessHandler(
     IBusinessRepository businesses,
     IMessageSender sender,
+    IOncePerRun once,
     ICurrentPrincipal caller,
     TimeProvider time
 ) : ICommandHandler<ReinstateBusiness, Result>
@@ -23,9 +24,9 @@ internal sealed class ReinstateBusinessHandler(
 
         var reinstated = business.Reinstate(time.GetUtcNow());
         if (reinstated.IsFailure)
-            return reinstated.Error;
+            return await once.SayAsync(reinstated, cancellationToken);
 
         sender.SendToOwners(business, person => new BusinessReinstatedNotification(person));
-        return Result.Success;
+        return await once.SayAsync(reinstated, cancellationToken);
     }
 }

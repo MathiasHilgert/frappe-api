@@ -33,6 +33,7 @@ internal sealed class ShowBusinessQueryService(BusinessesDbContext context) : IS
             .Select(transfer => new TransferFile(
                 transfer.FromPersonId.Value,
                 transfer.ToPersonId.Value,
+                transfer.OfferedAt,
                 transfer.TransferredAt,
                 transfer.UndoneAt
             ))
@@ -53,7 +54,8 @@ internal sealed class ShowBusinessQueryService(BusinessesDbContext context) : IS
                     .Select(owner => new OwnerFile(
                         owner.PersonId.Value,
                         owner.PersonId == business.PrimaryOwnerId,
-                        owner.Since
+                        owner.Since,
+                        owner.InvitedAt
                     )),
             ],
             business.Invitations.Count(invitation => invitation.WaitsAt(now)),

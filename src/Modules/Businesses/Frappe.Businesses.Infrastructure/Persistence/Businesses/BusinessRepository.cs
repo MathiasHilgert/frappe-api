@@ -21,9 +21,12 @@ internal sealed class BusinessRepository(BusinessesDbContext context) : IBusines
             .OwnershipTransfers.Where(transfer =>
                 transfer.BusinessId == id
                 && transfer.FromPersonId == from
-                && transfer.TransferredAt >= since
-                && transfer.TransferredAt <= until
+                && transfer.OfferedAt >= since
+                && transfer.OfferedAt <= until
                 && transfer.UndoneAt == null
+                && !context.OwnershipTransfers.Any(back =>
+                    back.BusinessId == id && back.ToPersonId == from && back.TransferredAt > transfer.TransferredAt
+                )
             )
             .OrderByDescending(transfer => transfer.TransferredAt)
             .FirstOrDefaultAsync(cancellationToken);
@@ -48,6 +51,13 @@ internal sealed class BusinessRepository(BusinessesDbContext context) : IBusines
             .OwnershipTransfers.Where(transfer => transfer.BusinessId == id)
             .ExecuteDeleteAsync(cancellationToken);
         await context.CreationRequests.Where(request => request.BusinessId == id).ExecuteDeleteAsync(cancellationToken);
+        // The platform writes down who made each row, and that was one of its owners.
+        await context
+            .Businesses.Where(business => business.Id == id)
+            .ExecuteUpdateAsync(
+                row => row.SetProperty(business => EF.Property<string>(business, "CreatedBy"), "erased"),
+                cancellationToken
+            );
     }
 #pragma warning restore RS0030
 

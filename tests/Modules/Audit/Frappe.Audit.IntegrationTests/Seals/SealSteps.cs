@@ -3,6 +3,8 @@ using Frappe.Audit.IntegrationTests.Operators;
 using Frappe.Platform.Application.Abstractions.Blobs;
 using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Scheduling;
+using Frappe.Platform.Triggers;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Frappe.Audit.IntegrationTests.Seals;
 
@@ -18,6 +20,24 @@ internal static class SealSteps
 
     public static Task<JobOutcome> RunJobAsync(this AuditJobsApp app, string name) =>
         app.Launcher.RunAsync(name, TimeProvider.System.GetUtcNow(), CancellationToken.None);
+
+    /// <summary>A tenant is erased, and the audit empties itself of it.</summary>
+    public static async Task EraseTenantAsync(this AuditJobsApp app, TenantId tenant)
+    {
+        await app.AskToEraseAsync(tenant);
+        await Assert.That(await app.RunJobAsync("audit.erase_tenants")).IsEqualTo(JobOutcome.Completed);
+    }
+
+    /// <summary>What the module that owns the tenants does when it erases one.</summary>
+    public static async Task AskToEraseAsync(this AuditJobsApp app, TenantId tenant)
+    {
+        await using var scope = app.Services.CreateAsyncScope();
+        await using var session = await scope
+            .ServiceProvider.GetRequiredService<IUnitOfWorkFactory>()
+            .BeginAsync(scope.ServiceProvider, new(Tenant: null, ReadOnly: false), CancellationToken.None);
+        await scope.ServiceProvider.GetRequiredService<ITenantErasures>().AskAsync(tenant, CancellationToken.None);
+        await Assert.That(await session.CommitAsync(CancellationToken.None)).IsNull();
+    }
 
     public static Task<long> LastAsync(this AuditJobsApp app) =>
         app.ScalarAsAuditorAsync<long>("SELECT coalesce(max(run), 0) FROM platform.audit_seals");

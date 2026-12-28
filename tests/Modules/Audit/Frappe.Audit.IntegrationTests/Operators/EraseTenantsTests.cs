@@ -2,7 +2,6 @@ using Frappe.Audit.IntegrationTests.Entries;
 using Frappe.Audit.IntegrationTests.Seals;
 using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Scheduling;
-using Frappe.Platform.Triggers;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Frappe.Audit.IntegrationTests.Operators;
@@ -20,7 +19,7 @@ public sealed class EraseTenantsTests(AuditJobsApp app)
         {
             using var ana = Reader.Of(app, tenant, Reader.Everything);
             await ana.AssembleAsync("Red");
-            await AskAsync(tenant);
+            await app.AskToEraseAsync(tenant);
         }
 
         await Assert.That(await app.RunJobAsync("audit.erase_tenants")).IsEqualTo(JobOutcome.Completed);
@@ -40,15 +39,5 @@ public sealed class EraseTenantsTests(AuditJobsApp app)
                 .FindAsync(tenant, CancellationToken.None);
             await Assert.That(erasure!.Missing).DoesNotContain("audit_log").And.Contains("audit");
         }
-    }
-
-    private async Task AskAsync(TenantId tenant)
-    {
-        await using var scope = app.Services.CreateAsyncScope();
-        await using var session = await scope
-            .ServiceProvider.GetRequiredService<IUnitOfWorkFactory>()
-            .BeginAsync(scope.ServiceProvider, new(Tenant: null, ReadOnly: false), CancellationToken.None);
-        await scope.ServiceProvider.GetRequiredService<ITenantErasures>().AskAsync(tenant, CancellationToken.None);
-        await Assert.That(await session.CommitAsync(CancellationToken.None)).IsNull();
     }
 }

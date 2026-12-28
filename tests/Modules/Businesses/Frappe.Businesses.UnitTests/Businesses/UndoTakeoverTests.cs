@@ -83,6 +83,37 @@ public sealed class UndoTakeoverTests
         await Assert.That(waiting.WaitsAt(Now)).IsFalse();
     }
 
+    /// <summary>The thief sends the link, and whoever helps them waits until nobody looks.</summary>
+    [Test]
+    public async Task WhoeverWasLetInByTheThief_AndAcceptsLate_IsOut_AndWhoeverSheInvitedBeforeStays()
+    {
+        var business = WithTwo();
+        var hers = Invite(business, _friend, Taken.AddTicks(-10));
+        Accept(business, hers, _friend, Taken.AddHours(1));
+        var stolen = Invite(business, _thief, GivenBack);
+        Accept(business, stolen, _thief, GivenBack.AddMinutes(1));
+
+        var undone = business.UndoTakeover(Stolen(handedOver: false), Now);
+
+        await Assert.That(undone.Value.Out).IsEquivalentTo([_thief]);
+        await Assert.That(business.Owners.Select(owner => owner.PersonId)).IsEquivalentTo([_juana, _martin, _friend]);
+    }
+
+    /// <summary>What she sent once the account was hers again still waits.</summary>
+    [Test]
+    public async Task NeverHandedOver_WhatSheSentLaterStillWaits()
+    {
+        var business = WithTwo();
+        Join(business, _juana, _thief, Taken);
+        var hers = Invite(business, _friend, GivenBack.AddTicks(10));
+        BusinessBuilder.Must(business.OfferTransfer(_martin, _juana, GivenBack.AddTicks(10)));
+
+        BusinessBuilder.Must(business.UndoTakeover(Stolen(handedOver: false), Now));
+
+        await Assert.That(hers.WaitsAt(Now)).IsTrue();
+        await Assert.That(business.TransferOffer!.PersonId).IsEqualTo(_martin);
+    }
+
     [Test]
     public async Task WhatSheDidHerself_IsNotUndone()
     {
@@ -116,18 +147,23 @@ public sealed class UndoTakeoverTests
         return told;
     }
 
-    private static void Join(Business business, PersonId by, PersonId person, DateTimeOffset at)
-    {
-        var email = InvitedEmail.Create($"{person.Value:N}@example.com").Value;
-        var invitation = business.Invite(by, email, isOwner: false, at).Value;
-        BusinessBuilder.Must(business.Accept(invitation.Id, person, email, at));
-    }
+    private static void Join(Business business, PersonId by, PersonId person, DateTimeOffset at) =>
+        Accept(business, business.Invite(by, AddressOf(person), isOwner: false, at).Value, person, at);
+
+    private static void Accept(Business business, OwnerInvitation invitation, PersonId person, DateTimeOffset at) =>
+        BusinessBuilder.Must(business.Accept(invitation.Id, person, AddressOf(person), at));
+
+    private static InvitedEmail AddressOf(PersonId person) =>
+        InvitedEmail.Create($"{person.Value:N}@example.com").Value;
 
     private static void HandOver(Business business, PersonId from, PersonId to, DateTimeOffset at)
     {
         BusinessBuilder.Must(business.OfferTransfer(to, from, at));
         BusinessBuilder.Must(business.AcceptTransfer(to, at));
     }
+
+    private OwnerInvitation Invite(Business business, PersonId person, DateTimeOffset at) =>
+        business.Invite(_juana, AddressOf(person), isOwner: false, at).Value;
 
     private StolenAccount Stolen(bool handedOver) => new(_juana, Taken, GivenBack, handedOver);
 

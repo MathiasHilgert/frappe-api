@@ -10,7 +10,8 @@ internal interface IBusinessRepository
     void Keep(OwnershipTransfer transfer);
 
     /// <summary>
-    /// The last time that person handed the business over between two moments, unless it was undone already.
+    /// The last transfer of the business that person offered between two moments, whenever it was accepted, unless it was
+    /// undone or the business came back to them since.
     /// </summary>
     Task<OwnershipTransfer?> FindTransferAsync(
         BusinessId id,
