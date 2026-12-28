@@ -147,6 +147,52 @@ public sealed class StolenAccountTests(BusinessesApp app)
             .IsEquivalentTo([(zoe.Id, "primaryOwner"), (juana.Id, "owner"), (martin.Id, "owner")]);
     }
 
+    /// <summary>
+    /// The account is hers again and the business is not yet: whoever has it meanwhile has it from the thief, and so does
+    /// whoever they let in, also when they give it back by themselves.
+    /// </summary>
+    [Test]
+    public async Task WhoeverCameInBetweenTheAccountAndTheBusinessCameBack_IsOut()
+    {
+        var juana = app.People.Register("Juana", "Pérez");
+        var business = await app.NewBusinessAsync(juana.Id, language: "es");
+        var martin = await app.JoinAsync(juana, business);
+        var takenAt = TimeProvider.System.GetUtcNow();
+        await HandOverAsync(business, juana, martin);
+        app.People.Steal(juana, takenAt, TimeProvider.System.GetUtcNow());
+        var accomplice = await app.JoinAsync(martin, business, "Cómplice");
+        await HandOverAsync(business, martin, juana);
+        var ana = await app.JoinAsync(juana, business, "Ana");
+
+        var lines = await app.SupportAsync(business, "undo-takeover", "--person", $"{juana.Id}");
+
+        await Assert.That(lines.Single()).Contains($"{accomplice.Id}").And.DoesNotContain("previousOwner");
+        await Assert
+            .That(await OwnersAsync(juana, business))
+            .IsEquivalentTo([(juana.Id, "primaryOwner"), (martin.Id, "owner"), (ana.Id, "owner")]);
+    }
+
+    /// <summary>Somebody had her account while the business was of another person, who had it from her: nothing of it was hers.</summary>
+    [Test]
+    public async Task WhoeverAnotherPrimaryOwnerLetInMeanwhile_Stays()
+    {
+        var juana = app.People.Register("Juana", "Pérez");
+        var business = await app.NewBusinessAsync(juana.Id, language: "es");
+        var martin = await app.JoinAsync(juana, business);
+        await HandOverAsync(business, juana, martin);
+        var takenAt = TimeProvider.System.GetUtcNow();
+        var ana = await app.JoinAsync(martin, business, "Ana");
+        app.People.Steal(juana, takenAt, TimeProvider.System.GetUtcNow());
+        await HandOverAsync(business, martin, juana);
+
+        var (exit, _) = await app.RunAsync("undo-takeover", "--tenant", $"{business}", "--person", $"{juana.Id}");
+
+        await Assert.That(exit).IsEqualTo(1);
+        await Assert
+            .That(await OwnersAsync(juana, business))
+            .IsEquivalentTo([(juana.Id, "primaryOwner"), (martin.Id, "owner"), (ana.Id, "owner")]);
+    }
+
     /// <summary>The event is heard late: what she sent since her account is hers is good.</summary>
     [Test]
     public async Task AccountGivenBack_WhatSheSentSince_IsStillGood()
@@ -184,6 +230,11 @@ public sealed class StolenAccountTests(BusinessesApp app)
             "the module hears that the account was given back"
         );
     }
+
+    private async Task<IEnumerable<(Guid Id, string Role)>> OwnersAsync(IdentityPerson asked, Guid business) =>
+        (await app.OwnersAsync(asked, business)).Select(owner =>
+            (owner.GetProperty("personId").GetGuid(), owner.GetProperty("role").GetString()!)
+        );
 
     private async Task HandOverAsync(Guid business, IdentityPerson from, IdentityPerson to)
     {

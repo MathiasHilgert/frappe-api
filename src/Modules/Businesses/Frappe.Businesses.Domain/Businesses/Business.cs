@@ -364,8 +364,7 @@ internal sealed class Business : AggregateRoot<BusinessId>
 
     /// <summary>
     /// Undoes what somebody did here with the account of its primary owner. It is theirs again if it was handed over, and
-    /// whoever came in meanwhile is out: until the account was given back, or until now when another person decided since
-    /// then who comes in.
+    /// whoever was let in from that account, or by somebody who had the business because of it, is out.
     /// </summary>
     public Result<TakeoverUndone> UndoTakeover(StolenAccount stolen, DateTimeOffset now)
     {
@@ -373,20 +372,21 @@ internal sealed class Business : AggregateRoot<BusinessId>
             return BusinessErrors.Erased;
 
         var isAnothers = primary != stolen.PersonId;
-        if (isAnothers && !stolen.HandedOver)
+        if (isAnothers && stolen.HandedOver is null)
             return BusinessErrors.NothingToUndo;
 
-        var until = isAnothers ? now : stolen.GivenBackAt;
         var gone = _owners
-            .Where(owner =>
-                owner.PersonId != stolen.PersonId && owner.LetInAt >= stolen.TakenAt && owner.LetInAt <= until
-            )
+            .Where(owner => owner.PersonId != stolen.PersonId && stolen.Decided(owner.LetInAt))
             .Select(owner => owner.PersonId)
             .ToList();
         if (!isAnothers && gone.Count == 0)
             return BusinessErrors.NothingToUndo;
 
-        CancelWhatWaits(now, until);
+        EndWhatIsOver(now);
+        if (TransferOffer is { } offer && (stolen.Decided(offer.OfferedAt) || gone.Contains(offer.PersonId)))
+            Withdraw(offer.PersonId, now);
+
+        CancelInvitations(invitation => stolen.Decided(invitation.SentAt), now);
         if (isAnothers)
         {
             if (!_owners.Exists(owner => owner.PersonId == stolen.PersonId))
@@ -503,15 +503,18 @@ internal sealed class Business : AggregateRoot<BusinessId>
         (TransferOfferedTo, TransferOfferExpiresAt) = (offer?.PersonId, offer?.ExpiresAt);
 
     /// <summary>The offer of the business and the invitations. Nobody has to answer them any more.</summary>
-    /// <param name="now">The current time.</param>
-    /// <param name="until">What was sent later still waits; none when nothing does.</param>
-    private void CancelWhatWaits(DateTimeOffset now, DateTimeOffset? until = null)
+    private void CancelWhatWaits(DateTimeOffset now)
     {
         EndWhatIsOver(now);
-        if (TransferOffer is { } offer && offer.OfferedAt <= (until ?? now))
+        if (TransferOffer is { } offer)
             Withdraw(offer.PersonId, now);
 
-        foreach (var invitation in _invitations.Where(one => one.EndedAt is null && one.SentAt <= (until ?? now)))
+        CancelInvitations(_ => true, now);
+    }
+
+    private void CancelInvitations(Func<OwnerInvitation, bool> which, DateTimeOffset now)
+    {
+        foreach (var invitation in _invitations.Where(one => one.EndedAt is null && which(one)))
         {
             invitation.End(now);
             Raise(new InvitationCancelled(Id, invitation.Id, now));
