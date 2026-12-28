@@ -178,6 +178,15 @@ public sealed class SupportMailTests
         await Assert.That((previous, late)).IsEqualTo((null, null));
     }
 
+    /// <summary>It may be going to whoever had the account, so nobody is taken for its owner by default.</summary>
+    [Test]
+    public async Task TakeoverUndone_ThatDoesNotSayWhoReadsIt_IsNotSent()
+    {
+        var mail = TakeoverUndoneMail.Write(To(Juana, "en"), default, Page, Support);
+
+        await Assert.That(mail).IsNull();
+    }
+
     private static OwnerMail OfMartin(IdentityPerson person, string language)
     {
         var mail = To(person, language);

@@ -220,6 +220,20 @@ public sealed class UndoTakeoverTests
         await Assert.That(business.TransferOffer).IsNotNull();
     }
 
+    /// <summary>Support names a person who is not in the business, by mistake or because they left. Nobody else pays for it.</summary>
+    [Test]
+    public async Task OfSomebodyWhoIsNotInIt_NothingIsUndone()
+    {
+        var business = WithTwo();
+        Join(business, _juana, _friend, Taken.AddDays(1));
+        StolenAccount ofOutsider = new(_thief, Taken, GivenBack, _juana, _transfers);
+
+        var undone = business.UndoTakeover(ofOutsider, Now);
+
+        await Assert.That(undone.Error.Code).IsEqualTo(BusinessErrors.NothingToUndoCode);
+        await Assert.That(business.Owners.Select(owner => owner.PersonId)).IsEquivalentTo([_juana, _martin, _friend]);
+    }
+
     /// <summary>It was of Martín, who had it from her, when somebody took her account.</summary>
     [Test]
     public async Task WhoeverAnotherPrimaryOwnerLetInMeanwhile_Stays()
