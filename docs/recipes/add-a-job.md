@@ -21,3 +21,6 @@ one tenant that fails stops nobody else. It comes with its command, its handler 
 - What a job did must take the row out of the filter, or it is done again every day.
 - A job about the platform and not about a tenant is `[Global]`, and sees no business data. Copy `RecordHeartbeatJob`,
   in `tests/Reference/Widgets`.
+- A global job that finds something due in a business does not do it: it sends that business a message with
+  `IMessageSender.SendTo`, and the subscriber does it inside, with its audit and its events. What is due is read from a
+  table of no business, by an index of dates. The same thing may be asked twice, so the handler checks again.

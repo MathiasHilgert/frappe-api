@@ -1,5 +1,6 @@
 using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Application.Abstractions.Messaging;
+using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Messaging;
 
 namespace Frappe.Platform.Persistence.Internal.Messaging;
@@ -34,6 +35,13 @@ internal sealed class PendingMessages(MessageCatalog catalog) : IMessageSender, 
         _sent.Add(new Sent(descriptor, message, expiresIn));
     }
 
+    public void SendTo<TMessage>(TenantId tenant, TMessage message)
+        where TMessage : class
+    {
+        Send(message);
+        _sent[^1] = _sent[^1] with { Tenant = tenant };
+    }
+
     public void Schedule(IInternalMessage message, DateTimeOffset deliverAt, string? subjectId = null)
     {
         ArgumentNullException.ThrowIfNull(message);
@@ -53,5 +61,8 @@ internal sealed class PendingMessages(MessageCatalog catalog) : IMessageSender, 
         public DateTimeOffset? DeliverAt { get; init; }
 
         public string? SubjectId { get; init; }
+
+        /// <summary>The tenant it was sent to by name; <see langword="null"/> for the one of the work.</summary>
+        public TenantId? Tenant { get; init; }
     }
 }
