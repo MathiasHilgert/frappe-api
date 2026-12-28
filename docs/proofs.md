@@ -173,7 +173,10 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | Jobs and messages know which businesses are open and which are kept, from the businesses themselves | `BusinessDirectoryTests` |
 | Whoever reads the address an invitation was sent to becomes an owner, and nobody else; the link is good once, for seven days, and only in a business that is open | `InvitationTests` |
 | Nobody makes the link of an invitation without the key of the platform, and one that nobody made is found out before the database is asked | `KeyedInvitationLinksTests`, `OwnerStatementTests.OpeningALink_AsksOnce_AndOneNobodyMadeAsksNothing` |
-| Owners invited, accepted, cancelled and removed at once take turns: there are never more than ten places, nor two invitations for one address | `InvitationRaceTests` |
+| Owners invited, accepted, cancelled and removed at once take turns: there are never more than ten places, nor two invitations for one address, and PostgreSQL refuses the second one by itself | `InvitationRaceTests`, `InvitationRaceTests.SecondOpenInvitationOfAnAddress_IsNotSaved` |
+| Whoever says no to an invitation is not named in what the business keeps on record | `InvitationTests.SomebodyWithAnAccount_SaysNo_AndMayBeInvitedAgain`, `OwnerTests.WhoeverSaysNo_IsToldOnce_WhenTheBusinessSettles` |
+| Nobody sends more than five invitations a day to a mailbox, however they write its address, nor more than a hundred in all | `InvitationAllowanceTests`, `MailboxTests`, `RetriedInvitationTests` |
+| A mail is whole in one language and says which one: English when nobody wrote the one of whoever reads it | `OwnerInvitationMailTests` |
 | Whoever invites is not told whether the address has an account | `InvitationTests.WhoeverInvites_IsNotToldWhetherTheAddressHasAnAccount` |
 | A name that looks like an address on the web is never a link in a mail | `UnlinkedTests`, `InvitationTests.NameThatLooksLikeALink_IsOnlyTextInTheMail` |
 | Whoever stops being an owner is out with their next request, and nobody is kept in by a business that is closing or suspended | `OwnersTests` |

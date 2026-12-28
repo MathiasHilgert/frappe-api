@@ -90,6 +90,61 @@ public sealed class OwnerStatementTests(CrowdedApp app)
     }
 
     [Test]
+    public async Task Removing_HoldsTheBusiness_AndSavesOnce()
+    {
+        var (juana, business) = await NewOwnerAsync();
+        var martin = await app.JoinAsync(juana, business);
+        using var client = app.Proven(juana);
+        using var recorder = new StatementRecorder();
+
+        using var removed = await client.DeleteAsync(BusinessSteps.At($"v1/businesses/{business}/owners/{martin.Id}"));
+
+        await Assert.That(removed.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await AssertAsksAsync(recorder, times: 4);
+    }
+
+    [Test]
+    public async Task SendingAgainAndCancelling_HoldTheBusiness_AndSaveOnce()
+    {
+        var (juana, business) = await NewOwnerAsync();
+        var invitation = await app.InvitedAsync(juana, business, KnownPeople.NewAddress());
+        var path = $"v1/businesses/{business}/owner-invitations/{invitation}";
+        using var client = app.Person(juana);
+        using var recorder = new StatementRecorder();
+
+        using var sent = await client.PostAsync(BusinessSteps.At($"{path}/links"), content: null);
+        await AssertAsksAsync(recorder, times: 4);
+
+        recorder.Clear();
+        using var cancelled = await client.DeleteAsync(BusinessSteps.At(path));
+
+        await Assert.That(sent.StatusCode).IsEqualTo(HttpStatusCode.Accepted);
+        await Assert.That(cancelled.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await AssertAsksAsync(recorder, times: 4);
+    }
+
+    /// <summary>It is of no business until it says which one, and then it is held.</summary>
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task SayingNo_FindsTheBusiness_HoldsIt_AndSavesOnce(bool hasAccount)
+    {
+        var (juana, business) = await NewOwnerAsync();
+        var martin = app.People.Register("Martín");
+        var invitation = await app.InvitedAsync(juana, business, martin.Email);
+        var token = OwnerSteps.TokenOf(await app.MailAsync(martin.Email, "Juana te invitó a La Esquina"));
+        using var client = hasAccount ? app.Person(martin) : app.Nobody();
+        using var recorder = new StatementRecorder();
+
+        using var refused = hasAccount
+            ? await client.AnswerAsync(invitation, "refusal")
+            : await client.UseLinkAsync(token, "refusal");
+
+        await Assert.That(refused.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await AssertAsksAsync(recorder, times: 5);
+    }
+
+    [Test]
     public async Task Clock_FindsWhatIsDue_WithoutReadingTheRest()
     {
         using var recorder = new StatementRecorder();

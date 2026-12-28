@@ -13,7 +13,7 @@ namespace Frappe.Businesses.Application.Mails;
 /// </summary>
 internal sealed class OwnerMails(IMailedBusinesses businesses, IIdentityFacade identity, ICurrentPrincipal caller)
 {
-    /// <summary>The language of an account, or the one of the business when the platform does not speak it.</summary>
+    /// <summary>The language of an account, or the one of the business when nobody knows it.</summary>
     public static Locale LanguageOf(string? account, Locale business)
     {
         var known = Locale.Create(account);

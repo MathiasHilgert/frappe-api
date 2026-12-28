@@ -10,17 +10,20 @@ public sealed class InvitationAllowanceTests
     private static readonly PersonId Juana = new(Guid.Parse("01a2bb14-0000-7000-8000-000000000001"));
 
     [Test]
-    public async Task Person_WritesToAnAddressOnceAMinute_AndFiveTimesADay_WithoutTheStoreLearningIt()
+    public async Task Person_WritesToAnAddressOnceAMinute_AndFiveTimesADay_AndAHundredInAll_WithoutTheStoreLearningIt()
     {
         Store store = new(new WindowAnswer(IsTaken: true, TimeSpan.Zero));
 
         var wait = await TakeAsync(store, "ana@example.com");
 
         await Assert.That(wait).IsNull();
-        await Assert.That(store.Name).IsEqualTo("businesses:invitations:01a2bb14000070008000000000000001:0102");
         await Assert
-            .That(store.Asked.Select(window => $"{window.Limit} in {window.Length} {window.Slides}"))
-            .IsEquivalentTo(["1 in 00:00:58 True", "5 in 1.00:00:00 True"]);
+            .That(store.Asked)
+            .IsEquivalentTo([
+                "businesses:invitations:01a2bb14000070008000000000000001:0102 1 in 00:00:58 True",
+                "businesses:invitations:01a2bb14000070008000000000000001:0102 5 in 1.00:00:00 True",
+                "businesses:invitations:01a2bb14000070008000000000000001 100 in 1.00:00:00 True",
+            ]);
     }
 
     [Test]
@@ -31,15 +34,25 @@ public sealed class InvitationAllowanceTests
 
     [Test]
     [Arguments("ana+shop@example.com", "ana@example.com")]
-    [Arguments("+ana@example.com", "+ana@example.com")]
-    [Arguments("ana@example.com", "ana@example.com")]
-    public async Task AddressWithATag_IsCountedAsItsMailbox(string typed, string counted)
+    [Arguments("a.na@gmail.com", "ana@gmail.com")]
+    public async Task Address_IsCountedAsItsMailbox(string typed, string counted)
     {
         Store store = new(new WindowAnswer(IsTaken: true, TimeSpan.Zero));
 
         await TakeAsync(store, typed);
 
         await Assert.That(store.Hashed).IsEqualTo(counted);
+    }
+
+    /// <summary>What was not sent does not take from the ones of the day.</summary>
+    [Test]
+    public async Task InvitationThatHasToWait_IsNotCountedInAll()
+    {
+        Store store = new(new WindowAnswer(IsTaken: false, TimeSpan.FromMinutes(1)));
+
+        await TakeAsync(store, "ana@example.com");
+
+        await Assert.That(store.Asked).Count().IsEqualTo(2);
     }
 
     [Test]
@@ -55,11 +68,9 @@ public sealed class InvitationAllowanceTests
 
     private sealed class Store(WindowAnswer? answer) : ISharedWindows, IPersonalLookup
     {
-        public string? Name { get; private set; }
-
         public string? Hashed { get; private set; }
 
-        public IReadOnlyList<SharedWindow> Asked { get; private set; } = [];
+        public List<string> Asked { get; } = [];
 
         public ValueTask<WindowAnswer?> TakeAsync(
             string name,
@@ -67,7 +78,7 @@ public sealed class InvitationAllowanceTests
             CancellationToken cancellationToken
         )
         {
-            (Name, Asked) = (name, windows);
+            Asked.AddRange(windows.Select(window => $"{name} {window.Limit} in {window.Length} {window.Slides}"));
             return ValueTask.FromResult(answer);
         }
 

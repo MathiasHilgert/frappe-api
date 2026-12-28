@@ -14,4 +14,8 @@ internal sealed record InvitationDetails(
     string Email,
     DateTimeOffset ExpiresAt,
     bool NeedsAccount
-);
+)
+{
+    /// <summary>Which one, and nothing of the person: this is what a log would keep.</summary>
+    public override string ToString() => $"{nameof(InvitationDetails)} {Id:D}";
+}

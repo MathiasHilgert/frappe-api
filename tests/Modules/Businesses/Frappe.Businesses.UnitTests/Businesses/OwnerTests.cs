@@ -218,12 +218,19 @@ public sealed class OwnerTests
         await Assert.That(invitation.WaitsAt(Now)).IsTrue();
     }
 
+    /// <summary>Nothing is told while they say no: it would be on record in the business under their name.</summary>
     [Test]
-    public async Task RefusedFromItsLink_IsToldOnce_WhenTheBusinessSettles()
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task WhoeverSaysNo_IsToldOnce_WhenTheBusinessSettles(bool hasAccount)
     {
         var business = Open();
         var invitation = Invite(business, Martin.Value);
-        BusinessBuilder.Must(business.RefuseLink(invitation.Id, number: 1, Now));
+        BusinessBuilder.Must(
+            hasAccount
+                ? business.Decline(invitation.Id, Martin, Now)
+                : business.RefuseLink(invitation.Id, number: 1, Now)
+        );
         await Assert.That(Told(business)).IsEmpty();
 
         business.Settle(Now.AddMinutes(5));

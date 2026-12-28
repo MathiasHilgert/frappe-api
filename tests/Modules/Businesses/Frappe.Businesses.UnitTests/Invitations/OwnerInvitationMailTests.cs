@@ -18,6 +18,7 @@ public sealed class OwnerInvitationMailTests
     [Arguments("en", "Juana Pérez invited you to La Esquina", "It expires on January 3.", "Don't know Juana?")]
     [Arguments("es", "Juana Pérez te invitó a La Esquina", "Vence el 3 de enero.", "¿No conoces a Juana?")]
     [Arguments("es-AR", "Juana Pérez te invitó a La Esquina", "Vence el 3 de enero.", "¿No conocés a Juana?")]
+    [Arguments("es-CO", "Juana Pérez te invitó a La Esquina", "Vence el 3 de enero.", "¿No conoces a Juana?")]
     public async Task Mail_IsWhole_InEachLanguage(string language, string subject, string expires, string stranger)
     {
         var mail = Write(language, new(2027, 1, 4, 11, 59, 0, TimeSpan.Zero));
@@ -27,8 +28,19 @@ public sealed class OwnerInvitationMailTests
         await Assert.That(mail.Text).Contains("https://console.test/invitations#token=abc");
         await Assert
             .That(mail.Html!.ToString())
-            .Contains(expires)
+            .Contains($"""<html lang="{language}">""")
+            .And.Contains(expires)
             .And.Contains("""href="https://console.test/invitations#token=abc" """.TrimEnd());
+    }
+
+    /// <summary>English words with a French date among them, which say that they are French, are of no language.</summary>
+    [Test]
+    public async Task MailInALanguageNobodyWrote_IsEnglishWhole()
+    {
+        var mail = Write("fr", new(2027, 1, 4, 11, 59, 0, TimeSpan.Zero));
+
+        await Assert.That(mail.Text).Contains("It expires on January 3.");
+        await Assert.That(mail.Html!.ToString()).Contains("""<html lang="en">""");
     }
 
     /// <summary>Nobody knows the time zone of whoever reads it: no reader is told a day that is already too late.</summary>

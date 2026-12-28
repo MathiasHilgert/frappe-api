@@ -13,7 +13,7 @@ internal sealed class FindBusinessesToSettleHandler(IDueBusinesses due, IMessage
     {
         // What is left waits for the next tick. Telling one twice changes nothing.
         foreach (var business in await due.ListAsync(command.AsOf, cancellationToken))
-            sender.SendTo(new(business.Value), new BusinessIsDue(command.AsOf));
+            sender.SendTo(new(business.Value), new BusinessIsDue());
 
         return Result.Success;
     }

@@ -42,7 +42,7 @@ internal static class OwnerRemovedMail
             Html = Html.Of(
                 $$"""
                 <!doctype html>
-                <html lang="{{locale.Value}}">
+                <html lang="{{texts.Locale.Value}}">
                 <head>
                 <meta charset="utf-8">
                 <meta name="viewport" content="width=device-width">

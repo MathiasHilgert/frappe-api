@@ -15,14 +15,14 @@ internal sealed class SendInvitationAgainEndpoint : IEndpoint
     public void Map(IEndpointRouteBuilder app) =>
         app.MapPost(
                 "/owner-invitations/{invitationId:guid}/links",
-                async Task<Results<Ok<SentInvitation>, ValidationProblem, ProblemHttpResult>> (
+                async Task<Results<Accepted<SentInvitation>, ValidationProblem, ProblemHttpResult>> (
                     Guid invitationId,
                     ICommandHandler<Command, Result<SentInvitation>> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
                     var result = await handler.Handle(new(new(invitationId)), cancellationToken);
-                    return result.ToOk();
+                    return result.ToAcceptedValue();
                 }
             )
             .RequireRateLimiting(RateLimitPolicies.Mail)

@@ -1,4 +1,3 @@
-using Frappe.Businesses.Application.Invitations;
 using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Http;
 using Frappe.Platform.Primitives;
@@ -25,9 +24,8 @@ internal sealed class DeclineInvitationEndpoint : IGlobalEndpoint
                     return result.ToNoContent();
                 }
             )
-            .WorksInFoundTenant(
-                (InvitedCaller invited, TenantClue clue, CancellationToken token) =>
-                    invited.BusinessOfAsync(new(clue.Id("invitationId")), new(clue.Caller), token)
-            )
-            .WithMetadata(ProblemBody.Response(StatusCodes.Status403Forbidden));
+            .WithMetadata(
+                ProblemBody.Response(StatusCodes.Status403Forbidden),
+                ProblemBody.Response(StatusCodes.Status404NotFound)
+            );
 }

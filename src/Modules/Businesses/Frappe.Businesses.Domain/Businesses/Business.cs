@@ -129,21 +129,21 @@ internal sealed class Business : AggregateRoot<BusinessId>
         return Result.Success;
     }
 
+    /// <summary>
+    /// Whoever was invited says no from their account. It is written down and nothing else: the business ends it, and says
+    /// so, when it settles. They are not in the business, so what it keeps on record never names their account.
+    /// </summary>
     public Result Decline(OwnerInvitationId id, InvitedEmail email, DateTimeOffset now)
     {
         var answered = Answer(id, email, now);
         if (answered.IsFailure)
             return answered.Error;
 
-        answered.Value.End(now);
-        Raise(new InvitationDeclined(Id, id, now));
+        answered.Value.Refuse(now);
         return Result.Success;
     }
 
-    /// <summary>
-    /// Whoever has the link says no without an account. It is written down and nothing else: the business ends it, and says
-    /// so, when it settles.
-    /// </summary>
+    /// <summary>Whoever has the link says no without an account.</summary>
     public Result RefuseLink(OwnerInvitationId id, int number, DateTimeOffset now)
     {
         if (Waiting(id, now) is not { } invitation || !invitation.IsGoodFor(number, now))

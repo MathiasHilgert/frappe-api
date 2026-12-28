@@ -6,12 +6,12 @@ using Frappe.Platform.Persistence;
 namespace Frappe.Businesses.Infrastructure.Invitations;
 
 /// <summary>
-/// One a minute and five a day, counted once for every replica. When the store of the counts does not answer the
+/// One a minute and five a day to each address, and a hundred a day in all, counted once for every replica. When the store of the counts does not answer the
 /// invitation is sent: the limit of each caller still holds.
 /// </summary>
 internal sealed class InvitationAllowance(ISharedWindows windows, IPersonalLookup lookup) : IInvitationAllowance
 {
-    private static readonly SharedWindow[] Windows =
+    private static readonly SharedWindow[] ToOneAddress =
     [
         // A window that slides may last a little more than it says. With two seconds less, whoever comes back when they
         // were told is never too soon.
@@ -19,30 +19,22 @@ internal sealed class InvitationAllowance(ISharedWindows windows, IPersonalLooku
         new(Limit: 5, TimeSpan.FromDays(1), Slides: true),
     ];
 
+    /// <summary>More than the owners of many businesses, and far less than whoever writes to strangers would want.</summary>
+    private static readonly SharedWindow[] InAll = [new(Limit: 100, TimeSpan.FromDays(1), Slides: true)];
+
     public async Task<TimeSpan?> TakeAsync(PersonId by, InvitedEmail email, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(email);
 
         // The store is not where personal data is kept: it gets a hash that only the platform can make.
-        var address = Convert.ToHexString(lookup.HashInNoTenant(MailboxOf(email.Value)));
-        var answer = await windows.TakeAsync(
-            $"businesses:invitations:{by.Value:N}:{address}",
-            Windows,
-            cancellationToken
-        );
-        return answer is { IsTaken: false } refused ? refused.RetryAfter : null;
+        var address = Convert.ToHexString(lookup.HashInNoTenant(Mailbox.Of(email.Value)));
+        var person = $"businesses:invitations:{by.Value:N}";
+        return await TakeAsync($"{person}:{address}", ToOneAddress, cancellationToken)
+            ?? await TakeAsync(person, InAll, cancellationToken);
     }
 
-    /// <summary>
-    /// Where the mail ends up: <c>ana+shop@example.com</c> and <c>ana@example.com</c> are one mailbox, and would otherwise
-    /// be as many as somebody cares to write.
-    /// </summary>
-    private static string MailboxOf(string address)
-    {
-        var (tag, at) = (
-            address.IndexOf('+', StringComparison.Ordinal),
-            address.IndexOf('@', StringComparison.Ordinal)
-        );
-        return tag > 0 && tag < at ? address[..tag] + address[at..] : address;
-    }
+    private async Task<TimeSpan?> TakeAsync(string name, SharedWindow[] allowed, CancellationToken cancellationToken) =>
+        await windows.TakeAsync(name, allowed, cancellationToken) is { IsTaken: false } refused
+            ? refused.RetryAfter
+            : null;
 }

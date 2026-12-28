@@ -1,5 +1,6 @@
 using System.Net;
 using Frappe.Identity.Contracts;
+using Npgsql;
 
 namespace Frappe.Businesses.IntegrationTests.Invitations;
 
@@ -59,6 +60,49 @@ public sealed class InvitationRaceTests(BusinessesApp app)
         await Assert.That(answers.Count(answer => answer.StatusCode is HttpStatusCode.Created)).IsEqualTo(1);
         await Assert.That(answers.Count(answer => answer.StatusCode is HttpStatusCode.Conflict)).IsEqualTo(5);
         Dispose(answers);
+    }
+
+    [Test]
+    [Repeat(5)]
+    public async Task RemovedAndLeavingAtOnce_OnlyOneIsDone()
+    {
+        var (juana, business) = await NewOwnerAsync();
+        var martin = await app.JoinAsync(juana, business);
+        using var primary = app.Proven(juana);
+        using var leaving = app.Person(martin);
+
+        var answers = await Task.WhenAll(
+            primary.DeleteAsync(BusinessSteps.At($"v1/businesses/{business}/owners/{martin.Id}")),
+            leaving.DeleteAsync(BusinessSteps.At($"v1/businesses/{business}/owners/me"))
+        );
+
+        await Assert.That(answers.Count(answer => answer.IsSuccessStatusCode)).IsEqualTo(1);
+        await Assert.That(await app.OwnersAsync(juana, business)).Count().IsEqualTo(1);
+        Dispose(answers);
+    }
+
+    /// <summary>Whatever the code does, PostgreSQL keeps one for each address of a business.</summary>
+    [Test]
+    public async Task SecondOpenInvitationOfAnAddress_IsNotSaved()
+    {
+        var (juana, business) = await NewOwnerAsync();
+        var invitation = await app.InvitedAsync(juana, business, KnownPeople.NewAddress());
+
+        var refused = await Assert
+            .That(() =>
+                app.ExecuteAsOwnerAsync(
+                    $"""
+                    INSERT INTO businesses.owner_invitations
+                        (id, business_id, email_lookup, email, expires_at, invited_by, number)
+                    SELECT gen_random_uuid(), business_id, email_lookup, email, expires_at, invited_by, number
+                    FROM businesses.owner_invitations
+                    WHERE id = '{invitation}'
+                    """
+                )
+            )
+            .Throws<PostgresException>();
+
+        await Assert.That(refused!.ConstraintName).IsEqualTo("ix_owner_invitations_one_open_per_address");
     }
 
     [Test]

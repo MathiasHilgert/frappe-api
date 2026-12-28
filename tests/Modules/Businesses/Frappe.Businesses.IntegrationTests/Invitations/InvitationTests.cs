@@ -91,7 +91,17 @@ public sealed class InvitationTests(BusinessesApp app)
 
         await Assert.That(refused.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
         await Assert.That(late.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
+        await app.SettleAsync();
         await app.MailAsync(juana.Email, $"{martin.Email} no aceptó tu invitación");
+
+        // Whoever is in the business reads what happened there, and not which account said no.
+        await Assert
+            .That(
+                await app.ScalarAsOwnerAsync<long>(
+                    $"SELECT count(*) FROM platform.audit_entries WHERE tenant_id = '{business}' AND actor_id = '{martin.Id}'"
+                )
+            )
+            .IsEqualTo(0);
         await app.InvitedAsync(juana, business, martin.Email);
     }
 
@@ -110,7 +120,7 @@ public sealed class InvitationTests(BusinessesApp app)
             content: null
         );
 
-        await Assert.That(sent.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(sent.StatusCode).IsEqualTo(HttpStatusCode.Accepted);
         var after = OwnerSteps.TokenOf(await app.MailAsync(address, subject, copies: 2));
         using var nobody = app.Nobody();
         using var old = await nobody.UseLinkAsync(before, "lookup");

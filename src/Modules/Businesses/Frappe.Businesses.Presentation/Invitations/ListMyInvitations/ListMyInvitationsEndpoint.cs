@@ -16,27 +16,28 @@ internal sealed class ListMyInvitationsEndpoint : IGlobalEndpoint
 {
     public void Map(IEndpointRouteBuilder app) =>
         app.MapGet(
-            "/me/owner-invitations",
-            async Task<Results<Ok<CursorPage<MyInvitation>>, ValidationProblem, ProblemHttpResult>> (
-                int? limit,
-                string? cursor,
-                HttpResponse response,
-                ICurrentLocale current,
-                IQueryHandler<Query, Result<CursorPage<MyInvitation>>> handler,
-                CancellationToken cancellationToken
-            ) =>
-            {
-                var v = new RequestValidator();
-                var page = v.Query(PageRequest.Create(limit, cursor));
-                var query = v.Build(() => new Query(page));
-                if (query.IsFailure)
-                    return query.ToValidationProblem();
+                "/me/owner-invitations",
+                async Task<Results<Ok<CursorPage<MyInvitation>>, ValidationProblem, ProblemHttpResult>> (
+                    int? limit,
+                    string? cursor,
+                    HttpResponse response,
+                    ICurrentLocale current,
+                    IQueryHandler<Query, Result<CursorPage<MyInvitation>>> handler,
+                    CancellationToken cancellationToken
+                ) =>
+                {
+                    var v = new RequestValidator();
+                    var page = v.Query(PageRequest.Create(limit, cursor));
+                    var query = v.Build(() => new Query(page));
+                    if (query.IsFailure)
+                        return query.ToValidationProblem();
 
-                var result = await handler.Handle(query.Value, cancellationToken);
-                if (result.IsSuccess)
-                    response.Headers.ContentLanguage = current.Reader.Value;
+                    var result = await handler.Handle(query.Value, cancellationToken);
+                    if (result.IsSuccess)
+                        response.Headers.ContentLanguage = current.Reader.Value;
 
-                return result.ToOk();
-            }
-        );
+                    return result.ToOk();
+                }
+            )
+            .WithMetadata(ProblemBody.Response(StatusCodes.Status404NotFound));
 }
