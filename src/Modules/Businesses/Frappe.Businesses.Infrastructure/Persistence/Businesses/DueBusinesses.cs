@@ -24,6 +24,10 @@ internal sealed class DueBusinesses(BusinessesDbContext context) : IDueBusinesse
                 UNION
                 (SELECT business_id FROM businesses.owner_invitations
                  WHERE ended_at IS NOT NULL AND ended_at <= {forgotten} ORDER BY ended_at LIMIT {Batch})
+                UNION
+                (SELECT id FROM businesses.businesses
+                 WHERE transfer_offer_expires_at IS NOT NULL AND transfer_offer_expires_at <= {asOf}
+                 ORDER BY transfer_offer_expires_at LIMIT {Batch})
                 """
             )
             .ToListAsync(cancellationToken);

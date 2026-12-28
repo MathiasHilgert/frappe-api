@@ -10,6 +10,7 @@ using Frappe.Businesses.Infrastructure.Persistence.Businesses;
 using Frappe.Businesses.Infrastructure.Persistence.Creations;
 using Frappe.Businesses.Infrastructure.Persistence.Types;
 using Frappe.Businesses.Infrastructure.Tenancy;
+using Frappe.Businesses.Infrastructure.Transfers;
 using Frappe.Businesses.Infrastructure.Translations;
 using Frappe.Platform.Modules;
 using Frappe.Platform.Persistence;
@@ -47,6 +48,7 @@ public sealed class BusinessesModule : IModule
         module.Services.TryAddScoped<IMailedBusinesses, MailedBusinesses>();
         module.Services.TryAddSingleton<IConsoleLinks, ConsoleLinks>();
         module.Services.TryAddScoped<IInvitationAllowance, InvitationAllowance>();
+        module.Services.TryAddScoped<IOfferAllowance, OfferAllowance>();
         module.Services.TryAddSingleton<IInvitationLinks, KeyedInvitationLinks>();
         module.Services.TryAddScoped<BusinessTypeCatalogue>();
         module.Services.TryAddScoped<BusinessPresenter>();

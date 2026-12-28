@@ -1,9 +1,8 @@
-using Frappe.Identity.Domain.Subjects;
 using Microsoft.Extensions.Options;
 
 namespace Frappe.Identity.Infrastructure;
 
-/// <summary>A host refuses to start with a key that is not one, or with a support nobody could write to.</summary>
+/// <summary>A host refuses to start with a key that is not one.</summary>
 internal sealed class IdentityOptionsValidator : IValidateOptions<IdentityOptions>
 {
     private const int KeyBytes = 32;
@@ -11,14 +10,12 @@ internal sealed class IdentityOptionsValidator : IValidateOptions<IdentityOption
     public ValidateOptionsResult Validate(string? name, IdentityOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        List<string> failures = [];
-        if (!IsKey(options.CodeKey))
-            failures.Add($"{IdentityOptions.Section}:{nameof(options.CodeKey)} must be {KeyBytes} bytes in Base64.");
+        if (IsKey(options.CodeKey))
+            return ValidateOptionsResult.Success;
 
-        if (Email.Create(options.Support).IsFailure)
-            failures.Add($"{IdentityOptions.Section}:{nameof(options.Support)} must be an e-mail address.");
-
-        return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
+        return ValidateOptionsResult.Fail(
+            $"{IdentityOptions.Section}:{nameof(options.CodeKey)} must be {KeyBytes} bytes in Base64."
+        );
     }
 
     private static bool IsKey(string key)

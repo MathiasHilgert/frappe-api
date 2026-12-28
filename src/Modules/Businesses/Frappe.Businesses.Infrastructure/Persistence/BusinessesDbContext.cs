@@ -12,6 +12,8 @@ internal sealed class BusinessesDbContext(DbContextOptions<BusinessesDbContext> 
 {
     public DbSet<Business> Businesses => Set<Business>();
 
+    public DbSet<OwnershipTransfer> OwnershipTransfers => Set<OwnershipTransfer>();
+
     public DbSet<Profile> Profiles => Set<Profile>();
 
     public DbSet<BusinessCard> Cards => Set<BusinessCard>();

@@ -8,7 +8,11 @@ frappe.businesses._internal.notification.invitation_declined
 frappe.businesses._internal.notification.owner_invitation
 frappe.businesses._internal.notification.owner_left
 frappe.businesses._internal.notification.owner_removed
+frappe.businesses._internal.notification.ownership_transfer_declined
+frappe.businesses._internal.notification.ownership_transfer_offered
+frappe.businesses._internal.notification.ownership_transferred
 frappe.businesses.business.created.v1
+frappe.businesses.business.ownership_transferred.v1
 frappe.businesses.business.profile_changed.v1
 frappe.businesses.owner.added.v1
 frappe.businesses.owner.invited.v1

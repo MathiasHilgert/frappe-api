@@ -118,7 +118,7 @@
     <value>Times it was sent</value>
   </data>
   <data name="field.business.invitations.refused_at" xml:space="preserve">
-    <value>Declined from the link on</value>
+    <value>Declined on</value>
   </data>
   <data name="field.business.owners.person_id" xml:space="preserve">
     <value>Owner</value>
@@ -179,5 +179,23 @@
   </data>
   <data name="resource.profile" xml:space="preserve">
     <value>Profile of the business</value>
+  </data>
+  <data name="action.offer_ownership_transfer" xml:space="preserve">
+    <value>Offer the business to another owner</value>
+  </data>
+  <data name="action.withdraw_ownership_transfer" xml:space="preserve">
+    <value>Withdraw the offer of the business</value>
+  </data>
+  <data name="action.accept_ownership_transfer" xml:space="preserve">
+    <value>Accept to be the primary owner</value>
+  </data>
+  <data name="action.decline_ownership_transfer" xml:space="preserve">
+    <value>Decline to be the primary owner</value>
+  </data>
+  <data name="field.business.transfer_offered_to" xml:space="preserve">
+    <value>Offered to</value>
+  </data>
+  <data name="field.business.transfer_offer_expires_at" xml:space="preserve">
+    <value>Offer expires on</value>
   </data>
 </root>

@@ -9,7 +9,7 @@ namespace Frappe.Businesses.Infrastructure.Persistence.Businesses;
 /// One statement: whether that person still owns it, its state, its profile and the names of its types are all of the same
 /// moment.
 /// </summary>
-internal sealed class BusinessReader(BusinessesDbContext context) : IBusinessReader
+internal sealed class BusinessReader(BusinessesDbContext context, TimeProvider time) : IBusinessReader
 {
     public async Task<StoredBusiness?> FindAsync(BusinessId id, PersonId owner, CancellationToken cancellationToken)
     {
@@ -27,6 +27,8 @@ internal sealed class BusinessReader(BusinessesDbContext context) : IBusinessRea
                 business.ClosedAt,
                 business.ClosesOn,
                 business.SuspendedAt,
+                business.TransferOfferedTo,
+                business.TransferOfferExpiresAt,
                 Profile = profile,
                 Types = context
                     .Types.Where(type => type.Id == profile.MainType || profile.OtherTypes.Contains(type.Id))
@@ -37,9 +39,16 @@ internal sealed class BusinessReader(BusinessesDbContext context) : IBusinessRea
         if (found is null)
             return null;
 
+        // One that is over is not there, whether or not the job has passed.
+        var offer = OwnershipTransferOffer.Of(found.TransferOfferedTo, found.TransferOfferExpiresAt);
+        if (offer?.WaitsAt(time.GetUtcNow()) is false)
+            offer = null;
+
         return new(
             new(found.ClosedAt, found.ClosesOn, found.SuspendedAt, ArchivedAt: null, ErasedAt: null),
             found.PrimaryOwnerId == owner ? OwnerRole.PrimaryOwner : OwnerRole.Owner,
+            offer,
+            offer?.PersonId == owner,
             found.Profile,
             found.Types.ToDictionary(type => type.Id.Value, type => type.Name, StringComparer.Ordinal)
         );

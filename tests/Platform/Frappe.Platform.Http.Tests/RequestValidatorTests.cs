@@ -38,6 +38,21 @@ public sealed class RequestValidatorTests
     }
 
     [Test]
+    public async Task IdThatDidNotCome_IsAMistake_AndNotOneThatIsNotFound()
+    {
+        RequestValidator validator = new();
+        var id = Guid.CreateVersion7();
+
+        var read = validator.Id("personId", id);
+        validator.Id("pictureId", Guid.Empty);
+
+        await Assert.That(read).IsEqualTo(id);
+        await Assert
+            .That(validator.Build(() => "never").Error.FieldErrors.Select(error => $"{error.Field} {error.Code}"))
+            .IsEquivalentTo(["pictureId platform.request.field_required"]);
+    }
+
+    [Test]
     public async Task BodyThatIsAllMistakes_IsAnsweredWithTheFirstOnes()
     {
         RequestValidator validator = new();

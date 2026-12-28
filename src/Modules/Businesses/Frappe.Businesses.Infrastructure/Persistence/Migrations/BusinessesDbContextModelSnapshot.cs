@@ -16,7 +16,7 @@ partial class BusinessesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228051333_OwnerInvitations";
+    public override string LastMigrationId => "20261228055734_OwnershipTransferExpiry";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -76,6 +76,14 @@ partial class BusinessesDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("suspended_at");
 
+                b.Property<DateTimeOffset?>("TransferOfferExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("transfer_offer_expires_at");
+
+                b.Property<Guid?>("TransferOfferedTo")
+                    .HasColumnType("uuid")
+                    .HasColumnName("transfer_offered_to");
+
                 b.Property<long>("Version")
                     .IsConcurrencyToken()
                     .HasColumnType("bigint")
@@ -88,12 +96,52 @@ partial class BusinessesDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_businesses_primary_owner_id")
                     .HasFilter("archived_at IS NULL AND erased_at IS NULL");
 
+                b.HasIndex("TransferOfferExpiresAt")
+                    .HasDatabaseName("ix_businesses_transfer_offer_expires_at")
+                    .HasFilter("transfer_offer_expires_at IS NOT NULL")
+                    .HasAnnotation("Npgsql:CreatedConcurrently", true);
+
                 b.ToTable("businesses", "businesses", t =>
                     {
                         t.HasCheckConstraint("ck_businesses_closing", "(closed_at IS NULL) = (closes_on IS NULL)");
 
                         t.HasCheckConstraint("ck_businesses_primary_owner", "(primary_owner_id IS NULL) = (erased_at IS NOT NULL)");
+
+                        t.HasCheckConstraint("ck_businesses_transfer_offer", "(transfer_offered_to IS NULL) = (transfer_offer_expires_at IS NULL)");
                     });
+
+                b.HasAnnotation("Frappe:GlobalAccess", "Private");
+            });
+
+        modelBuilder.Entity("Frappe.Businesses.Domain.Businesses.OwnershipTransfer", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("BusinessId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("business_id");
+
+                b.Property<Guid>("FromPersonId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("from_person_id");
+
+                b.Property<Guid>("ToPersonId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("to_person_id");
+
+                b.Property<DateTimeOffset>("TransferredAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("transferred_at");
+
+                b.HasKey("Id")
+                    .HasName("pk_ownership_transfers");
+
+                b.HasIndex("BusinessId")
+                    .HasDatabaseName("ix_ownership_transfers_business_id");
+
+                b.ToTable("ownership_transfers", "businesses");
 
                 b.HasAnnotation("Frappe:GlobalAccess", "Private");
             });
@@ -647,6 +695,16 @@ partial class BusinessesDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Invitations");
 
                 b.Navigation("Owners");
+            });
+
+        modelBuilder.Entity("Frappe.Businesses.Domain.Businesses.OwnershipTransfer", b =>
+            {
+                b.HasOne("Frappe.Businesses.Domain.Businesses.Business", null)
+                    .WithMany()
+                    .HasForeignKey("BusinessId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_ownership_transfers_businesses_business_id");
             });
 
         modelBuilder.Entity("Frappe.Businesses.Domain.Creations.CreationRequest", b =>

@@ -20,6 +20,8 @@ internal sealed class FakeSurroundings : ICurrentLocale, IKnownLanguages, ICurre
         new("businesses.business.view", "businesses", "business", "view", IsToLook: true),
         new(BusinessPermissions.InviteOwners, "businesses", "owner", "invite", IsToLook: false),
         new(BusinessPermissions.ViewInvitations, "businesses", "owner_invitation", "view", IsToLook: true),
+        new(BusinessPermissions.OfferTransfer, "businesses", "ownership_transfer", "offer", IsToLook: false),
+        new(BusinessPermissions.AnswerTransfer, "businesses", "ownership_transfer", "answer", IsToLook: false),
         new(BusinessPermissions.Leave, "businesses", "owner", "leave", IsToLook: false),
     ];
 

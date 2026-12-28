@@ -46,7 +46,7 @@ public sealed class CreateBusinessHandlerTests
         await Assert
             .That(string.Join(',', created.Value.Permissions))
             .IsEqualTo(
-                "businesses.business.view,businesses.owner.invite,businesses.owner_invitation.view,menus.menu.edit,menus.menu.view"
+                "businesses.business.view,businesses.owner.invite,businesses.owner_invitation.view,businesses.ownership_transfer.offer,menus.menu.edit,menus.menu.view"
             );
         await Assert.That(_cache.Forgotten).Count().IsEqualTo(1);
     }
@@ -145,6 +145,8 @@ public sealed class CreateBusinessHandlerTests
         new(
             new(ClosedAt: null, ClosesOn: null, SuspendedAt: null, ArchivedAt: null, ErasedAt: null),
             OwnerRole.PrimaryOwner,
+            TransferOffer: null,
+            IsOfferedToThem: false,
             BusinessBuilder.Profile(id, name),
             FakeBusinessTypes.Names
         );

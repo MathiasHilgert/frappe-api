@@ -16,10 +16,22 @@ internal sealed class BusinessConfiguration : IEntityTypeConfiguration<Business>
         {
             table.HasCheckConstraint("ck_businesses_primary_owner", OwnedUntilErased);
             table.HasCheckConstraint("ck_businesses_closing", "(closed_at IS NULL) = (closes_on IS NULL)");
+            table.HasCheckConstraint(
+                "ck_businesses_transfer_offer",
+                "(transfer_offered_to IS NULL) = (transfer_offer_expires_at IS NULL)"
+            );
         });
         builder.IsGlobal(GlobalAccess.Private);
         builder.HasKey(business => business.Id);
         builder.Ignore(business => business.Life);
+
+        // Not an owned type: read with the business held, EF Core would join the table to itself, and that second copy is the
+        // one there was before the wait.
+        builder.Ignore(business => business.TransferOffer);
+        builder
+            .HasIndex(business => business.TransferOfferExpiresAt)
+            .HasFilter("transfer_offer_expires_at IS NOT NULL")
+            .IsCreatedConcurrently();
         builder.HasIndex(business => business.PrimaryOwnerId).HasFilter("archived_at IS NULL AND erased_at IS NULL");
         builder.OwnsMany(
             business => business.Owners,

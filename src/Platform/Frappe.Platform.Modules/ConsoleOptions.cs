@@ -1,6 +1,6 @@
 namespace Frappe.Platform.Modules;
 
-/// <summary>Where the console is. The buttons of the mails go there, whichever module sends them.</summary>
+/// <summary>Where the mails send whoever reads them, whichever module writes them: the console, and support.</summary>
 public sealed class ConsoleOptions
 {
     public const string Section = "Console";
@@ -10,6 +10,9 @@ public sealed class ConsoleOptions
     /// everywhere but in the machine of a developer.
     /// </summary>
     public Uri? Address { get; init; }
+
+    /// <summary>The address somebody writes to when something of their account or of their business was not them.</summary>
+    public string Support { get; init; } = "support@frappe.la";
 
     /// <summary>The address of a page of the console.</summary>
     /// <param name="page">

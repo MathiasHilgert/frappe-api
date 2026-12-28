@@ -11,7 +11,7 @@ public sealed class BusinessPresenterTests
     private const string OfOwnerToLook = "businesses.business.view,businesses.owner.leave,menus.menu.view";
 
     private const string OfPrimary =
-        "businesses.business.view,businesses.owner.invite,businesses.owner_invitation.view,menus.menu.edit,menus.menu.view";
+        "businesses.business.view,businesses.owner.invite,businesses.owner_invitation.view,businesses.ownership_transfer.offer,menus.menu.edit,menus.menu.view";
 
     private const string OfPrimaryToLook = "businesses.business.view,businesses.owner_invitation.view,menus.menu.view";
 
@@ -42,11 +42,40 @@ public sealed class BusinessPresenterTests
             new(
                 life,
                 isPrimary ? OwnerRole.PrimaryOwner : OwnerRole.Owner,
+                TransferOffer: null,
+                IsOfferedToThem: false,
                 BusinessBuilder.Profile(BusinessId.New()),
                 FakeBusinessTypes.Names
             )
         );
 
         await Assert.That(string.Join(',', shown.Permissions)).IsEqualTo(permissions);
+        await Assert.That(shown.OwnershipTransfer).IsNull();
+    }
+
+    /// <summary>Every owner sees that it is offered, and only whoever it is offered to is told that they may answer.</summary>
+    [Test]
+    [Arguments(true, 1)]
+    [Arguments(false, 0)]
+    public async Task OfferOfTheBusiness_IsAnsweredByWhoeverItIsFor(bool isTheirs, int mayAnswer)
+    {
+        FakeSurroundings around = new();
+        PersonId person = new(Guid.CreateVersion7());
+
+        var shown = new BusinessPresenter(around, around).Present(
+            new(
+                new(ClosedAt: null, ClosesOn: null, SuspendedAt: null, ArchivedAt: null, ErasedAt: null),
+                OwnerRole.Owner,
+                new(person, BusinessBuilder.Now),
+                isTheirs,
+                BusinessBuilder.Profile(BusinessId.New()),
+                FakeBusinessTypes.Names
+            )
+        );
+
+        await Assert.That(shown.OwnershipTransfer).IsEqualTo(new(person.Value, BusinessBuilder.Now));
+        await Assert
+            .That(shown.Permissions.Count(permission => permission is BusinessPermissions.AnswerTransfer))
+            .IsEqualTo(mayAnswer);
     }
 }

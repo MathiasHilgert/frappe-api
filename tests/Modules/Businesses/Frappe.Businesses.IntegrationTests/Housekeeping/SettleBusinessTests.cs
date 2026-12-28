@@ -24,6 +24,34 @@ public sealed class SettleBusinessTests(HousekeepingApp app)
     }
 
     [Test]
+    public async Task ExpiredOffer_IsEndedByTheClock_AndNobodyIsWrittenTo()
+    {
+        var (juana, business) = await NewOwnerAsync();
+        var martin = await app.JoinAsync(juana, business);
+        using var client = app.Proven(juana);
+        using var offered = await client.OfferAsync(business, martin);
+        offered.EnsureSuccessStatusCode();
+        await app.ExecuteAsOwnerAsync(
+            $"UPDATE businesses.businesses SET transfer_offer_expires_at = now() WHERE id = '{business}'"
+        );
+
+        await app.SettleAsync();
+
+        await FrappeApp.WaitUntilAsync(
+            async () =>
+                await app.ScalarAsOwnerAsync<long>(
+                    $"SELECT count(*) FROM businesses.businesses WHERE id = '{business}' AND transfer_offered_to IS NULL"
+                ) == 1,
+            "the offer is over"
+        );
+        await Assert.That(await HistoryOfAsync(business)).Contains("businesses.settle_business|system|");
+        await Assert
+            .That((await app.Mailbox.ReadAsync(juana.Email)).Select(mail => mail.Subject))
+            .ContainsOnly(subject => subject is "Martín Gómez ya es parte de La Esquina");
+        await Assert.That(await app.Mailbox.ReadAsync(martin.Email)).Count().IsLessThanOrEqualTo(2);
+    }
+
+    [Test]
     public async Task RefusedLink_IsOnRecordOfNobody_AndItsEndOfTheBusiness()
     {
         var (juana, business) = await NewOwnerAsync();
@@ -48,6 +76,30 @@ public sealed class SettleBusinessTests(HousekeepingApp app)
         );
         await Assert.That(recorded).StartsWith("businesses.refuse_link|anonymous|t|");
         await Assert.That(recorded).DoesNotContain(address).And.DoesNotContain(token);
+    }
+
+    /// <summary>The business passes to Martín before the clock says that Ana did not want to come.</summary>
+    [Test]
+    public async Task Refusal_IsToldToWhoeverInvited_AlsoWhenTheBusinessIsNoLongerTheirs()
+    {
+        var (juana, business) = await NewOwnerAsync();
+        var martin = await app.JoinAsync(juana, business);
+        var ana = app.People.Register("Ana");
+        var invitation = await app.InvitedAsync(juana, business, ana.Email);
+        using var primary = app.Proven(juana);
+        using var chosen = app.Proven(martin);
+        using var guest = app.Person(ana);
+        using var offered = await primary.OfferAsync(business, martin);
+        using var refused = await guest.AnswerAsync(invitation, "refusal");
+        using var accepted = await chosen.AnswerOfferAsync(business, "acceptance");
+        accepted.EnsureSuccessStatusCode();
+
+        await app.SettleAsync();
+
+        await app.MailAsync(juana.Email, $"{ana.Email} no aceptó tu invitación");
+        await Assert
+            .That((await app.Mailbox.ReadAsync(martin.Email)).Select(mail => mail.Subject))
+            .DoesNotContain($"{ana.Email} no aceptó tu invitación");
     }
 
     [Test]

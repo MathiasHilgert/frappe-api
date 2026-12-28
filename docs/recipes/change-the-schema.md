@@ -133,6 +133,9 @@ An entry also has the address and the device of the request, encrypted. A tenant
 - An index on a table that already exists is created without blocking writes: `builder.HasIndex(...)
   .IsCreatedConcurrently()`, in a migration of its own. If it fails, drop the invalid index it leaves before you run
   the Migrator again.
+- A check on a table that already exists is added `NOT VALID`, and a later migration validates it: only that one reads the
+  rows, and nobody waits for it. EF Core does not write it like that, so change the generated `AddCheckConstraint` to
+  SQL. Copy `OwnershipTransfer` and `OwnershipTransferExpiry`, in Businesses.
 - A migration that cannot get its lock in ten seconds fails, and its transaction changes nothing. Run the Migrator
   again.
 - The streams of NATS are the same case: one that lets a message say when it expires never stops, so a release from before
