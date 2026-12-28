@@ -75,3 +75,95 @@ tests:
         values: "0+10x1008 10080+7000x20"
     alert_rule_test:
       - { eval_time: 170h, alertname: FrappeTranslationsSpendUnusual, exp_alerts: [] }
+
+  - name: a week with a business now and then, and then an hour of many
+    interval: 10m
+    input_series:
+      - series: 'frappe_businesses_business_created_total{instance="a"}'
+        values: "0+1x1008 1008+10x20"
+    alert_rule_test:
+      - { eval_time: 167h, alertname: FrappeBusinessesOddCreation, exp_alerts: [] }
+      - eval_time: 170h
+        alertname: FrappeBusinessesOddCreation
+        exp_alerts:
+          - exp_labels: { severity: ticket }
+            exp_annotations:
+              summary: "60 businesses were created in an hour, far above the usual of the week: somebody may be making them up."
+
+  - name: a week of many businesses every hour
+    interval: 10m
+    input_series:
+      - series: 'frappe_businesses_business_created_total{instance="a"}'
+        values: "0+10x1200"
+    alert_rule_test:
+      - { eval_time: 170h, alertname: FrappeBusinessesOddCreation, exp_alerts: [] }
+
+  - name: a handful of businesses in an hour, which is many times nearly none
+    interval: 10m
+    input_series:
+      - series: 'frappe_businesses_business_created_total{instance="a"}'
+        values: "0x1008 0+3x20"
+    alert_rule_test:
+      - { eval_time: 170h, alertname: FrappeBusinessesOddCreation, exp_alerts: [] }
+
+  - name: invitations that nobody accepts, a week after there were few of them
+    interval: 1h
+    input_series:
+      - series: 'frappe_businesses_owner_invitation_expired_total{instance="a"}'
+        values: "0+0.1x168 17+1x200"
+      - series: 'frappe_businesses_owner_invitation_declined_total{instance="a"}'
+        values: "0+0.01x400"
+    alert_rule_test:
+      - { eval_time: 160h, alertname: FrappeBusinessesInvitationsIgnored, exp_alerts: [] }
+      - eval_time: 300h
+        alertname: FrappeBusinessesInvitationsIgnored
+        exp_alerts:
+          - exp_labels: { severity: ticket }
+            exp_annotations:
+              summary: "Fewer than one in ten invitations that ended this week were accepted: the mails may not arrive, or their link may not work."
+
+  - name: invitations of which a quarter is accepted
+    interval: 1h
+    input_series:
+      - series: 'frappe_businesses_owner_invitation_expired_total{instance="a"}'
+        values: "0+3x300"
+      - series: 'frappe_businesses_owner_invitation_accepted_total{instance="b"}'
+        values: "0+1x300"
+    alert_rule_test:
+      - { eval_time: 300h, alertname: FrappeBusinessesInvitationsIgnored, exp_alerts: [] }
+
+  - name: invitations that are accepted one by one, each in a host that had just started, and more that expire
+    interval: 1h
+    input_series:
+      - series: 'frappe_businesses_owner_invitation_accepted_total{instance="0"}'
+        values: "_x200 1x11 _x200"
+      - series: 'frappe_businesses_owner_invitation_accepted_total{instance="1"}'
+        values: "_x212 1x11 _x200"
+      - series: 'frappe_businesses_owner_invitation_accepted_total{instance="2"}'
+        values: "_x224 1x11 _x200"
+      - series: 'frappe_businesses_owner_invitation_accepted_total{instance="3"}'
+        values: "_x236 1x11 _x200"
+      - series: 'frappe_businesses_owner_invitation_accepted_total{instance="4"}'
+        values: "_x248 1x11 _x200"
+      - series: 'frappe_businesses_owner_invitation_accepted_total{instance="5"}'
+        values: "_x260 1x11 _x200"
+      - series: 'frappe_businesses_owner_invitation_accepted_total{instance="6"}'
+        values: "_x272 1x11 _x200"
+      - series: 'frappe_businesses_owner_invitation_accepted_total{instance="7"}'
+        values: "_x284 1x11 _x200"
+      - series: 'frappe_businesses_owner_invitation_accepted_total{instance="8"}'
+        values: "_x296 1x11 _x200"
+      - series: 'frappe_businesses_owner_invitation_accepted_total{instance="9"}'
+        values: "_x308 1x11 _x200"
+      - series: 'frappe_businesses_owner_invitation_accepted_total{instance="10"}'
+        values: "_x320 1x11 _x200"
+      - series: 'frappe_businesses_owner_invitation_accepted_total{instance="11"}'
+        values: "_x332 1x11 _x200"
+      - series: 'frappe_businesses_owner_invitation_accepted_total{instance="12"}'
+        values: "_x344 1x11 _x200"
+      - series: 'frappe_businesses_owner_invitation_accepted_total{instance="13"}'
+        values: "_x356 1x11 _x200"
+      - series: 'frappe_businesses_owner_invitation_expired_total{instance="jobs"}'
+        values: "0+0.42x600"
+    alert_rule_test:
+      - { eval_time: 367h, alertname: FrappeBusinessesInvitationsIgnored, exp_alerts: [] }

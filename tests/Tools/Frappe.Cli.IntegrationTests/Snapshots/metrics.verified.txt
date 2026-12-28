@@ -16,6 +16,7 @@ frappe.businesses.owner_invitation.declined
 frappe.businesses.owner_invitation.expired
 frappe.businesses.owner_invitation.sent
 frappe.businesses.owner_invitation.sent_again
+frappe.businesses.ownership.reads (counter)
 frappe.geo.address.cap_near (counter)
 frappe.geo.address.requests (counter)
 frappe.identity.account.email_changed

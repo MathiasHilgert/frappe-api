@@ -775,6 +775,35 @@ groups:
           severity: ticket
         annotations:
           summary: "Nobody has found the audit whole for more than a day and a half."
+  - name: frappe-businesses
+    rules:
+      - alert: FrappeBusinessesInvitationsIgnored
+        expr: |-
+          ((sum((last_over_time(frappe_businesses_owner_invitation_accepted_total[7d]) unless last_over_time(frappe_businesses_owner_invitation_accepted_total[7d] offset 7d)) or increase(frappe_businesses_owner_invitation_accepted_total[7d])) or vector(0)) + (sum((last_over_time(frappe_businesses_owner_invitation_declined_total[7d]) unless last_over_time(frappe_businesses_owner_invitation_declined_total[7d] offset 7d)) or increase(frappe_businesses_owner_invitation_declined_total[7d])) or vector(0)) + (sum((last_over_time(frappe_businesses_owner_invitation_expired_total[7d]) unless last_over_time(frappe_businesses_owner_invitation_expired_total[7d] offset 7d)) or increase(frappe_businesses_owner_invitation_expired_total[7d])) or vector(0))) >= 50 and ((sum((last_over_time(frappe_businesses_owner_invitation_accepted_total[7d]) unless last_over_time(frappe_businesses_owner_invitation_accepted_total[7d] offset 7d)) or increase(frappe_businesses_owner_invitation_accepted_total[7d])) or vector(0)) + (sum((last_over_time(frappe_businesses_owner_invitation_declined_total[7d]) unless last_over_time(frappe_businesses_owner_invitation_declined_total[7d] offset 7d)) or increase(frappe_businesses_owner_invitation_declined_total[7d])) or vector(0)) + (sum((last_over_time(frappe_businesses_owner_invitation_expired_total[7d]) unless last_over_time(frappe_businesses_owner_invitation_expired_total[7d] offset 7d)) or increase(frappe_businesses_owner_invitation_expired_total[7d])) or vector(0))) > 10 * (sum((last_over_time(frappe_businesses_owner_invitation_accepted_total[7d]) unless last_over_time(frappe_businesses_owner_invitation_accepted_total[7d] offset 7d)) or increase(frappe_businesses_owner_invitation_accepted_total[7d])) or vector(0))
+        for: 0m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "Fewer than one in ten invitations that ended this week were accepted: the mails may not arrive, or their link may not work."
+      - alert: FrappeBusinessesOddCreation
+        expr: |-
+          sum(increase(frappe_businesses_business_created_total[1h])) > 20
+            and sum(increase(frappe_businesses_business_created_total[1h]))
+              > 5 * sum(increase(frappe_businesses_business_created_total[7d])) / 168
+        for: 0m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "{{ $value | humanize }} businesses were created in an hour, far above the usual of the week: somebody may be making them up."
+      - alert: FrappeBusinessesOwnershipUnreadable
+        expr: |-
+          sum(increase(frappe_businesses_ownership_reads_total{frappe_businesses_ownership_answered="false"}[3m]))
+            > 4 * (sum(increase(frappe_businesses_ownership_reads_total{frappe_businesses_ownership_answered="true"}[3m])) or vector(0))
+        for: 2m
+        labels:
+          severity: page
+        annotations:
+          summary: "Sessions are read and who owns a business is not: nobody can work in theirs. Look at the locks and the rights of businesses.owners and businesses.businesses."
   - name: frappe-geo
     rules:
       - alert: FrappeGeoAddressCapNear
