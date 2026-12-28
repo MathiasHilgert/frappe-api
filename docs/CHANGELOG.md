@@ -2,6 +2,41 @@
 
 One version for the whole monolith. release-please writes this file from the titles of the merged pull requests.
 
+## [0.8.0](https://github.com/MathiasHilgert/frappe-api/compare/v0.7.0...v0.8.0) (2026-12-28)
+
+
+### ⚠ BREAKING CHANGES
+
+* **media:** one door for the pictures of a business ([#130](https://github.com/MathiasHilgert/frappe-api/issues/130))
+* **http:** refuse a change that does not say which version it saw ([#120](https://github.com/MathiasHilgert/frappe-api/issues/120))
+
+### Features
+
+* **businesses:** bring other owners in by invitation ([#126](https://github.com/MathiasHilgert/frappe-api/issues/126)) ([f341058](https://github.com/MathiasHilgert/frappe-api/commit/f34105829810dee8d26db2f5c5dbff6e0d876461))
+* **businesses:** close a business, and open it again within thirty days ([#128](https://github.com/MathiasHilgert/frappe-api/issues/128)) ([733ab16](https://github.com/MathiasHilgert/frappe-api/commit/733ab166448c51cf4703ef7d494f14dc70888d41))
+* **businesses:** create a business and enter it ([#123](https://github.com/MathiasHilgert/frappe-api/issues/123)) ([b44e7c7](https://github.com/MathiasHilgert/frappe-api/commit/b44e7c7b60b3615420f3884a957e75b7c388310e))
+* **businesses:** edit the profile, and read it in every language ([#124](https://github.com/MathiasHilgert/frappe-api/issues/124)) ([6aa3d58](https://github.com/MathiasHilgert/frappe-api/commit/6aa3d584a5d6a697de59ce3d544df2c795c855ec))
+* **businesses:** hand a business to another of its owners ([#127](https://github.com/MathiasHilgert/frappe-api/issues/127)) ([3a115ce](https://github.com/MathiasHilgert/frappe-api/commit/3a115cebc1b977afdeadba7934d79af35e345f4e))
+* **businesses:** the logo, in the profile, the lists and the mails ([#131](https://github.com/MathiasHilgert/frappe-api/issues/131)) ([a760a53](https://github.com/MathiasHilgert/frappe-api/commit/a760a5380145990f0446207f47a9214760fcbafc))
+* **businesses:** three alerts on the businesses ([#133](https://github.com/MathiasHilgert/frappe-api/issues/133)) ([92d54fc](https://github.com/MathiasHilgert/frappe-api/commit/92d54fc689d52dc73f437dedf1af3c85c862b645))
+* **businesses:** what support does when an owner cannot ([#129](https://github.com/MathiasHilgert/frappe-api/issues/129)) ([e8914b6](https://github.com/MathiasHilgert/frappe-api/commit/e8914b6422e99bb8fba1fac003ef01a762286542))
+* **businesses:** whoever offers a business is told by mail ([#135](https://github.com/MathiasHilgert/frappe-api/issues/135)) ([f809e77](https://github.com/MathiasHilgert/frappe-api/commit/f809e770847fb5331a2b8fb92f73984ad32df92c))
+* **http:** refuse a change that does not say which version it saw ([#120](https://github.com/MathiasHilgert/frappe-api/issues/120)) ([098a13b](https://github.com/MathiasHilgert/frappe-api/commit/098a13b9ed1d586710d5730bebece032b022ba98))
+* **identity:** register with a link, and tell other modules who people are ([#125](https://github.com/MathiasHilgert/frappe-api/issues/125)) ([22e78dd](https://github.com/MathiasHilgert/frappe-api/commit/22e78dd97abe1c8e310f482525ea4eb7a471a1da))
+* **media:** one door for the pictures of a business ([#130](https://github.com/MathiasHilgert/frappe-api/issues/130)) ([126eac9](https://github.com/MathiasHilgert/frappe-api/commit/126eac94d680f46e4509d6ccc8ef1c219daaf71d))
+* **platform:** work in a tenant the server finds, and read once who belongs to it ([#119](https://github.com/MathiasHilgert/frappe-api/issues/119)) ([91e472f](https://github.com/MathiasHilgert/frappe-api/commit/91e472ff85328bf305ea46e2c25e39dc2322fb51))
+
+
+### Fixes
+
+* **businesses:** a business is born in the language it is read in ([#142](https://github.com/MathiasHilgert/frappe-api/issues/142)) ([7acbc9b](https://github.com/MathiasHilgert/frappe-api/commit/7acbc9b440f01df962290d5710770778f127659f))
+* **businesses:** each offer of a business has its own mails ([#139](https://github.com/MathiasHilgert/frappe-api/issues/139)) ([e0f5069](https://github.com/MathiasHilgert/frappe-api/commit/e0f5069fa0e76568bc51d960032ce57fae700ee7))
+* **businesses:** support gets no address of a logo nobody sees ([#140](https://github.com/MathiasHilgert/frappe-api/issues/140)) ([c358b47](https://github.com/MathiasHilgert/frappe-api/commit/c358b478a5ef91a4843e608d0df64439784c790c))
+* **businesses:** undo a takeover also when the business was passed on ([#145](https://github.com/MathiasHilgert/frappe-api/issues/145)) ([13b4330](https://github.com/MathiasHilgert/frappe-api/commit/13b43306fa79849f63ff88b7cd81c92d6f6cd838))
+* **businesses:** who had the business decides what a takeover undoes ([#137](https://github.com/MathiasHilgert/frappe-api/issues/137)) ([172fb1c](https://github.com/MathiasHilgert/frappe-api/commit/172fb1cf44376b49a43aabbbd98053c3eebc2203))
+* **businesses:** whoever edits a text sees every language it takes ([#141](https://github.com/MathiasHilgert/frappe-api/issues/141)) ([350e2fc](https://github.com/MathiasHilgert/frappe-api/commit/350e2fc7e071ae51ffd23d6a332e09d202257cf4))
+* **media:** a picture is ready only when it can be seen ([#138](https://github.com/MathiasHilgert/frappe-api/issues/138)) ([32c6130](https://github.com/MathiasHilgert/frappe-api/commit/32c6130759744d1b84f5328185d90f5853c783b0))
+
 ## [0.7.0](https://github.com/MathiasHilgert/frappe-api/compare/v0.6.0...v0.7.0) (2026-12-27)
 
 
