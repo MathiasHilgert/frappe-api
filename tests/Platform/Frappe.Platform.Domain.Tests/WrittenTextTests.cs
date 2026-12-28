@@ -63,6 +63,34 @@ public sealed class WrittenTextTests
     public async Task Address_HasNothingThatIsNotSeen(string address, bool isSeen) =>
         await Assert.That(WrittenText.IsAddress(address)).IsEqualTo(isSeen);
 
+    /// <summary>What Unicode calls a letter, a mark or a symbol, and every font draws as nothing.</summary>
+    [Test]
+    public async Task Blanks_AreInNoAddress()
+    {
+        int[] blanks =
+        [
+            0x034F,
+            0x115F,
+            0x1160,
+            0x17B4,
+            0x17B5,
+            .. Enumerable.Range(0x180B, 5),
+            0x2800,
+            0x3164,
+            .. Enumerable.Range(0xFE00, 16),
+            0xFFA0,
+            .. Enumerable.Range(0xE0100, 240),
+        ];
+
+        foreach (var blank in blanks)
+        {
+            await Assert
+                .That(WrittenText.IsAddress($"https://la{char.ConvertFromUtf32(blank)}esquina.com"))
+                .IsFalse()
+                .Because($"U+{blank:X4}");
+        }
+    }
+
     /// <summary>A code that is only free may be an emoji next year, and a phone may know it before this server.</summary>
     [Test]
     public async Task CodeNobodyUsesYet_IsPlain() => await Assert.That(WrittenText.IsPlain("Hola \U0001FBFA")).IsTrue();

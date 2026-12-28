@@ -126,6 +126,27 @@ public sealed class ProfileTests
     }
 
     [Test]
+    public async Task LanguagesNobodyReads_AreNamedByTheirPlace_AndNoneIsNoMistake()
+    {
+        var unread = ProfileErrors.UnreadLanguages([English, French], language => language == English);
+
+        await Assert.That(unread!.FieldErrors.Single().Field).IsEqualTo("turnedOff[1]");
+        await Assert.That(ProfileErrors.UnreadLanguages([English, French], _ => true)).IsNull();
+    }
+
+    /// <summary>It is shown in the place of the text it translates.</summary>
+    [Test]
+    [Arguments(0, 80, Phrase.TooLongCode)]
+    [Arguments(1, 1000, Description.TooLongCode)]
+    public async Task Translation_FollowsTheRulesOfItsText(int text, int longest, string code)
+    {
+        var which = (ProfileText)text;
+
+        await Assert.That(which.Translation(new('a', longest)).IsSuccess).IsTrue();
+        await Assert.That(which.Translation(new('a', longest + 1)).Error.Code).IsEqualTo(code);
+    }
+
+    [Test]
     public async Task LanguageOfOneText_IsTurnedOff_AndTheOtherTextKeepsIt()
     {
         Say("Sobremesas largas");
