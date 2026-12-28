@@ -82,10 +82,6 @@ internal sealed class Registration : AggregateRoot<RegistrationId>
 
     public Result CountTry(Guid attempt, DateTimeOffset now) => Code.CountTry(attempt, now);
 
-    /// <summary>They accepted when they registered, not when they gave the code.</summary>
-    public IEnumerable<LegalAcceptance> Acceptances() =>
-        [
-            LegalAcceptance.Of(LegalDocumentKind.Terms, Terms, RegisteredAt),
-            LegalAcceptance.Of(LegalDocumentKind.Privacy, Privacy, RegisteredAt),
-        ];
+    /// <summary>What they said of themselves when they registered.</summary>
+    public Registrant Registrant() => new(GivenName!, FamilyName, Email!, Locale, Terms, Privacy);
 }

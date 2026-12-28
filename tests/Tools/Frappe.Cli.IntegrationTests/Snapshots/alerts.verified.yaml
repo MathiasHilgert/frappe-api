@@ -427,6 +427,110 @@ groups:
           summary: "Register takes more than 2.5 s in over 5 % of its runs: its budget burns 1 times too fast over 3d."
       - alert: FrappeAvailabilityBurn
         expr: |-
+          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited",frappe_trigger_fault="true"}[1h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited"}[1h]))) > 0.0144
+            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited",frappe_trigger_fault="true"}[5m])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited"}[5m]))) > 0.0144
+            and (sum(increase(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited",frappe_trigger_fault="true"}[1h]))) >= 5
+        for: 0m
+        labels:
+          severity: page
+          module: "identity"
+          operation: "RegisterInvited"
+          window: "1h"
+        annotations:
+          summary: "RegisterInvited fails more often than its objective of 99.9 % allows: its budget burns 14.4 times too fast over 1h."
+      - alert: FrappeLatencyBurn
+        expr: |-
+          ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited"}[1h])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited",le="2.5"}[1h]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited"}[1h])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited",le="2.5"}[1h])) or vector(0)))) > 0.72
+            and ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited"}[5m])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited",le="2.5"}[5m]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited"}[5m])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited",le="2.5"}[5m])) or vector(0)))) > 0.72
+            and (sum(increase(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited"}[1h])) - sum(increase(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited",le="2.5"}[1h]))) >= 5
+        for: 0m
+        labels:
+          severity: page
+          module: "identity"
+          operation: "RegisterInvited"
+          window: "1h"
+        annotations:
+          summary: "RegisterInvited takes more than 2.5 s in over 5 % of its runs: its budget burns 14.4 times too fast over 1h."
+      - alert: FrappeAvailabilityBurn
+        expr: |-
+          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited",frappe_trigger_fault="true"}[6h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited"}[6h]))) > 0.006
+            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited",frappe_trigger_fault="true"}[30m])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited"}[30m]))) > 0.006
+            and (sum(increase(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited",frappe_trigger_fault="true"}[6h]))) >= 5
+        for: 0m
+        labels:
+          severity: page
+          module: "identity"
+          operation: "RegisterInvited"
+          window: "6h"
+        annotations:
+          summary: "RegisterInvited fails more often than its objective of 99.9 % allows: its budget burns 6 times too fast over 6h."
+      - alert: FrappeLatencyBurn
+        expr: |-
+          ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited"}[6h])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited",le="2.5"}[6h]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited"}[6h])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited",le="2.5"}[6h])) or vector(0)))) > 0.3
+            and ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited"}[30m])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited",le="2.5"}[30m]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited"}[30m])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited",le="2.5"}[30m])) or vector(0)))) > 0.3
+            and (sum(increase(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited"}[6h])) - sum(increase(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited",le="2.5"}[6h]))) >= 5
+        for: 0m
+        labels:
+          severity: page
+          module: "identity"
+          operation: "RegisterInvited"
+          window: "6h"
+        annotations:
+          summary: "RegisterInvited takes more than 2.5 s in over 5 % of its runs: its budget burns 6 times too fast over 6h."
+      - alert: FrappeAvailabilityBurn
+        expr: |-
+          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited",frappe_trigger_fault="true"}[1d])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited"}[1d]))) > 0.003
+            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited",frappe_trigger_fault="true"}[2h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited"}[2h]))) > 0.003
+            and (sum(increase(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited",frappe_trigger_fault="true"}[1d]))) >= 5
+        for: 0m
+        labels:
+          severity: ticket
+          module: "identity"
+          operation: "RegisterInvited"
+          window: "1d"
+        annotations:
+          summary: "RegisterInvited fails more often than its objective of 99.9 % allows: its budget burns 3 times too fast over 1d."
+      - alert: FrappeLatencyBurn
+        expr: |-
+          ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited"}[1d])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited",le="2.5"}[1d]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited"}[1d])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited",le="2.5"}[1d])) or vector(0)))) > 0.15
+            and ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited"}[2h])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited",le="2.5"}[2h]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited"}[2h])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited",le="2.5"}[2h])) or vector(0)))) > 0.15
+            and (sum(increase(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited"}[1d])) - sum(increase(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited",le="2.5"}[1d]))) >= 5
+        for: 0m
+        labels:
+          severity: ticket
+          module: "identity"
+          operation: "RegisterInvited"
+          window: "1d"
+        annotations:
+          summary: "RegisterInvited takes more than 2.5 s in over 5 % of its runs: its budget burns 3 times too fast over 1d."
+      - alert: FrappeAvailabilityBurn
+        expr: |-
+          (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited",frappe_trigger_fault="true"}[3d])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited"}[3d]))) > 0.001
+            and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited",frappe_trigger_fault="true"}[6h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited"}[6h]))) > 0.001
+            and (sum(increase(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited",frappe_trigger_fault="true"}[3d]))) >= 5
+        for: 0m
+        labels:
+          severity: ticket
+          module: "identity"
+          operation: "RegisterInvited"
+          window: "3d"
+        annotations:
+          summary: "RegisterInvited fails more often than its objective of 99.9 % allows: its budget burns 1 times too fast over 3d."
+      - alert: FrappeLatencyBurn
+        expr: |-
+          ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited"}[3d])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited",le="2.5"}[3d]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited"}[3d])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited",le="2.5"}[3d])) or vector(0)))) > 0.05
+            and ((sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited"}[6h])) - sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited",le="2.5"}[6h]))) / (sum(rate(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited"}[6h])) - (sum(rate(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_outcome="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited",le="2.5"}[6h])) or vector(0)))) > 0.05
+            and (sum(increase(frappe_platform_trigger_duration_seconds_count{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited"}[3d])) - sum(increase(frappe_platform_trigger_duration_seconds_bucket{frappe_trigger_module="identity",frappe_trigger_message="RegisterInvited",le="2.5"}[3d]))) >= 5
+        for: 0m
+        labels:
+          severity: ticket
+          module: "identity"
+          operation: "RegisterInvited"
+          window: "3d"
+        annotations:
+          summary: "RegisterInvited takes more than 2.5 s in over 5 % of its runs: its budget burns 1 times too fast over 3d."
+      - alert: FrappeAvailabilityBurn
+        expr: |-
           (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",frappe_trigger_fault="true"}[1h])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[1h]))) > 0.0144
             and (sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",frappe_trigger_fault="true"}[5m])) / sum(rate(frappe_platform_trigger_runs_total{frappe_trigger_outcome!="Cancelled",frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword"}[5m]))) > 0.0144
             and (sum(increase(frappe_platform_trigger_runs_total{frappe_trigger_module="identity",frappe_trigger_message="SignInWithPassword",frappe_trigger_fault="true"}[1h]))) >= 5

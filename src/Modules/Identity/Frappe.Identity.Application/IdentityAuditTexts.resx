@@ -45,8 +45,14 @@
   <data name="action.create_account" xml:space="preserve">
     <value>Create an account</value>
   </data>
+  <data name="action.create_invited_account" xml:space="preserve">
+    <value>Create the account of whoever was invited</value>
+  </data>
   <data name="action.delete_old_requests" xml:space="preserve">
     <value>Delete the requests that expired</value>
+  </data>
+  <data name="action.find_account" xml:space="preserve">
+    <value>See whether an address has an account</value>
   </data>
   <data name="action.get_legal_document" xml:space="preserve">
     <value>Read a legal document</value>
@@ -63,11 +69,20 @@
   <data name="action.list_legal_documents" xml:space="preserve">
     <value>List the legal documents</value>
   </data>
+  <data name="action.list_people" xml:space="preserve">
+    <value>See who some people are</value>
+  </data>
   <data name="action.list_sessions" xml:space="preserve">
     <value>List one's own sessions</value>
   </data>
+  <data name="action.list_takeovers" xml:space="preserve">
+    <value>See when somebody else had an account</value>
+  </data>
   <data name="action.move_account" xml:space="preserve">
     <value>Move an account to another email</value>
+  </data>
+  <data name="action.prove_address" xml:space="preserve">
+    <value>Ask whose address an invitation is for</value>
   </data>
   <data name="action.prove_session" xml:space="preserve">
     <value>Record that somebody proved who they are</value>
@@ -77,6 +92,9 @@
   </data>
   <data name="action.register" xml:space="preserve">
     <value>Register</value>
+  </data>
+  <data name="action.register_invited" xml:space="preserve">
+    <value>Register with an invitation</value>
   </data>
   <data name="action.request_email_change" xml:space="preserve">
     <value>Ask to change the email</value>

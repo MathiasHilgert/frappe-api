@@ -34,20 +34,24 @@ internal sealed class Subject : AggregateRoot<SubjectId>
     public static Subject Register(Registration registration, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(registration);
-        var subject = Create(new(registration.Id.Value), now);
-        subject.Account = Account.Of(
-            registration.GivenName!,
-            registration.FamilyName,
-            registration.Email!,
-            registration.Locale
-        );
-        subject.Password = Password.Set(registration.PasswordHash, now);
-        subject.Raise(new AccountRegistered(subject.Id, now));
-        foreach (var acceptance in registration.Acceptances())
-            subject.Accept(acceptance.Kind, acceptance.Version, acceptance.AcceptedAt);
 
-        return subject;
+        // They accepted when they registered, not when they gave the code.
+        return Register(
+            new(registration.Id.Value),
+            registration.Registrant(),
+            registration.PasswordHash,
+            registration.RegisteredAt,
+            now
+        );
     }
+
+    /// <summary>The person who has a link that was sent to their address: there is nothing left to prove.</summary>
+    public static Subject RegisterInvited(
+        SubjectId id,
+        Registrant registrant,
+        PasswordHash passwordHash,
+        DateTimeOffset now
+    ) => Register(id, registrant, passwordHash, acceptedAt: now, now);
 
     /// <summary>
     /// Whether the password is still the one of that moment. Checking one takes a while, and somebody may have changed
@@ -111,6 +115,24 @@ internal sealed class Subject : AggregateRoot<SubjectId>
         Password = null;
         SessionsValidFrom = now;
         Raise(new AccountGivenBack(Id, takenAt, now));
+    }
+
+    private static Subject Register(
+        SubjectId id,
+        Registrant registrant,
+        PasswordHash passwordHash,
+        DateTimeOffset acceptedAt,
+        DateTimeOffset now
+    )
+    {
+        ArgumentNullException.ThrowIfNull(registrant);
+        var subject = Create(id, now);
+        subject.Account = Account.Of(registrant.GivenName, registrant.FamilyName, registrant.Email, registrant.Locale);
+        subject.Password = Password.Set(passwordHash, now);
+        subject.Raise(new AccountRegistered(id, now));
+        subject.Accept(LegalDocumentKind.Terms, registrant.Terms, acceptedAt);
+        subject.Accept(LegalDocumentKind.Privacy, registrant.Privacy, acceptedAt);
+        return subject;
     }
 
     private void SetPassword(PasswordHash hash, DateTimeOffset now)

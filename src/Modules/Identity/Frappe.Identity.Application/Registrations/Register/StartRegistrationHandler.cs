@@ -37,11 +37,7 @@ internal sealed class StartRegistrationHandler(
         }
 
         var registrant = command.Registrant;
-        var current = await documents.ListAsync(time.GetUtcNow(), cancellationToken);
-        if (
-            !IsInForce(current, LegalDocumentKind.Terms, registrant.Terms)
-            || !IsInForce(current, LegalDocumentKind.Privacy, registrant.Privacy)
-        )
+        if (!await documents.AreInForceAsync(registrant.Terms, registrant.Privacy, time.GetUtcNow(), cancellationToken))
             return LegalErrors.Outdated;
 
         // Last, so whoever has to correct something does not have to wait to send it again.
@@ -58,10 +54,4 @@ internal sealed class StartRegistrationHandler(
         afterCommit.MeasureAsked(CodePurpose.Registration);
         return RegistrationResponse.Of(registration);
     }
-
-    private static bool IsInForce(
-        IReadOnlyList<CurrentLegalDocument> current,
-        LegalDocumentKind kind,
-        DocumentVersion accepted
-    ) => current.Any(document => document.Kind == kind && document.Version == accepted);
 }
