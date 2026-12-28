@@ -13318,7 +13318,7 @@
             "items": {
               "$ref": "#/components/schemas/FieldProblem"
             },
-            "description": "Every invalid field."
+            "description": "Every field that is wrong by itself. What only the platform knows, such as whether a type exists, is looked at once they are all right."
           }
         },
         "description": "An invalid request, with every invalid field."

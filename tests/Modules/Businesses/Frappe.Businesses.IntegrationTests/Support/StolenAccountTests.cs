@@ -204,7 +204,7 @@ public sealed class StolenAccountTests(BusinessesApp app)
             .Contains("Alguien más usó tu cuenta")
             .And.Contains("a cargo de quien lo tiene ahora");
         var gone = await app.MailAsync(bruno.Email, "Ya no formas parte de La Esquina");
-        await Assert.That(gone.Text).Contains("quien está a cargo puede invitarte otra vez");
+        await Assert.That(gone.Text).Contains("con quien está a cargo");
     }
 
     /// <summary>Support tries every business of the account that was stolen, also those where it commands nothing.</summary>

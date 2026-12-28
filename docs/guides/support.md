@@ -17,7 +17,7 @@ docker compose --file deploy/compose.yaml --profile apps run --rm jobs \
 | Bring back one whose thirty days ended | `recover-business --tenant <id>` | Get a mail |
 | Delete everything of one that is closed | `erase-business --tenant <id>` | Get nothing: whoever asked is told by hand |
 | Give back what a stolen account lost | `undo-takeover --tenant <id> --person <id>` | Whoever is back, whoever is out, whoever had it and whoever has it now get a mail |
-| Let somebody have more than ten businesses, or correct what they were let | `raise-business-limit --person <id> --limit <number>` | Get nothing |
+| Let somebody have more than ten businesses, or correct what they were let, down to ten again | `raise-business-limit --person <id> --limit <number>` | Get nothing |
 
 The id of a business is in the address of its page in the console.
 

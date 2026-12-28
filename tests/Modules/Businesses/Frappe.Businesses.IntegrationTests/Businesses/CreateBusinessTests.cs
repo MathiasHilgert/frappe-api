@@ -219,7 +219,7 @@ public sealed class CreateBusinessTests(BusinessesApp app)
             new
             {
                 name = "Noche",
-                mainType = "bar",
+                mainType = "spaceship",
                 language = "tlh",
             }
         );
@@ -231,7 +231,7 @@ public sealed class CreateBusinessTests(BusinessesApp app)
         await Assert.That(unknown.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
         await Assert.That(FieldsOf(await unknown.JsonAsync())).IsEquivalentTo(["mainType", "otherTypes[1]"]);
         await Assert.That(language.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
-        await Assert.That(FieldsOf(await language.JsonAsync())).IsEquivalentTo(["language"]);
+        await Assert.That(FieldsOf(await language.JsonAsync())).IsEquivalentTo(["mainType", "language"]);
         await Assert.That(await BusinessesAsync()).IsEqualTo(0);
     }
 

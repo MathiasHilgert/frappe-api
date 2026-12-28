@@ -98,18 +98,10 @@ public sealed class OwnershipTransferMailTests
     [Arguments(
         "en",
         "Martín Gómez did not accept the transfer",
-        "La Esquina is still in your charge. You can offer it to another owner."
+        "La Esquina is still in your charge. You can offer it again."
     )]
-    [Arguments(
-        "es",
-        "Martín Gómez no aceptó el traspaso",
-        "La Esquina sigue a tu cargo. Puedes ofrecérselo a otro dueño."
-    )]
-    [Arguments(
-        "es-AR",
-        "Martín Gómez no aceptó el traspaso",
-        "La Esquina sigue a tu cargo. Podés ofrecérselo a otro dueño."
-    )]
+    [Arguments("es", "Martín Gómez no aceptó el traspaso", "La Esquina sigue a tu cargo. Puedes volver a ofrecerlo.")]
+    [Arguments("es-AR", "Martín Gómez no aceptó el traspaso", "La Esquina sigue a tu cargo. Podés volver a ofrecerlo.")]
     public async Task Refusal(string language, string subject, string body)
     {
         var mail = OwnershipTransferDeclinedMail.Write(

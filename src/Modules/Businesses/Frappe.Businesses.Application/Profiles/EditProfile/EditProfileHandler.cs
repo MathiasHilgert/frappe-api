@@ -27,14 +27,13 @@ internal sealed class EditProfileHandler(
     public async ValueTask<Result> Handle(EditProfile command, CancellationToken cancellationToken)
     {
         var changes = command.Changes;
-        if (changes.Language is { } chosen && !languages.Has(chosen))
-            return ProfileErrors.UnknownLanguage;
-
         if (await profiles.HoldAsync(caller.Business(), cancellationToken) is not { } profile)
             return BusinessErrors.NotFound;
 
-        if (await UnknownTypesAsync(profile, changes, cancellationToken) is { } unknown)
-            return unknown;
+        var unknownTypes = await UnknownTypesAsync(profile, changes, cancellationToken);
+        var isSpoken = changes.Language is not { } chosen || languages.Has(chosen);
+        if (ProfileErrors.Together(unknownTypes, isSpoken ? null : ProfileErrors.UnknownLanguage) is { } wrong)
+            return wrong;
 
         var (language, texts, logo) = (profile.Language, ProfileTexts.Of(profile), ChosenLogo.Of(profile));
         var edited = profile.Edit(changes, time.GetUtcNow());

@@ -150,9 +150,10 @@ public sealed class SupportCommandTests(BusinessesApp app)
         var (exit, _) = await app.RunAsync("raise-business-limit", "--person", $"{juana.Id}", "--limit", "11");
         using var now = await client.CreateAsync(BusinessSteps.Named("Local 11"));
         using var twelfth = await client.CreateAsync(BusinessSteps.Named("Local 12"));
+        var (corrected, _) = await app.RunAsync("raise-business-limit", "--person", $"{juana.Id}", "--limit", "10");
 
         await Assert.That(eleventh.StatusCode).IsEqualTo(HttpStatusCode.Conflict);
-        await Assert.That(exit).IsEqualTo(0);
+        await Assert.That((exit, corrected)).IsEqualTo((0, 0));
         await Assert.That(now.StatusCode).IsEqualTo(HttpStatusCode.Created);
         await Assert.That(twelfth.StatusCode).IsEqualTo(HttpStatusCode.Conflict);
         await Assert.That(await twelfth.ProblemAsync()).Contains("businesses.business.limit_reached");
@@ -171,11 +172,11 @@ public sealed class SupportCommandTests(BusinessesApp app)
     }
 
     [Test]
-    [Arguments("10")]
+    [Arguments("9")]
     [Arguments("1001")]
     [Arguments("-20")]
     [Arguments("many")]
-    public async Task LimitThatRaisesNothing_IsRefused(string limit)
+    public async Task LimitNobodyMayHave_IsRefused(string limit)
     {
         var juana = app.People.Register("Juana");
 

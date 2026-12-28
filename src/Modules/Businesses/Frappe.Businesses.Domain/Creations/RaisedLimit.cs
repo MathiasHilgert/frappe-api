@@ -4,8 +4,8 @@ using Frappe.Platform.Primitives;
 namespace Frappe.Businesses.Domain.Creations;
 
 /// <summary>
-/// A limit somebody is given over the one of everybody. It may be corrected later, up or down, and nobody loses a business
-/// they have.
+/// A limit somebody is given over the one of everybody. It may be corrected later, up or down as far as that one, and nobody
+/// loses a business they have.
 /// </summary>
 internal sealed record RaisedLimit : IValueObject<int>
 {
@@ -19,9 +19,9 @@ internal sealed record RaisedLimit : IValueObject<int>
     public int Value { get; }
 
     public static Result<RaisedLimit> Create(int? limit) =>
-        limit is > CreationLimit.Default and <= Highest
+        limit is >= CreationLimit.Default and <= Highest
             ? new RaisedLimit(limit.Value)
-            : Error.Validation(InvalidCode, $"It is a number from {CreationLimit.Default + 1} to {Highest}.");
+            : Error.Validation(InvalidCode, $"It is a number from {CreationLimit.Default} to {Highest}.");
 
     public static RaisedLimit FromStorage(int value) => new(value);
 }

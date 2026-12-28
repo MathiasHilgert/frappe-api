@@ -16,7 +16,7 @@
     <value>{0} no aceptó el traspaso</value>
   </data>
   <data name="Body" xml:space="preserve">
-    <value>{0} sigue a tu cargo. Puedes ofrecérselo a otro dueño.</value>
+    <value>{0} sigue a tu cargo. Puedes volver a ofrecerlo.</value>
   </data>
   <data name="Button" xml:space="preserve">
     <value>Ver los dueños</value>

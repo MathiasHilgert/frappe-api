@@ -25,7 +25,7 @@
     <value>You are no longer part of {0}</value>
   </data>
   <data name="BodyOfOut" xml:space="preserve">
-    <value>Support undid some changes that {0} did not make, and your place among the owners was one of them. If it is yours, whoever is in charge can invite you again.</value>
+    <value>Support undid some changes that {0} did not make, and your place among the owners was one of them. If it is yours, talk to whoever is in charge.</value>
   </data>
   <data name="TitleOfOther" xml:space="preserve">
     <value>{1} is in charge of {0} again</value>

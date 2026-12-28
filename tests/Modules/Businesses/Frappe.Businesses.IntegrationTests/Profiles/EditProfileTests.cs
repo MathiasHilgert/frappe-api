@@ -118,6 +118,21 @@ public sealed class EditProfileTests(BusinessesApp app)
         await Assert.That(await refused.ProblemAsync()).Contains(code);
     }
 
+    [Test]
+    public async Task EverythingThatIsNotOnOffer_IsToldAtOnce()
+    {
+        var (client, business) = await OpenAsync();
+        using var _ = client;
+
+        using var refused = await client.EditAsync(business, new { mainType = "spaceship", language = "tlh" });
+
+        await Assert.That(refused.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert
+            .That(await refused.ProblemAsync())
+            .Contains("businesses.type.unknown")
+            .And.Contains("businesses.profile.unknown_language");
+    }
+
     /// <summary>Whoever opened the form before the other one saved would erase their work.</summary>
     [Test]
     public async Task TwoOwnersAtOnce_NeverEraseEachOther()

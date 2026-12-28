@@ -7,7 +7,7 @@ namespace Frappe.Platform.Http;
 /// <param name="Code">The stable code of the error; clients localize by it.</param>
 /// <param name="Detail">What is wrong, always in English, for a developer. Never show it to a person: translate by the code.</param>
 /// <param name="TraceId">The trace of the request.</param>
-/// <param name="Errors">Every invalid field.</param>
+/// <param name="Errors">Every field that is wrong by itself. What only the platform knows, such as whether a type exists, is looked at once they are all right.</param>
 public sealed record ValidationProblemBody(
     string Type,
     string Title,

@@ -13,6 +13,6 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="Body" xml:space="preserve">
-    <value>{0} sigue a tu cargo. Podés ofrecérselo a otro dueño.</value>
+    <value>{0} sigue a tu cargo. Podés volver a ofrecerlo.</value>
   </data>
 </root>

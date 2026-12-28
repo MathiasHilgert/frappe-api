@@ -24,4 +24,7 @@
   <data name="FooterOfOther" xml:space="preserve">
     <value>¿Algo no está bien? Escribinos a {0}.</value>
   </data>
+  <data name="BodyOfOut" xml:space="preserve">
+    <value>Soporte deshizo unos cambios que {0} no había hecho, y tu lugar entre los dueños era uno de ellos. Si te corresponde, hablá con quien está a cargo.</value>
+  </data>
 </root>
