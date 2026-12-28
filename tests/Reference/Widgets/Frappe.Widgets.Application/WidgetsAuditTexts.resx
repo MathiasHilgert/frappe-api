@@ -57,14 +57,14 @@
   <data name="action.get_photo" xml:space="preserve">
     <value>See the photo of a widget</value>
   </data>
+  <data name="action.get_widget" xml:space="preserve">
+    <value>See a widget</value>
+  </data>
   <data name="action.get_widget_label" xml:space="preserve">
     <value>See the label of a widget</value>
   </data>
   <data name="action.get_widget_overview" xml:space="preserve">
     <value>See the overview of a widget</value>
-  </data>
-  <data name="action.get_widget" xml:space="preserve">
-    <value>See a widget</value>
   </data>
   <data name="action.inspect_widget" xml:space="preserve">
     <value>Inspect a widget</value>
@@ -75,11 +75,11 @@
   <data name="action.list_materials" xml:space="preserve">
     <value>List the materials</value>
   </data>
-  <data name="action.list_widgets_inventory" xml:space="preserve">
-    <value>List the inventory of widgets</value>
-  </data>
   <data name="action.list_widgets" xml:space="preserve">
     <value>List the widgets</value>
+  </data>
+  <data name="action.list_widgets_inventory" xml:space="preserve">
+    <value>List the inventory of widgets</value>
   </data>
   <data name="action.name_backup" xml:space="preserve">
     <value>Name a backup</value>
@@ -132,6 +132,30 @@
   <data name="action.write_translation" xml:space="preserve">
     <value>Translate a widget</value>
   </data>
+  <data name="field.calibration.cancel_requested" xml:space="preserve">
+    <value>Cancelling asked</value>
+  </data>
+  <data name="field.calibration.revert_started" xml:space="preserve">
+    <value>Undoing started</value>
+  </data>
+  <data name="field.calibration.status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="field.calibration.widget_id" xml:space="preserve">
+    <value>Widget</value>
+  </data>
+  <data name="field.ledger_entry.kind" xml:space="preserve">
+    <value>Kind</value>
+  </data>
+  <data name="field.ledger_entry.recorded_at" xml:space="preserve">
+    <value>Recorded on</value>
+  </data>
+  <data name="field.ledger_entry.widget_id" xml:space="preserve">
+    <value>Widget</value>
+  </data>
+  <data name="field.widget.calibration" xml:space="preserve">
+    <value>Calibration</value>
+  </data>
   <data name="field.widget.contact" xml:space="preserve">
     <value>Contact</value>
   </data>
@@ -141,11 +165,17 @@
   <data name="field.widget.name" xml:space="preserve">
     <value>Name</value>
   </data>
+  <data name="field.widget.parts.id" xml:space="preserve">
+    <value>Number of a part</value>
+  </data>
   <data name="field.widget.parts.name" xml:space="preserve">
     <value>Name of a part</value>
   </data>
   <data name="field.widget.parts.quantity" xml:space="preserve">
     <value>Quantity of a part</value>
+  </data>
+  <data name="field.widget.photo" xml:space="preserve">
+    <value>Photo</value>
   </data>
   <data name="field.widget.status" xml:space="preserve">
     <value>Status</value>

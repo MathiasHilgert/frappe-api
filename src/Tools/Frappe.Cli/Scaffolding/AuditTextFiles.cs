@@ -41,8 +41,12 @@ internal static class AuditTextFiles
     public static void AddAction(Workspace files, ModuleFolder module, string message) =>
         Add(files, module, "action", message);
 
-    public static void AddResource(Workspace files, ModuleFolder module, string aggregate) =>
+    /// <summary>Names an aggregate and the only field a new one has.</summary>
+    public static void AddResource(Workspace files, ModuleFolder module, string aggregate)
+    {
         Add(files, module, "resource", aggregate);
+        Add(files, module, $"field.{Words.Snake(aggregate)}", "Name");
+    }
 
     private static void Add(Workspace files, ModuleFolder module, string what, string name)
     {

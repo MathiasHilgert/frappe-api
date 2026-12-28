@@ -27,6 +27,72 @@
   <data name="action.list_businesses" xml:space="preserve">
     <value>See their businesses</value>
   </data>
+  <data name="field.business.archived_at" xml:space="preserve">
+    <value>Archived on</value>
+  </data>
+  <data name="field.business.closed_at" xml:space="preserve">
+    <value>Closing asked on</value>
+  </data>
+  <data name="field.business.closes_on" xml:space="preserve">
+    <value>Closes on</value>
+  </data>
+  <data name="field.business.erased_at" xml:space="preserve">
+    <value>Erased on</value>
+  </data>
+  <data name="field.business.owners.person_id" xml:space="preserve">
+    <value>Owner</value>
+  </data>
+  <data name="field.business.owners.since" xml:space="preserve">
+    <value>Owner since</value>
+  </data>
+  <data name="field.business.primary_owner_id" xml:space="preserve">
+    <value>Primary owner</value>
+  </data>
+  <data name="field.business.suspended_at" xml:space="preserve">
+    <value>Suspended on</value>
+  </data>
+  <data name="field.profile.description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="field.profile.email" xml:space="preserve">
+    <value>Contact e-mail</value>
+  </data>
+  <data name="field.profile.facebook" xml:space="preserve">
+    <value>Facebook</value>
+  </data>
+  <data name="field.profile.instagram" xml:space="preserve">
+    <value>Instagram</value>
+  </data>
+  <data name="field.profile.language" xml:space="preserve">
+    <value>Language it writes in</value>
+  </data>
+  <data name="field.profile.main_type" xml:space="preserve">
+    <value>Main type</value>
+  </data>
+  <data name="field.profile.name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="field.profile.other_types" xml:space="preserve">
+    <value>Other types</value>
+  </data>
+  <data name="field.profile.phone" xml:space="preserve">
+    <value>Phone</value>
+  </data>
+  <data name="field.profile.phrase" xml:space="preserve">
+    <value>Phrase</value>
+  </data>
+  <data name="field.profile.tiktok" xml:space="preserve">
+    <value>TikTok</value>
+  </data>
+  <data name="field.profile.website" xml:space="preserve">
+    <value>Website</value>
+  </data>
+  <data name="field.profile.whatsapp" xml:space="preserve">
+    <value>WhatsApp</value>
+  </data>
+  <data name="field.profile.x" xml:space="preserve">
+    <value>X</value>
+  </data>
   <data name="resource.business" xml:space="preserve">
     <value>Business</value>
   </data>
