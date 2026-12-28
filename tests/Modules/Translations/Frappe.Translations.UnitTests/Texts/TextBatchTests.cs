@@ -7,6 +7,10 @@ public sealed class TextBatchTests
         await Assert.That(Create().Error.Code).IsEqualTo(TextBatch.EmptyCode);
 
     [Test]
+    public async Task BatchOfNothing_IsForWhatOnlyWithdraws() =>
+        await Assert.That(TextBatch.None(Locale.Create("es").Value).Texts).IsEmpty();
+
+    [Test]
     public async Task Batch_TakesAsManyTextsAsItsLimit_AndNoMore()
     {
         SourceText[] most = [.. Enumerable.Range(1, 3).Select(key => TextFixtures.Text($"{key}", "Flan"))];

@@ -40,6 +40,9 @@ internal sealed record TextBatch
             : Error.Validation(KeysRepeatedCode, "Each text of a request has a key of its own.");
     }
 
+    /// <summary>The one of a request that only withdraws another: it says nothing of what is withdrawn.</summary>
+    public static TextBatch None(Locale language) => new(language, []);
+
     public static TextBatch FromStorage(Locale language, IReadOnlyList<SourceText> texts) => new(language, texts);
 
     private static int BytesOf(SourceText text) =>

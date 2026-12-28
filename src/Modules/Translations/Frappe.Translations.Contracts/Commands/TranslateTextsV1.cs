@@ -21,7 +21,10 @@ namespace Frappe.Translations.Contracts.Commands;
 /// To which languages. <see langword="null"/> is every one there is. An empty list is none: it withdraws the request that
 /// waits for the subject, and nothing is answered.
 /// </param>
-/// <param name="Texts">The texts, each with what it is and what surrounds it.</param>
+/// <param name="Texts">
+/// The texts, each with what it is and what surrounds it. None when it only withdraws another: what is taken away is not
+/// sent once more.
+/// </param>
 [Command("translations.texts.translate")]
 public sealed record TranslateTextsV1(
     Guid RequestId,

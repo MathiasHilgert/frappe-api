@@ -31,6 +31,23 @@ internal static class Requested
         return TextBatch.Create(from.Value, read, limits);
     }
 
+    /// <summary>
+    /// What to queue. A request for no language only withdraws another, so nothing of its texts is read nor kept.
+    /// </summary>
+    public static Result<TextBatch> Batch(
+        string language,
+        IReadOnlyList<Locale>? to,
+        IReadOnlyList<TextToTranslate> texts,
+        BatchLimits limits
+    )
+    {
+        if (to is not [])
+            return Batch(language, texts, limits);
+
+        var from = Locale.Create(language);
+        return from.IsSuccess ? TextBatch.None(from.Value) : from.Error;
+    }
+
     /// <summary>The languages named; none when nobody named any.</summary>
     public static Result<IReadOnlyList<Locale>?> Languages(IReadOnlyList<string>? tags)
     {
