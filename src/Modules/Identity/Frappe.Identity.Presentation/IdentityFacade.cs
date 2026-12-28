@@ -11,7 +11,7 @@ namespace Frappe.Identity.Presentation;
 /// <summary>The answers of the module's own queries, as plain values.</summary>
 internal sealed class IdentityFacade(
     IQueryHandler<ListPeople, Result<KnownPeople>> people,
-    IQueryHandler<FindAccount, Result<bool>> accounts,
+    IQueryHandler<FindAccount, Result<KnownAddress>> accounts,
     IQueryHandler<ListTakeovers, Result<Takeovers>> takeovers
 ) : IIdentityFacade
 {
@@ -30,8 +30,14 @@ internal sealed class IdentityFacade(
 
     public async ValueTask<Result<bool>> HasAccountAsync(string email, CancellationToken cancellationToken)
     {
-        var address = Email.Create(email);
-        return address.IsSuccess ? await accounts.Handle(new(address.Value), cancellationToken) : address.Error;
+        var known = await FindAsync(email, cancellationToken);
+        return known.IsSuccess ? known.Value.Language is not null : known.Error;
+    }
+
+    public async ValueTask<Result<string?>> FindLanguageAsync(string email, CancellationToken cancellationToken)
+    {
+        var known = await FindAsync(email, cancellationToken);
+        return known.IsSuccess ? Result.Of(known.Value.Language?.Value) : known.Error;
     }
 
     public async ValueTask<Result<IReadOnlyList<AccountTakeover>>> ListTakeoversAsync(
@@ -41,5 +47,11 @@ internal sealed class IdentityFacade(
     {
         var found = await takeovers.Handle(new(new SubjectId(personId)), cancellationToken);
         return found.IsSuccess ? Result.Of(found.Value.Times) : found.Error;
+    }
+
+    private async ValueTask<Result<KnownAddress>> FindAsync(string email, CancellationToken cancellationToken)
+    {
+        var address = Email.Create(email);
+        return address.IsSuccess ? await accounts.Handle(new(address.Value), cancellationToken) : address.Error;
     }
 }

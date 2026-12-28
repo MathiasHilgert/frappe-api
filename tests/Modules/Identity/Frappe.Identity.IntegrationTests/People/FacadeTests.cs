@@ -47,6 +47,35 @@ public sealed class FacadeTests(IdentityApp app)
         await Assert.That(none.Value).IsEmpty();
     }
 
+    /// <summary>Such as one written with a key this replica does not have yet.</summary>
+    [Test]
+    public async Task SomebodyWhoCannotBeRead_IsLeftOut_AndTheRestAreNamed()
+    {
+        var (ana, eva) = (await app.SignedUpAsync(), await app.SignedUpAsync());
+        await app.ExecuteAsOwnerAsync(
+            $"UPDATE identity.accounts SET given_name = (SELECT given_name FROM identity.accounts WHERE id = '{eva.Id}') WHERE id = '{ana.Id}'"
+        );
+
+        var people = await AskAsync((identity, token) => identity.ListPeopleAsync([ana.Id, eva.Id], token));
+
+        await Assert.That(people.Value.Select(person => person.Id)).IsEquivalentTo([eva.Id]);
+    }
+
+    [Test]
+    public async Task Address_IsWrittenToInTheLanguageOfItsAccount()
+    {
+        var ana = await app.SignedUpAsync(language: "es-AR");
+
+        var hers = await AskAsync((identity, token) => identity.FindLanguageAsync(ana.Email, token));
+        var nobodys = await AskAsync(
+            (identity, token) => identity.FindLanguageAsync(RegistrationSteps.NewAddress(), token)
+        );
+
+        await Assert.That(hers.Value).IsEqualTo("es-AR");
+        await Assert.That(nobodys.IsSuccess).IsTrue();
+        await Assert.That(nobodys.Value).IsNull();
+    }
+
     [Test]
     public async Task Address_HasAnAccountOrNot_HoweverItIsWritten()
     {

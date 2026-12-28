@@ -14,6 +14,7 @@ internal sealed class CreateInvitedAccountHandler(ISubjectRepository subjects, T
         // The database tells whether the address is still free: the link may be used twice at once.
         var subject = Subject.RegisterInvited(
             SubjectId.New(),
+            command.Link,
             command.Registrant,
             command.PasswordHash,
             time.GetUtcNow()

@@ -1,7 +1,11 @@
 using System.Net;
 using System.Text.Json;
+using Frappe.Identity.Application.Ports;
+using Frappe.Identity.Domain.Subjects;
+using Frappe.Identity.IntegrationTests.EmailChanges;
 using Frappe.Identity.IntegrationTests.Sessions;
 using Frappe.Platform.Testing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Frappe.Identity.IntegrationTests.Registrations;
 
@@ -40,8 +44,15 @@ public sealed class InvitedRegistrationTests(IdentityApp app)
         using var answer = await client.RegisterInvitedAsync(app.LinkTo(RegistrationSteps.NewAddress()));
 
         await Assert.That(answer.StatusCode).IsEqualTo(HttpStatusCode.Created);
-        // Whether the address has an account, the documents in force, whether this opened a session before, and the save.
+        // Whether the address or the link was used, the documents in force, whether this opened a session before, and the save.
         await Assert.That(recorder.Statements).Count().IsEqualTo(4);
+        foreach (
+            var statement in recorder.Statements.Where(one => one.Text.Contains("link_id =", StringComparison.Ordinal))
+        )
+        {
+            var reads = await app.ReadsOfAsync(tenant: null, statement);
+            await Assert.That(reads.Where(read => read.IsWhole)).IsEmpty();
+        }
     }
 
     [Test]
@@ -78,12 +89,59 @@ public sealed class InvitedRegistrationTests(IdentityApp app)
 
         var answers = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => client.RegisterInvitedAsync(token)));
 
-        var codes = answers.Select(answer => answer.StatusCode).ToList();
+        List<string?> told = [];
         foreach (var answer in answers)
+        {
+            told.Add(answer.IsSuccessStatusCode ? "registered" : await answer.CodeOfProblemAsync());
             answer.Dispose();
+        }
 
-        await Assert.That(codes.Count(code => code == HttpStatusCode.Created)).IsEqualTo(1);
-        await Assert.That(codes.Count(code => code == HttpStatusCode.Conflict)).IsEqualTo(3);
+        // Whoever comes second is never told which rule of the database stopped them.
+        await Assert.That(told.Count(what => what is "registered")).IsEqualTo(1);
+        await Assert.That(told.Count(what => what is "identity.registration.account_exists")).IsEqualTo(3);
+    }
+
+    /// <summary>
+    /// The address is free again when its account moves, and the link is still in a mailbox. Whoever took an account would
+    /// put another one in its place with it, and support would give that one back.
+    /// </summary>
+    [Test]
+    public async Task LinkThatMadeAnAccount_MakesNoOther_WhenItsAddressIsFreeAgain()
+    {
+        var email = RegistrationSteps.NewAddress();
+        var token = app.LinkTo(email);
+        using var client = app.Http();
+        using var first = await client.RegisterInvitedAsync(token);
+        SessionSteps.Person taken = new(Guid.Empty, email, app.With(await first.TokenAsync()));
+        await app.MovedAsync(taken, RegistrationSteps.NewAddress());
+
+        using var again = await client.RegisterInvitedAsync(token);
+        using var another = await client.RegisterInvitedAsync(app.LinkTo(email));
+
+        await Assert.That(again.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
+        await Assert.That(await again.CodeOfProblemAsync()).IsEqualTo("identity.registration.link_not_found");
+        await Assert.That(another.StatusCode).IsEqualTo(HttpStatusCode.Created);
+    }
+
+    /// <summary>Codes tried by somebody who guesses keep nobody from the address they have just proven.</summary>
+    [Test]
+    public async Task WrongCodesOfBefore_AreForgotten()
+    {
+        var email = RegistrationSteps.NewAddress();
+        await using var scope = app.Services.CreateAsyncScope();
+        var failures = scope.ServiceProvider.GetRequiredService<ICodeFailures>();
+        var address = Email.Create(email).Value;
+        for (var wrong = 0; wrong < 20; wrong++)
+            await failures.CountAsync(address, CancellationToken.None);
+
+        var before = await failures.WaitAsync(address, CancellationToken.None);
+        using var client = app.Http();
+
+        using var answer = await client.RegisterInvitedAsync(app.LinkTo(email));
+
+        await Assert.That(before).IsNotNull();
+        await Assert.That(answer.StatusCode).IsEqualTo(HttpStatusCode.Created);
+        await Assert.That(await failures.WaitAsync(address, CancellationToken.None)).IsNull();
     }
 
     /// <summary>A registration that was waiting for its code is of the same address, and gives no second account.</summary>

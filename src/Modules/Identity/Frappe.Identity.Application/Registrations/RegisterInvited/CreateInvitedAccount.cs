@@ -8,5 +8,5 @@ using Frappe.Platform.Primitives;
 namespace Frappe.Identity.Application.Registrations.RegisterInvited;
 
 [System]
-internal sealed record CreateInvitedAccount(Registrant Registrant, PasswordHash PasswordHash)
+internal sealed record CreateInvitedAccount(AddressLinkId Link, Registrant Registrant, PasswordHash PasswordHash)
     : ICommand<Result<SessionHolder>>;

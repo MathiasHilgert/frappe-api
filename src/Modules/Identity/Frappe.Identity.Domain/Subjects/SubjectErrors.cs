@@ -9,8 +9,11 @@ internal static class SubjectErrors
 {
     public const string EmailTakenCode = "identity.subject.email_taken";
     public const string ExistsCode = "identity.subject.exists";
+    public const string LinkUsedCode = "identity.subject.link_used";
 
     public static readonly Error EmailTaken = Error.Conflict(EmailTakenCode, "Another account has this address.");
 
     public static readonly Error Exists = Error.Conflict(ExistsCode, "This subject exists already.");
+
+    public static readonly Error LinkUsed = Error.Conflict(LinkUsedCode, "Another account was made with this link.");
 }

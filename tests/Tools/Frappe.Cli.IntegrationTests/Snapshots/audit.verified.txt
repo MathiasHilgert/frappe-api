@@ -98,6 +98,7 @@ identity.subject account.email: personal
 identity.subject account.family_name: personal
 identity.subject account.given_name: personal
 identity.subject account.locale: kept
+identity.subject link_id: kept
 identity.subject password.changed_at: kept
 identity.subject password.hash: secret
 identity.subject sessions_valid_from: kept

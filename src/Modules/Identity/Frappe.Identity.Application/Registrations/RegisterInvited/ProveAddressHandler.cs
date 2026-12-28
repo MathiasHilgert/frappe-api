@@ -14,28 +14,38 @@ internal sealed class ProveAddressHandler(
     IPeopleQueryService people,
     ICurrentLegalDocuments documents,
     TimeProvider time
-) : IQueryHandler<ProveAddress, Result<Email>>
+) : IQueryHandler<ProveAddress, Result<ProvenEmail>>
 {
-    public async ValueTask<Result<Email>> Handle(ProveAddress query, CancellationToken cancellationToken)
+    public async ValueTask<Result<ProvenEmail>> Handle(ProveAddress query, CancellationToken cancellationToken)
     {
         // The link first: whoever has none learns nothing else.
-        if (await FindAsync(query.Token, cancellationToken) is not { } address)
+        if (await FindAsync(query.Token, cancellationToken) is not { } proven)
             return RegistrationErrors.LinkNotFound;
 
-        if (await people.HasAccountAsync(address, cancellationToken))
-            return RegistrationErrors.AccountExists;
-
-        return await documents.AreInForceAsync(query.Terms, query.Privacy, time.GetUtcNow(), cancellationToken)
-            ? address
-            : LegalErrors.Outdated;
+        switch (await people.FindUseAsync(proven, cancellationToken))
+        {
+            case AddressUse.HasAccount:
+                return RegistrationErrors.AccountExists;
+            // It made an account that has another address now. The one it was sent to is free, and it stays so.
+            case AddressUse.LinkUsed:
+                return RegistrationErrors.LinkNotFound;
+            default:
+                return await documents.AreInForceAsync(query.Terms, query.Privacy, time.GetUtcNow(), cancellationToken)
+                    ? proven
+                    : LegalErrors.Outdated;
+        }
     }
 
-    private async ValueTask<Email?> FindAsync(AddressToken token, CancellationToken cancellationToken)
+    private async ValueTask<ProvenEmail?> FindAsync(AddressToken token, CancellationToken cancellationToken)
     {
         foreach (var proof in proofs)
         {
-            if (await proof.FindAddressAsync(token.Value, cancellationToken) is { } address)
-                return Email.Create(address) is { IsSuccess: true } email ? email.Value : null;
+            if (await proof.FindAddressAsync(token.Value, cancellationToken) is { } proven)
+            {
+                return Email.Create(proven.Address) is { IsSuccess: true } email
+                    ? new(new(proven.LinkId), email.Value)
+                    : null;
+            }
         }
 
         return null;

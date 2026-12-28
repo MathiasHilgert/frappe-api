@@ -14,6 +14,7 @@ internal sealed class SubjectConfiguration : IEntityTypeConfiguration<Subject>
         builder.ToTable("subjects");
         builder.IsGlobal(GlobalAccess.Private);
         builder.HasKey(subject => subject.Id);
+        builder.HasIndex(subject => subject.LinkId).IsUnique().IsCreatedConcurrently();
         builder.OwnsOne(
             subject => subject.Account,
             account =>

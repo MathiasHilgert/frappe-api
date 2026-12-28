@@ -19,6 +19,9 @@ internal sealed class Subject : AggregateRoot<SubjectId>
     /// <summary>No session counts whose holder last proved who they are before this.</summary>
     public DateTimeOffset SessionsValidFrom { get; private set; }
 
+    /// <summary>The link they registered with, when they came with one. No other account is ever made with it.</summary>
+    public AddressLinkId? LinkId { get; private set; }
+
     public Account? Account { get; private set; }
 
     public Password? Password { get; private set; }
@@ -48,10 +51,16 @@ internal sealed class Subject : AggregateRoot<SubjectId>
     /// <summary>The person who has a link that was sent to their address: there is nothing left to prove.</summary>
     public static Subject RegisterInvited(
         SubjectId id,
+        AddressLinkId link,
         Registrant registrant,
         PasswordHash passwordHash,
         DateTimeOffset now
-    ) => Register(id, registrant, passwordHash, acceptedAt: now, now);
+    )
+    {
+        var subject = Register(id, registrant, passwordHash, acceptedAt: now, now);
+        subject.LinkId = link;
+        return subject;
+    }
 
     /// <summary>
     /// Whether the password is still the one of that moment. Checking one takes a while, and somebody may have changed
