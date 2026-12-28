@@ -87,9 +87,16 @@ jobs:
             wanted.add(lines < 10 ? 'size: XS' : lines < 100 ? 'size: S' : lines < 400 ? 'size: M' : lines < 1000 ? 'size: L' : 'size: XL');
 
             const managed = new Set(['risk: breaking', ...sizes]);
-            const current = pr.labels.map((label) => label.name);
+            // Asked now: a push and an edit at once start two of these, and the event of each one tells the labels of before.
+            const labels = await github.rest.issues.listLabelsOnIssue({ ...context.repo, issue_number: pr.number, per_page: 100 });
+            const current = labels.data.map((label) => label.name);
             for (const label of current.filter((name) => managed.has(name) && !wanted.has(name))) {
-              await github.rest.issues.removeLabel({ ...context.repo, issue_number: pr.number, name: label });
+              try {
+                await github.rest.issues.removeLabel({ ...context.repo, issue_number: pr.number, name: label });
+              } catch (error) {
+                // The other run took it away first.
+                if (error.status !== 404) throw error;
+              }
             }
             const missing = [...wanted].filter((name) => !current.includes(name));
             if (missing.length > 0) {
