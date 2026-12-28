@@ -35,10 +35,12 @@ internal sealed class UndoTakeoverHandler(
             return BusinessErrors.Erased;
 
         var now = time.GetUtcNow();
+        var transfers = await businesses.ListTransfersAsync(business.Id, cancellationToken);
         List<TakeoverUndone> undone = [];
         foreach (var takeover in takeovers.Value)
         {
-            if (await UndoAsync(business, command.PersonId, takeover, now, cancellationToken) is { } one)
+            StolenAccount stolen = new(command.PersonId, takeover.TakenAt, takeover.GivenBackAt, transfers);
+            if (Undo(business, stolen, now) is { } one)
                 undone.Add(one);
         }
 
@@ -54,29 +56,13 @@ internal sealed class UndoTakeoverHandler(
     }
 
     /// <summary>One of the times that somebody else had the account; none when it left nothing in this business.</summary>
-    private async Task<TakeoverUndone?> UndoAsync(
-        Business business,
-        PersonId person,
-        AccountTakeover takeover,
-        DateTimeOffset now,
-        CancellationToken cancellationToken
-    )
+    private static TakeoverUndone? Undo(Business business, StolenAccount stolen, DateTimeOffset now)
     {
-        var transfer = await businesses.FindTransferAsync(
-            business.Id,
-            person,
-            takeover.TakenAt,
-            takeover.GivenBackAt,
-            cancellationToken
-        );
-        var undone = business.UndoTakeover(
-            new(person, takeover.TakenAt, takeover.GivenBackAt, HandedOver: transfer is not null),
-            now
-        );
+        var undone = business.UndoTakeover(stolen, now);
         if (undone.IsFailure)
             return null;
 
-        transfer?.Undo(now);
+        stolen.HandedOver?.Undo(now);
         return undone.Value;
     }
 

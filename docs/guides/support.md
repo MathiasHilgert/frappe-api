@@ -44,9 +44,11 @@ not opened again until the suspension is lifted.
 3. `undo-takeover`, for each one where somebody came in or that was handed over. The business is theirs again, and whoever was
    let in from their account is out, however late they accepted. When it had been handed over, so is whoever came in since.
 
-It undoes what was sent or offered between the moment the address of the account was changed and the moment it was given back,
-every time that this happened. What was done before or after is taken for theirs, and so is a business that came back to them
-since and that they passed on later: the command says that there is nothing to undo.
+Who had the business when somebody was let in decides it, and not the day alone. What it undoes is what was sent or offered from
+the account between the moment its address was changed and the moment it was given back, every time that this happened; and
+whoever was let in by somebody who had the business because of that, until it came back to its owner, also when they gave it
+back by themselves. Whoever another primary owner let in meanwhile stays. What was done before or after is taken for theirs,
+and so is a business that came back to them since and that they passed on later: the command says that there is nothing to undo.
 
 ## Erasing
 

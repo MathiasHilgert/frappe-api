@@ -10,26 +10,10 @@ internal sealed class BusinessRepository(BusinessesDbContext context) : IBusines
 
     public void Keep(OwnershipTransfer transfer) => context.OwnershipTransfers.Add(transfer);
 
-    public Task<OwnershipTransfer?> FindTransferAsync(
+    public async Task<IReadOnlyList<OwnershipTransfer>> ListTransfersAsync(
         BusinessId id,
-        PersonId from,
-        DateTimeOffset since,
-        DateTimeOffset until,
         CancellationToken cancellationToken
-    ) =>
-        context
-            .OwnershipTransfers.Where(transfer =>
-                transfer.BusinessId == id
-                && transfer.FromPersonId == from
-                && transfer.OfferedAt >= since
-                && transfer.OfferedAt <= until
-                && transfer.UndoneAt == null
-                && !context.OwnershipTransfers.Any(back =>
-                    back.BusinessId == id && back.ToPersonId == from && back.TransferredAt > transfer.TransferredAt
-                )
-            )
-            .OrderByDescending(transfer => transfer.TransferredAt)
-            .FirstOrDefaultAsync(cancellationToken);
+    ) => await context.OwnershipTransfers.Where(transfer => transfer.BusinessId == id).ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<BusinessId>> ListOfAsync(
         PersonId primaryOwner,

@@ -26,18 +26,10 @@ internal sealed class FakeBusinesses : IBusinessRepository, IProfileRepository, 
 
     void IBusinessRepository.Keep(OwnershipTransfer transfer) => Transfers.Add(transfer);
 
-    Task<OwnershipTransfer?> IBusinessRepository.FindTransferAsync(
+    Task<IReadOnlyList<OwnershipTransfer>> IBusinessRepository.ListTransfersAsync(
         BusinessId id,
-        PersonId from,
-        DateTimeOffset since,
-        DateTimeOffset until,
         CancellationToken cancellationToken
-    ) =>
-        Task.FromResult(
-            Transfers.Find(transfer =>
-                transfer.UndoneAt is null && transfer.OfferedAt >= since && transfer.OfferedAt <= until
-            )
-        );
+    ) => Task.FromResult<IReadOnlyList<OwnershipTransfer>>(Transfers);
 
     Task<IReadOnlyList<BusinessId>> IBusinessRepository.ListOfAsync(
         PersonId primaryOwner,

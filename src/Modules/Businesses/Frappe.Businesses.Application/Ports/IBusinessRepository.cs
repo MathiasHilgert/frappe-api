@@ -9,17 +9,8 @@ internal interface IBusinessRepository
     /// <summary>Writes down that it passed to another primary owner.</summary>
     void Keep(OwnershipTransfer transfer);
 
-    /// <summary>
-    /// The last transfer of the business that person offered between two moments, whenever it was accepted, unless it was
-    /// undone or the business came back to them since.
-    /// </summary>
-    Task<OwnershipTransfer?> FindTransferAsync(
-        BusinessId id,
-        PersonId from,
-        DateTimeOffset since,
-        DateTimeOffset until,
-        CancellationToken cancellationToken
-    );
+    /// <summary>Every time that the business passed from one primary owner to another, also those that were undone.</summary>
+    Task<IReadOnlyList<OwnershipTransfer>> ListTransfersAsync(BusinessId id, CancellationToken cancellationToken);
 
     /// <summary>The businesses that person is the primary owner of, always in the same order.</summary>
     Task<IReadOnlyList<BusinessId>> ListOfAsync(PersonId primaryOwner, CancellationToken cancellationToken);

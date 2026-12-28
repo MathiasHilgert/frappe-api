@@ -124,7 +124,7 @@ public sealed class SupportTests
             .That(business.Suspend(SuspensionReason.Misuse, Now).Error.Code)
             .IsEqualTo(BusinessErrors.ErasedCode);
         await Assert
-            .That(business.UndoTakeover(new(_juana, Now, Now, HandedOver: true), Now).Error.Code)
+            .That(business.UndoTakeover(new(_juana, Now, Now, []), Now).Error.Code)
             .IsEqualTo(BusinessErrors.ErasedCode);
     }
 
