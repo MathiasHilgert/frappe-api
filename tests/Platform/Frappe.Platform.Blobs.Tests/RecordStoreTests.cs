@@ -3,6 +3,7 @@ using Amazon.S3;
 using Frappe.Platform.Application.Abstractions.Blobs;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Frappe.Platform.Blobs.Tests;
 
@@ -92,12 +93,26 @@ public sealed class RecordStoreTests
         await Assert.That(await ReadAsync(empty)).IsNull();
     }
 
+    [Test]
+    [Arguments("Endpoint")]
+    [Arguments("Bucket")]
+    [Arguments("AccessKey")]
+    [Arguments("SecretKey")]
+    public async Task IncompleteConfiguration_IsRefused(string setting)
+    {
+        await using var provider = Build("http://store:8333/", without: setting);
+
+        var read = () => provider.GetRequiredService<IOptions<BlobOptions>>().Value;
+
+        await Assert.That(read).Throws<OptionsValidationException>();
+    }
+
     private static Task<FakeStore> HoldingAsync(string text, HttpStatusCode refusal) =>
         FakeStore.StartAsync((asked, _) => asked.Method is "PUT" ? new(refusal) : new(HttpStatusCode.OK, text));
 
     private static async Task<bool> KeepAsync(FakeStore store)
     {
-        await using var provider = Build(store);
+        await using var provider = Build(store.Address);
         return await provider
             .GetRequiredService<IRecordStore>()
             .KeepAsync("records", Name, Text, CancellationToken.None);
@@ -105,19 +120,22 @@ public sealed class RecordStoreTests
 
     private static async Task<string?> ReadAsync(FakeStore store)
     {
-        await using var provider = Build(store);
+        await using var provider = Build(store.Address);
         return await provider.GetRequiredService<IRecordStore>().ReadAsync("records", Name, CancellationToken.None);
     }
 
-    private static ServiceProvider Build(FakeStore store)
+    private static ServiceProvider Build(string address, string? without = null)
     {
         Dictionary<string, string?> settings = new(StringComparer.Ordinal)
         {
-            [$"{BlobOptions.Section}:Endpoint"] = store.Address,
+            [$"{BlobOptions.Section}:Endpoint"] = address,
             [$"{BlobOptions.Section}:Bucket"] = "frappe",
             [$"{BlobOptions.Section}:AccessKey"] = "key",
             [$"{BlobOptions.Section}:SecretKey"] = "secret",
         };
+        if (without is not null)
+            settings[$"{BlobOptions.Section}:{without}"] = string.Empty;
+
         return new ServiceCollection()
             .AddFrappeBlobs(new ConfigurationBuilder().AddInMemoryCollection(settings).Build())
             .BuildServiceProvider();

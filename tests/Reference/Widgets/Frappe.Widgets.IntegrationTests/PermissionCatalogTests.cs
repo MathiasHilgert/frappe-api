@@ -13,7 +13,7 @@ public sealed class PermissionCatalogTests(WidgetsApp app)
 
         var names = catalog.Permissions.Select(permission => permission.Name).ToList();
 
-        await Assert.That(names).IsEquivalentTo(WidgetsClient.Permissions);
+        await Assert.That(names).IsEquivalentTo([.. WidgetsClient.Permissions, PictureUploads.Permission]);
         await Assert
             .That(catalog.Permissions)
             .Contains(
@@ -28,7 +28,7 @@ public sealed class PermissionCatalogTests(WidgetsApp app)
 
         await app.MigrateAsync(FrappeApp.RuntimeRole, services => services.AddSingleton<IPermissionCatalogSync>(sync));
 
-        await Assert.That(sync.Names).IsEquivalentTo(WidgetsClient.Permissions);
+        await Assert.That(sync.Names).IsEquivalentTo([.. WidgetsClient.Permissions, PictureUploads.Permission]);
     }
 
     private sealed class RecordingSync : IPermissionCatalogSync

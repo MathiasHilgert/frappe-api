@@ -1,6 +1,7 @@
 using Frappe.Platform.Dependencies;
 using Frappe.Platform.Modules;
 using Frappe.Platform.Persistence;
+using Frappe.Widgets.Application.Photos;
 using Frappe.Widgets.Application.Ports;
 using Frappe.Widgets.Application.Widgets.TranslateDescription;
 using Frappe.Widgets.Infrastructure.Acme;
@@ -22,6 +23,7 @@ public sealed class WidgetsModule : IModule
         ArgumentNullException.ThrowIfNull(module);
         module.AddDbContext<WidgetsDbContext>();
         module.Services.TryAddScoped<DescriptionTranslator>();
+        module.Services.TryAddScoped<PhotoKeeper>();
         module.AddGateway<ICalibrationGateway, CalibratorGateway, CalibratorOptions>(
             CalibratorOptions.Section,
             Criticality.Degradable

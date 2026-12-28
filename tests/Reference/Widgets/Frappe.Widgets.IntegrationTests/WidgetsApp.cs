@@ -1,3 +1,4 @@
+using Frappe.Media.Infrastructure;
 using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Application.Abstractions.Webhooks;
 using Frappe.Platform.Modules;
@@ -18,7 +19,9 @@ using TUnit.Core.Interfaces;
 
 namespace Frappe.Widgets.IntegrationTests;
 
-public class WidgetsApp() : FrappeApp([new WidgetsModule(), new TranslationsModule()]), IAsyncInitializer
+public class WidgetsApp()
+    : FrappeApp([new WidgetsModule(), new TranslationsModule(), new MediaModule()]),
+        IAsyncInitializer
 {
     /// <summary>The secret the fictitious provider signs its webhooks with.</summary>
     internal const string AcmeSecret = "acme-signing-secret";
@@ -37,6 +40,9 @@ public class WidgetsApp() : FrappeApp([new WidgetsModule(), new TranslationsModu
 
     /// <summary>The provider that translates.</summary>
     internal TranslatorServer Translator { get; } = new();
+
+    /// <summary>Who prepares the photos.</summary>
+    internal PictureWorker Pictures { get; } = new();
 
     /// <summary>The workshops the tests opened, and what the platform asked about them.</summary>
     internal WorkshopWatch Workshops { get; } = new();
@@ -81,6 +87,7 @@ public class WidgetsApp() : FrappeApp([new WidgetsModule(), new TranslationsModu
             .AddHttpClient(nameof(ICalibrationGateway))
             .ConfigurePrimaryHttpMessageHandler(() => new CalibratorServer.Wire(Calibrator));
         services.AddHttpClient("ITranslationProvider").ConfigurePrimaryHttpMessageHandler(() => Translator.Connect());
+        services.AddHttpClient("IPicturePreparer").ConfigurePrimaryHttpMessageHandler(() => Pictures.Connect());
         var gateway = services
             .Last(service => service.ServiceType == typeof(ICalibrationGateway))
             .ImplementationFactory!;

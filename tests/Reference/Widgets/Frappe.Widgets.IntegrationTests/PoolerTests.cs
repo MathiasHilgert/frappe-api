@@ -83,12 +83,15 @@ public sealed class PoolerTests(PoolerApp app)
     public async Task HandlerThatReadsAFeatureFlag_UsesOnlyTheConnectionItHas()
     {
         var tenant = await app.NewTenantAsync();
-        await app.SetFeatureAsync(tenant, "widgets.photo-uploads");
+        await app.SetFeatureAsync(tenant, "widgets.widget-photos");
         var widget = await app.WidgetsClientFor(tenant).AssembleAsync();
         using var client = app.HttpFor(tenant, WidgetsClient.Permissions);
 
         using var response = await client
-            .PostOnceAsync($"widgets/{widget.Value}/photo-uploads", new { contentType = "image/png", length = 10 })
+            .PutAsJsonAsync(
+                new Uri($"widgets/{widget.Value}/photo", UriKind.Relative),
+                new { pictureId = Guid.NewGuid() }
+            )
             .WaitAsync(TimeSpan.FromSeconds(10));
 
         await Assert.That(response.IsSuccessStatusCode).IsTrue();

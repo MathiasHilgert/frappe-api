@@ -11,32 +11,32 @@ public sealed class FeatureFlagTests(WidgetsApp app)
     {
         var with = await app.NewTenantAsync();
         var without = await app.NewTenantAsync();
-        await app.SetFeatureAsync(with, WidgetPhotos.Uploads.Name);
+        await app.SetFeatureAsync(with, WidgetPhotos.Feature.Name);
 
-        await Assert.That(await IsEnabledAsync(with, WidgetPhotos.Uploads)).IsTrue();
+        await Assert.That(await IsEnabledAsync(with, WidgetPhotos.Feature)).IsTrue();
         await Assert.That(await IsEnabledAsync(with, new FeatureFlag("widgets.something-else"))).IsFalse();
-        await Assert.That(await IsEnabledAsync(without, WidgetPhotos.Uploads)).IsFalse();
+        await Assert.That(await IsEnabledAsync(without, WidgetPhotos.Feature)).IsFalse();
     }
 
     [Test]
     public async Task Flag_TurnedOff_IsOff()
     {
         var tenant = await app.NewTenantAsync();
-        await app.SetFeatureAsync(tenant, WidgetPhotos.Uploads.Name, enabled: false);
+        await app.SetFeatureAsync(tenant, WidgetPhotos.Feature.Name, enabled: false);
 
-        await Assert.That(await IsEnabledAsync(tenant, WidgetPhotos.Uploads)).IsFalse();
+        await Assert.That(await IsEnabledAsync(tenant, WidgetPhotos.Feature)).IsFalse();
     }
 
     [Test]
     public async Task Flags_AreReadThroughTheCache()
     {
         var tenant = await app.NewTenantAsync();
-        await app.SetFeatureAsync(tenant, WidgetPhotos.Uploads.Name);
-        await Assert.That(await IsEnabledAsync(tenant, WidgetPhotos.Uploads)).IsTrue();
+        await app.SetFeatureAsync(tenant, WidgetPhotos.Feature.Name);
+        await Assert.That(await IsEnabledAsync(tenant, WidgetPhotos.Feature)).IsTrue();
 
-        await app.SetFeatureAsync(tenant, WidgetPhotos.Uploads.Name, enabled: false);
+        await app.SetFeatureAsync(tenant, WidgetPhotos.Feature.Name, enabled: false);
 
-        await Assert.That(await IsEnabledAsync(tenant, WidgetPhotos.Uploads)).IsTrue();
+        await Assert.That(await IsEnabledAsync(tenant, WidgetPhotos.Feature)).IsTrue();
     }
 
     [Test]
@@ -44,7 +44,7 @@ public sealed class FeatureFlagTests(WidgetsApp app)
     {
         var owner = await app.NewTenantAsync();
         var other = await app.NewTenantAsync();
-        await app.SetFeatureAsync(owner, WidgetPhotos.Uploads.Name);
+        await app.SetFeatureAsync(owner, WidgetPhotos.Feature.Name);
         var count = $"SELECT count(*) FROM platform.feature_flags WHERE tenant_id = '{owner}'";
 
         await Assert.That(await app.ScalarAsRuntimeAsync<long>(owner, count)).IsEqualTo(1);

@@ -5,23 +5,23 @@ using Frappe.Widgets.Domain.Widgets;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
-using Command = Frappe.Widgets.Application.Photos.AttachPhoto.AttachPhoto;
+using Command = Frappe.Widgets.Application.Photos.ChoosePhoto.ChoosePhoto;
 
-namespace Frappe.Widgets.Presentation.Photos.AttachPhoto;
+namespace Frappe.Widgets.Presentation.Photos.ChoosePhoto;
 
-internal sealed class AttachPhotoEndpoint : IEndpoint
+internal sealed class ChoosePhotoEndpoint : IEndpoint
 {
     public void Map(IEndpointRouteBuilder app) =>
         app.MapPut(
-            "/widgets/{widgetId}/photo/{photoId}",
+            "/widgets/{widgetId}/photo",
             async Task<Results<NoContent, ValidationProblem, ProblemHttpResult>> (
                 WidgetId widgetId,
-                PhotoId photoId,
+                ChoosePhotoRequest request,
                 ICommandHandler<Command, Result> handler,
                 CancellationToken cancellationToken
             ) =>
             {
-                var result = await handler.Handle(new Command(widgetId, photoId), cancellationToken);
+                var result = await handler.Handle(request.ToCommand(widgetId), cancellationToken);
                 return result.ToNoContent();
             }
         );

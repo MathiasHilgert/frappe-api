@@ -6,10 +6,10 @@ namespace Frappe.Widgets.Infrastructure.Persistence.Widgets;
 
 internal sealed class GetPhotoQueryService(WidgetsDbContext context) : IGetPhotoQueryService
 {
-    public Task<PhotoId?> GetAsync(WidgetId widgetId, CancellationToken cancellationToken) =>
+    public Task<PhotoResponse?> GetAsync(WidgetId widgetId, CancellationToken cancellationToken) =>
         context
             .Widgets.AsNoTracking()
-            .Where(widget => widget.Id == widgetId)
-            .Select(widget => widget.Photo)
+            .Where(widget => widget.Id == widgetId && (widget.Photo != null || widget.NextPhoto != null))
+            .Select(widget => new PhotoResponse(widget.PhotoLargeUrl, widget.PhotoSmallUrl, widget.NextPhoto != null))
             .FirstOrDefaultAsync(cancellationToken);
 }

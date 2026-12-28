@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace Frappe.Platform.Application.Abstractions.Features;
 
 /// <summary>
-/// The name of a feature a tenant can have on or off: <c>widgets.photo-uploads</c>. A module declares each of its
+/// The name of a feature a tenant can have on or off: <c>widgets.widget-photos</c>. A module declares each of its
 /// flags once, as a constant of the code that asks for it.
 /// </summary>
 public sealed partial record FeatureFlag
@@ -14,7 +14,7 @@ public sealed partial record FeatureFlag
         if (!Grammar().IsMatch(name))
         {
             throw new ArgumentException(
-                $"The flag '{name}' must be its module and a kebab-case feature: 'widgets.photo-uploads'.",
+                $"The flag '{name}' must be its module and a kebab-case feature: 'widgets.widget-photos'.",
                 nameof(name)
             );
         }

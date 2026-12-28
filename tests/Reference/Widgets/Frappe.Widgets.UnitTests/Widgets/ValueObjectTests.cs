@@ -93,31 +93,6 @@ public sealed class ValueObjectTests
 
     [Test]
     [Arguments(1, true)]
-    [Arguments(PhotoFormat.MaxLength, true)]
-    [Arguments(0, false)]
-    [Arguments(PhotoFormat.MaxLength + 1, false)]
-    public async Task PhotoFormat_IsValidWithinItsLength(long length, bool valid)
-    {
-        var result = PhotoFormat.Create("image/png", length);
-
-        await Assert.That(result.IsSuccess).IsEqualTo(valid);
-        if (!valid)
-            await Assert.That(result.Error.Code).IsEqualTo(PhotoFormat.LengthOutOfRangeCode);
-    }
-
-    [Test]
-    [Arguments(null)]
-    [Arguments("image/gif")]
-    [Arguments("IMAGE/PNG")]
-    public async Task PhotoFormat_OfAnotherType_ReturnsUnsupportedType(string? contentType)
-    {
-        var result = PhotoFormat.Create(contentType, 1);
-
-        await Assert.That(result.Error.Code).IsEqualTo(PhotoFormat.UnsupportedTypeCode);
-    }
-
-    [Test]
-    [Arguments(1, true)]
     [Arguments(LedgerKind.MaxLength, true)]
     [Arguments(0, false)]
     [Arguments(LedgerKind.MaxLength + 1, false)]
