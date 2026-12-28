@@ -112,7 +112,7 @@ internal static class BusinessSteps
         var life = state switch
         {
             "closing" => "closed_at = now(), closes_on = now() + interval '30 days'",
-            "suspended" => "suspended_at = now()",
+            "suspended" => "suspended_at = now(), suspension_reason = 'review'",
             "archived" => "closed_at = now(), closes_on = now(), archived_at = now()",
             _ =>
                 "closed_at = now(), closes_on = now(), archived_at = now(), erased_at = now(), primary_owner_id = NULL",

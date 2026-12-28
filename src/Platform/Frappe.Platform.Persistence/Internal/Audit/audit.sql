@@ -52,8 +52,17 @@ CREATE TABLE IF NOT EXISTS platform.audit_targets (
 
 -- What may be emptied of a thing, proved like a name: the digest of its name and its fields goes on saying what they were.
 -- What was written before has none, and the seal covers its text.
-ALTER TABLE platform.audit_targets ADD COLUMN IF NOT EXISTS content_salt bytea NULL;
-ALTER TABLE platform.audit_targets ADD COLUMN IF NOT EXISTS content_proof bytea NULL;
+-- Asked for first: ADD COLUMN IF NOT EXISTS stops everybody who reads or writes the table, and looks afterwards.
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT FROM pg_attribute
+        WHERE attrelid = 'platform.audit_targets'::regclass AND attname = 'content_proof' AND NOT attisdropped
+    ) THEN
+        ALTER TABLE platform.audit_targets ADD COLUMN content_salt bytea NULL, ADD COLUMN content_proof bytea NULL;
+    END IF;
+END;
+$$;
 
 -- Where it was done from. Each part is over before the entry is, so it is apart and points to it with no foreign key.
 CREATE TABLE IF NOT EXISTS platform.audit_origins (

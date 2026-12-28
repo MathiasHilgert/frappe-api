@@ -54,6 +54,8 @@ internal sealed class OwnerInvitation
         ExpiresAt = now + Lasts;
     }
 
+    internal void CutShort(DateTimeOffset now) => ExpiresAt = now;
+
     internal void Refuse(DateTimeOffset now) => RefusedAt = now;
 
     internal void End(DateTimeOffset now) => EndedAt = now;

@@ -59,6 +59,10 @@ hold the last time. Two things may be missing and break nothing:
   explains nothing of what they did later, and one written down in the database explains nothing at all. `verify-audit` says whose
   data was missing for that: each of them is in `show-platform-audit`. An erasure of before they were signed is told as
   `emptied`: run `erase-from-audit` for that person again.
+- **What a business wrote, when it was erased.** Its entries stay, with who did what and when by their ids. The names of
+  things, what changed and their reasons go. Who of the platform came in and why stays, so a reason names nobody. The seal of
+  each one was made of a proof of that text and not of the text, so it holds without it. An entry of before those proofs keeps
+  its text.
 
 `verify-audit` ends well when it could look, whatever it found: what it says is `isWhole`, in its last line. For a script,
 `... | tail -1 | jq --exit-status .isWhole`. It tells twenty things of each seal at most, and says when there are more.
@@ -126,6 +130,7 @@ They run in the Jobs host ([how](../recipes/add-an-operator-command.md)). Every 
 | Tell whether it is what was sealed | `verify-audit`, with `--from 1` for all of it |
 | Seal again after a backup is restored | `start-audit-again` |
 | Empty it of what is personal of somebody | `erase-from-audit --actor-type person --actor-id <id>` |
+| Empty it of a whole business | Nothing: [`erase-business`](support.md) leads to it, within ten minutes |
 
 - The two that show take `--from`, `--to`, `--actor-type`, `--actor-id`, `--target-type`, `--target-id`, `--action`, `--kind`
   (`change`, `read`, `denied`, `session`), `--result` (`success`, `failure`, `denied`), `--operation` and `--limit`. Each

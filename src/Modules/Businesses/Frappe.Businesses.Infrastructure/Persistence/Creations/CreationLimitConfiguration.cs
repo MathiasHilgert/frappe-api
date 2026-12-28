@@ -11,6 +11,7 @@ internal sealed class CreationLimitConfiguration : IEntityTypeConfiguration<Crea
     {
         builder.ToTable("creation_limits");
         builder.IsGlobal(GlobalAccess.Private);
-        builder.HasKey(limit => limit.PersonId);
+        builder.HasKey(limit => limit.Id);
+        builder.Property(limit => limit.Id).HasColumnName("person_id");
     }
 }

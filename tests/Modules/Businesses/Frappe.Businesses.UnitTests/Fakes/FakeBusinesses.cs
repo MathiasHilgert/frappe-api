@@ -23,6 +23,22 @@ internal sealed class FakeBusinesses : IBusinessRepository, IProfileRepository, 
 
     void IBusinessRepository.Keep(OwnershipTransfer transfer) => Transfers.Add(transfer);
 
+    Task<OwnershipTransfer?> IBusinessRepository.FindTransferAsync(
+        BusinessId id,
+        PersonId from,
+        DateTimeOffset since,
+        DateTimeOffset until,
+        CancellationToken cancellationToken
+    ) => throw new NotSupportedException("It is asked to the database.");
+
+    Task<IReadOnlyList<BusinessId>> IBusinessRepository.ListOfAsync(
+        PersonId primaryOwner,
+        CancellationToken cancellationToken
+    ) => throw new NotSupportedException("It is asked to the database.");
+
+    Task IBusinessRepository.ForgetAsync(BusinessId id, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("It is asked to the database.");
+
     void IProfileRepository.Add(Profile profile) => Profiles.Add(profile);
 
     Task<Business?> IBusinessRepository.HoldAsync(BusinessId id, CancellationToken cancellationToken) =>

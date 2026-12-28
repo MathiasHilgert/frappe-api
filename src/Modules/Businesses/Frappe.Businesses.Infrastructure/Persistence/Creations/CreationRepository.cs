@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Frappe.Businesses.Infrastructure.Persistence.Creations;
 
-internal sealed class CreationRepository(BusinessesDbContext context) : ICreationRepository
+internal sealed class CreationRepository(BusinessesDbContext context, TimeProvider time) : ICreationRepository
 {
     public async ValueTask<Result<Guid>> FindOrNewAsync(
         PersonId person,
@@ -39,10 +39,13 @@ internal sealed class CreationRepository(BusinessesDbContext context) : ICreatio
     public async Task<int> HoldAsync(PersonId person, CancellationToken cancellationToken)
     {
         // An update that changes nothing holds the row as any other does, also the first time, when it has to be written.
+        var now = time.GetUtcNow();
         var limits = await context
             .Database.SqlQuery<int>(
                 $"""
-                INSERT INTO businesses.creation_limits (person_id) VALUES ({person.Value})
+                INSERT INTO businesses.creation_limits
+                    (person_id, version, created_at, created_by, modified_at, modified_by)
+                VALUES ({person.Value}, 1, {now}, 'system', {now}, 'system')
                 ON CONFLICT (person_id) DO UPDATE SET person_id = EXCLUDED.person_id
                 RETURNING coalesce(raised_to, {CreationLimit.Default}) AS "Value"
                 """
@@ -75,6 +78,13 @@ internal sealed class CreationRepository(BusinessesDbContext context) : ICreatio
     }
 
     public void Keep(CreationRequest request) => context.CreationRequests.Add(request);
+
+    // The row is held and read again: the first statement writes it when nobody had looked at it before.
+    public async Task<CreationLimit> HoldLimitAsync(PersonId person, CancellationToken cancellationToken)
+    {
+        await HoldAsync(person, cancellationToken);
+        return await context.CreationLimits.SingleAsync(limit => limit.Id == person, cancellationToken);
+    }
 
     private sealed class Row
     {

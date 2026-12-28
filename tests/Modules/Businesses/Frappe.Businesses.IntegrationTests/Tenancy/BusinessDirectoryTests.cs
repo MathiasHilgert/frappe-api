@@ -22,7 +22,7 @@ public sealed class BusinessDirectoryTests(BusinessesApp app)
             await app.BringToAsync(business.Value, state);
 
         await Assert.That(await directory.IsActiveAsync(business, CancellationToken.None)).IsEqualTo(isActive);
-        await Assert.That(await directory.ExistsAsync(business, CancellationToken.None)).IsEqualTo(isKept);
+        await Assert.That(await directory.ExistsAsync(business, CancellationToken.None)).IsTrue();
         await Assert.That((await EveryAsync(directory.ListActiveAsync)).Contains(business)).IsEqualTo(isActive);
         await Assert.That((await EveryAsync(directory.ListKeptAsync)).Contains(business)).IsEqualTo(isKept);
     }

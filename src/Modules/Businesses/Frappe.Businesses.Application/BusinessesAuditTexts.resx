@@ -207,4 +207,37 @@
   <data name="field.business.transfer_offer_expires_at" xml:space="preserve">
     <value>Offer expires on</value>
   </data>
+  <data name="action.suspend_business" xml:space="preserve">
+    <value>Suspend a business</value>
+  </data>
+  <data name="action.reinstate_business" xml:space="preserve">
+    <value>Lift the suspension of a business</value>
+  </data>
+  <data name="action.recover_business" xml:space="preserve">
+    <value>Bring back an archived business</value>
+  </data>
+  <data name="action.erase_business" xml:space="preserve">
+    <value>Erase a business</value>
+  </data>
+  <data name="action.show_business" xml:space="preserve">
+    <value>Look at a business from support</value>
+  </data>
+  <data name="action.undo_takeover" xml:space="preserve">
+    <value>Undo what was done with a stolen account</value>
+  </data>
+  <data name="action.raise_creation_limit" xml:space="preserve">
+    <value>Raise how many businesses somebody may have</value>
+  </data>
+  <data name="action.cut_short_what_waits" xml:space="preserve">
+    <value>End what waits for an answer, after an account was given back</value>
+  </data>
+  <data name="field.business.suspension_reason" xml:space="preserve">
+    <value>Reason of the suspension</value>
+  </data>
+  <data name="resource.creation_limit" xml:space="preserve">
+    <value>How many businesses somebody may have</value>
+  </data>
+  <data name="field.creation_limit.raised_to" xml:space="preserve">
+    <value>Raised to</value>
+  </data>
 </root>

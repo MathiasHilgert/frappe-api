@@ -21,6 +21,9 @@
   <data name="BodyOfWhoeverDid" xml:space="preserve">
     <value>Lo volviste a abrir. Todo está como antes, salvo las invitaciones y el traspaso que esperaban respuesta: se cancelaron.</value>
   </data>
+  <data name="BodyOfSupport" xml:space="preserve">
+    <value>Soporte lo recuperó. Todo está como antes de cerrarse, salvo las invitaciones y el traspaso que esperaban respuesta: se cancelaron.</value>
+  </data>
   <data name="Button" xml:space="preserve">
     <value>Ver el negocio</value>
   </data>

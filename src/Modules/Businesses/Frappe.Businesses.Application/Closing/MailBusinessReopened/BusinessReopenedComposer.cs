@@ -16,12 +16,16 @@ internal sealed class BusinessReopenedComposer(OwnerMails mails, IConsoleLinks c
         CancellationToken cancellationToken
     )
     {
-        var found = await mails.ToAsync(new(notification.PersonId), new(notification.ReopenedBy), cancellationToken);
+        var found = await mails.ToAsync(
+            new(notification.PersonId),
+            new(notification.ReopenedBy ?? notification.PersonId),
+            cancellationToken
+        );
         if (found.IsFailure)
             return found.Error;
 
         return found.Value is { } mail && mail.Business.Life.State is BusinessState.Open
-            ? BusinessReopenedMail.Write(mail, console.Business(caller.Business()))
+            ? BusinessReopenedMail.Write(mail, notification.ReopenedBy is null, console.Business(caller.Business()))
             : Result.Of<Notification?>(null);
     }
 }

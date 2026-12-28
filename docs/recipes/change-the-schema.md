@@ -79,6 +79,16 @@ business: any other table that needs one is of that business, behind row-level s
   through every business, by pages of ids, with `ITenantDirectory`.
 - The language of a business is the one thing of these tables that is cached. It says nothing of a person.
 
+### When a business is erased
+
+The platform deletes every row that carries its tenant, in the tables of every module: a new one needs nothing. It goes by the
+model, children first, and `show-business` says which module still keeps something. Three things are of the module:
+
+- A global table that names a business: the module Businesses forgets its own in `IBusinessRepository.ForgetAsync`.
+- What is kept anywhere else, such as a file. The module says so with `AddTenantPart("name")`, a job of its own asks
+  `ITenantErasures` which tenants are due, and it answers once nothing is left. Copy `EraseTenants`, in `src/Modules/Audit`.
+- What arrives late is deleted three days after, when every part does it again.
+
 ## What the audit will keep of it
 
 Every aggregate the application writes is audited by itself. What is written of a field comes from its type, and the list

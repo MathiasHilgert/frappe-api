@@ -4,7 +4,9 @@ frappe.audit.seal.broken.v1
 frappe.audit.trail.inspected.v1
 frappe.businesses._internal.business.due
 frappe.businesses._internal.notification.business_closed
+frappe.businesses._internal.notification.business_reinstated
 frappe.businesses._internal.notification.business_reopened
+frappe.businesses._internal.notification.business_suspended
 frappe.businesses._internal.notification.closing_soon
 frappe.businesses._internal.notification.invitation_accepted
 frappe.businesses._internal.notification.invitation_declined
@@ -14,12 +16,16 @@ frappe.businesses._internal.notification.owner_removed
 frappe.businesses._internal.notification.ownership_transfer_declined
 frappe.businesses._internal.notification.ownership_transfer_offered
 frappe.businesses._internal.notification.ownership_transferred
+frappe.businesses._internal.notification.takeover_undone
 frappe.businesses.business.archived.v1
 frappe.businesses.business.closed.v1
 frappe.businesses.business.created.v1
+frappe.businesses.business.erased.v1
 frappe.businesses.business.ownership_transferred.v1
 frappe.businesses.business.profile_changed.v1
+frappe.businesses.business.reinstated.v1
 frappe.businesses.business.reopened.v1
+frappe.businesses.business.suspended.v1
 frappe.businesses.owner.added.v1
 frappe.businesses.owner.invited.v1
 frappe.businesses.owner.removed.v1

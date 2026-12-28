@@ -166,6 +166,26 @@
       ]
     }
   },
+  "frappe.businesses.business.erased.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "businessId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "erasedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "businessId",
+        "erasedAt"
+      ]
+    }
+  },
   "frappe.businesses.business.ownership_transferred.v1": {
     "kind": "event",
     "schema": {
@@ -216,6 +236,26 @@
       ]
     }
   },
+  "frappe.businesses.business.reinstated.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "businessId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "reinstatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "businessId",
+        "reinstatedAt"
+      ]
+    }
+  },
   "frappe.businesses.business.reopened.v1": {
     "kind": "event",
     "schema": {
@@ -233,6 +273,26 @@
       "required": [
         "businessId",
         "reopenedAt"
+      ]
+    }
+  },
+  "frappe.businesses.business.suspended.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "businessId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "suspendedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "businessId",
+        "suspendedAt"
       ]
     }
   },

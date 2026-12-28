@@ -10,6 +10,26 @@ internal interface IBusinessRepository
     void Keep(OwnershipTransfer transfer);
 
     /// <summary>
+    /// The last time that person handed the business over between two moments, unless it was undone already.
+    /// </summary>
+    Task<OwnershipTransfer?> FindTransferAsync(
+        BusinessId id,
+        PersonId from,
+        DateTimeOffset since,
+        DateTimeOffset until,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>The businesses that person is the primary owner of, always in the same order.</summary>
+    Task<IReadOnlyList<BusinessId>> ListOfAsync(PersonId primaryOwner, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Deletes what is kept next to a business that is erased, out of the reach of the platform because no tenant guards it:
+    /// its card, who handed it over and which request created it.
+    /// </summary>
+    Task ForgetAsync(BusinessId id, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Holds the business until the work ends, and then reads it with its owners and invitations: whoever changes who
     /// commands takes turns, and the second one sees what the first one did.
     /// </summary>

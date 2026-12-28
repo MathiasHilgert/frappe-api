@@ -8,6 +8,9 @@ internal interface IConsoleLinks
     /// <summary>The address somebody writes to when something was not them.</summary>
     string Support { get; }
 
+    /// <summary>What a button opens to write to that address.</summary>
+    Uri WriteToSupport { get; }
+
     /// <summary>
     /// The page of an invitation. Its token goes after the <c>#</c>, which a browser sends to no server.
     /// </summary>

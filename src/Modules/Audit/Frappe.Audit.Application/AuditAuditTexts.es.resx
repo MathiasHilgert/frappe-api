@@ -15,6 +15,9 @@
   <data name="action.erase_actor" xml:space="preserve">
     <value>Borrar de la auditoría los datos personales de alguien</value>
   </data>
+  <data name="action.erase_tenants" xml:space="preserve">
+    <value>Vaciar la auditoría de lo que se borró</value>
+  </data>
   <data name="action.finish_erasure" xml:space="preserve">
     <value>Decir que alguien se borró de la auditoría</value>
   </data>
