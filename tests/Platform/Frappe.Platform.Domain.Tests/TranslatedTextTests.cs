@@ -5,6 +5,7 @@ public sealed class TranslatedTextTests
     private static readonly Locale Spanish = Locale.Create("es").Value;
     private static readonly Locale English = Locale.Create("en").Value;
     private static readonly Locale Portuguese = Locale.Create("pt").Value;
+    private static readonly Locale French = Locale.Create("fr").Value;
 
     [Test]
     [Arguments("es", "Entrada")]
@@ -225,6 +226,58 @@ public sealed class TranslatedTextTests
     }
 
     [Test]
+    public async Task LanguageTurnedOff_ReadsTheOriginal_AndIsAskedOfNoMachine()
+    {
+        var text = Off(ByMachine(Write("Entrada"), English, "Starter"), English, Portuguese);
+
+        await Assert.That(text.For(Locale.Create("en-GB").Value)).IsEqualTo("Entrada");
+        await Assert.That(text.LanguageFor(English)).IsEqualTo(Spanish);
+        await Assert.That(text.MissingFrom([English, Portuguese, French])).IsEquivalentTo([French]);
+        await Assert.That(text.Accept(Portuguese, "Entrada PT", text.Fingerprint)).IsEqualTo(text);
+        await Assert.That(text.AcceptAsked(Portuguese, "Entrada PT", text.Fingerprint)).IsEqualTo(text);
+    }
+
+    [Test]
+    public async Task RegionTurnedOff_ReadsTheMoreGeneralLanguage()
+    {
+        var brazil = Locale.Create("pt-BR").Value;
+        var text = ByMachine(ByMachine(Write("Entrada"), Portuguese, "Entrada PT"), brazil, "Entrada BR");
+
+        await Assert.That(Off(text, brazil).For(brazil)).IsEqualTo("Entrada PT");
+    }
+
+    [Test]
+    public async Task LanguageTurnedOnAgain_ReadsWhatItAlreadyHad()
+    {
+        var text = Write("Entrada").TranslateByHand(English, Text("First course")).Value;
+
+        await Assert.That(Off(Off(text, English))).IsEqualTo(text);
+    }
+
+    [Test]
+    public async Task LanguageTurnedOff_StaysSo_WhenTheTextIsAnother()
+    {
+        var before = Off(Write("Entrada"), English);
+
+        var after = Write("Entrada fría").Keeping(before);
+        var written = TranslatedText.Write(English, Text("Starter"), TranslationMode.Automatic).Keeping(before);
+
+        await Assert.That(after.TurnedOff).IsEquivalentTo([English]);
+        // It is written in that language now: there is nothing to turn off.
+        await Assert.That(written.TurnedOff).IsEmpty();
+    }
+
+    [Test]
+    public async Task LanguageTurnedOff_TakesNoTranslation_AndTheOneOfTheTextIsNotTurnedOff()
+    {
+        var byHand = Off(Write("Entrada"), English).TranslateByHand(English, Text("Starter"));
+        var itsOwn = Write("Entrada").TurningOff([Spanish]);
+
+        await Assert.That(byHand.Error.Code).IsEqualTo(TranslatedText.TurnedOffCode);
+        await Assert.That(itsOwn.Error.Code).IsEqualTo(TranslatedText.SameLanguageCode);
+    }
+
+    [Test]
     public async Task Fingerprint_NeverChanges_BecauseItIsStored()
     {
         await Assert.That(Write("Entrada").Fingerprint).IsEqualTo("2e97c6d92ba9c208");
@@ -243,6 +296,7 @@ public sealed class TranslatedTextTests
             ByMachine(one, English, "First course"),
             one.TranslateByHand(English, Text("Starter")).Value,
             one.Without(English),
+            Off(one, English),
         ];
 
         await Assert.That(one).IsEqualTo(same);
@@ -256,6 +310,9 @@ public sealed class TranslatedTextTests
 
     private static TranslatedText ByMachine(TranslatedText text, Locale to, string translation) =>
         text.Accept(to, translation, text.Fingerprint);
+
+    private static TranslatedText Off(TranslatedText text, params Locale[] languages) =>
+        text.TurningOff(languages).Value;
 
     private static TranslatableText Text(string value) => TranslatableText.Create(value).Value;
 }

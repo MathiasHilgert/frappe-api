@@ -33,6 +33,21 @@ public sealed class TranslatedTextConverterTests
         await Assert.That(Converter.ConvertFromProvider(stored)).IsEqualTo(text);
     }
 
+    /// <summary>A text with none says nothing of it, so the ones saved before are the same.</summary>
+    [Test]
+    public async Task LanguagesTurnedOff_AreStoredInOrder()
+    {
+        const string stored =
+            """{"language":"es","original":"Entrada","mode":"automatic","translations":{},"turnedOff":["fr","pt-BR"]}""";
+        var text = TranslatedText
+            .Write(Tag("es"), Written("Entrada"), TranslationMode.Automatic)
+            .TurningOff([Tag("pt-BR"), Tag("fr")])
+            .Value;
+
+        await Assert.That(Converter.ConvertToProvider(text)).IsEqualTo(stored);
+        await Assert.That(Converter.ConvertFromProvider(stored)).IsEqualTo(text);
+    }
+
     private static TranslatedText Text()
     {
         var text = TranslatedText.Write(Tag("es"), Written("Entrada"), TranslationMode.Automatic);
