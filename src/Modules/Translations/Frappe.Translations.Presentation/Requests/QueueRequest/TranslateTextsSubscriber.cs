@@ -23,13 +23,13 @@ internal sealed class TranslateTextsSubscriber(ICommandHandler<Command, Result> 
         if (subject.IsFailure)
             return subject.Error;
 
-        var batch = Requested.Batch(asked.SourceLanguage, asked.Texts, settings.Limits);
-        if (batch.IsFailure)
-            return batch.Error;
-
         var languages = Requested.Languages(asked.TargetLanguages);
         if (languages.IsFailure)
             return languages.Error;
+
+        var batch = Requested.Batch(asked.SourceLanguage, languages.Value, asked.Texts, settings.Limits);
+        if (batch.IsFailure)
+            return batch.Error;
 
         return await handler.Handle(
             new(subject.Value, new(asked.RequestId), new(asked.Revision), batch.Value, languages.Value),

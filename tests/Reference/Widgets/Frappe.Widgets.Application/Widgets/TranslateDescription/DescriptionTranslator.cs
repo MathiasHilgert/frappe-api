@@ -34,7 +34,7 @@ internal sealed class DescriptionTranslator(ITranslationsFacade translations, IM
             missing = text.MissingFrom(languages.Value.Select(tag => Locale.Create(tag).Value));
         }
 
-        // With no language it withdraws what may still wait, so that nobody pays for it.
+        // With no language it withdraws what may still wait, so that nobody pays for it, and says no text again.
         if (missing.Count == 0 && before?.Mode != TranslationMode.Automatic)
             return;
 
@@ -45,7 +45,7 @@ internal sealed class DescriptionTranslator(ITranslationsFacade translations, IM
                 widget.Version,
                 text.Language.Value,
                 [.. missing.Select(language => language.Value)],
-                [new DescriptionInContext(text, widget.Name).ToTranslate()]
+                missing.Count == 0 ? [] : [new DescriptionInContext(text, widget.Name).ToTranslate()]
             )
         );
     }

@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Frappe.Businesses.Infrastructure.Persistence.Types;
+using Frappe.Businesses.Infrastructure.Tenancy;
 using Frappe.Platform.Testing;
 
 namespace Frappe.Businesses.IntegrationTests.Types;
@@ -76,6 +78,22 @@ public sealed class ListBusinessTypesTests(BusinessesApp app)
                 .That(languages.Except(type.Description.Keys, StringComparer.Ordinal))
                 .IsEmpty()
                 .Because(type.Code);
+        }
+    }
+
+    /// <summary>What the translator is told of a text, in the language the text is written in.</summary>
+    [Test]
+    public async Task ContextOfATranslation_IsSaid_InTheLanguagesOfThePlatform()
+    {
+        string[] languages = ["de", "en", "es", "fr", "it", "pt"];
+        await using var file = typeof(OwnerAuthorizer).Assembly.GetManifestResourceStream("text-context.json")!;
+        using var said = await JsonDocument.ParseAsync(file);
+
+        await Assert.That(said.RootElement.EnumerateObject().Count()).IsEqualTo(3);
+        foreach (var text in said.RootElement.EnumerateObject())
+        {
+            var written = text.Value.EnumerateObject().Select(language => language.Name);
+            await Assert.That(languages.Except(written, StringComparer.Ordinal)).IsEmpty().Because(text.Name);
         }
     }
 

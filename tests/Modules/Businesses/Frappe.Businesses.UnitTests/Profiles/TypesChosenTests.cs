@@ -41,13 +41,13 @@ public sealed class TypesChosenTests
     [Test]
     public async Task TypesNobodyOffers_AreToldEachByItsField()
     {
-        var error = ProfileErrors.UnknownTypes(BusinessBuilder.Types("spaceship", "bar", "submarine"), code =>
-            code.Value is "bar"
-        );
+        var chosen = BusinessBuilder.Types("spaceship", "bar", "submarine");
+
+        var error = ProfileErrors.UnknownTypes(chosen.Main, chosen.Others, code => code.Value is "bar");
 
         await Assert
             .That(error!.FieldErrors.Select(field => field.Field))
             .IsEquivalentTo(["mainType", "otherTypes[1]"]);
-        await Assert.That(ProfileErrors.UnknownTypes(BusinessBuilder.Types("bar"), _ => true)).IsNull();
+        await Assert.That(ProfileErrors.UnknownTypes(chosen.Main, chosen.Others, _ => true)).IsNull();
     }
 }

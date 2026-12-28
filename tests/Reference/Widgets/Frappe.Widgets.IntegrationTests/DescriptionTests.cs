@@ -90,6 +90,23 @@ public sealed class DescriptionTests(WidgetsApp app)
         await Assert.That(await LabelAsync(client, id, "en")).IsEqualTo("Entrada");
     }
 
+    /// <summary>Whoever speaks the French of Canada is shown the general one.</summary>
+    [Test]
+    [Arguments("tlh")]
+    [Arguments("fr-CA")]
+    public async Task TranslationNobodyWouldRead_IsRefused(string language)
+    {
+        var (client, id) = await DescribedAsync("Entrada");
+        using var _ = client;
+
+        using var refused = await client.WriteTranslationAsync(id, language, "Entrée");
+
+        await Assert.That(refused.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert
+            .That(await ErrorsAsync(refused))
+            .IsEquivalentTo([$"language={WidgetErrors.LanguageNobodyReadsCode}"]);
+    }
+
     [Test]
     public async Task Description_WithEverythingWrong_IsRefusedFieldByField()
     {

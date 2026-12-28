@@ -29,11 +29,11 @@ internal sealed record Website : IValueObject<string>
 
     /// <summary>
     /// A name with a dot, over the web. What is written before an <c>@</c> looks like the site and is not where it goes,
-    /// and what nobody sees hides where that is.
+    /// what nobody sees hides where that is, and no address has quotes or angles: they end the link of a page.
     /// </summary>
     private static bool IsOfASite(string address) =>
         WrittenText.IsAddress(address)
-        && !address.Contains('\\', StringComparison.Ordinal)
+        && !address.AsSpan().ContainsAny("\\\"<>")
         && Uri.TryCreate(address, UriKind.Absolute, out var uri)
         && uri.Scheme is "https" or "http"
         && uri.UserInfo.Length == 0

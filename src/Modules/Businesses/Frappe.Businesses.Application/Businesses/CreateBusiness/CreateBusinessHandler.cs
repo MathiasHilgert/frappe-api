@@ -1,4 +1,5 @@
 using Frappe.Businesses.Application.Ports;
+using Frappe.Businesses.Application.Profiles;
 using Frappe.Businesses.Application.Types;
 using Frappe.Businesses.Domain.Businesses;
 using Frappe.Businesses.Domain.Creations;
@@ -22,6 +23,7 @@ internal sealed class CreateBusinessHandler(
     IBusinessReader reader,
     BusinessTypeCatalogue catalogue,
     BusinessPresenter presenter,
+    ProfileTranslator translator,
     IKnownLanguages languages,
     ICurrentLocale current,
     ICurrentPrincipal caller,
@@ -48,7 +50,12 @@ internal sealed class CreateBusinessHandler(
 
         var offered = await catalogue.OfferedAsync(cancellationToken);
         var names = offered.ToDictionary(type => type.Code, type => type.Name, StringComparer.Ordinal);
-        if (ProfileErrors.UnknownTypes(command.Types, code => names.ContainsKey(code.Value)) is { } unknown)
+        if (
+            ProfileErrors.UnknownTypes(command.Types.Main, command.Types.Others, code =>
+                names.ContainsKey(code.Value)
+            ) is
+            { } unknown
+        )
             return unknown;
 
         if (before.PrimaryOf >= limit)
@@ -63,6 +70,7 @@ internal sealed class CreateBusinessHandler(
         businesses.Add(business);
         profiles.Add(profile);
         creations.Keep(new(person, key.Value, key.RequestHash, id, now));
+        await translator.AskAsync(profile, ProfileTexts.None, cancellationToken);
 
         return presenter.PresentNew(business, profile, code => names[code.Value]);
     }

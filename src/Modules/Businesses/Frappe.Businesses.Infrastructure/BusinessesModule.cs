@@ -1,11 +1,13 @@
 using Frappe.Businesses.Application.Businesses;
 using Frappe.Businesses.Application.Ports;
+using Frappe.Businesses.Application.Profiles;
 using Frappe.Businesses.Application.Types;
 using Frappe.Businesses.Infrastructure.Persistence;
 using Frappe.Businesses.Infrastructure.Persistence.Businesses;
 using Frappe.Businesses.Infrastructure.Persistence.Creations;
 using Frappe.Businesses.Infrastructure.Persistence.Types;
 using Frappe.Businesses.Infrastructure.Tenancy;
+using Frappe.Businesses.Infrastructure.Translations;
 using Frappe.Platform.Modules;
 using Frappe.Platform.Persistence;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -28,5 +30,7 @@ public sealed class BusinessesModule : IModule
         module.Services.TryAddScoped<IBusinessTypes, BusinessTypes>();
         module.Services.TryAddScoped<BusinessTypeCatalogue>();
         module.Services.TryAddScoped<BusinessPresenter>();
+        module.Services.TryAddScoped<ProfileTranslator>();
+        module.Services.TryAddSingleton<ITextContext, TextContext>();
     }
 }

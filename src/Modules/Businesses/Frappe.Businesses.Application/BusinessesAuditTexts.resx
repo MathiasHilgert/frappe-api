@@ -18,14 +18,32 @@
   <data name="action.delete_old_creation_requests" xml:space="preserve">
     <value>Forget old requests to create a business</value>
   </data>
+  <data name="action.delete_profile_translation" xml:space="preserve">
+    <value>Delete a translation of the profile</value>
+  </data>
+  <data name="action.edit_profile" xml:space="preserve">
+    <value>Change the profile of a business</value>
+  </data>
   <data name="action.get_business" xml:space="preserve">
     <value>See a business</value>
+  </data>
+  <data name="action.get_profile_text" xml:space="preserve">
+    <value>See a text of the profile and its translations</value>
+  </data>
+  <data name="action.keep_profile_translations" xml:space="preserve">
+    <value>Keep the translations of the profile</value>
   </data>
   <data name="action.list_business_types" xml:space="preserve">
     <value>See the types of business</value>
   </data>
   <data name="action.list_businesses" xml:space="preserve">
     <value>See their businesses</value>
+  </data>
+  <data name="action.turn_off_languages" xml:space="preserve">
+    <value>Choose the languages a text is not translated to</value>
+  </data>
+  <data name="action.write_profile_translation" xml:space="preserve">
+    <value>Write a translation of the profile</value>
   </data>
   <data name="field.business.archived_at" xml:space="preserve">
     <value>Archived on</value>

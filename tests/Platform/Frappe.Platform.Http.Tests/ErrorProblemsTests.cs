@@ -43,6 +43,20 @@ public sealed class ErrorProblemsTests
         await Assert.That(problem.Extensions.ContainsKey(ErrorProblems.ErrorsMember)).IsFalse();
     }
 
+    /// <summary>A handler may find more than a request may tell.</summary>
+    [Test]
+    public async Task Problem_TellsAsManyMistakesAsAPersonCorrects()
+    {
+        var error = Error.Validation([
+            .. Enumerable.Range(0, 500).Select(index => new FieldError($"codes[{index}]", Code, "It is not one.")),
+        ]);
+
+        var told = (FieldProblem[])error.ToProblem().Extensions[ErrorProblems.ErrorsMember]!;
+
+        await Assert.That(told).Count().IsEqualTo(RequestValidator.MaxErrors);
+        await Assert.That(told[^1].Field).IsEqualTo("codes[99]");
+    }
+
     [Test]
     [Arguments(400)]
     [Arguments(401)]

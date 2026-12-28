@@ -74,6 +74,33 @@ public sealed class UnreadableRequestTests(WidgetsApp app)
     }
 
     [Test]
+    [Arguments("application/json; charset=\"utf-8\"", HttpStatusCode.Created)]
+    [Arguments("application/json; charset=UTF8", HttpStatusCode.Created)]
+    [Arguments("application/json; charset=utf-8", HttpStatusCode.Created)]
+    [Arguments("application/json; charset=iso-8859-1", HttpStatusCode.Created)]
+    [Arguments("application/json; charset=nope", HttpStatusCode.UnsupportedMediaType)]
+    [Arguments("application/json; charset=utf-7", HttpStatusCode.UnsupportedMediaType)]
+    [Arguments("application/json; charset=", HttpStatusCode.UnsupportedMediaType)]
+    public async Task Body_InAnAlphabetThePlatformDoesNotKnow_IsNoMistakeOfTheServer(string type, HttpStatusCode status)
+    {
+        using var client = app.HttpFor(await app.NewTenantAsync(), WidgetsClient.Permissions);
+        using HttpRequestMessage request = new(HttpMethod.Post, new Uri("widgets", UriKind.Relative))
+        {
+            Content = new ByteArrayContent(Encoding.UTF8.GetBytes(Valid)),
+        };
+        request.Content.Headers.TryAddWithoutValidation("Content-Type", type);
+        request.Headers.Add("Idempotency-Key", "key-1");
+
+        using var response = await client.SendAsync(request);
+
+        await Assert.That(response.StatusCode).IsEqualTo(status);
+        if (status is HttpStatusCode.UnsupportedMediaType)
+            await Assert
+                .That(await response.Content.ReadAsStringAsync())
+                .Contains("platform.request.unsupported_media_type");
+    }
+
+    [Test]
     public async Task RouteValue_ThatIsNotAnId_Answers400()
     {
         using var client = app.HttpFor(await app.NewTenantAsync(), WidgetsClient.Permissions);

@@ -28,6 +28,7 @@ internal static class ApiDescription
                 options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1;
                 options.ShouldInclude = description =>
                     description.RelativePath?.StartsWith(prefix, StringComparison.Ordinal) == true;
+                options.CreateSchemaReferenceId = new SchemaNames().Of;
                 options.AddSchemaTransformer<TypedIdSchemaTransformer>();
                 options.AddSchemaTransformer<EnumSchemaTransformer>();
                 options.AddSchemaTransformer<ValueObjectLimitsTransformer>();

@@ -10,5 +10,6 @@
       Include="Persistence\Types\business-types.json"
       LogicalName="business-types.json"
     />
+    <EmbeddedResource Include="Translations\text-context.json" LogicalName="text-context.json" />
   </ItemGroup>
 </Project>

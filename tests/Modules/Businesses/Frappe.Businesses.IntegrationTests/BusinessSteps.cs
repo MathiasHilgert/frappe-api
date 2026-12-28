@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Http.Headers;
 using System.Text.Json;
 using Frappe.Platform.Http;
 using Frappe.Platform.Testing;
@@ -42,6 +44,52 @@ internal static class BusinessSteps
         );
         response.EnsureSuccessStatusCode();
         return (await response.JsonAsync()).GetProperty("id").GetGuid();
+    }
+
+    /// <summary>Changes the profile as somebody who has just read the business.</summary>
+    public static Task<HttpResponseMessage> EditAsync(this HttpClient client, Guid business, object changes) =>
+        client.ChangeAsync(HttpMethod.Patch, business, "profile", changes);
+
+    /// <summary>
+    /// Changes something of a business the way a client does: it reads it first and says which version it saw, and does it
+    /// again when somebody else was faster.
+    /// </summary>
+    public static async Task<HttpResponseMessage> ChangeAsync(
+        this HttpClient client,
+        HttpMethod method,
+        Guid business,
+        string path,
+        object? body = null
+    )
+    {
+        while (true)
+        {
+            using var read = await client.GetAsync(At($"v1/businesses/{business}"));
+            var response = await client.ChangeAsync(method, business, path, body, read.Headers.ETag);
+            if (response.StatusCode != HttpStatusCode.PreconditionFailed)
+                return response;
+
+            response.Dispose();
+        }
+    }
+
+    public static async Task<HttpResponseMessage> ChangeAsync(
+        this HttpClient client,
+        HttpMethod method,
+        Guid business,
+        string path,
+        object? body,
+        EntityTagHeaderValue? seen
+    )
+    {
+        using HttpRequestMessage request = new(method, At($"v1/businesses/{business}/{path}"));
+        if (body is not null)
+            request.Content = JsonContent.Create(body, body.GetType());
+
+        if (seen is not null)
+            request.Headers.IfMatch.Add(seen);
+
+        return await client.SendAsync(request);
     }
 
     public static async Task<JsonElement> JsonAsync(this HttpResponseMessage response) =>

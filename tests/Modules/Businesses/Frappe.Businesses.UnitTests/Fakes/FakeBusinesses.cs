@@ -12,11 +12,19 @@ internal sealed class FakeBusinesses : IBusinessRepository, IProfileRepository, 
 
     public List<Profile> Profiles { get; } = [];
 
+    /// <summary>The names of the cards that were written again.</summary>
+    public List<string> Cards { get; } = [];
+
     public StoredBusiness? Stored { get; set; }
 
     void IBusinessRepository.Add(Business business) => Added.Add(business);
 
     void IProfileRepository.Add(Profile profile) => Profiles.Add(profile);
+
+    public Task<Profile?> HoldAsync(BusinessId id, CancellationToken cancellationToken) =>
+        Task.FromResult(Profiles.Find(profile => profile.Id == id));
+
+    public void KeepCard(Profile profile) => Cards.Add(profile.Name.Value);
 
     public Task<StoredBusiness?> FindAsync(BusinessId id, PersonId owner, CancellationToken cancellationToken) =>
         Task.FromResult(Stored?.Profile.Id == id ? Stored : null);

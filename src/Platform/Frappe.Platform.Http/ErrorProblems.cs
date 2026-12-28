@@ -115,7 +115,8 @@ public static class ErrorProblems
         if (error.FieldErrors.Count > 0)
         {
             problem.Extensions[ErrorsMember] = error
-                .FieldErrors.Select(field => new FieldProblem(field.Field, field.Code, field.Detail))
+                .FieldErrors.Take(RequestValidator.MaxErrors)
+                .Select(field => new FieldProblem(field.Field, field.Code, field.Detail))
                 .ToArray();
         }
 

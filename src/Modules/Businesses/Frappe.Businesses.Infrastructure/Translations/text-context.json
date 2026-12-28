@@ -1,0 +1,28 @@
+{
+  "phrase": {
+    "de": "Kurzer Satz, den ein Gastronomiebetrieb unter seinem Namen zeigt",
+    "en": "Short line that a food business shows under its name",
+    "es": "Frase corta que un negocio gastronómico muestra debajo de su nombre",
+    "fr": "Phrase courte qu'un établissement de restauration affiche sous son nom",
+    "it": "Frase breve che un locale mostra sotto il proprio nome",
+    "pt": "Frase curta que um negócio de restauração mostra por baixo do nome",
+    "pt-BR": "Frase curta que um negócio de alimentação mostra embaixo do nome"
+  },
+  "description": {
+    "de": "Text, mit dem sich ein Gastronomiebetrieb seinen Gästen vorstellt",
+    "en": "Text in which a food business introduces itself to its customers",
+    "es": "Texto con el que un negocio gastronómico se presenta a sus clientes",
+    "fr": "Texte par lequel un établissement de restauration se présente à ses clients",
+    "it": "Testo con cui un locale si presenta ai suoi clienti",
+    "pt": "Texto com que um negócio de restauração se apresenta aos clientes",
+    "pt-BR": "Texto com que um negócio de alimentação se apresenta aos clientes"
+  },
+  "typeOfBusiness": {
+    "de": "Art des Betriebs",
+    "en": "Type of business",
+    "es": "Tipo de negocio",
+    "fr": "Type d'établissement",
+    "it": "Tipo di locale",
+    "pt": "Tipo de negócio"
+  }
+}

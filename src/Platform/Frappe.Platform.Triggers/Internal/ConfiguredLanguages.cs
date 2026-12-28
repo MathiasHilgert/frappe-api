@@ -18,6 +18,12 @@ internal sealed class ConfiguredLanguages(IOptions<LocalizationOptions> options)
         .Select(tag => Locale.Create(tag).Value)
         .ToFrozenSet();
 
+    private readonly FrozenSet<Locale> _read = options
+        .Value.Content.Select(tag => Locale.Create(tag).Value)
+        .ToFrozenSet();
+
+    public bool IsRead(Locale locale) => _read.Contains(locale);
+
     public bool Has(Locale locale)
     {
         ArgumentNullException.ThrowIfNull(locale);

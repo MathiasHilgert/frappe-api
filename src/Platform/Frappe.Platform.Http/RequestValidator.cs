@@ -74,7 +74,30 @@ public sealed class RequestValidator
         return mapped;
     }
 
-    /// <summary>Builds the command when every field was valid; otherwise returns all the field errors at once.</summary>
+    /// <summary>Reads a list of plain values, such as codes or languages, each under <c>name[index]</c>.</summary>
+    /// <param name="name">The field.</param>
+    /// <param name="values">What came. A list that is missing is a mistake.</param>
+    /// <param name="create">Makes the value object of one.</param>
+    public IReadOnlyList<TOut> Values<TIn, TOut>(
+        string name,
+        IReadOnlyList<TIn>? values,
+        Func<TIn, Result<TOut>> create
+    )
+    {
+        ArgumentNullException.ThrowIfNull(create);
+        if (values is null)
+        {
+            Required(_prefix + name);
+            return [];
+        }
+
+        var read = new List<TOut>(values.Count);
+        for (var index = 0; index < values.Count && _errors.Count < MaxErrors; index++)
+            read.Add(Field(string.Create(CultureInfo.InvariantCulture, $"{name}[{index}]"), create(values[index])));
+
+        return read;
+    }
+
     /// <summary>
     /// Takes the value of something that validates several query parameters at once, such as a page or a sort
     /// order. Its errors already name their parameters.
@@ -110,6 +133,7 @@ public sealed class RequestValidator
         return null;
     }
 
+    /// <summary>Builds the command when every field was valid; otherwise returns all the field errors at once.</summary>
     public Result<T> Build<T>(Func<T> create)
     {
         ArgumentNullException.ThrowIfNull(create);

@@ -121,6 +121,26 @@
       ]
     }
   },
+  "frappe.businesses.business.profile_changed.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "businessId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "changedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "businessId",
+        "changedAt"
+      ]
+    }
+  },
   "frappe.geo.holiday.added.v1": {
     "kind": "event",
     "global": true,

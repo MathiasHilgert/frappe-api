@@ -80,9 +80,7 @@ public class WidgetsApp() : FrappeApp([new WidgetsModule(), new TranslationsModu
         services
             .AddHttpClient(nameof(ICalibrationGateway))
             .ConfigurePrimaryHttpMessageHandler(() => new CalibratorServer.Wire(Calibrator));
-        services
-            .AddHttpClient("ITranslationProvider")
-            .ConfigurePrimaryHttpMessageHandler(() => new TranslatorServer.Wire(Translator));
+        services.AddHttpClient("ITranslationProvider").ConfigurePrimaryHttpMessageHandler(() => Translator.Connect());
         var gateway = services
             .Last(service => service.ServiceType == typeof(ICalibrationGateway))
             .ImplementationFactory!;

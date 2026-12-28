@@ -12,6 +12,9 @@ internal sealed class FakeBusinessTypes : IBusinessTypes
     public static IReadOnlyDictionary<string, LocalizedText> Names { get; } =
         Codes.ToDictionary(code => code, NameOf, StringComparer.Ordinal);
 
+    /// <summary>How many times it was asked what some are called.</summary>
+    public int NamesAsked { get; private set; }
+
     public static LocalizedText NameOf(string code) =>
         LocalizedText
             .Create(new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = code.ToUpperInvariant() })
@@ -25,4 +28,13 @@ internal sealed class FakeBusinessTypes : IBusinessTypes
                     BusinessType.List(BusinessBuilder.Type(type.Item), NameOf(type.Item), NameOf(type.Item), type.Index)
                 ),
         ]);
+
+    public Task<IReadOnlyList<LocalizedText>> NamesOfAsync(
+        IReadOnlyList<BusinessTypeCode> codes,
+        CancellationToken cancellationToken
+    )
+    {
+        NamesAsked++;
+        return Task.FromResult<IReadOnlyList<LocalizedText>>([.. codes.Select(code => NameOf(code.Value))]);
+    }
 }

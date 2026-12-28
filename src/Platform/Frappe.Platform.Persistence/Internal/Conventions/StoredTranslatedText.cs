@@ -12,7 +12,9 @@ internal sealed record StoredTranslatedText(
     string Language,
     string Original,
     TranslationMode Mode,
-    IReadOnlyDictionary<string, Translation> Translations
+    IReadOnlyDictionary<string, Translation> Translations,
+    // Not written when there is none: a text saved before there were any reads the same, and is the same JSON.
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string>? TurnedOff = null
 )
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
@@ -26,8 +28,15 @@ internal sealed record StoredTranslatedText(
         foreach (var (language, translation) in text.Translations)
             translations.Add(language.Value, translation);
 
+        string[] turnedOff = [.. text.TurnedOff.Select(language => language.Value).Order(StringComparer.Ordinal)];
         return JsonSerializer.Serialize(
-            new StoredTranslatedText(text.Language.Value, text.Original.Value, text.Mode, translations),
+            new StoredTranslatedText(
+                text.Language.Value,
+                text.Original.Value,
+                text.Mode,
+                translations,
+                turnedOff.Length == 0 ? null : turnedOff
+            ),
             Json
         );
     }
@@ -39,7 +48,8 @@ internal sealed record StoredTranslatedText(
             Locale.FromStorage(stored.Language),
             TranslatableText.FromStorage(stored.Original),
             stored.Mode,
-            stored.Translations.ToDictionary(pair => Locale.FromStorage(pair.Key), pair => pair.Value)
+            stored.Translations.ToDictionary(pair => Locale.FromStorage(pair.Key), pair => pair.Value),
+            stored.TurnedOff?.Select(Locale.FromStorage)
         );
     }
 }
