@@ -10,22 +10,25 @@ namespace Frappe.Hosting.Defaults.Internal.Identity;
 /// </summary>
 internal sealed class DefaultAuthorizer(IOptions<DevelopmentOptions> options) : IAuthorizer
 {
-    public ValueTask<bool> IsAllowedAsync(AuthorizationRequest request, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-        var allowed =
-            request.Policy is PublicAttribute or WebhookAttribute
-            || (options.Value.AllowAll && request.Principal.Kind == PrincipalKind.User);
-        return ValueTask.FromResult(allowed);
-    }
-
-    public ValueTask<bool> IsMemberAsync(
+    public ValueTask<Membership?> FindMembershipAsync(
         ICurrentPrincipal principal,
         TenantId tenant,
         CancellationToken cancellationToken
     )
     {
         ArgumentNullException.ThrowIfNull(principal);
-        return ValueTask.FromResult(options.Value.AllowAll && principal.Kind == PrincipalKind.User);
+        return ValueTask.FromResult<Membership?>(MayDoAnything(principal) ? new Everything() : null);
     }
+
+    public bool IsAllowed(AuthorizationRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return request.Policy is PublicAttribute or WebhookAttribute || MayDoAnything(request.Principal);
+    }
+
+    private bool MayDoAnything(ICurrentPrincipal principal) =>
+        options.Value.AllowAll && principal.Kind == PrincipalKind.User;
+
+    /// <summary>What everybody is in every tenant during development.</summary>
+    private sealed record Everything : Membership;
 }

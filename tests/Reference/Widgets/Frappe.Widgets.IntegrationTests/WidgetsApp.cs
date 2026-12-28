@@ -1,3 +1,4 @@
+using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Application.Abstractions.Webhooks;
 using Frappe.Platform.Modules;
 using Frappe.Platform.Notifications;
@@ -8,6 +9,7 @@ using Frappe.Widgets.Infrastructure.Persistence.Ledger;
 using Frappe.Widgets.Infrastructure.Persistence.Materials;
 using Frappe.Widgets.Infrastructure.Persistence.Widgets;
 using Frappe.Widgets.IntegrationTests.Calibrator;
+using Frappe.Widgets.IntegrationTests.Members;
 using Frappe.Widgets.IntegrationTests.Notifications;
 using Frappe.Widgets.IntegrationTests.Workshops;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -37,6 +39,9 @@ public class WidgetsApp() : FrappeApp([new WidgetsModule(), new TranslationsModu
 
     /// <summary>The workshops the tests opened, and what the platform asked about them.</summary>
     internal WorkshopWatch Workshops { get; } = new();
+
+    /// <summary>What the platform asked about each person of a request.</summary>
+    internal MembershipWatch Members { get; } = new();
 
     internal GatewayCrashes GatewayCrashes { get; } = new();
 
@@ -95,6 +100,15 @@ public class WidgetsApp() : FrappeApp([new WidgetsModule(), new TranslationsModu
                 ))
             );
         }
+    }
+
+    protected override void ConfigureApi(IServiceCollection services)
+    {
+        var authorizer = services.Last(service => service.ServiceType == typeof(IAuthorizer)).ImplementationType!;
+        services.AddSingleton<IAuthorizer>(provider => new WatchedAuthorizer(
+            (IAuthorizer)ActivatorUtilities.CreateInstance(provider, authorizer),
+            Members
+        ));
     }
 
     /// <summary>A use case of the tests alone, in the module of the reference.</summary>

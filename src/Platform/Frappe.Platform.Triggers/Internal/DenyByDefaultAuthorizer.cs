@@ -9,12 +9,11 @@ namespace Frappe.Platform.Triggers.Internal;
 /// </summary>
 internal sealed class DenyByDefaultAuthorizer : IAuthorizer
 {
-    public ValueTask<bool> IsAllowedAsync(AuthorizationRequest request, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(request.Policy is PublicAttribute or WebhookAttribute);
-
-    public ValueTask<bool> IsMemberAsync(
+    public ValueTask<Membership?> FindMembershipAsync(
         ICurrentPrincipal principal,
         TenantId tenant,
         CancellationToken cancellationToken
-    ) => ValueTask.FromResult(false);
+    ) => ValueTask.FromResult<Membership?>(null);
+
+    public bool IsAllowed(AuthorizationRequest request) => request.Policy is PublicAttribute or WebhookAttribute;
 }

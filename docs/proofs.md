@@ -60,6 +60,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | What people do with their account is in the audit, with no secret and nothing personal | `AuditTests` |
 | An action keeps its name, no two operations share one, and which of them are delicate reads or sessions is a reviewed list | `ContractSnapshotTests.ActionsOfTheAudit_MatchTheCommittedSnapshot_AndAreEachOfOneOperation` |
 | Whoever is refused leaves who, what and from where, and is refused also when that cannot be written | `AuditAccessTests.Refusal_SaysWhoWantedWhat_InTheTenantTheyWantedItIn`, `AuditAccessTests.RefusalThatCannotBeWritten_IsStillOne_AndIsCountedAsLost`, `AuditNoticeTests` |
+| Who belongs to a tenant is read once for each request and never kept, so an access that ends, ends with the next one | `MembershipTests` |
 | Whoever names a tenant they are no member of is told to nobody of that tenant | `AuditAccessTests.Stranger_IsToldToWhoeverRunsThePlatform_AndNotToTheTenantTheyNamed` |
 | A delicate read is answered only once the audit says who asked | `BlobTests.PhotoThatIsSeen_SaysWhoSawIt_BeforeItIsGiven`, `BlobTests.PhotoNobodyCouldSayWhoSaw_IsNotGiven` |
 | An entry keeps the address and the device encrypted, each with a proof that outlives it | `AuditAccessTests.Change_SaysWhereItWasDoneFrom_AndWhatFollowsFromItDoesNot`, `AuditAccessTests.Origin_IsEncrypted_AndHasAProofThatOutlivesIt` |

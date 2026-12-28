@@ -10,6 +10,12 @@ namespace Frappe.Platform.Application.Abstractions.Authorization;
 /// <param name="Tenant">The tenant of the request.</param>
 public sealed record TenantScopedPrincipal(ICurrentPrincipal Session, TenantId Tenant) : ICurrentPrincipal
 {
+    /// <summary>
+    /// What they are in it, read once for the request; <see langword="null"/> for whoever acts there without being a member:
+    /// an anonymous caller, or a person entering the tenant.
+    /// </summary>
+    public Membership? Membership { get; init; }
+
     public PrincipalKind Kind => Session.Kind;
 
     public Actor Actor => Session.Actor;

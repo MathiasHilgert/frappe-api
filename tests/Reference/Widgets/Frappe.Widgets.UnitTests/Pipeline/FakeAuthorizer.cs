@@ -16,21 +16,19 @@ internal sealed class FakeAuthorizer : IAuthorizer
     /// <summary>Runs when somebody asks, before the answer.</summary>
     public Action? Asked { get; set; }
 
-    public ValueTask<bool> IsAllowedAsync(AuthorizationRequest request, CancellationToken cancellationToken)
+    public bool IsAllowed(AuthorizationRequest request)
     {
         Asked?.Invoke();
         if (Throws)
             throw new InvalidOperationException("The permission store is down.");
 
-        return ValueTask.FromResult(
-            (request.Policy is PermissionAttribute permission && Granted.Contains(permission.Name))
-                || (request.Policy is PublicAttribute && Granted.Contains(Everybody))
-        );
+        return (request.Policy is PermissionAttribute permission && Granted.Contains(permission.Name))
+            || (request.Policy is PublicAttribute && Granted.Contains(Everybody));
     }
 
-    public ValueTask<bool> IsMemberAsync(
+    public ValueTask<Membership?> FindMembershipAsync(
         ICurrentPrincipal principal,
         TenantId tenant,
         CancellationToken cancellationToken
-    ) => ValueTask.FromResult(true);
+    ) => throw new NotSupportedException("The pipeline never asks who belongs: whoever starts a run already did.");
 }

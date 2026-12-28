@@ -15,7 +15,7 @@ internal sealed class TriggerChecks(
         await SettleLocaleAsync(attempt, cancellationToken);
 
         // The retention goes after the dedupe, so an old message whose effect is already recorded is still acknowledged.
-        var stop = await authorization.CheckAsync(attempt, cancellationToken)
+        var stop = authorization.Check(attempt)
             ?? CheckDependencies(attempt)
             ?? await CheckInboxAsync(attempt, cancellationToken)
             ?? CheckKeyRetention(attempt);

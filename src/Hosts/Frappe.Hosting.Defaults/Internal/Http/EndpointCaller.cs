@@ -67,20 +67,22 @@ internal static partial class EndpointCaller
 
         var tenant = new TenantId(id);
         var session = SessionOf(http);
-        // An anonymous caller reaches only public endpoints, which belong to no member in particular.
-        var isMember = session switch
+        if (session.TenantId is null || session.TenantId == tenant)
         {
-            { TenantId: { } pinned } => pinned == tenant,
-            { Kind: not PrincipalKind.User } => true,
-            _ => await IsMemberAsync(http, session, tenant),
-        };
-        if (isMember is true)
-            return new TenantScopedPrincipal(session, tenant);
+            // An anonymous caller reaches only public endpoints, which belong to no member in particular.
+            if (session.Kind != PrincipalKind.User)
+                return new TenantScopedPrincipal(session, tenant);
 
-        // Nobody could say whether they are: that is an outage of ours, and they tried nothing.
-        if (isMember is false)
-            await RecordStrangerAsync(plan, http, session, tenant);
+            var (wasAnswered, membership) = await FindMembershipAsync(http, session, tenant);
+            if (membership is not null)
+                return new TenantScopedPrincipal(session, tenant) { Membership = membership };
 
+            // Nobody could say whether they are: that is an outage of ours, and they tried nothing.
+            if (!wasAnswered)
+                return null;
+        }
+
+        await RecordStrangerAsync(plan, http, session, tenant);
         return null;
     }
 
@@ -148,13 +150,23 @@ internal static partial class EndpointCaller
         "CA1031:Do not catch general exception types",
         Justification = "Authorization fails closed on any error; the exception is logged."
     )]
-    private static async ValueTask<bool?> IsMemberAsync(HttpContext http, ICurrentPrincipal session, TenantId tenant)
+    private static async ValueTask<(bool WasAnswered, Membership? Membership)> FindMembershipAsync(
+        HttpContext http,
+        ICurrentPrincipal session,
+        TenantId tenant
+    )
     {
+        var authorizer = http.RequestServices.GetRequiredService<IAuthorizer>();
         try
         {
-            return await http
-                .RequestServices.GetRequiredService<IAuthorizer>()
-                .IsMemberAsync(session, tenant, http.RequestAborted);
+            // It runs before the pipeline, so nothing else tries again when the connection is lost.
+            var membership = await http
+                .RequestServices.GetRequiredService<ITriggerRetryStrategy>()
+                .ExecuteAsync(
+                    (_, token) => authorizer.FindMembershipAsync(session, tenant, token),
+                    http.RequestAborted
+                );
+            return (true, membership);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -162,7 +174,7 @@ internal static partial class EndpointCaller
                 http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(EndpointCaller)),
                 exception
             );
-            return null;
+            return (false, null);
         }
     }
 
