@@ -11,6 +11,8 @@ internal sealed partial class _20261228055734_OwnershipTransferExpiry : Migratio
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
     {
+        migrationBuilder.Sql("ALTER TABLE businesses.businesses VALIDATE CONSTRAINT ck_businesses_transfer_offer;");
+
         migrationBuilder.CreateIndex(
             name: "ix_businesses_transfer_offer_expires_at",
             schema: "businesses",

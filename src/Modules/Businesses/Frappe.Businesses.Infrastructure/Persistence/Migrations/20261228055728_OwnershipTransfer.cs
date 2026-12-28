@@ -49,11 +49,12 @@ internal sealed partial class _20261228055728_OwnershipTransfer : Migration
                     onDelete: ReferentialAction.Cascade);
             });
 
-        migrationBuilder.AddCheckConstraint(
-            name: "ck_businesses_transfer_offer",
-            schema: "businesses",
-            table: "businesses",
-            sql: "(transfer_offered_to IS NULL) = (transfer_offer_expires_at IS NULL)");
+        // Not valid at first, so nobody waits while the rows are read: the next migration does that.
+        migrationBuilder.Sql(
+            """
+            ALTER TABLE businesses.businesses ADD CONSTRAINT ck_businesses_transfer_offer
+                CHECK ((transfer_offered_to IS NULL) = (transfer_offer_expires_at IS NULL)) NOT VALID;
+            """);
 
         migrationBuilder.CreateIndex(
             name: "ix_ownership_transfers_business_id",
