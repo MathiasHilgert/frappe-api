@@ -10,6 +10,6 @@ internal interface IGalleryRepository
     /// </summary>
     Task<Gallery> HoldAsync(CancellationToken cancellationToken);
 
-    /// <summary>Whether the pictures of the current business are seen.</summary>
-    Task<bool> IsOpenAsync(CancellationToken cancellationToken);
+    /// <summary>How the gallery of the current business is now. It may change right after.</summary>
+    Task<GalleryState> LookAsync(CancellationToken cancellationToken);
 }

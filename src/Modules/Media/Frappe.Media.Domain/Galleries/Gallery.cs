@@ -20,7 +20,15 @@ internal sealed class Gallery(GalleryId id) : AggregateRoot<GalleryId>(id)
 
     public Revision SuspendedRevision { get; private set; }
 
-    public bool IsOpen => !IsClosed && !IsSuspended;
+    /// <summary>
+    /// How many times somebody set out to put what is seen as the business is. Whoever shows one picture compares it: when it
+    /// moved, that one may have been taken down, and nobody listed it to be put again.
+    /// </summary>
+    public long Rounds { get; private set; }
+
+    public GalleryState State => new(IsClosed, ClosedRevision, IsSuspended, SuspendedRevision, Rounds);
+
+    public bool IsOpen => State.IsOpen;
 
     /// <summary>
     /// The business changed. Messages arrive in any order: one that is older than the last is nothing new.
@@ -40,6 +48,14 @@ internal sealed class Gallery(GalleryId id) : AggregateRoot<GalleryId>(id)
         }
 
         return IsOpen != wasOpen;
+    }
+
+    /// <summary>Somebody is about to show every picture, or to take them down. It is said before the first one.</summary>
+    /// <returns>How the gallery is, which says which of the two.</returns>
+    public GalleryState BeginRound()
+    {
+        Rounds++;
+        return State;
     }
 
     /// <summary>Tells whoever uses a picture that there is none like that here.</summary>
