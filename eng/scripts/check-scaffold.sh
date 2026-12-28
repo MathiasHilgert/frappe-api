@@ -106,12 +106,13 @@ api_contract() {
     run tests/Hosts/Frappe.Hosts.IntegrationTests --treenode-filter '/*/*/ApiContractTests/*'
 }
 
-# The two suites that hold the contracts share nothing, so they run side by side. Sets cli and api to their results.
+# The two suites that hold the contracts share nothing, so they run side by side. Sets cli and api to their results. What
+# it is given goes to the suite of the tool.
 contract_tests() {
     local cli_log api_log cli_run api_run
     cli_log="$(mktemp)"
     api_log="$(mktemp)"
-    run tests/Tools/Frappe.Cli.IntegrationTests > "$cli_log" 2>&1 &
+    run tests/Tools/Frappe.Cli.IntegrationTests "$@" > "$cli_log" 2>&1 &
     cli_run=$!
     api_contract > "$api_log" 2>&1 &
     api_run=$!
@@ -122,7 +123,8 @@ contract_tests() {
     cat "$cli_log" "$api_log"
     rm -f "$cli_log" "$api_log"
 }
-contract_tests
+# Only the snapshots have to change here. The whole suite, which takes minutes, runs once they are accepted.
+contract_tests --treenode-filter '/*/*/*/*TheCommittedSnapshot*'
 if [[ "$cli" -eq 0 || "$api" -eq 0 ]]; then
     echo "a new contract changed no snapshot" >&2
     exit 1
