@@ -178,6 +178,7 @@ public sealed class HostRoleTests(HostsApp app)
     [Arguments("PersonalData:LookupKey", "LookupKey")]
     [Arguments("Webhooks:CurrentKeyId", "CurrentKeyId")]
     [Arguments("Identity:CodeKey", "Identity:CodeKey")]
+    [Arguments("Businesses:InvitationKey", "Businesses:InvitationKey")]
     [Arguments("Console:Address", "Console:Address")]
     public async Task Api_WithoutARequiredSetting_RefusesToStart_AndNamesIt(string key, string named)
     {

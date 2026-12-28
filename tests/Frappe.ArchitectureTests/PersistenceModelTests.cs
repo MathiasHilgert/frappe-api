@@ -28,6 +28,7 @@ public sealed class PersistenceModelTests
         "businesses.cards: Private",
         "businesses.creation_limits: Private",
         "businesses.creation_requests: Private",
+        "businesses.owner_invitations: Private",
         "businesses.owners: Private",
         "geo.countries: ReadOnly",
         "geo.country_currencies: ReadOnly",

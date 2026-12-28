@@ -1,6 +1,8 @@
 using System.Globalization;
+using Frappe.Businesses.Application.Ports;
 using Frappe.Businesses.Infrastructure;
 using Frappe.Businesses.Infrastructure.Tenancy;
+using Frappe.Identity.Contracts;
 using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Application.Abstractions.Localization;
 using Frappe.Platform.Application.Abstractions.Tenancy;
@@ -24,6 +26,9 @@ public class BusinessesApp() : FrappeApp([new BusinessesModule(), new Translatio
     /// <summary>The provider that translates.</summary>
     internal TranslatorServer Translator { get; } = new();
 
+    /// <summary>Who has an account. Whoever only has an id has none that can be read.</summary>
+    internal KnownPeople People { get; } = new();
+
     internal JobLauncher Launcher => Services.GetRequiredService<JobLauncher>();
 
     public virtual Task InitializeAsync() => StartAsync();
@@ -35,6 +40,12 @@ public class BusinessesApp() : FrappeApp([new BusinessesModule(), new Translatio
         foreach (var (index, language) in Languages.Index())
             settings[string.Create(CultureInfo.InvariantCulture, $"Localization:Content:{index}")] = language;
 
+        settings["Businesses:InvitationKey"] = Convert.ToBase64String([
+            .. Enumerable.Range(1, 32).Select(one => (byte)one),
+        ]);
+        settings["Console:Address"] = "https://console.test/";
+        settings["Api:StrictRateLimit:PermitLimit"] = "1000000";
+        settings["Api:MailRateLimit:PermitLimit"] = "1000000";
         settings["Translations:DeepL:BaseAddress"] = "https://translator.test/";
         settings["Translations:DeepL:ApiKey"] = "translator-key";
         settings["Translations:DeepL:Calls"] = "100000";
@@ -46,6 +57,8 @@ public class BusinessesApp() : FrappeApp([new BusinessesModule(), new Translatio
     {
         services.AddFrappeJobLauncher();
         services.AddHttpClient("ITranslationProvider").ConfigurePrimaryHttpMessageHandler(() => Translator.Connect());
+        services.AddSingleton<IIdentityFacade>(People);
+        services.Replace(ServiceDescriptor.Scoped<IInvitationAllowance, PatientAllowance>());
         services.RemoveAll<ITenantDirectory>().AddSingleton<ITenantDirectory, BusinessDirectory>();
         services.RemoveAll<IAuthorizer>().AddSingleton<IAuthorizer, OwnerAuthorizer>();
         services.RemoveAll<ITenantLocales>().AddScoped<ITenantLocales, BusinessLocales>();

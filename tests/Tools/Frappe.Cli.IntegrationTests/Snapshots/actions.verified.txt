@@ -9,15 +9,29 @@ audit.seal_audit: change
 audit.start_audit_again: change
 audit.start_erasure: change
 audit.verify_audit: change
+businesses.accept_invitation: change
+businesses.cancel_invitation: change
 businesses.create_business: change
+businesses.decline_invitation: change
 businesses.delete_old_creation_requests: change
 businesses.delete_profile_translation: change
 businesses.edit_profile: change
+businesses.find_businesses_to_settle: change
 businesses.get_business: only when it is refused
 businesses.get_profile_text: only when it is refused
+businesses.invite_owner: change
 businesses.keep_profile_translations: change
+businesses.leave_business: change
 businesses.list_business_types: only when it is refused
 businesses.list_businesses: only when it is refused
+businesses.list_my_invitations: only when it is refused
+businesses.list_owner_invitations: only when it is refused
+businesses.list_owners: only when it is refused
+businesses.look_up_invitation: only when it is refused
+businesses.refuse_link: change
+businesses.remove_owner: change
+businesses.send_invitation_again: change
+businesses.settle_business: change
 businesses.turn_off_languages: change
 businesses.write_profile_translation: change
 geo.get_country: only when it is refused

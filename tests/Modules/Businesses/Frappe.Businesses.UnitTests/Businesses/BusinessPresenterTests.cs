@@ -6,14 +6,28 @@ namespace Frappe.Businesses.UnitTests.Businesses;
 
 public sealed class BusinessPresenterTests
 {
-    private const string Everything = "businesses.business.view,menus.menu.edit,menus.menu.view";
-    private const string ToLook = "businesses.business.view,menus.menu.view";
+    private const string OfOwner = "businesses.business.view,businesses.owner.leave,menus.menu.edit,menus.menu.view";
+
+    private const string OfOwnerToLook = "businesses.business.view,businesses.owner.leave,menus.menu.view";
+
+    private const string OfPrimary =
+        "businesses.business.view,businesses.owner.invite,businesses.owner_invitation.view,menus.menu.edit,menus.menu.view";
+
+    private const string OfPrimaryToLook = "businesses.business.view,businesses.owner_invitation.view,menus.menu.view";
 
     [Test]
-    [Arguments(false, false, Everything)]
-    [Arguments(true, false, ToLook)]
-    [Arguments(false, true, ToLook)]
-    public async Task Owner_IsToldWhatTheyMayDo_InTheStateItIsIn(bool isClosing, bool isSuspended, string permissions)
+    [Arguments(false, false, false, OfOwner)]
+    [Arguments(false, true, false, OfOwnerToLook)]
+    [Arguments(false, false, true, OfOwnerToLook)]
+    [Arguments(true, false, false, OfPrimary)]
+    [Arguments(true, true, false, OfPrimaryToLook)]
+    [Arguments(true, false, true, OfPrimaryToLook)]
+    public async Task Owner_IsToldWhatTheyMayDo_InTheStateItIsIn(
+        bool isPrimary,
+        bool isClosing,
+        bool isSuspended,
+        string permissions
+    )
     {
         FakeSurroundings around = new();
         BusinessLife life = new(
@@ -25,7 +39,12 @@ public sealed class BusinessPresenterTests
         );
 
         var shown = new BusinessPresenter(around, around).Present(
-            new(life, OwnerRole.Owner, BusinessBuilder.Profile(BusinessId.New()), FakeBusinessTypes.Names)
+            new(
+                life,
+                isPrimary ? OwnerRole.PrimaryOwner : OwnerRole.Owner,
+                BusinessBuilder.Profile(BusinessId.New()),
+                FakeBusinessTypes.Names
+            )
         );
 
         await Assert.That(string.Join(',', shown.Permissions)).IsEqualTo(permissions);

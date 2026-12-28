@@ -28,5 +28,5 @@ internal sealed class CodeFailures(ISharedWindows windows, IPersonalLookup looku
 
     // The store is not where personal data is kept: it gets a hash that only the platform can make.
     private string Name(Email address) =>
-        $"identity:code-failures:{Convert.ToHexString(lookup.HashInNoTenant(Mailbox.Of(address)))}";
+        $"identity:code-failures:{Convert.ToHexString(lookup.HashInNoTenant(Mailbox.Of(address.Value)))}";
 }

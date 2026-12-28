@@ -28,7 +28,7 @@ internal sealed class CodeAllowance(ISharedWindows windows, IPersonalLookup look
             return wait;
 
         // The store is not where personal data is kept: it gets a hash that only the platform can make.
-        var name = $"identity:codes:{Convert.ToHexString(lookup.HashInNoTenant(Mailbox.Of(address)))}";
+        var name = $"identity:codes:{Convert.ToHexString(lookup.HashInNoTenant(Mailbox.Of(address.Value)))}";
         var answer = await windows.TakeAsync(name, Windows, cancellationToken);
         return answer is { IsTaken: false } refused ? refused.RetryAfter : null;
     }

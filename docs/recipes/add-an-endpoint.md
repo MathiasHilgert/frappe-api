@@ -88,7 +88,8 @@ still of that business, with its rows, its audit and its events. The endpoint sa
 - The message is `[Self]`: whoever has no session is answered 401 and the port is not asked. A session pinned to another
   business gets 404.
 - The port answers only for the caller: it looks for the invitation by its id and the person's together, and for a key by
-  the key and the person's. Somebody else's is not found. Without the person, anybody signed in would enter the business,
+  the key and the person's. Somebody else's is not found, unless whoever asks holds something that already told them of it:
+  an invitation answers `other_address` to another account of the person it was sent to, who would not know why. Without the person, anybody signed in would enter the business,
   and two people with the same key would share one. A test with two people proves it.
 - The port reads only tables of no business. What it read may change before the handler runs, so the handler checks
   again whatever it depends on.

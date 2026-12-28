@@ -25,7 +25,7 @@ internal static class BackupNamedMail
             Html = Html.Of(
                 $$"""
                 <!doctype html>
-                <html lang="{{locale.Value}}">
+                <html lang="{{texts.Locale.Value}}">
                 <head>
                 <meta charset="utf-8">
                 <meta name="color-scheme" content="light dark">

@@ -26,6 +26,9 @@ internal sealed record ProfileResponse(
     string IRevised.Revision =>
         string.Join(',', PendingDocuments.Select(pending => $"{pending.Document}:{pending.Version}"));
 
+    /// <summary>Which one, and nothing of the person: this is what a log would keep.</summary>
+    public override string ToString() => $"{nameof(ProfileResponse)} {Id:D}";
+
     /// <summary>A version to show and to accept.</summary>
     internal sealed record PendingDocument(LegalDocumentKind Document, string Version);
 }

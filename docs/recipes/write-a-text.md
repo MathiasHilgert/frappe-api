@@ -29,6 +29,8 @@ texts.Get(nameof(BackupNamedTexts.Title), technician);
   runs the platform writes and publishes them.
 - A language that lacks a text takes it from the more general one, and at last from English. Somebody from Colombia reads
   `es`.
+- A language with no file at all is English whole, with its dates and its numbers. What says which language it is in, such as
+  the `lang` of a mail, says `texts.Locale`.
 - Values go in as `{0}`, and every language uses the same ones.
 - The language is the one of the request, `ICurrentLocale`, or the one kept for the person when nobody is asking.
 - A new language of the platform is added to `Localization:Supported` in the Api, and to `SystemTextTests`.

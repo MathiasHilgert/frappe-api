@@ -12,8 +12,17 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="action.accept_invitation" xml:space="preserve">
+    <value>Aceptar una invitación</value>
+  </data>
+  <data name="action.cancel_invitation" xml:space="preserve">
+    <value>Cancelar una invitación</value>
+  </data>
   <data name="action.create_business" xml:space="preserve">
     <value>Crear un negocio</value>
+  </data>
+  <data name="action.decline_invitation" xml:space="preserve">
+    <value>Rechazar una invitación</value>
   </data>
   <data name="action.delete_old_creation_requests" xml:space="preserve">
     <value>Olvidar pedidos viejos de crear un negocio</value>
@@ -24,20 +33,53 @@
   <data name="action.edit_profile" xml:space="preserve">
     <value>Cambiar el perfil de un negocio</value>
   </data>
+  <data name="action.find_businesses_to_settle" xml:space="preserve">
+    <value>Buscar negocios con algo vencido</value>
+  </data>
   <data name="action.get_business" xml:space="preserve">
     <value>Ver un negocio</value>
   </data>
   <data name="action.get_profile_text" xml:space="preserve">
     <value>Ver un texto del perfil y sus traducciones</value>
   </data>
+  <data name="action.invite_owner" xml:space="preserve">
+    <value>Invitar a un dueño</value>
+  </data>
   <data name="action.keep_profile_translations" xml:space="preserve">
     <value>Guardar las traducciones del perfil</value>
+  </data>
+  <data name="action.leave_business" xml:space="preserve">
+    <value>Dejar un negocio</value>
   </data>
   <data name="action.list_business_types" xml:space="preserve">
     <value>Ver los tipos de negocio</value>
   </data>
   <data name="action.list_businesses" xml:space="preserve">
     <value>Ver sus negocios</value>
+  </data>
+  <data name="action.list_my_invitations" xml:space="preserve">
+    <value>Ver sus invitaciones</value>
+  </data>
+  <data name="action.list_owner_invitations" xml:space="preserve">
+    <value>Ver las invitaciones de un negocio</value>
+  </data>
+  <data name="action.list_owners" xml:space="preserve">
+    <value>Ver los dueños</value>
+  </data>
+  <data name="action.look_up_invitation" xml:space="preserve">
+    <value>Abrir el enlace de una invitación</value>
+  </data>
+  <data name="action.refuse_link" xml:space="preserve">
+    <value>Rechazar una invitación desde su enlace</value>
+  </data>
+  <data name="action.remove_owner" xml:space="preserve">
+    <value>Quitar a un dueño</value>
+  </data>
+  <data name="action.send_invitation_again" xml:space="preserve">
+    <value>Volver a enviar una invitación</value>
+  </data>
+  <data name="action.settle_business" xml:space="preserve">
+    <value>Terminar lo vencido de un negocio</value>
   </data>
   <data name="action.turn_off_languages" xml:space="preserve">
     <value>Elegir a qué idiomas no se traduce un texto</value>
@@ -56,6 +98,27 @@
   </data>
   <data name="field.business.erased_at" xml:space="preserve">
     <value>Borrado el</value>
+  </data>
+  <data name="field.business.invitations.email" xml:space="preserve">
+    <value>Dirección invitada</value>
+  </data>
+  <data name="field.business.invitations.ended_at" xml:space="preserve">
+    <value>Invitación terminada el</value>
+  </data>
+  <data name="field.business.invitations.expires_at" xml:space="preserve">
+    <value>La invitación vence el</value>
+  </data>
+  <data name="field.business.invitations.id" xml:space="preserve">
+    <value>Invitación</value>
+  </data>
+  <data name="field.business.invitations.invited_by" xml:space="preserve">
+    <value>Invitado por</value>
+  </data>
+  <data name="field.business.invitations.number" xml:space="preserve">
+    <value>Veces que se envió</value>
+  </data>
+  <data name="field.business.invitations.refused_at" xml:space="preserve">
+    <value>Rechazada desde el enlace el</value>
   </data>
   <data name="field.business.owners.person_id" xml:space="preserve">
     <value>Dueño</value>

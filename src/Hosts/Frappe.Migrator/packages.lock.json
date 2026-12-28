@@ -617,6 +617,7 @@
         "dependencies": {
           "Frappe.Businesses.Contracts": "[1.0.0, )",
           "Frappe.Businesses.Domain": "[1.0.0, )",
+          "Frappe.Identity.Contracts": "[1.0.0, )",
           "Frappe.Platform.Application.Abstractions": "[1.0.0, )",
           "Frappe.Translations.Contracts": "[1.0.0, )"
         }

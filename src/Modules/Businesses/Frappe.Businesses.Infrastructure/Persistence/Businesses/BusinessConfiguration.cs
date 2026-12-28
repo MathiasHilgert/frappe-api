@@ -34,5 +34,23 @@ internal sealed class BusinessConfiguration : IEntityTypeConfiguration<Business>
             }
         );
         builder.Navigation(business => business.Owners).UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.OwnsMany(
+            business => business.Invitations,
+            invitation =>
+            {
+                // That a business has one open invitation for each address is an index over the hash of the address, which
+                // the platform adds after this. It is in the migration that creates the table.
+                invitation.ToTable("owner_invitations");
+                invitation.WithOwner().HasForeignKey("BusinessId");
+                invitation.HasKey(one => one.Id);
+                invitation.HasPersonalLookup(one => one.Email);
+
+                // What the job looks for, which is a few among all of them.
+                invitation.HasIndex(one => one.ExpiresAt).HasFilter("ended_at IS NULL");
+                invitation.HasIndex(one => one.RefusedAt).HasFilter("refused_at IS NOT NULL AND ended_at IS NULL");
+                invitation.HasIndex(one => one.EndedAt).HasFilter("ended_at IS NOT NULL");
+            }
+        );
+        builder.Navigation(business => business.Invitations).UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

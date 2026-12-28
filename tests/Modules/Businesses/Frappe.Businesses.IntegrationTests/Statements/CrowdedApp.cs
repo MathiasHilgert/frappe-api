@@ -19,6 +19,13 @@ public sealed class CrowdedApp : BusinessesApp
         INSERT INTO businesses.creation_requests (person_id, key, request_hash, business_id, created_at)
             SELECT person, id::text, 'hash', id, now() FROM crowd;
         INSERT INTO businesses.creation_limits (person_id) SELECT person FROM crowd;
+        INSERT INTO businesses.owner_invitations
+            (id, business_id, invited_by, number, expires_at, ended_at, email_lookup)
+            SELECT gen_random_uuid(), id, person, 1,
+                   CASE WHEN number % 500 = 0 THEN now() ELSE now() + interval '7 days' END,
+                   CASE WHEN number % 3 = 0 THEN now() END,
+                   decode(md5(id::text), 'hex')
+            FROM crowd;
         COMMIT;
         ANALYZE;
         """;
