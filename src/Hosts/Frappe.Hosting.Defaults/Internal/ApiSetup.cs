@@ -106,6 +106,7 @@ internal static class ApiSetup
         app.Use(Idempotency.BufferAsync);
         app.UseRateLimiter();
         app.Use(Authentication.RefuseAsync);
+        app.Use(BodyEncoding.RunAsync);
     }
 
     /// <summary>JSON, tenant resolution and who the caller is.</summary>
