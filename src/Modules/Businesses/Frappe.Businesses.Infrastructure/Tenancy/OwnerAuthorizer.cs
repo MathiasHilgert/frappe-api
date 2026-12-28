@@ -1,3 +1,4 @@
+using Frappe.Businesses.Application;
 using Frappe.Businesses.Domain.Businesses;
 using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Application.Abstractions.Tenancy;
@@ -19,6 +20,12 @@ internal sealed class OwnerAuthorizer(NpgsqlDataSource dataSource) : IAuthorizer
           AND business.archived_at IS NULL AND business.erased_at IS NULL
         """;
 
+    /// <summary>
+    /// In seconds. It reads one row by its key: when it takes this long something holds the table, and whoever waits is better
+    /// told, and counted, than left there.
+    /// </summary>
+    private const int Patience = 5;
+
     public async ValueTask<Membership?> FindMembershipAsync(
         ICurrentPrincipal principal,
         TenantId tenant,
@@ -31,21 +38,17 @@ internal sealed class OwnerAuthorizer(NpgsqlDataSource dataSource) : IAuthorizer
         if (!Guid.TryParse(principal.SubjectId, out var person))
             return null;
 
-        await using var find = dataSource.CreateCommand(Find);
-        find.Parameters.Add(new() { Value = tenant.Value });
-        find.Parameters.Add(new() { Value = person });
-        await using var row = await find.ExecuteReaderAsync(cancellationToken);
-        if (!await row.ReadAsync(cancellationToken))
-            return null;
-
-        BusinessLife life = new(
-            await DateAsync(row, 1, cancellationToken),
-            await DateAsync(row, 2, cancellationToken),
-            await DateAsync(row, 3, cancellationToken),
-            ArchivedAt: null,
-            ErasedAt: null
-        );
-        return new OwnerMembership(row.GetBoolean(0) ? OwnerRole.PrimaryOwner : OwnerRole.Owner, life.State);
+        try
+        {
+            var membership = await ReadAsync(tenant, person, cancellationToken);
+            BusinessesTelemetry.OwnershipRead(answered: true);
+            return membership;
+        }
+        catch (NpgsqlException)
+        {
+            BusinessesTelemetry.OwnershipRead(answered: false);
+            throw;
+        }
     }
 
     public bool IsAllowed(AuthorizationRequest request)
@@ -63,4 +66,24 @@ internal sealed class OwnerAuthorizer(NpgsqlDataSource dataSource) : IAuthorizer
         int column,
         CancellationToken cancellationToken
     ) => row.GetFieldValueAsync<DateTimeOffset?>(column, cancellationToken);
+
+    private async Task<OwnerMembership?> ReadAsync(TenantId tenant, Guid person, CancellationToken cancellationToken)
+    {
+        await using var find = dataSource.CreateCommand(Find);
+        find.CommandTimeout = Patience;
+        find.Parameters.Add(new() { Value = tenant.Value });
+        find.Parameters.Add(new() { Value = person });
+        await using var row = await find.ExecuteReaderAsync(cancellationToken);
+        if (!await row.ReadAsync(cancellationToken))
+            return null;
+
+        BusinessLife life = new(
+            await DateAsync(row, 1, cancellationToken),
+            await DateAsync(row, 2, cancellationToken),
+            await DateAsync(row, 3, cancellationToken),
+            ArchivedAt: null,
+            ErasedAt: null
+        );
+        return new OwnerMembership(row.GetBoolean(0) ? OwnerRole.PrimaryOwner : OwnerRole.Owner, life.State);
+    }
 }

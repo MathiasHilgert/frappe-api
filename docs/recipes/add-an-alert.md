@@ -34,6 +34,10 @@ internal static class OrdersTelemetry
 - No metric has `total` or `seconds` as a word of its name: Prometheus adds them, once and at the end.
 - A test checks that the code makes the metric, and not that it has the labels the alert names: the case in
   `alerts.tests.yaml` and a look at the running stack do.
+- Each start of a host is another series, and `increase` does not see what a series had when it appeared. `Grows` counts
+  it. An `Expression` over days adds it, as `FrappeBusinessesInvitationsIgnored` does.
+- What runs more than once for a request, as authorization does, counts each try: an `Expression` that compares with the
+  good ones multiplies them.
 - An alert tells a person to do something. What nobody would act on is a metric, and not an alert.
 - `Page` wakes someone up. Use it when waiting until the morning costs data or money; everything else is a `Ticket`.
 - An objective of a command is not an alert of the module: declare it with `[Slo]`.

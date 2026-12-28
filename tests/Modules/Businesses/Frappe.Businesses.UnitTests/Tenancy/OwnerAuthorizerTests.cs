@@ -7,6 +7,7 @@ using Frappe.Businesses.Domain.Businesses;
 using Frappe.Businesses.Infrastructure.Tenancy;
 using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Testing;
+using Npgsql;
 
 namespace Frappe.Businesses.UnitTests.Tenancy;
 
@@ -45,19 +46,44 @@ public sealed class OwnerAuthorizerTests
         await Assert.That(IsAllowed(membership: null, typeof(GetBusiness), new PublicAttribute())).IsTrue();
     }
 
+    /// <summary>Somebody is woken up by it, so what is counted is the database that does not answer and nothing else.</summary>
+    [Test]
+    public async Task DatabaseThatDoesNotAnswer_IsCounted_AndNobodyIsLetIn()
+    {
+        await using var nobody = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Timeout=2;Username=x;Password=x");
+        OwnerAuthorizer authorizer = new(nobody);
+        using MetricRecorder reads = new("frappe.businesses.ownership.reads");
+
+        await Assert
+            .That(async () => await authorizer.FindMembershipAsync(Person(), new(Guid.CreateVersion7()), default))
+            .Throws<NpgsqlException>();
+        await authorizer.FindMembershipAsync(Person("a machine"), new(Guid.CreateVersion7()), default);
+
+        // Whoever leaves says nothing of the database.
+        await Assert
+            .That(async () => await authorizer.FindMembershipAsync(Person(), new(Guid.CreateVersion7()), new(true)))
+            .Throws<OperationCanceledException>();
+
+        await Assert
+            .That(reads.Measurements.Single().Labels["frappe.businesses.ownership.answered"])
+            .IsEqualTo(bool.FalseString);
+    }
+
+    private static TestPrincipal Person(string? id = null) =>
+        new(
+            PrincipalKind.User,
+            id ?? Guid.CreateVersion7().ToString(),
+            TenantId: null,
+            new HashSet<string>(StringComparer.Ordinal)
+        );
+
     private static bool IsAllowed(Membership? membership, Type message, PolicyAttribute? policy = null)
     {
         // It decides with what was already read: there is no database here.
         OwnerAuthorizer authorizer = new(null!);
-        TestPrincipal caller = new(
-            PrincipalKind.User,
-            "somebody",
-            TenantId: null,
-            new HashSet<string>(StringComparer.Ordinal)
-        );
         return authorizer.IsAllowed(
             new(
-                new TenantScopedPrincipal(caller, new(Guid.CreateVersion7())) { Membership = membership },
+                new TenantScopedPrincipal(Person("somebody"), new(Guid.CreateVersion7())) { Membership = membership },
                 policy ?? new PermissionAttribute(BusinessPermissions.View),
                 message
             )

@@ -1,4 +1,5 @@
 using System.Net;
+using Frappe.Platform.Testing;
 
 namespace Frappe.Businesses.IntegrationTests.Businesses;
 
@@ -20,6 +21,22 @@ public sealed class GetBusinessTests(BusinessesApp app)
         await Assert.That(refused.StatusCode).IsEqualTo(none.StatusCode);
         await Assert.That(refused.IsSuccessStatusCode).IsFalse();
         await Assert.That(CodeOf(await refused.JsonAsync())).IsEqualTo(CodeOf(await none.JsonAsync()));
+    }
+
+    /// <summary>The alert compares the reads that failed with these: without them, one that failed would wake somebody up.</summary>
+    [Test]
+    public async Task ReadOfWhoOwnsIt_IsCountedAsAnswered()
+    {
+        var business = await app.NewBusinessAsync(_person);
+        using var owner = app.Person(_person);
+        using MetricRecorder reads = new("frappe.businesses.ownership.reads", everywhere: true);
+
+        using var entered = await owner.GetAsync(BusinessSteps.At($"v1/businesses/{business}"));
+
+        await Assert.That(entered.IsSuccessStatusCode).IsTrue();
+        await Assert
+            .That(reads.Measurements.Select(read => read.Labels["frappe.businesses.ownership.answered"]))
+            .Contains(bool.TrueString);
     }
 
     /// <summary>The language of the answer would say that there is one, and what it speaks.</summary>

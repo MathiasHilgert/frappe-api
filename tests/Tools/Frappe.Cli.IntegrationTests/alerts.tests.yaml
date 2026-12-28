@@ -590,3 +590,44 @@ tests:
             exp_annotations:
               summary: "Pictures could not be prepared in twenty minutes, and whoever uploaded them was told. Look at the Worker of pictures."
       - { eval_time: 180m, alertname: FrappeMediaPicturesFailing, exp_alerts: [] }
+
+  - name: who owns a business was not read once, on a quiet night, and later by nobody
+    interval: 1m
+    input_series:
+      - series: 'frappe_businesses_ownership_reads_total{frappe_businesses_ownership_answered="true"}'
+        values: "0x5 0+1x15 15x20 15+10x20"
+      - series: 'frappe_businesses_ownership_reads_total{frappe_businesses_ownership_answered="false"}'
+        values: "0x5 4x15 4+40x20 804x20"
+    alert_rule_test:
+      - { eval_time: 7m, alertname: FrappeBusinessesOwnershipUnreadable, exp_alerts: [] }
+      - { eval_time: 9m, alertname: FrappeBusinessesOwnershipUnreadable, exp_alerts: [] }
+      - eval_time: 30m
+        alertname: FrappeBusinessesOwnershipUnreadable
+        exp_alerts:
+          - exp_labels: { severity: page }
+            exp_annotations:
+              summary: "Sessions are read and who owns a business is not: nobody can work in theirs. Look at the locks and the rights of businesses.owners and businesses.businesses."
+      - { eval_time: 55m, alertname: FrappeBusinessesOwnershipUnreadable, exp_alerts: [] }
+
+  - name: who owns a business is not read from the first request of a host
+    interval: 1m
+    input_series:
+      - series: 'frappe_businesses_ownership_reads_total{frappe_businesses_ownership_answered="false"}'
+        values: "_x5 4+4x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: FrappeBusinessesOwnershipUnreadable
+        exp_alerts:
+          - exp_labels: { severity: page }
+            exp_annotations:
+              summary: "Sessions are read and who owns a business is not: nobody can work in theirs. Look at the locks and the rights of businesses.owners and businesses.businesses."
+
+  - name: three requests of each ten fail to read who owns a business, four times each
+    interval: 1m
+    input_series:
+      - series: 'frappe_businesses_ownership_reads_total{frappe_businesses_ownership_answered="true"}'
+        values: "0+7x60"
+      - series: 'frappe_businesses_ownership_reads_total{frappe_businesses_ownership_answered="false"}'
+        values: "0+12x60"
+    alert_rule_test:
+      - { eval_time: 30m, alertname: FrappeBusinessesOwnershipUnreadable, exp_alerts: [] }
