@@ -65,13 +65,24 @@ internal static class OwnerSteps
         return person;
     }
 
-    /// <summary>What the clock does every ten minutes.</summary>
+    /// <summary>
+    /// What the clock does every ten minutes. It runs once at a time, and the one of another test may have looked before
+    /// this one asked: it waits for its turn.
+    /// </summary>
     public static async Task SettleAsync(this BusinessesApp app)
     {
-        var outcome = await app.Launcher.RunAsync(
-            "businesses.find_businesses_to_settle",
-            TimeProvider.System.GetUtcNow(),
-            CancellationToken.None
+        var outcome = JobOutcome.Skipped;
+        await FrappeApp.WaitUntilAsync(
+            async () =>
+            {
+                outcome = await app.Launcher.RunAsync(
+                    "businesses.find_businesses_to_settle",
+                    TimeProvider.System.GetUtcNow(),
+                    CancellationToken.None
+                );
+                return outcome is not JobOutcome.Skipped;
+            },
+            "the clock has its turn"
         );
         await Assert.That(outcome).IsEqualTo(JobOutcome.Completed);
     }
