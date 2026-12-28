@@ -24,6 +24,7 @@ public sealed class CreateBusinessHandlerTests
     private readonly FakeBusinesses _businesses = new();
     private readonly FakeSurroundings _around = new();
     private readonly FakeCache _cache = new();
+    private readonly FakeTranslations _translations = new();
 
     [Test]
     public async Task Business_IsCreatedWithItsProfile_AndItsRequestIsKept()
@@ -112,6 +113,22 @@ public sealed class CreateBusinessHandlerTests
     }
 
     [Test]
+    public async Task WhatItWrites_IsAskedInEveryOtherLanguage_AndNothingWhenItWritesNothing()
+    {
+        BusinessBuilder.Must(await CreateAsync(phrase: Phrase.Create("Sobremesas largas").Value));
+        var asked = _translations.Asked.Single();
+        BusinessBuilder.Must(await CreateAsync());
+
+        await Assert.That(asked.Subject).IsEqualTo($"businesses.profile.phrase:{_id.Value:D}");
+        await Assert.That(asked.SourceLanguage).IsEqualTo("es");
+        await Assert.That(string.Join(',', asked.TargetLanguages!)).IsEqualTo("en,fr");
+        await Assert.That(asked.Texts.Single().Text).IsEqualTo("Sobremesas largas");
+        await Assert.That(asked.Texts.Single().Kind).IsEqualTo("PHRASE");
+        await Assert.That(asked.Texts.Single().Surrounding.Single()).IsEqualTo("TYPE: RESTAURANT, BAR");
+        await Assert.That(_translations.Asked).Count().IsEqualTo(1);
+    }
+
+    [Test]
     public async Task TypeOrLanguageNobodyKnows_IsRefused_AndNothingIsCreated()
     {
         var type = await CreateAsync(types: BusinessBuilder.Types("spaceship"));
@@ -133,7 +150,11 @@ public sealed class CreateBusinessHandlerTests
     private CreationRequest Made(BusinessId id, string hash = "hash-1") =>
         new(_person, "key-1", hash, id, BusinessBuilder.Now);
 
-    private async Task<Result<BusinessResponse>> CreateAsync(TypesChosen? types = null, Locale? language = null)
+    private async Task<Result<BusinessResponse>> CreateAsync(
+        TypesChosen? types = null,
+        Locale? language = null,
+        Phrase? phrase = null
+    )
     {
         TestPrincipal caller = new(
             PrincipalKind.User,
@@ -148,6 +169,7 @@ public sealed class CreateBusinessHandlerTests
             _businesses,
             new BusinessTypeCatalogue(new FakeBusinessTypes(), _cache, new CacheKeys(caller, _around), _around),
             new BusinessPresenter(_around, _around),
+            _translations.Translator,
             _around,
             _around,
             caller,
@@ -161,7 +183,7 @@ public sealed class CreateBusinessHandlerTests
                 BusinessName.Create("La Esquina").Value,
                 types ?? BusinessBuilder.Types("restaurant", "bar"),
                 language,
-                Phrase: null,
+                phrase,
                 Description: null,
                 new ContactDetails()
             ),

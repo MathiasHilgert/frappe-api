@@ -4,4 +4,5 @@ namespace Frappe.Businesses.Domain.Businesses;
 internal static class BusinessPermissions
 {
     public const string View = "businesses.business.view";
+    public const string Edit = "businesses.business.edit";
 }

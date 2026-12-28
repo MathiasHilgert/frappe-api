@@ -11,9 +11,15 @@ audit.start_erasure: change
 audit.verify_audit: change
 businesses.create_business: change
 businesses.delete_old_creation_requests: change
+businesses.delete_profile_translation: change
+businesses.edit_profile: change
 businesses.get_business: only when it is refused
+businesses.get_profile_text: only when it is refused
+businesses.keep_profile_translations: change
 businesses.list_business_types: only when it is refused
 businesses.list_businesses: only when it is refused
+businesses.turn_off_languages: change
+businesses.write_profile_translation: change
 geo.get_country: only when it is refused
 geo.get_division: only when it is refused
 geo.get_locality: only when it is refused

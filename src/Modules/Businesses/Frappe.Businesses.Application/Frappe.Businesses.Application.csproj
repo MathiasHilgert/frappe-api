@@ -2,6 +2,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Frappe.Businesses.Domain\Frappe.Businesses.Domain.csproj" />
     <ProjectReference Include="..\Frappe.Businesses.Contracts\Frappe.Businesses.Contracts.csproj" />
+    <ProjectReference Include="..\..\Translations\Frappe.Translations.Contracts\Frappe.Translations.Contracts.csproj" />
     <ProjectReference Include="..\..\..\Platform\Frappe.Platform.Application.Abstractions\Frappe.Platform.Application.Abstractions.csproj" />
   </ItemGroup>
 </Project>

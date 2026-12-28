@@ -1,0 +1,80 @@
+using Frappe.Businesses.Application.Ports;
+using Frappe.Businesses.Domain.Profiles;
+using Frappe.Platform.Application.Abstractions.Messaging;
+using Frappe.Platform.Domain;
+using Frappe.Translations.Contracts;
+using Frappe.Translations.Contracts.Commands;
+
+namespace Frappe.Businesses.Application.Profiles;
+
+/// <summary>Keeps what is asked for the texts of a profile up to date with them. Every change of them calls this.</summary>
+internal sealed class ProfileTranslator(
+    ITranslationsFacade translations,
+    ITextContext context,
+    IBusinessTypes types,
+    IMessageSender sender
+)
+{
+    /// <summary>
+    /// Asks for what each text lacks now, in place of what it asked for before. Nothing is asked of one that did not
+    /// change: the version of the profile may not have grown, and the next change would come with the same one.
+    /// </summary>
+    public async ValueTask AskAsync(Profile profile, ProfileTexts before, CancellationToken cancellationToken)
+    {
+        ProfileText[] changed =
+        [
+            .. Enum.GetValues<ProfileText>().Where(text => profile.Written(text) != before.Written(text)),
+        ];
+        if (changed.Length == 0)
+            return;
+
+        var names = await types.NamesOfAsync([profile.MainType, .. profile.OtherTypes], cancellationToken);
+        foreach (var text in changed)
+        {
+            // With no language it withdraws what may still wait for a text that is gone, so that nobody pays for it.
+            var missing = profile.Written(text) is { } written ? await MissingAsync(written, cancellationToken) : [];
+            if (missing.Count > 0 || before.Written(text) is not null)
+                Ask(profile, text, (profile.Written(text) ?? before.Written(text))!, missing, names);
+        }
+    }
+
+    private async ValueTask<IReadOnlyList<Locale>> MissingAsync(
+        TranslatedText text,
+        CancellationToken cancellationToken
+    )
+    {
+        var languages = await translations.ListLanguagesAsync(text.Language.Value, cancellationToken);
+        return text.MissingFrom(languages.Value.Select(tag => Locale.Create(tag).Value));
+    }
+
+    /// <summary>
+    /// The name of the business is not said: it may be the one of a person, and this goes to somebody else's machine.
+    /// </summary>
+    private void Ask(
+        Profile profile,
+        ProfileText text,
+        TranslatedText written,
+        IReadOnlyList<Locale> missing,
+        IReadOnlyList<LocalizedText> typeNames
+    )
+    {
+        var (language, names) = (written.Language, typeNames.Select(name => name.For(written.Language)));
+        sender.Send(
+            new TranslateTextsV1(
+                Guid.CreateVersion7(),
+                ProfileSubject.Of(text, profile.Id),
+                profile.Version,
+                language.Value,
+                [.. missing.Select(one => one.Value)],
+                [
+                    new(
+                        text is ProfileText.Phrase ? "phrase" : "description",
+                        written.Original.Value,
+                        context.KindOf(text).For(language),
+                        [$"{context.TypeOfBusiness.For(language)}: {string.Join(", ", names)}"]
+                    ),
+                ]
+            )
+        );
+    }
+}

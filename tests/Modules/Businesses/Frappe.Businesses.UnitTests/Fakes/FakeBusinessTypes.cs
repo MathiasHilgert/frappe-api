@@ -25,4 +25,9 @@ internal sealed class FakeBusinessTypes : IBusinessTypes
                     BusinessType.List(BusinessBuilder.Type(type.Item), NameOf(type.Item), NameOf(type.Item), type.Index)
                 ),
         ]);
+
+    public Task<IReadOnlyList<LocalizedText>> NamesOfAsync(
+        IReadOnlyList<BusinessTypeCode> codes,
+        CancellationToken cancellationToken
+    ) => Task.FromResult<IReadOnlyList<LocalizedText>>([.. codes.Select(code => NameOf(code.Value))]);
 }

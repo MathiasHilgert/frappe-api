@@ -2,6 +2,7 @@ using Frappe.Businesses.Domain.Businesses;
 using Frappe.Businesses.Domain.Profiles;
 using Frappe.Businesses.Domain.Types;
 using Frappe.Platform.Domain;
+using Frappe.Platform.Primitives;
 
 namespace Frappe.Businesses.UnitTests;
 
@@ -22,4 +23,18 @@ internal static class BusinessBuilder
             id,
             new(BusinessName.Create(name).Value, Types("restaurant", "bar"), Spanish, null, null, new ContactDetails())
         );
+
+    /// <summary>Of what a test does on the way to what it looks at: it has to go well.</summary>
+    public static void Must(Result done)
+    {
+        if (done.IsFailure)
+            throw new InvalidOperationException(done.Error.Message);
+    }
+
+    /// <inheritdoc cref="Must(Result)"/>
+    public static void Must<T>(Result<T> done)
+    {
+        if (done.IsFailure)
+            throw new InvalidOperationException(done.Error.Message);
+    }
 }

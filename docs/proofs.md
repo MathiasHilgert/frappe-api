@@ -124,6 +124,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | A request whose message was lost is taken up again, and one of a text that is no longer translated on its own is withdrawn before anybody pays | `RequestTests.RequestWhoseAlarmWasLost_IsWokenByTheJob_AndOneThatIsNotLateIsLeft`, `TranslateOnItsOwnTests.TextThatIsNoLongerTranslatedOnItsOwn_IsNotPaidFor` |
 | Many texts at once are translated one after another, at the pace the translator takes from every process together, and none is further away for having waited | `TranslationDeskTests.WithNoRoomForMoreCalls_NobodyIsAsked_AndItSaysHowLongToWait`, `TranslationRequestTests.WaitingForRoom_IsNoFailedTry_AndIsNeverLong`, `DeepLAllowanceTests` |
 | Two workers never pay for one language at once, and what one that died had is translated later | `TranslationRequestTests.Language_IsOfWhoTookIt_UntilItsTimeEnds`, `RequestTests.WhatAWorkerThatDiedHad_IsNotPaidTwiceAtOnce_AndIsTranslatedLater` |
+| A language that is turned off in one text is read in the original, asked of no machine and written by nobody, and comes back with what it had | `TranslatedTextTests.LanguageTurnedOff_ReadsTheOriginal_AndIsAskedOfNoMachine`, `TranslatedTextTests.LanguageTurnedOnAgain_ReadsWhatItAlreadyHad`, `TranslatedTextTests.LanguageTurnedOff_StaysSo_WhenTheTextIsAnother` |
 | A text its business wants as it was written is the same in every language, and loses no translation by it | `TranslatedTextTests.For_AnOriginalText_IsTheSameInEveryLanguage`, `DescriptionTests.OriginalText_IsReadTheSameInEveryLanguage_AndLosesNothingByIt` |
 | What is stored of a translated text keeps its format, and its fingerprint never changes | `TranslatedTextConverterTests`, `TranslatedTextTests.Fingerprint_NeverChanges_BecauseItIsStored` |
 | A context maps only its own schema | `PersistenceModelTests.EveryTable_LivesInTheModuleSchema` |
@@ -161,6 +162,9 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | A business, its owners, its card and its profile are saved together or not at all, and a profile is read by no other business | `CreateBusinessTests.WhatCannotBeSavedWhole_IsNotSavedAtAll`, `GetBusinessTests.Profile_IsReadByNobodyFromAnotherBusiness_NorFromNone` |
 | A request to create a business that is sent again finds the one it made, many at once make one, and nobody passes their limit | `CreateBusinessTests.RequestWhoseAnswerWasLost_FindsItsBusiness_AndCreatesNoOther`, `CreateBusinessTests.SixFirstClicksAtOnce_MakeOneBusiness`, `CreateBusinessTests.LastPlace_IsTakenOnce_AndOneThatWasArchivedLeavesItsOwn` |
 | Creating, reading and listing businesses ask the database a number of times that a test holds, through an index, with thousands of others there | `BusinessStatementTests` |
+| A profile changes only what is sent, `null` takes away what may be empty, and whoever did not see the last version changes nothing | `EditProfileTests`, `PartialRequestTests` |
+| What a business writes is translated to every language on its own, a language turned off is not paid for, and what a person wrote is not replaced | `ProfileTranslationTests`, `ProfileTests` |
+| The provider that translates is told what the text is and never the name of the business | `ProfileTranslationTests.Provider_IsToldWhatTheTextIs_InItsLanguage_AndNotWhoseItIs` |
 | What a business writes of itself is there to be seen: no character that hides a name, or where a link or a mail goes | `ProfileValueTests` |
 | The names of the types are read in more languages than the system speaks, and the answer says which one they are in | `ListBusinessTypesTests.Types_AreInTheLanguageOfWhoeverReads`, `ListBusinessTypesTests.Answer_SaysTheLanguageItsNamesAreIn_AndAnErrorTheOneOfTheSystem` |
 | Jobs and messages know which businesses are open and which are kept, from the businesses themselves | `BusinessDirectoryTests` |
@@ -214,6 +218,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | --- | --- |
 | Minimal APIs only | `HttpTests.Endpoints_AreMinimalApis_NeverControllersOrFastEndpoints` |
 | A missing registration fails the start | `RequiredDependenciesTests` |
+| Two types of one name are never described as one in the document of the API | `SchemaNamesTests` |
 | Every invalid field is answered at once, with its path, up to a hundred of them | `EndpointTests.Post_WithSeveralInvalidFields_Answers400_ListingEveryErrorWithItsPath`, `RequestValidatorTests` |
 | A body that cannot be read is answered in the platform's shape: one list of fields, the one that failed, and nothing of .NET | `UnreadableRequestTests.Body_ThatCannotBeRead_Answers400_RunsNothing_AndHoldsNoKey`, `AddressTests.FieldThatIsNotOneOfTheRequest_IsRefused_AndNamed_BeforeAnyProviderIsCalled` |
 | A problem is whole whatever the client accepts, and carries no internal detail | `ApiEdgeTests.Problem_IsWhole_EvenForAClientThatTakesNoJson`, `DependencyDownTests.RequestThatNeedsADependencyOutOfReach_Answers503_WithADetail_AndHowLongToWait` |

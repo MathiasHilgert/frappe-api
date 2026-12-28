@@ -39,6 +39,10 @@ public Result Describe(TranslatedText description)
 - A text that stops being translated on its own asks for no language, with an empty list. That withdraws what still
   waits, and nobody pays for it. A list that is `null` is every language.
 - What cannot wait goes through `ITranslationsFacade`, from a handler marked `[ExternalEffect]`, between two units of work.
+- A language that is turned off with `TurningOff` is neither asked for nor shown, and keeps what it had for when it is
+  turned on again.
+- The answers of all the languages come at once. A handler that keeps them holds the row of the aggregate first, or most
+  of them would be sent again. Copy `KeepProfileTranslationsHandler`.
 - An answer is taken with `Accept`, or with `AcceptAsked` when a person pressed the button. Both leave out what no longer
   applies: do not check it again.
 - Show the text with `For(current.Reader)`, and say its language with `LanguageFor`. See

@@ -25,6 +25,9 @@ delete the old ones first.
   several people edit requires it, with `RequireIfMatch()`: without it the answer is 428, and nobody erases the work of
   another in silence.
 - The request reports every invalid field at once, through `RequestValidator`.
+- A `PATCH` changes what is sent and leaves the rest. When a field may be emptied, `null` takes it away and leaving it
+  out keeps it: the request is a `PartialRequest`, which knows one from the other. Copy `EditProfileRequest`.
+- A list with a limit is refused whole when it is longer, before anything in it is looked at.
 - The endpoint holds no rule and opens no transaction.
 
 ## Names of a route
