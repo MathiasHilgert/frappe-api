@@ -2,7 +2,6 @@ using Frappe.Hosting.Defaults.Internal;
 using Frappe.Hosting.Defaults.Internal.Http;
 using Frappe.Hosting.Defaults.Internal.Http.OpenApi;
 using Frappe.Hosting.Defaults.Internal.Tenancy;
-using Frappe.Platform.Blobs;
 using Frappe.Platform.Caching;
 using Frappe.Platform.FeatureFlags;
 using Frappe.Platform.Messaging.Nats;
@@ -65,7 +64,6 @@ public static class FrappeDefaultsExtensions
         builder.Services.AddFrappeDataProtection();
         builder.Services.AddFrappeCaching(builder.Configuration);
         builder.Services.AddFrappeFeatureFlags();
-        builder.Services.AddFrappeBlobs(builder.Configuration);
         builder.Services.AddFrappeHealth();
         builder.AddFrappeDevelopment();
 

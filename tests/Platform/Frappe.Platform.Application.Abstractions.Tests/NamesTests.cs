@@ -1,4 +1,3 @@
-using Frappe.Platform.Application.Abstractions.Blobs;
 using Frappe.Platform.Application.Abstractions.Features;
 using Frappe.Platform.Application.Abstractions.Notifications;
 
@@ -24,27 +23,6 @@ public sealed class NamesTests
     public async Task Flag_WithAnotherShape_IsRefused(string name)
     {
         var create = () => new FeatureFlag(name);
-
-        await Assert.That(create).Throws<ArgumentException>();
-    }
-
-    [Test]
-    public async Task Blob_IsNamedByItsModuleAndItsSegments()
-    {
-        await Assert.That(BlobName.Of("widgets", "photos", "7.png").Value).IsEqualTo("widgets/photos/7.png");
-    }
-
-    [Test]
-    [Arguments("..")]
-    [Arguments(".")]
-    [Arguments(".hidden")]
-    [Arguments("")]
-    [Arguments("a/b")]
-    [Arguments("a b")]
-    [Arguments("a\n")]
-    public async Task Blob_WithASegmentThatCouldLeaveItsFolder_IsRefused(string segment)
-    {
-        var create = () => BlobName.Of("widgets", segment);
 
         await Assert.That(create).Throws<ArgumentException>();
     }

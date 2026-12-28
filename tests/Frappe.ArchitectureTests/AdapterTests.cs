@@ -11,7 +11,7 @@ public sealed class AdapterTests
     [Arguments("StackExchange.Redis", "Frappe.Platform.Caching")]
     [Arguments("Microsoft.Extensions.Caching", "Frappe.Platform.Caching")]
     [Arguments("OpenFeature", "Frappe.Platform.FeatureFlags")]
-    [Arguments("AWSSDK", "Frappe.Platform.Blobs", "Frappe.Media.Infrastructure")]
+    [Arguments("AWSSDK", "Frappe.Audit.Infrastructure", "Frappe.Media.Infrastructure")]
     [Arguments("Resend", "Frappe.Platform.Notifications")]
     [Arguments("PreMailer.Net", "Frappe.Platform.Notifications")]
     [Arguments("NSec.Cryptography", "Frappe.Identity.Infrastructure")]

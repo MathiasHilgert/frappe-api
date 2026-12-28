@@ -1,5 +1,5 @@
+using Frappe.Audit.Infrastructure.Seals;
 using Frappe.Audit.IntegrationTests.Operators;
-using Frappe.Platform.Application.Abstractions.Blobs;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -16,8 +16,8 @@ public sealed class SealHistoryTests(SealsApp app)
         await app.SealAsync();
         var next = await app.LastAsync() + 1;
         await app
-            .Services.GetRequiredService<IRecordStore>()
-            .KeepAsync("frappe", SealSteps.NameOf(next), """{"text":"x","signature":"y"}""", CancellationToken.None);
+            .Services.GetRequiredService<SealStore>()
+            .KeepAsync(next, """{"text":"x","signature":"y"}""", CancellationToken.None);
 
         var (exit, _) = await app.RunAsync("start-audit-again");
         await app.RunJobAsync("audit.seal_audit");

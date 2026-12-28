@@ -12,10 +12,6 @@
   - changed-files:
       - any-glob-to-any-file: ['src/Platform/Frappe.Platform.Application.Abstractions/**', 'tests/Platform/Frappe.Platform.Application.Abstractions.*/**']
 
-'platform: blobs':
-  - changed-files:
-      - any-glob-to-any-file: ['src/Platform/Frappe.Platform.Blobs/**', 'tests/Platform/Frappe.Platform.Blobs.*/**']
-
 'platform: caching':
   - changed-files:
       - any-glob-to-any-file: ['src/Platform/Frappe.Platform.Caching/**', 'tests/Platform/Frappe.Platform.Caching.*/**']

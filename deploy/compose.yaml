@@ -36,10 +36,6 @@ x-host-environment: &host-environment
   # Optional: with no key nothing is translated, and everything else works.
   Translations__DeepL__ApiKey: ${Translations__DeepL__ApiKey:-}
   Cache__ConnectionString: valkey:6379,password=${VALKEY_PASSWORD:?run `just up` to create deploy/.env}
-  Blobs__Endpoint: http://seaweedfs:8333/
-  Blobs__Bucket: frappe
-  Blobs__AccessKey: ${Blobs__AccessKey:?run `just up` to create deploy/.env}
-  Blobs__SecretKey: ${Blobs__SecretKey:?run `just up` to create deploy/.env}
   Media__Store__Endpoint: http://seaweedfs:8333/
   # Whoever uploads or looks is outside the network of the containers, so these name the port published below.
   Media__Store__PublicEndpoint: http://localhost:8333/
@@ -103,8 +99,8 @@ services:
     image: chrislusf/seaweedfs:4.58
     command: ["mini", "-dir=/data"]
     environment:
-      AWS_ACCESS_KEY_ID: ${Blobs__AccessKey:?run `just up` to create deploy/.env}
-      AWS_SECRET_ACCESS_KEY: ${Blobs__SecretKey:?run `just up` to create deploy/.env}
+      AWS_ACCESS_KEY_ID: ${Audit__Seals__AccessKey:?run `just up` to create deploy/.env}
+      AWS_SECRET_ACCESS_KEY: ${Audit__Seals__SecretKey:?run `just up` to create deploy/.env}
       S3_BUCKET: frappe,frappe-public
     volumes:
       - blob-data:/data
@@ -235,7 +231,10 @@ services:
       Audit__Auditor__ConnectionString: Host=postgres;Port=5432;Database=frappe;Username=frappe_auditor;Password=${POSTGRES_AUDITOR_PASSWORD:?run `just up` to create deploy/.env}
       # The key the audit is sealed with, kept apart from the backups of the database, and where a copy of each seal goes.
       Audit__Seals__SigningKey: ${Audit__Seals__SigningKey:?run `just up` to create deploy/.env}
+      Audit__Seals__Endpoint: http://seaweedfs:8333/
       Audit__Seals__Bucket: frappe
+      Audit__Seals__AccessKey: ${Audit__Seals__AccessKey:?run `just up` to create deploy/.env}
+      Audit__Seals__SecretKey: ${Audit__Seals__SecretKey:?run `just up` to create deploy/.env}
       # The job store takes locks that outlive a transaction's pooling, so it never goes through PgBouncer.
       Scheduler__ConnectionString: Host=postgres;Port=5432;Database=frappe;Username=frappe_runtime;Password=${POSTGRES_RUNTIME_PASSWORD:?run `just up` to create deploy/.env}
     depends_on:

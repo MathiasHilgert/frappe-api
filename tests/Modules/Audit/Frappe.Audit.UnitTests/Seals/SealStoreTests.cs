@@ -1,20 +1,18 @@
 using System.Net;
 using Amazon.S3;
-using Frappe.Platform.Application.Abstractions.Blobs;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
+using Frappe.Audit.Infrastructure.Seals;
 using Microsoft.Extensions.Options;
 
-namespace Frappe.Platform.Blobs.Tests;
+namespace Frappe.Audit.UnitTests.Seals;
 
-/// <summary>What a record store does with each answer. That a real one gives them is held by the tests of the audit.</summary>
-public sealed class RecordStoreTests
+/// <summary>What is done with each answer of the store. That a real one gives them is held by <c>SealTests</c>.</summary>
+public sealed class SealStoreTests
 {
     private const string Text = """{"run":42,"by":"Ñandú"}""";
-    private static readonly BlobName Name = BlobName.Of("audit", "seals", "42.json");
+    private const long Run = 42;
 
     [Test]
-    public async Task Record_IsAskedToBeWrittenOnce_WhereNoTenantReaches()
+    public async Task Copy_IsAskedToBeWrittenOnce_WhereNoTenantReaches()
     {
         await using var store = await FakeStore.StartAsync((_, _) => new(HttpStatusCode.OK));
 
@@ -22,7 +20,7 @@ public sealed class RecordStoreTests
 
         await Assert.That(isKept).IsTrue();
         var asked = store.AskedFor("PUT").Single();
-        await Assert.That(asked.Path).IsEqualTo("/records/platform/audit/seals/42.json");
+        await Assert.That(asked.Path).IsEqualTo("/seals/platform/audit/seals/0000000042.json");
         await Assert.That(asked.IfNoneMatch).IsEqualTo("*");
         await Assert.That(asked.ContentType).IsEqualTo("application/json; charset=utf-8");
         await Assert.That(asked.Body).Contains(Text);
@@ -33,7 +31,7 @@ public sealed class RecordStoreTests
     [Test]
     [Arguments(HttpStatusCode.PreconditionFailed)]
     [Arguments(HttpStatusCode.Conflict)]
-    public async Task RecordThatIsThere_IsKept_WhenItSaysTheSame(HttpStatusCode refusal)
+    public async Task CopyThatIsThere_IsKept_WhenItSaysTheSame(HttpStatusCode refusal)
     {
         await using var same = await HoldingAsync(Text, refusal);
         await using var other = await HoldingAsync(Text.ToUpperInvariant(), refusal);
@@ -44,7 +42,7 @@ public sealed class RecordStoreTests
     }
 
     [Test]
-    public async Task RecordTheStoreGaveToNobody_IsAskedForAgain()
+    public async Task CopyTheStoreGaveToNobody_IsAskedForAgain()
     {
         await using var store = await FakeStore.StartAsync(
             (asked, before) =>
@@ -61,7 +59,7 @@ public sealed class RecordStoreTests
     }
 
     [Test]
-    public async Task RecordTheStoreNeverTakes_Fails_AndIsNotAskedForEver()
+    public async Task CopyTheStoreNeverTakes_Fails_AndIsNotAskedForEver()
     {
         await using var store = await FakeStore.StartAsync(
             (asked, _) => new(asked.Method is "PUT" ? HttpStatusCode.Conflict : HttpStatusCode.NotFound)
@@ -83,28 +81,49 @@ public sealed class RecordStoreTests
     }
 
     [Test]
-    public async Task Record_IsReadAsItWasWritten_AndIsNothingWhenItIsNotThere()
+    public async Task Copy_IsReadAsItWasWritten_AndIsNothingWhenItIsNotThere()
     {
         await using var full = await HoldingAsync(Text, HttpStatusCode.PreconditionFailed);
         await using var empty = await FakeStore.StartAsync((_, _) => new(HttpStatusCode.NotFound));
 
         await Assert.That(await ReadAsync(full)).IsEqualTo(Text);
-        await Assert.That(full.AskedFor("GET").Single().Path).IsEqualTo("/records/platform/audit/seals/42.json");
+        await Assert.That(full.AskedFor("GET").Single().Path).IsEqualTo("/seals/platform/audit/seals/0000000042.json");
         await Assert.That(await ReadAsync(empty)).IsNull();
     }
 
     [Test]
-    [Arguments("Endpoint")]
-    [Arguments("Bucket")]
-    [Arguments("AccessKey")]
-    [Arguments("SecretKey")]
-    public async Task IncompleteConfiguration_IsRefused(string setting)
+    [Arguments(nameof(SealCopyOptions.Endpoint))]
+    [Arguments(nameof(SealCopyOptions.Bucket))]
+    [Arguments(nameof(SealCopyOptions.Region))]
+    [Arguments(nameof(SealCopyOptions.AccessKey))]
+    [Arguments(nameof(SealCopyOptions.SecretKey))]
+    public async Task IncompleteConfiguration_IsRefused_AndSaysWhatIsMissing(string setting)
     {
-        await using var provider = Build("http://store:8333/", without: setting);
+        var options = OptionsOf("http://store:8333/");
+        typeof(SealCopyOptions).GetProperty(setting)!.SetValue(options, value: null);
 
-        var read = () => provider.GetRequiredService<IOptions<BlobOptions>>().Value;
+        var result = new SealCopyOptionsValidator().Validate(name: null, options);
 
-        await Assert.That(read).Throws<OptionsValidationException>();
+        await Assert.That(result.Failed).IsTrue();
+        await Assert.That(result.FailureMessage).Contains(setting);
+        await Assert
+            .That(new SealCopyOptionsValidator().Validate(name: null, OptionsOf("http://store:8333/")).Succeeded)
+            .IsTrue();
+    }
+
+    /// <summary>What goes there is what tells whether somebody changed the audit, and the store is on another machine.</summary>
+    [Test]
+    [Arguments("https://s3.example.com/", true)]
+    [Arguments("http://seaweedfs:8333/", true)]
+    [Arguments("http://127.0.0.1:8333/", true)]
+    [Arguments("http://s3.example.com/", false)]
+    [Arguments("s3.example.com", false)]
+    [Arguments("ftp://store/", false)]
+    public async Task Address_IsWhole_AndNobodyReadsWhatGoesThere(string address, bool isTaken)
+    {
+        var result = new SealCopyOptionsValidator().Validate(name: null, OptionsOf(address));
+
+        await Assert.That(result.Succeeded).IsEqualTo(isTaken);
     }
 
     private static Task<FakeStore> HoldingAsync(string text, HttpStatusCode refusal) =>
@@ -112,32 +131,22 @@ public sealed class RecordStoreTests
 
     private static async Task<bool> KeepAsync(FakeStore store)
     {
-        await using var provider = Build(store.Address);
-        return await provider
-            .GetRequiredService<IRecordStore>()
-            .KeepAsync("records", Name, Text, CancellationToken.None);
+        using SealStore copies = new(Options.Create(OptionsOf(store.Address)));
+        return await copies.KeepAsync(Run, Text, CancellationToken.None);
     }
 
     private static async Task<string?> ReadAsync(FakeStore store)
     {
-        await using var provider = Build(store.Address);
-        return await provider.GetRequiredService<IRecordStore>().ReadAsync("records", Name, CancellationToken.None);
+        using SealStore copies = new(Options.Create(OptionsOf(store.Address)));
+        return await copies.ReadAsync(Run, CancellationToken.None);
     }
 
-    private static ServiceProvider Build(string address, string? without = null)
-    {
-        Dictionary<string, string?> settings = new(StringComparer.Ordinal)
+    private static SealCopyOptions OptionsOf(string address) =>
+        new()
         {
-            [$"{BlobOptions.Section}:Endpoint"] = address,
-            [$"{BlobOptions.Section}:Bucket"] = "frappe",
-            [$"{BlobOptions.Section}:AccessKey"] = "key",
-            [$"{BlobOptions.Section}:SecretKey"] = "secret",
+            Endpoint = new Uri(address, UriKind.RelativeOrAbsolute),
+            Bucket = "seals",
+            AccessKey = "key",
+            SecretKey = "secret",
         };
-        if (without is not null)
-            settings[$"{BlobOptions.Section}:{without}"] = string.Empty;
-
-        return new ServiceCollection()
-            .AddFrappeBlobs(new ConfigurationBuilder().AddInMemoryCollection(settings).Build())
-            .BuildServiceProvider();
-    }
 }

@@ -1,9 +1,11 @@
 using Frappe.Audit.Application.Entries;
 using Frappe.Audit.Application.Erasures.EraseTenants;
+using Frappe.Audit.Application.Ports;
 using Frappe.Audit.Application.Seals;
 using Frappe.Audit.Infrastructure.Persistence;
 using Frappe.Audit.Infrastructure.Retention;
 using Frappe.Audit.Infrastructure.Seals;
+using Frappe.Platform.Dependencies;
 using Frappe.Platform.Modules;
 using Frappe.Platform.Persistence;
 using Microsoft.Extensions.Configuration;
@@ -26,11 +28,7 @@ public sealed class AuditModule : IModule
         module.Services.TryAddScoped<SealCheck>();
         module.Services.AddTenantPart(EraseTenantsHandler.Part);
 
-        // Validated when first read, not on start: only the Jobs host seals, and it is told where.
-        module.Services.AddOptions<SealCopyOptions>().Bind(module.Configuration.GetSection(SealCopyOptions.Section));
-        module.Services.TryAddEnumerable(
-            ServiceDescriptor.Singleton<IValidateOptions<SealCopyOptions>, SealCopyOptionsValidator>()
-        );
+        Seals(module);
         module
             .Services.AddOptions<RetentionOptions>()
             .Bind(module.Configuration.GetSection(RetentionOptions.Section))
@@ -41,5 +39,22 @@ public sealed class AuditModule : IModule
         module.Services.TryAddSingleton(services =>
             services.GetRequiredService<IOptions<RetentionOptions>>().Value.ToPolicy()
         );
+    }
+
+    // Only the host that seals is told anything of the seals, the key they are signed with among it. That one refuses to
+    // start with less than all of it, and says whether the store is there. In any other, reading the settings fails.
+    private static void Seals(IModuleBuilder module)
+    {
+        var section = module.Configuration.GetSection(SealCopyOptions.Section);
+        var options = module.Services.AddOptions<SealCopyOptions>().Bind(section);
+        module.Services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<SealCopyOptions>, SealCopyOptionsValidator>()
+        );
+        module.Services.TryAddSingleton<SealStore>();
+        if (section.GetChildren().All(setting => string.IsNullOrEmpty(setting.Value)))
+            return;
+
+        options.ValidateOnStart();
+        module.Services.AddDependency<SealStoreHealthCheck>("seal-store", Criticality.Degradable, typeof(ISealCopies));
     }
 }

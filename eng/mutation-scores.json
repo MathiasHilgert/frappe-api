@@ -3,7 +3,6 @@
   "projects": {
     "Frappe.Platform.Analyzers": 79,
     "Frappe.Platform.Application.Abstractions": 76,
-    "Frappe.Platform.Blobs": 41,
     "Frappe.Platform.Caching": 24,
     "Frappe.Platform.Dependencies": 47,
     "Frappe.Platform.Http": 29,

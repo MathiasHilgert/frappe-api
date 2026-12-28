@@ -14,7 +14,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Platform\Frappe.Platform.Application.Abstractions\Frappe.Platform.Application.Abstractions.csproj" />
-    <ProjectReference Include="..\..\Platform\Frappe.Platform.Blobs\Frappe.Platform.Blobs.csproj" />
     <ProjectReference Include="..\..\Platform\Frappe.Platform.Caching\Frappe.Platform.Caching.csproj" />
     <ProjectReference Include="..\..\Platform\Frappe.Platform.Dependencies\Frappe.Platform.Dependencies.csproj" />
     <ProjectReference Include="..\..\Platform\Frappe.Platform.Domain\Frappe.Platform.Domain.csproj" />

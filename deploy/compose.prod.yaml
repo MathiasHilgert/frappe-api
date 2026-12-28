@@ -45,10 +45,6 @@ x-host-environment: &host-environment
   # Optional: with no key nothing is translated, and everything else works.
   Translations__DeepL__ApiKey: ${Translations__DeepL__ApiKey:-}
   Cache__ConnectionString: valkey:6379,password=${VALKEY_PASSWORD:?set it from the secret store}
-  Blobs__Endpoint: http://seaweedfs:8333/
-  Blobs__Bucket: frappe
-  Blobs__AccessKey: ${Blobs__AccessKey:?set it from the secret store}
-  Blobs__SecretKey: ${Blobs__SecretKey:?set it from the secret store}
   # The pictures have a store of their own, with keys that open nothing else: docs/guides/pictures.md.
   Media__Store__Endpoint: ${MEDIA_STORE_ENDPOINT:?set it from the secret store}
   # The address browsers upload to, and the one in front of the public bucket, which is written in mails.
@@ -120,26 +116,6 @@ services:
       resources:
         limits: { cpus: "1", memory: 512M }
 
-  seaweedfs:
-    image: chrislusf/seaweedfs:4.58
-    restart: unless-stopped
-    command: ["mini", "-dir=/data"]
-    environment:
-      AWS_ACCESS_KEY_ID: ${Blobs__AccessKey:?set it from the secret store}
-      AWS_SECRET_ACCESS_KEY: ${Blobs__SecretKey:?set it from the secret store}
-      S3_BUCKET: frappe
-    volumes:
-      - blob-data:/data
-    healthcheck:
-      test: ["CMD", "wget", "--quiet", "--output-document=/dev/null", "http://127.0.0.1:8333/healthz"]
-      interval: 10s
-      timeout: 3s
-      retries: 6
-      start_period: 10s
-    deploy:
-      resources:
-        limits: { cpus: "1", memory: 1G }
-
   migrator:
     image: ${FRAPPE_REGISTRY:?set the registry of the images}/migrator:${FRAPPE_VERSION:?set the version to run}
     read_only: true
@@ -172,7 +148,6 @@ services:
       migrator: { condition: service_completed_successfully }
       postgres: { condition: service_healthy }
       valkey: { condition: service_healthy }
-      seaweedfs: { condition: service_healthy }
     deploy:
       resources:
         limits: { cpus: "2", memory: 1G }
@@ -195,7 +170,6 @@ services:
       migrator: { condition: service_completed_successfully }
       postgres: { condition: service_healthy }
       valkey: { condition: service_healthy }
-      seaweedfs: { condition: service_healthy }
       nats: { condition: service_healthy }
     deploy:
       resources:
@@ -210,14 +184,18 @@ services:
       Audit__Auditor__ConnectionString: Host=postgres;Port=5432;Database=frappe;Username=frappe_auditor;Password=${POSTGRES_AUDITOR_PASSWORD:?set it from the secret store}
       # The key the audit is sealed with, kept apart from the backups of the database, and where a copy of each seal goes.
       Audit__Seals__SigningKey: ${Audit__Seals__SigningKey:?set it from the secret store}
+      # That store is on no machine of this file, and nothing else has its keys: whoever has the database cannot reach it.
+      Audit__Seals__Endpoint: ${AUDIT_SEALS_ENDPOINT:?set the address of a store that is not on this machine}
+      Audit__Seals__Region: ${AUDIT_SEALS_REGION:-us-east-1}
       Audit__Seals__Bucket: ${AUDIT_SEALS_BUCKET:?set a bucket of its own, where nothing can be changed or deleted}
+      Audit__Seals__AccessKey: ${Audit__Seals__AccessKey:?set it from the secret store}
+      Audit__Seals__SecretKey: ${Audit__Seals__SecretKey:?set it from the secret store}
       # The job store takes locks that outlive a transaction's pooling, so it never goes through PgBouncer.
       Scheduler__ConnectionString: Host=postgres;Port=5432;Database=frappe;Username=frappe_runtime;Password=${POSTGRES_RUNTIME_PASSWORD:?set it from the secret store}
     depends_on:
       migrator: { condition: service_completed_successfully }
       postgres: { condition: service_healthy }
       valkey: { condition: service_healthy }
-      seaweedfs: { condition: service_healthy }
     deploy:
       resources:
         limits: { cpus: "1", memory: 512M }
@@ -225,4 +203,3 @@ services:
 volumes:
   postgres-data:
   nats-data:
-  blob-data:

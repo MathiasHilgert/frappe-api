@@ -6,7 +6,6 @@ using Frappe.Hosting.Defaults;
 using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Application.Abstractions.Localization;
 using Frappe.Platform.Application.Abstractions.Tenancy;
-using Frappe.Platform.Blobs;
 using Frappe.Platform.Caching;
 using Frappe.Platform.Domain;
 using Frappe.Platform.FeatureFlags;
@@ -194,7 +193,6 @@ public abstract class FrappeApp(IEnumerable<IModule> modules) : IAsyncDisposable
         _services.AddFrappePersistence(configuration);
         _services.AddFrappeCaching(configuration);
         _services.AddFrappeFeatureFlags();
-        _services.AddFrappeBlobs(configuration);
         if (RunsMessaging)
         {
             _services.AddFrappeMessagingRuntime(configuration);
@@ -580,7 +578,6 @@ public abstract class FrappeApp(IEnumerable<IModule> modules) : IAsyncDisposable
             ["ConnectionStrings:Relay"] = RuntimeConnectionString,
             [$"{AuditorOptions.Section}:ConnectionString"] = AuditorConnectionString,
             [$"{AuditSealOptions.Section}:SigningKey"] = RandomKey(),
-            [$"{AuditSealOptions.Section}:Bucket"] = "frappe",
             [$"{LocalizationOptions.Section}:Supported:0"] = "es",
             [$"{LocalizationOptions.Section}:Supported:1"] = "es-AR",
             [$"{LocalizationOptions.Section}:Supported:2"] = "es-MX",
