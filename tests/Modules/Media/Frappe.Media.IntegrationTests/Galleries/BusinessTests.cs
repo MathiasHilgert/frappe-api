@@ -140,10 +140,19 @@ public sealed class BusinessTests(MediaApp app)
             expected ? "the picture is seen" : "the picture is hidden"
         );
 
-    /// <summary>How many times what is seen of a business was looked at again.</summary>
+    /// <summary>
+    /// How many times what is seen of a business was looked at again. The job that deletes pictures does it too for each
+    /// closed business, and other tests run it whenever they like: those times are not counted.
+    /// </summary>
     private Task<long> ChangesAsync(TenantId tenant) =>
         app.ScalarAsOwnerAsync<long>(
-            $"SELECT count(*) FROM media.outbox_messages WHERE tenant_id = '{tenant}' AND subject = 'frappe.media._internal.gallery.changed'"
+            $"""
+            SELECT count(*) FROM media.outbox_messages
+            WHERE tenant_id = '{tenant}' AND subject = 'frappe.media._internal.gallery.changed'
+                AND causation_id NOT IN (
+                    SELECT message_id FROM media.inbox_messages WHERE consumer = 'media-DeletePicturesJob'
+                )
+            """
         );
 
     private Task CloseAsync(TenantId tenant, long version)
