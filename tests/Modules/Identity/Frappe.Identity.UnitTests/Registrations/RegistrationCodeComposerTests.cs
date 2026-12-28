@@ -54,11 +54,7 @@ public sealed class RegistrationCodeComposerTests
     private sealed class World : IRegistrationRepository, ISubjectRepository
     {
         private static readonly IOptions<IdentityOptions> Options = Microsoft.Extensions.Options.Options.Create(
-            new IdentityOptions
-            {
-                CodeKey = Convert.ToBase64String(new byte[32]),
-                Console = new Uri("https://console.frappe.test/"),
-            }
+            new IdentityOptions { CodeKey = Convert.ToBase64String(new byte[32]) }
         );
 
         private readonly Registration _registration = Fixtures.Registration();
@@ -85,7 +81,7 @@ public sealed class RegistrationCodeComposerTests
                 this,
                 new KeyedCodes(Options),
                 new WaitingAddress(Waits),
-                new ConsoleLinks(Options),
+                new ConsoleLinks(Fixtures.Console),
                 new FakeTimeProvider(Fixtures.Noon.AddMinutes(1))
             ).ComposeAsync(new(_registration.Id.Value), CancellationToken.None);
             return composed.Value is not null;

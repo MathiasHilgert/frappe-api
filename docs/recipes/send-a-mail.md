@@ -29,4 +29,7 @@ There is no generator. Copy `NameBackup`, in `tests/Reference/Widgets`: everythi
 - An image is an `EmbeddedResource` and is shown as `<img src="cid:wrench">`. SVG and images inside the design are not
   shown everywhere.
 - A mail about somebody with no business is a [global private message](publish-an-integration-event.md#an-event-of-no-business).
+- A button that opens the console asks `ConsoleOptions.At` for its address, behind a port of the module that names its
+  pages, as `ConsoleLinks` of Identity does. The module says `LinksToConsole()`: `Console:Address` is one setting for all
+  of them, and no host starts without it. A secret in an address goes after its `#`, which no server ever sees.
 - The composer only reads: it can run again for the same mail.

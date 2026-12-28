@@ -66,11 +66,7 @@ public sealed class PasswordResetCodeComposerTests
     private sealed class World : IPasswordResetRepository, ISubjectRepository
     {
         private static readonly IOptions<IdentityOptions> Options = Microsoft.Extensions.Options.Options.Create(
-            new IdentityOptions
-            {
-                CodeKey = Convert.ToBase64String(new byte[32]),
-                Console = new Uri("https://console.frappe.test/"),
-            }
+            new IdentityOptions { CodeKey = Convert.ToBase64String(new byte[32]) }
         );
 
         private readonly List<PasswordReset> _resets = [];
@@ -100,7 +96,7 @@ public sealed class PasswordResetCodeComposerTests
                 this,
                 new KeyedCodes(Options),
                 new WaitingAddress(Waits),
-                new ConsoleLinks(Options),
+                new ConsoleLinks(Fixtures.Console),
                 _time
             ).ComposeAsync(new(reset.Id.Value), CancellationToken.None);
             return composed.Value is not null;

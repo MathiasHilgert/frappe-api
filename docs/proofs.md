@@ -334,6 +334,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | Every recipe, command and file the documentation names exists | `DocumentationTests` |
 | No vault package | `ForbiddenPackageTests.ForbiddenPackage_IsInNoLockFileOfWhatShips` |
 | Every options class has a validator, and a host names the setting it misses | `HostTests.EveryOptionsClass_HasAValidator`, `HostRoleTests.Api_WithoutARequiredSetting_RefusesToStart_AndNamesIt` |
+| Every module that links to the console reads one address, and no host starts with one the mails could not use | `ConsoleOptionsTests` |
 | OpenFeature, HybridCache and FusionCache stay in their adapters | `AdapterTests.Library_IsReferencedOnlyByItsAdapter` |
 | Each capability works in a module | `CacheTests`, `FeatureFlagTests`, `BlobTests`, `NotificationTests`, `LocaleTests` |
 
