@@ -1,16 +1,17 @@
 using System.Reflection;
 using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Http;
-using Microsoft.AspNetCore.Http.Metadata;
+using Frappe.Platform.Modules;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Routing.Patterns;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Frappe.Hosting.Defaults.Internal.Http;
 
 /// <summary>What the route of every endpoint of a module has to keep. One that does not fails the start.</summary>
 internal sealed class RouteChecks(IServiceProvider services)
 {
-    /// <summary>The module of each resource. Routing ignores case, so two that differ only by it are one.</summary>
+    /// <summary>The module of what each address starts with. Routing ignores case, so two that differ only by it are one.</summary>
     private readonly Dictionary<string, string> _owners = new(StringComparer.OrdinalIgnoreCase);
 
     public void Check(RouteEndpoint route)
@@ -28,7 +29,34 @@ internal sealed class RouteChecks(IServiceProvider services)
         CheckFoundTenant(route, method, type, isGlobal);
         if (isGlobal)
             CheckGlobal(route, type);
+
+        CheckOwner(route, type, isGlobal);
     }
+
+    /// <summary>A global route names no tenant, and its keys have no tenant to live in until one is found.</summary>
+    private static void CheckGlobal(RouteEndpoint route, Type type)
+    {
+        if (route.RoutePattern.GetParameter(TenantRoutes.Parameter) is not null)
+        {
+            throw new InvalidOperationException(
+                $"{type.Name} is global, so its route cannot carry '{TenantRoutes.Parameter}': nothing would check who may know that tenant."
+            );
+        }
+
+        if (
+            route.Metadata.GetMetadata<IdempotencyMetadata>() is not null
+            && route.Metadata.GetMetadata<FoundTenantMetadata>() is null
+        )
+        {
+            throw new InvalidOperationException(
+                $"{type.Name} is global and requires an {IdempotencyMetadata.Header}, which is stored inside a tenant: only one that works in a tenant that is found may keep it."
+            );
+        }
+    }
+
+    /// <summary>What a segment is called; <see langword="null"/> when each request says it.</summary>
+    private static string? NameOf(RoutePatternPathSegment segment) =>
+        segment.Parts is [RoutePatternLiteralPart name] ? name.Content : null;
 
     /// <summary>
     /// Only whoever is signed in enters a tenant the server finds, and a route that names its tenant has nothing to find.
@@ -54,50 +82,69 @@ internal sealed class RouteChecks(IServiceProvider services)
         }
     }
 
-    /// <summary>A global route names no tenant, and its keys have no tenant to live in until one is found.</summary>
-    private void CheckGlobal(RouteEndpoint route, Type type)
+    /// <summary>
+    /// A route carries no module in its path, so what its address starts with belongs to one: nobody has to know our
+    /// folders to tell two things apart.
+    /// </summary>
+    private void CheckOwner(RouteEndpoint route, Type type, bool isGlobal)
     {
-        if (route.RoutePattern.GetParameter(TenantRoutes.Parameter) is not null)
-        {
-            throw new InvalidOperationException(
-                $"{type.Name} is global, so its route cannot carry '{TenantRoutes.Parameter}': nothing would check who may know that tenant."
-            );
-        }
+        var module = route.Metadata.OfType<ModuleRoutes>().First().Module;
+        var resource = isGlobal ? GlobalResourceOf(route, type, module) : ResourceBelowATenant(route, type, module);
+        if (_owners.TryAdd(resource, module) || string.Equals(_owners[resource], module, StringComparison.Ordinal))
+            return;
 
-        if (
-            route.Metadata.GetMetadata<IdempotencyMetadata>() is not null
-            && route.Metadata.GetMetadata<FoundTenantMetadata>() is null
-        )
-        {
-            throw new InvalidOperationException(
-                $"{type.Name} is global and requires an {IdempotencyMetadata.Header}, which is stored inside a tenant: only one that works in a tenant that is found may keep it."
-            );
-        }
+        throw new InvalidOperationException(
+            $"{type.Name} maps '{resource}', which the module '{_owners[resource]}' already owns: routes carry no module in their path, so give what is yours a name of its own."
+        );
+    }
 
-        // Global routes carry no module in their path, so the first segment after the version is the whole name.
-        if (route.RoutePattern.PathSegments.Skip(1).FirstOrDefault()?.Parts is not [RoutePatternLiteralPart name])
+    private string GlobalResourceOf(RouteEndpoint route, Type type, string module)
+    {
+        // The first segment is the version.
+        var names = route.RoutePattern.PathSegments.Skip(1).Select(NameOf).ToList();
+        if (names is not [{ } resource, ..])
         {
             throw new InvalidOperationException(
                 $"{type.Name} is global, so its route must start with the name of its resource: '/countries'."
             );
         }
 
-        var resource = name.Content;
         if (string.Equals(resource, TenantRoutes.Segment, StringComparison.OrdinalIgnoreCase))
         {
+            if (names.Count == 1 && IsTenantOwner(module))
+                return resource;
+
             throw new InvalidOperationException(
-                $"{type.Name} is global and maps '/{resource}', where the routes of a tenant live: it would answer for a tenant nobody checked."
+                $"{type.Name} is global and maps '/{resource}', where the routes of a tenant live: it would answer for a tenant nobody checked. Only the module that owns the tenants maps the collection, and nothing below it."
             );
         }
 
-        var module = route.Metadata.OfType<ITagsMetadata>().FirstOrDefault() is { Tags: [var tag, ..] }
-            ? tag
-            : string.Empty;
-        if (_owners.TryAdd(resource, module) || string.Equals(_owners[resource], module, StringComparison.Ordinal))
-            return;
+        if (!string.Equals(resource, GlobalRoutes.Own, StringComparison.OrdinalIgnoreCase) || names.Count == 1)
+            return resource;
+
+        if (names[1] is { } mine)
+            return $"{resource}/{mine}";
 
         throw new InvalidOperationException(
-            $"{type.Name} maps the global resource '{resource}', which the module '{_owners[resource]}' already owns: global routes carry no module in their path."
+            $"{type.Name} maps '/{resource}', where what comes next says whose it is: it must be the name of its resource, as in '/{resource}/sessions'."
         );
     }
+
+    private string ResourceBelowATenant(RouteEndpoint route, Type type, string module)
+    {
+        // The version, the collection and the tenant come first.
+        var names = route.RoutePattern.PathSegments.Skip(3).Select(NameOf).ToList();
+        if (names is [{ } resource, ..])
+            return $"{TenantRoutes.Segment}/{{{TenantRoutes.Parameter}}}/{resource}";
+
+        if (names.Count == 0 && IsTenantOwner(module))
+            return $"{TenantRoutes.Segment}/{{{TenantRoutes.Parameter}}}";
+
+        throw new InvalidOperationException(
+            $"{type.Name} is below a business, so its route must start with the name of its resource: '/orders'. Only the module that owns the tenants answers for the business itself."
+        );
+    }
+
+    private bool IsTenantOwner(string module) =>
+        string.Equals(services.GetService<TenantOwner>()?.Module, module, StringComparison.Ordinal);
 }

@@ -24,6 +24,8 @@ delete the old ones first.
 - What creates requires an `Idempotency-Key`; what changes one aggregate takes an `If-Match`.
 - The request reports every invalid field at once, through `RequestValidator`.
 - The endpoint holds no rule and opens no transaction.
+- A route carries no module, so what it starts with belongs to one: `/orders` below a business, `/countries` below none
+  and `/me/sessions` for what is the caller's own. Two modules with the same name stop the start.
 
 ## A route of no business
 
@@ -34,7 +36,8 @@ else changes.
 - Its use case is `[Public]`, or `[Self]` when it is of whoever is signed in: a permission is granted inside a business.
   Anything else stops the start.
 - It runs in no tenant, so it reads only global tables: every other table answers no rows.
-- Its route starts with its resource, never with `businesses`, and carries no module: two modules with the same resource stop the start.
+- Its route starts with its resource. `/v1/businesses` alone is the collection of all of them, which only the module that
+  owns the tenants maps; what is below it is of one business, and is never global.
 - It is answered in the language of the request, and takes no `Idempotency-Key`, unless
   [its work belongs to a business](#a-route-of-no-business-whose-work-belongs-to-one).
 - What it caches goes under `CacheKeys.Global` or `CacheKeys.GlobalLocalized`: every business is served the same value.
