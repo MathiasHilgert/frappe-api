@@ -103,6 +103,16 @@ public sealed class IfMatchTests(WidgetsApp app)
     }
 
     [Test]
+    public async Task WhoeverHasNoSession_IsToldThat_AndNotThatTheirVersionIsMissing()
+    {
+        using var client = app.Http(tenant: await app.NewTenantAsync());
+
+        using var described = await client.DescribeAsync(WidgetId.New(), "Oops", "manual", seen: null);
+
+        await Assert.That(described.StatusCode).IsEqualTo(HttpStatusCode.Unauthorized);
+    }
+
+    [Test]
     public async Task TwoWhoSawTheSameText_AreNotBothHeard()
     {
         var tenant = await app.NewTenantAsync();
