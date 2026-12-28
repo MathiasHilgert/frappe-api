@@ -191,7 +191,6 @@ services:
         limits: { cpus: "2", memory: 1G }
 
   jobs:
-    # Refuses to start until a module registers the directory of tenants.
     <<: *host
     image: ${FRAPPE_REGISTRY:?set the registry of the images}/jobs:${FRAPPE_VERSION:?set the version to run}
     environment:
