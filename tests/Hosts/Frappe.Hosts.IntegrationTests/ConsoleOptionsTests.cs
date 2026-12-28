@@ -46,14 +46,34 @@ public sealed class ConsoleOptionsTests
         await Assert.That(failure.Message).Contains("Console:Address");
     }
 
-    /// <summary>Two modules say it, as Identity and Businesses do.</summary>
-    private static ConsoleOptions Read(string? address)
+    [Test]
+    public async Task Support_IsOneAddress_ForEveryModule()
     {
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(
-                new Dictionary<string, string?>(StringComparer.Ordinal) { ["Console:Address"] = address }
-            )
-            .Build();
+        await Assert.That(Read("https://example.com/").Support).IsEqualTo("support@frappe.la");
+        await Assert.That(Read("https://example.com/", "help@example.com").Support).IsEqualTo("help@example.com");
+    }
+
+    [Test]
+    [Arguments("")]
+    [Arguments("support")]
+    [Arguments("Support <support@example.com>")]
+    public async Task SupportNobodyCouldWriteTo_IsRefused_AndNamed(string support)
+    {
+        var failure = await Assert
+            .That(() => Read("https://example.com/", support))
+            .Throws<OptionsValidationException>();
+
+        await Assert.That(failure!.Message).Contains("Console:Support");
+    }
+
+    /// <summary>Two modules say it, as Identity and Businesses do.</summary>
+    private static ConsoleOptions Read(string? address, string? support = null)
+    {
+        Dictionary<string, string?> settings = new(StringComparer.Ordinal) { ["Console:Address"] = address };
+        if (support is not null)
+            settings["Console:Support"] = support;
+
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
         ServiceCollection services = new();
         new RegisteringModule("first", services, configuration).LinksToConsole();
         new RegisteringModule("second", services, configuration).LinksToConsole();

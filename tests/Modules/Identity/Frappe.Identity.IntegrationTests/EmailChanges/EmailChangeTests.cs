@@ -41,19 +41,19 @@ public sealed class EmailChangeTests(IdentityApp app)
         "es-AR",
         "Confirmá tu email nuevo",
         "Cambió el email de tu cuenta",
-        "Escribinos ya a soporte@frappe.la."
+        "Escribinos ya a support@frappe.la."
     )]
     [Arguments(
         "es-MX",
         "Confirma tu correo nuevo",
         "Cambió el correo de tu cuenta",
-        "Escríbenos ya a soporte@frappe.la."
+        "Escríbenos ya a support@frappe.la."
     )]
     [Arguments(
         "en",
         "Confirm your new email",
         "The email of your account changed",
-        "Write to us now at soporte@frappe.la."
+        "Write to us now at support@frappe.la."
     )]
     public async Task NewAddressGetsTheCode_AndTheOldOneIsTold(
         string language,
