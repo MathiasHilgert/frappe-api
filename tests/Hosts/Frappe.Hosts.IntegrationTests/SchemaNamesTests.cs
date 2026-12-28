@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Frappe.Hosting.Defaults.Internal.Http.OpenApi;
+using Frappe.Platform.Domain;
 
 namespace Frappe.Hosts.IntegrationTests;
 
@@ -19,15 +20,27 @@ public sealed class SchemaNamesTests
         await Assert.That(failure!.Message).Contains("First").And.Contains("Second");
     }
 
+    /// <summary>The ids of two modules are the same text to whoever reads them.</summary>
+    [Test]
+    public async Task TwoIdsOfOneName_AreDescribedOnce()
+    {
+        await Assert.That(NameOf(typeof(First.OrderId))).IsEqualTo("OrderId");
+        await Assert.That(NameOf(typeof(Second.OrderId))).IsEqualTo("OrderId");
+    }
+
     private string? NameOf(Type type) => _names.Of(JsonSerializerOptions.Web.GetTypeInfo(type));
 
     private static class First
     {
+        public readonly record struct OrderId(Guid Value) : IValueObject<Guid>;
+
         public sealed record Line(int Quantity);
     }
 
     private static class Second
     {
+        public readonly record struct OrderId(Guid Value) : IValueObject<Guid>;
+
         public sealed record Line(string Name);
     }
 }
