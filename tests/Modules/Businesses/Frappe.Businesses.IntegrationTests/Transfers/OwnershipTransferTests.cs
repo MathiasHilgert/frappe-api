@@ -27,6 +27,9 @@ public sealed class OwnershipTransferTests(BusinessesApp app)
         await Assert.That(PermissionsOf(before)).Contains("businesses.ownership_transfer.answer");
         var asked = await app.MailAsync(martin.Email, "Juana Pérez quiere dejarte a cargo de La Esquina");
         await Assert.That(asked.Text).Contains($"https://console.test/businesses/{business}/ownership-transfer");
+        // Whoever offered it is told too: it may have been somebody who knows their password.
+        var warned = await app.MailAsync(juana.Email, "Ofreciste dejar La Esquina a cargo de Martín Gómez");
+        await Assert.That(warned.Text).Contains($"https://console.test/businesses/{business}/ownership-transfer");
 
         using var accepted = await chosen.AnswerOfferAsync(business, "acceptance");
 

@@ -206,6 +206,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | A command of support whose answer is lost is told as done, and is done once | `RetriedSupportTests` |
 | A business that is erased leaves its id, and nothing else in any table of its module | `EraseBusinessTests` |
 | A business is offered to one person, and closed, five times a day at most, because each one is a mail | `OwnershipTransferTests.SixthOfferOfTheDay_ToTheSamePerson_WaitsForTomorrow`, `ClosingTests.SixthClosureOfTheDay_WaitsForTomorrow` |
+| Whoever offers a business is told at once, in case it was not them, and never of an offer that is over | `OwnershipTransferOfferSentComposerTests`, `OwnershipTransferTests.Business_PassesToWhoeverAccepts_AndBothAreTold` |
 | An invitation that expired or was refused is ended by the clock inside of its business and on record | `SettleBusinessTests` |
 
 ## Messaging, sagas, external effects and jobs
