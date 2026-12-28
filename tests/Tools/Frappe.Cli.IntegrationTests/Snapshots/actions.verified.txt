@@ -9,6 +9,11 @@ audit.seal_audit: change
 audit.start_audit_again: change
 audit.start_erasure: change
 audit.verify_audit: change
+businesses.create_business: change
+businesses.delete_old_creation_requests: change
+businesses.get_business: only when it is refused
+businesses.list_business_types: only when it is refused
+businesses.list_businesses: only when it is refused
 geo.get_country: only when it is refused
 geo.get_division: only when it is refused
 geo.get_locality: only when it is refused

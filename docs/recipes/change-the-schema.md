@@ -66,6 +66,18 @@ builder.HasPersonalLookup(technician => technician.Email, isUnique: true); // on
 
 A private row says which person wrote it. Copy `Technician`, in `tests/Reference/Widgets`.
 
+### The businesses themselves
+
+A business has to be found before anybody works in it: whether it exists, whether it is open and who owns it are asked by
+work of no business. Those tables of the module Businesses are global and private, and they are the only ones that name a
+business: any other table that needs one is of that business, behind row-level security.
+
+- `businesses.cards` repeats the name, the main type and the language of the profile, so a list and the language of a
+  request do not enter each business to read them. It is written with the profile, in the same transaction.
+- A route asks for the businesses of one person, never for a list of all. Only jobs and whoever runs the platform go
+  through every business, by pages of ids, with `ITenantDirectory`.
+- The language of a business is the one thing of these tables that is cached. It says nothing of a person.
+
 ## What the audit will keep of it
 
 Every aggregate the application writes is audited by itself. What is written of a field comes from its type, and the list
@@ -88,8 +100,8 @@ the one marked `[AuditName]`.
 Those values are read at `/audit-entries` by whoever holds `audit.entry.view_changes`, and the permission the aggregate
 names: `[AuditReadBy("orders.order.view")]`, the one that shows the thing itself. Without it, reading the audit would be a way
 around the permissions of the module, so an aggregate of a tenant always names it. The name of the thing asks only for that
-second one: without it an entry says which thing it was by its id. The texts of the aggregate and, when they
-help, of its fields are in `<Module>AuditTexts.resx`: `resource.order`, `field.order.status`.
+second one: without it an entry says which thing it was by its id. The texts of the aggregate and
+of each of its fields are in `<Module>AuditTexts.resx`: `resource.order`, `field.order.status`.
 
 Each transaction that changes something leaves one entry with it, or neither is committed. It lives in `platform.audit_entries`, `platform.audit_targets` and `platform.audit_origins`: the
 application adds to them and reads those of its tenant, and only the role `frappe_auditor` reads the rest. A new database gets

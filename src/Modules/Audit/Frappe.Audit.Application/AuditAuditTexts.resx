@@ -45,6 +45,12 @@
   <data name="action.verify_audit" xml:space="preserve">
     <value>Compare the audit with its seals</value>
   </data>
+  <data name="field.inspection.entries" xml:space="preserve">
+    <value>Entries that were looked at</value>
+  </data>
+  <data name="field.inspection.inspected_at" xml:space="preserve">
+    <value>Looked at on</value>
+  </data>
   <data name="resource.entry" xml:space="preserve">
     <value>Entry of the audit</value>
   </data>

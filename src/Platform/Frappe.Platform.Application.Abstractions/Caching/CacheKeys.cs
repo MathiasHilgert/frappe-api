@@ -14,6 +14,16 @@ public sealed partial class CacheKeys(ICurrentPrincipal principal, ICurrentLocal
     /// <summary>Owns the global keys. A tenant is a UUID, so none can be called this.</summary>
     private const string EveryTenant = "global";
 
+    /// <summary>
+    /// The key of a value of one tenant, for what the platform asks outside of its work: which language it speaks, what is
+    /// turned on for it. A use case never names a tenant: it takes <see cref="For"/>, inside of its own.
+    /// </summary>
+    /// <param name="tenant">Whose value it is.</param>
+    /// <param name="name">What is cached, starting with its module: <c>businesses.language</c>.</param>
+    /// <param name="parts">What tells one value from another: an id, a page, a filter.</param>
+    public static CacheKey InTenant(TenantId tenant, string name, params IReadOnlyList<string> parts) =>
+        new(Build(tenant.ToString(), name, parts), family: null, isGlobal: false);
+
     /// <summary>The key of a value that reads the same in every language.</summary>
     /// <param name="name">What is cached, starting with its module: <c>widgets.label</c>.</param>
     /// <param name="parts">What tells one value from another: an id, a page, a filter.</param>
@@ -70,10 +80,6 @@ public sealed partial class CacheKeys(ICurrentPrincipal principal, ICurrentLocal
         var family = Build(EveryTenant, name, parts);
         return new($"{family}@{locale.Locale.Value}", family, isGlobal: true);
     }
-
-    /// <summary>A key for platform code that is told the tenant instead of running in it.</summary>
-    internal static CacheKey InTenant(TenantId tenant, string name, params IReadOnlyList<string> parts) =>
-        new(Build(tenant.ToString(), name, parts), family: null, isGlobal: false);
 
     internal static void RequireName(string name)
     {

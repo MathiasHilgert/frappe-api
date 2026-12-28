@@ -17,6 +17,9 @@
 - name: 'module: translations'
   color: '8957e5'
   description: "The Translations module"
+- name: 'module: businesses'
+  color: '8957e5'
+  description: "The Businesses module"
 
 # Platform
 - name: 'platform: analyzers'

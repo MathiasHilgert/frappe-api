@@ -196,10 +196,6 @@ services:
       args: { HOST: Jobs }
     environment:
       <<: *host-environment
-      # Only until a module registers the directory of tenants: the in-memory one exists only in Development, and
-      # without any the host refuses to start.
-      DOTNET_ENVIRONMENT: Development
-      ASPNETCORE_ENVIRONMENT: Development
       # The role that looks after the audit. No other host is given it.
       Audit__Auditor__ConnectionString: Host=postgres;Port=5432;Database=frappe;Username=frappe_auditor;Password=${POSTGRES_AUDITOR_PASSWORD:?run `just up` to create deploy/.env}
       # The key the audit is sealed with, kept apart from the backups of the database, and where a copy of each seal goes.

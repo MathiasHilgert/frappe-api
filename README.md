@@ -32,6 +32,7 @@ business reads, the holidays of each place, and address suggestions. The second 
 Identity: the accounts of people, who register and sign in with a mail address and a password, their sessions, their profile, and the terms they accept.
 The third is Audit: who did what, when and to what in a business, for whoever may read it.
 The fourth is Translations: it gives the other modules their texts in every language of the catalogue, and keeps none.
+The fifth is Businesses: the tenants of the platform, who owns each one, and what it says of itself.
 `tests/Reference/Widgets` is a complete sample module.
 
 ## Architecture

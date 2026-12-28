@@ -127,3 +127,7 @@
 'module: translations':
   - changed-files:
       - any-glob-to-any-file: ['src/Modules/Translations/**', 'tests/Modules/Translations/**']
+
+'module: businesses':
+  - changed-files:
+      - any-glob-to-any-file: ['src/Modules/Businesses/**', 'tests/Modules/Businesses/**']

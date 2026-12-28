@@ -7,6 +7,7 @@ namespace Frappe.ArchitectureTests;
 public sealed partial class HandlerTests
 {
     private const string Pipeline = "Frappe.Platform.Triggers.ITriggerPipeline";
+    private const string CacheKeys = "Frappe.Platform.Application.Abstractions.Caching.CacheKeys";
 
     /// <summary>Endpoints and operator commands; subscribers and sagas, which are consumers alike; and jobs.</summary>
     private static readonly string[] Triggers =
@@ -24,6 +25,21 @@ public sealed partial class HandlerTests
             .Select(assembly => assembly.GetName().Name!);
 
         await Assert.That(runners.ToArray()).IsEquivalentTo(Triggers);
+    }
+
+    /// <summary>A use case that named one could be given it by a request, and would read what another tenant keeps.</summary>
+    [Test]
+    public async Task NoUseCase_NamesTheTenantOfACachedValue()
+    {
+        var named = PlatformAssemblies
+            .ModuleApplication.Concat(PlatformAssemblies.ModulePresentation)
+            .Where(assembly => References.Members(assembly, CacheKeys).Contains("InTenant", StringComparer.Ordinal))
+            .Select(assembly => assembly.GetName().Name!);
+
+        var owner = References.Members(typeof(Businesses.Infrastructure.BusinessesModule).Assembly, CacheKeys);
+
+        await Assert.That(named.ToArray()).IsEmpty();
+        await Assert.That(owner).Contains("InTenant");
     }
 
     [Test]

@@ -1,0 +1,282 @@
+[
+  {
+    "code": "restaurant",
+    "name": {
+      "de": "Restaurant",
+      "en": "Restaurant",
+      "es": "Restaurante",
+      "fr": "Restaurant",
+      "it": "Ristorante",
+      "pt": "Restaurante"
+    },
+    "description": {
+      "de": "Volle Tische, Gerichte, die im Kopf bleiben, und Abende, die niemand beenden will.",
+      "en": "Full tables, dishes people remember and dinners nobody wants to end.",
+      "es": "Mesas llenas, platos que se recuerdan y sobremesas largas.",
+      "fr": "Des tables pleines, des plats dont on se souvient et des dîners que personne ne veut finir.",
+      "it": "Tavoli pieni, piatti che si ricordano e cene che nessuno vuole finire.",
+      "pt": "Mesas cheias, pratos que ficam na memória e jantares que ninguém quer acabar.",
+      "pt-BR": "Mesas cheias, pratos inesquecíveis e aquela conversa que ninguém quer terminar."
+    }
+  },
+  {
+    "code": "cafe",
+    "name": {
+      "de": "Café",
+      "en": "Café",
+      "es": "Cafetería",
+      "es-AR": "Café",
+      "fr": "Café",
+      "it": "Caffetteria",
+      "pt": "Café",
+      "pt-BR": "Cafeteria"
+    },
+    "description": {
+      "de": "Richtig guter Kaffee, etwas Süßes dazu und der Tisch, von dem niemand aufstehen will.",
+      "en": "Great coffee, something sweet and the table nobody wants to leave.",
+      "es": "Buen café, algo rico al lado y esa mesa de la que nadie se quiere ir.",
+      "fr": "Du bon café, une douceur à côté et cette table que personne ne veut quitter.",
+      "it": "Buon caffè, qualcosa di dolce accanto e quel tavolo che nessuno vuole lasciare.",
+      "pt": "Bom café, um doce ao lado e aquela mesa de onde ninguém quer sair.",
+      "pt-BR": "Café bem tirado, um docinho do lado e aquela mesa de onde ninguém quer levantar."
+    }
+  },
+  {
+    "code": "bar",
+    "name": {
+      "de": "Bar",
+      "en": "Bar",
+      "es": "Bar",
+      "fr": "Bar",
+      "it": "Bar",
+      "pt": "Bar"
+    },
+    "description": {
+      "de": "Gute Drinks, noch bessere Snacks und Nächte, die länger werden als geplant.",
+      "en": "Good drinks, better bites and nights that run long.",
+      "es": "Buenas copas, mejores tapas y noches que se alargan.",
+      "es-AR": "Buenos tragos, mejores picadas y noches que se alargan.",
+      "fr": "De bons verres, de meilleures planches et des nuits qui s’étirent.",
+      "it": "Buoni drink, stuzzichini ancora migliori e serate che si allungano.",
+      "pt": "Boas bebidas, petiscos ainda melhores e noites que se prolongam.",
+      "pt-BR": "Bons drinques, petiscos melhores ainda e noites que não têm hora para acabar."
+    }
+  },
+  {
+    "code": "brewery",
+    "name": {
+      "de": "Brauhaus",
+      "en": "Brewpub",
+      "es": "Cervecería",
+      "fr": "Brasserie artisanale",
+      "it": "Birreria",
+      "pt": "Cervejaria"
+    },
+    "description": {
+      "de": "Frisch gezapft und immer Platz für noch eine Runde.",
+      "en": "Fresh taps and always room for one more round.",
+      "es": "Grifos siempre listos y sitio para una ronda más.",
+      "es-AR": "Canillas siempre listas y lugar para una ronda más.",
+      "fr": "La pression toujours prête et de la place pour une tournée de plus.",
+      "it": "Spine sempre pronte e posto per un altro giro.",
+      "pt": "Cerveja fresca na torneira e sempre lugar para mais uma rodada.",
+      "pt-BR": "Chope sempre gelado e lugar para mais uma rodada."
+    }
+  },
+  {
+    "code": "pizzeria",
+    "name": {
+      "de": "Pizzeria",
+      "en": "Pizzeria",
+      "es": "Pizzería",
+      "fr": "Pizzeria",
+      "it": "Pizzeria",
+      "pt": "Pizaria",
+      "pt-BR": "Pizzaria"
+    },
+    "description": {
+      "de": "Teig, Ofen und jede Menge Käse: das Stück, für das alle wiederkommen.",
+      "en": "Dough, oven and plenty of cheese: the slice everyone comes back for.",
+      "es": "Masa, horno y mucho queso: la porción por la que todos vuelven.",
+      "es-AR": "Masa, horno y mucha muzzarella: la porción por la que todos vuelven.",
+      "fr": "De la pâte, un four et beaucoup de fromage : la part pour laquelle tout le monde revient.",
+      "it": "Impasto, forno e tanta mozzarella: la fetta per cui tutti tornano.",
+      "pt": "Massa, forno e muito queijo: a fatia que faz toda a gente voltar.",
+      "pt-BR": "Massa, forno e muito queijo: a fatia que faz todo mundo voltar."
+    }
+  },
+  {
+    "code": "grill_house",
+    "name": {
+      "de": "Grillhaus",
+      "en": "Grill house",
+      "es": "Asador",
+      "es-AR": "Parrilla",
+      "fr": "Grill",
+      "it": "Griglieria",
+      "pt": "Churrasqueira",
+      "pt-BR": "Churrascaria"
+    },
+    "description": {
+      "de": "Das Feuer brennt, das Fleisch ist auf den Punkt und der Duft füllt die ganze Straße.",
+      "en": "Fire on, meat just right and a smell that fills the street.",
+      "es": "El fuego encendido, la carne en su punto y un aroma que llena la calle.",
+      "es-AR": "El fuego prendido, la carne en su punto y un aroma que llena la cuadra.",
+      "fr": "Le feu allumé, la viande à point et une odeur qui remplit la rue.",
+      "it": "Il fuoco acceso, la carne al punto giusto e un profumo che riempie la via.",
+      "pt": "O lume aceso, a carne no ponto e um aroma que enche a rua.",
+      "pt-BR": "Fogo aceso, carne no ponto e um cheiro que toma conta da rua."
+    }
+  },
+  {
+    "code": "burger_place",
+    "name": {
+      "de": "Burgerladen",
+      "en": "Burger place",
+      "es": "Hamburguesería",
+      "fr": "Restaurant de burgers",
+      "it": "Hamburgeria",
+      "pt": "Hamburgueria"
+    },
+    "description": {
+      "de": "Saftige Burger, knusprige Pommes und kein Schnickschnack.",
+      "en": "Juicy burgers, crisp fries and no fuss.",
+      "es": "Hamburguesas jugosas, patatas crujientes y sin complicaciones.",
+      "es-AR": "Hamburguesas jugosas, papas crocantes y cero vueltas.",
+      "fr": "Des burgers juteux, des frites croustillantes et rien de compliqué.",
+      "it": "Hamburger succosi, patatine croccanti e zero fronzoli.",
+      "pt": "Hambúrgueres suculentos, batatas estaladiças e sem complicações.",
+      "pt-BR": "Hambúrgueres suculentos, batatas crocantes e zero frescura."
+    }
+  },
+  {
+    "code": "ice_cream_shop",
+    "name": {
+      "de": "Eisdiele",
+      "en": "Ice cream shop",
+      "es": "Heladería",
+      "fr": "Glacier",
+      "it": "Gelateria",
+      "pt": "Gelataria",
+      "pt-BR": "Sorveteria"
+    },
+    "description": {
+      "de": "Die Lieblingssorte, für die man gern durch die ganze Stadt fährt.",
+      "en": "The favourite flavour worth crossing town for.",
+      "es": "Ese sabor favorito por el que vale la pena cruzar la ciudad.",
+      "es-AR": "Ese gusto favorito por el que vale la pena cruzar la ciudad.",
+      "fr": "Ce parfum préféré pour lequel on traverse toute la ville.",
+      "it": "Quel gusto preferito per cui vale la pena attraversare la città.",
+      "pt": "Aquele sabor preferido pelo qual vale a pena atravessar a cidade.",
+      "pt-BR": "Aquele sabor favorito pelo qual vale a pena cruzar a cidade."
+    }
+  },
+  {
+    "code": "bakery",
+    "name": {
+      "de": "Bäckerei und Konditorei",
+      "en": "Bakery and pastry shop",
+      "es": "Panadería y pastelería",
+      "fr": "Boulangerie-pâtisserie",
+      "it": "Panificio e pasticceria",
+      "pt": "Padaria e pastelaria",
+      "pt-BR": "Padaria e confeitaria"
+    },
+    "description": {
+      "de": "Brot frisch aus dem Ofen und die Torte für jeden Geburtstag.",
+      "en": "Bread fresh from the oven and the cake for every birthday.",
+      "es": "Pan recién horneado, bollos tibios y la tarta de cada cumpleaños.",
+      "es-AR": "Pan recién horneado, facturas tibias y la torta de cada cumpleaños.",
+      "fr": "Le pain qui sort du four, les viennoiseries tièdes et le gâteau de chaque anniversaire.",
+      "it": "Pane appena sfornato, cornetti caldi e la torta di ogni compleanno.",
+      "pt": "Pão acabado de sair do forno, bolos ainda mornos e o bolo de cada aniversário.",
+      "pt-BR": "Pão quentinho, doces fresquinhos e o bolo de cada aniversário."
+    }
+  },
+  {
+    "code": "takeaway",
+    "name": {
+      "de": "Imbiss zum Mitnehmen",
+      "en": "Takeaway",
+      "es": "Comida para llevar",
+      "es-AR": "Rotisería",
+      "fr": "Traiteur à emporter",
+      "it": "Gastronomia da asporto",
+      "pt": "Take-away",
+      "pt-BR": "Marmitaria"
+    },
+    "description": {
+      "de": "Essen wie zu Hause, fertig zum Mitnehmen. Das Abendessen ist geklärt.",
+      "en": "Food like home, ready to go. Dinner is sorted.",
+      "es": "Comida como en casa, lista para llevar. La cena ya está resuelta.",
+      "fr": "Des plats comme à la maison, prêts à emporter. Le dîner est réglé.",
+      "it": "Cibo come a casa, pronto da portare via. La cena è risolta.",
+      "pt": "Comida como em casa, pronta a levar. O jantar está resolvido.",
+      "pt-BR": "Comida como a de casa, pronta para levar. O jantar já está resolvido."
+    }
+  },
+  {
+    "code": "food_truck",
+    "name": {
+      "de": "Foodtruck",
+      "en": "Food truck",
+      "es": "Food truck",
+      "fr": "Food truck",
+      "it": "Food truck",
+      "pt": "Food truck"
+    },
+    "description": {
+      "de": "Deine Küche auf Rädern: Wo die Leute sind, bist du auch.",
+      "en": "Your kitchen on wheels: wherever the crowd is, so are you.",
+      "es": "Tu cocina sobre ruedas: donde está la gente, estás tú.",
+      "es-AR": "Tu cocina sobre ruedas: donde está la gente, estás vos.",
+      "fr": "Ta cuisine sur roues : là où sont les gens, tu y es aussi.",
+      "it": "La tua cucina su ruote: dove c’è gente, ci sei tu.",
+      "pt": "A tua cozinha sobre rodas: onde estão as pessoas, estás tu.",
+      "pt-BR": "Sua cozinha sobre rodas: onde o povo está, você está."
+    }
+  },
+  {
+    "code": "delivery_kitchen",
+    "name": {
+      "de": "Lieferküche",
+      "en": "Delivery kitchen",
+      "es": "Cocina sin salón",
+      "fr": "Cuisine de livraison",
+      "it": "Cucina solo per consegne",
+      "pt": "Cozinha só de entregas",
+      "pt-BR": "Cozinha de delivery"
+    },
+    "description": {
+      "de": "Keine Tische, keine Kellner: der ganze Zauber in der Küche, direkt bis zur Tür.",
+      "en": "No tables, no waiters: all the magic in the kitchen, straight to the door.",
+      "es": "Sin mesas ni camareros: toda la magia en la cocina, directa a la puerta.",
+      "es-AR": "Sin mesas ni mozos: toda la magia en la cocina, directo a la puerta.",
+      "fr": "Ni tables ni serveurs : toute la magie en cuisine, directement à la porte.",
+      "it": "Niente tavoli né camerieri: tutta la magia in cucina, dritta alla porta.",
+      "pt": "Sem mesas nem empregados: toda a magia na cozinha, diretamente à porta.",
+      "pt-BR": "Sem mesas nem garçons: toda a mágica na cozinha, direto na porta."
+    }
+  },
+  {
+    "code": "other",
+    "name": {
+      "de": "Etwas anderes",
+      "en": "Other",
+      "es": "Otro",
+      "fr": "Autre",
+      "it": "Altro",
+      "pt": "Outro"
+    },
+    "description": {
+      "de": "Du passt in keine Liste? Umso besser: Erzähl es auf deine Art.",
+      "en": "Yours fits no list? Even better: tell it your way.",
+      "es": "¿Lo tuyo no entra en ninguna lista? Mejor todavía: cuéntalo a tu manera.",
+      "es-AR": "¿Lo tuyo no entra en ninguna lista? Mejor todavía: contalo a tu manera.",
+      "fr": "Le tien n’entre dans aucune liste ? Encore mieux : raconte-le à ta façon.",
+      "it": "Il tuo non rientra in nessuna lista? Meglio ancora: raccontalo a modo tuo.",
+      "pt": "O teu não cabe em nenhuma lista? Melhor ainda: conta-o à tua maneira.",
+      "pt-BR": "O seu não cabe em nenhuma lista? Melhor ainda: conte do seu jeito."
+    }
+  }
+]

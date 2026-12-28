@@ -9,6 +9,12 @@ namespace Frappe.Platform.Http;
 /// </summary>
 public sealed class RequestValidator
 {
+    /// <summary>
+    /// How many it tells at once. A person corrects a few, and a body that is all mistakes would be answered with one many
+    /// times its size.
+    /// </summary>
+    public const int MaxErrors = 100;
+
     private readonly List<FieldError> _errors;
     private readonly string _prefix;
 
@@ -34,9 +40,9 @@ public sealed class RequestValidator
         var path = _prefix + name;
         var error = result.Error;
         if (error.FieldErrors.Count == 0)
-            _errors.Add(new FieldError(path, error.Code, error.Message));
+            Record([new(path, error.Code, error.Message)]);
         else
-            _errors.AddRange(error.FieldErrors.Select(nested => nested with { Field = $"{path}.{nested.Field}" }));
+            Record(error.FieldErrors.Select(nested => nested with { Field = $"{path}.{nested.Field}" }));
 
         return default!;
     }
@@ -56,7 +62,7 @@ public sealed class RequestValidator
         }
 
         var mapped = new List<TOut>(items.Count);
-        for (var index = 0; index < items.Count; index++)
+        for (var index = 0; index < items.Count && _errors.Count < MaxErrors; index++)
         {
             var path = string.Create(CultureInfo.InvariantCulture, $"{_prefix}{name}[{index}]");
             if (items[index] is { } item)
@@ -79,7 +85,7 @@ public sealed class RequestValidator
         if (result.IsSuccess)
             return result.Value;
 
-        _errors.AddRange(result.Error.FieldErrors);
+        Record(result.Error.FieldErrors);
         return default!;
     }
 
@@ -100,9 +106,7 @@ public sealed class RequestValidator
         }
 
         var allowed = string.Join(", ", Enum.GetNames<TEnum>().Select(Wire));
-        _errors.Add(
-            new FieldError(_prefix + name, RequestErrors.UnknownValueCode, $"'{value}' is not one of: {allowed}.")
-        );
+        Record([new(_prefix + name, RequestErrors.UnknownValueCode, $"'{value}' is not one of: {allowed}.")]);
         return null;
     }
 
@@ -116,5 +120,7 @@ public sealed class RequestValidator
     private static string Wire(string name) => char.ToLowerInvariant(name[0]) + name[1..];
 
     private void Required(string path) =>
-        _errors.Add(new FieldError(path, RequestErrors.FieldRequiredCode, $"'{path}' is required."));
+        Record([new(path, RequestErrors.FieldRequiredCode, $"'{path}' is required.")]);
+
+    private void Record(IEnumerable<FieldError> errors) => _errors.AddRange(errors.Take(MaxErrors - _errors.Count));
 }

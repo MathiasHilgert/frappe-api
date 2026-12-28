@@ -1,5 +1,5 @@
-using Frappe.Hosting.Defaults.Internal.Tenancy;
 using Frappe.Platform.Application.Abstractions.Tenancy;
+using Frappe.Platform.Testing;
 
 namespace Frappe.Hosts.IntegrationTests;
 

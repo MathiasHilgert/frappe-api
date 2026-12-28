@@ -96,6 +96,31 @@
       ]
     }
   },
+  "frappe.businesses.business.created.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "businessId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "primaryOwnerId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "businessId",
+        "primaryOwnerId",
+        "createdAt"
+      ]
+    }
+  },
   "frappe.geo.holiday.added.v1": {
     "kind": "event",
     "global": true,

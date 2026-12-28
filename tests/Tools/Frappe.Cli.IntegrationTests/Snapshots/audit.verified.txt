@@ -19,6 +19,33 @@ audit.verification seals: kept
 audit.verification still_broken: kept
 audit.verification verified_at: kept
 audit.verification: shown to nobody in a tenant: it belongs to none
+businesses.business archived_at: kept
+businesses.business closed_at: kept
+businesses.business closes_on: kept
+businesses.business erased_at: kept
+businesses.business owners.person_id: kept
+businesses.business owners.since: kept
+businesses.business primary_owner_id: kept
+businesses.business suspended_at: kept
+businesses.business: shown to businesses.business.view
+businesses.business_card: not audited. It repeats what the profile says, and the profile is audited.
+businesses.creation_limit: not audited. Creating a business holds the row and changes nothing. Whoever raises the limit is in the audit by their command.
+businesses.creation_request: not audited. It is kept for a day, to know a request that is sent again. The business it created is audited.
+businesses.profile description: kept
+businesses.profile email: personal
+businesses.profile facebook: kept
+businesses.profile instagram: kept
+businesses.profile language: kept
+businesses.profile main_type: kept
+businesses.profile name: kept
+businesses.profile other_types: kept
+businesses.profile phone: personal
+businesses.profile phrase: kept
+businesses.profile tiktok: kept
+businesses.profile website: kept
+businesses.profile whatsapp: personal
+businesses.profile x: kept
+businesses.profile: shown to businesses.business.view
 geo.address_usage: not audited. A counter of calls to a provider: nobody changes it, asking does.
 geo.holiday_calendar checked_at: excluded. It moves every day, and says only that the job ran.
 geo.holiday_calendar country: kept

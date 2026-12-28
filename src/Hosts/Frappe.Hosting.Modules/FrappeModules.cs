@@ -1,4 +1,5 @@
 using Frappe.Audit.Infrastructure;
+using Frappe.Businesses.Infrastructure;
 using Frappe.Geo.Infrastructure;
 using Frappe.Identity.Infrastructure;
 using Frappe.Platform.Modules;
@@ -10,5 +11,5 @@ namespace Frappe.Hosting.Modules;
 public static class FrappeModules
 {
     public static IReadOnlyList<IModule> All { get; } =
-    [new GeoModule(), new IdentityModule(), new AuditModule(), new TranslationsModule()];
+    [new GeoModule(), new IdentityModule(), new AuditModule(), new TranslationsModule(), new BusinessesModule()];
 }

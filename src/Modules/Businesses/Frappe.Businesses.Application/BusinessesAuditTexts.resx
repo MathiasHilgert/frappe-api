@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="action.create_business" xml:space="preserve">
+    <value>Create a business</value>
+  </data>
+  <data name="action.delete_old_creation_requests" xml:space="preserve">
+    <value>Forget old requests to create a business</value>
+  </data>
+  <data name="action.get_business" xml:space="preserve">
+    <value>See a business</value>
+  </data>
+  <data name="action.list_business_types" xml:space="preserve">
+    <value>See the types of business</value>
+  </data>
+  <data name="action.list_businesses" xml:space="preserve">
+    <value>See their businesses</value>
+  </data>
+  <data name="field.business.archived_at" xml:space="preserve">
+    <value>Archived on</value>
+  </data>
+  <data name="field.business.closed_at" xml:space="preserve">
+    <value>Closing asked on</value>
+  </data>
+  <data name="field.business.closes_on" xml:space="preserve">
+    <value>Closes on</value>
+  </data>
+  <data name="field.business.erased_at" xml:space="preserve">
+    <value>Erased on</value>
+  </data>
+  <data name="field.business.owners.person_id" xml:space="preserve">
+    <value>Owner</value>
+  </data>
+  <data name="field.business.owners.since" xml:space="preserve">
+    <value>Owner since</value>
+  </data>
+  <data name="field.business.primary_owner_id" xml:space="preserve">
+    <value>Primary owner</value>
+  </data>
+  <data name="field.business.suspended_at" xml:space="preserve">
+    <value>Suspended on</value>
+  </data>
+  <data name="field.profile.description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="field.profile.email" xml:space="preserve">
+    <value>Contact e-mail</value>
+  </data>
+  <data name="field.profile.facebook" xml:space="preserve">
+    <value>Facebook</value>
+  </data>
+  <data name="field.profile.instagram" xml:space="preserve">
+    <value>Instagram</value>
+  </data>
+  <data name="field.profile.language" xml:space="preserve">
+    <value>Language it writes in</value>
+  </data>
+  <data name="field.profile.main_type" xml:space="preserve">
+    <value>Main type</value>
+  </data>
+  <data name="field.profile.name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="field.profile.other_types" xml:space="preserve">
+    <value>Other types</value>
+  </data>
+  <data name="field.profile.phone" xml:space="preserve">
+    <value>Phone</value>
+  </data>
+  <data name="field.profile.phrase" xml:space="preserve">
+    <value>Phrase</value>
+  </data>
+  <data name="field.profile.tiktok" xml:space="preserve">
+    <value>TikTok</value>
+  </data>
+  <data name="field.profile.website" xml:space="preserve">
+    <value>Website</value>
+  </data>
+  <data name="field.profile.whatsapp" xml:space="preserve">
+    <value>WhatsApp</value>
+  </data>
+  <data name="field.profile.x" xml:space="preserve">
+    <value>X</value>
+  </data>
+  <data name="resource.business" xml:space="preserve">
+    <value>Business</value>
+  </data>
+  <data name="resource.profile" xml:space="preserve">
+    <value>Profile of the business</value>
+  </data>
+</root>

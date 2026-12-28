@@ -57,14 +57,14 @@
   <data name="action.get_photo" xml:space="preserve">
     <value>Ver la foto de un widget</value>
   </data>
+  <data name="action.get_widget" xml:space="preserve">
+    <value>Ver un widget</value>
+  </data>
   <data name="action.get_widget_label" xml:space="preserve">
     <value>Ver la etiqueta de un widget</value>
   </data>
   <data name="action.get_widget_overview" xml:space="preserve">
     <value>Ver el resumen de un widget</value>
-  </data>
-  <data name="action.get_widget" xml:space="preserve">
-    <value>Ver un widget</value>
   </data>
   <data name="action.inspect_widget" xml:space="preserve">
     <value>Inspeccionar un widget</value>
@@ -75,11 +75,11 @@
   <data name="action.list_materials" xml:space="preserve">
     <value>Listar los materiales</value>
   </data>
-  <data name="action.list_widgets_inventory" xml:space="preserve">
-    <value>Listar el inventario de widgets</value>
-  </data>
   <data name="action.list_widgets" xml:space="preserve">
     <value>Listar los widgets</value>
+  </data>
+  <data name="action.list_widgets_inventory" xml:space="preserve">
+    <value>Listar el inventario de widgets</value>
   </data>
   <data name="action.name_backup" xml:space="preserve">
     <value>Nombrar un reemplazo</value>
@@ -132,6 +132,30 @@
   <data name="action.write_translation" xml:space="preserve">
     <value>Traducir un widget</value>
   </data>
+  <data name="field.calibration.cancel_requested" xml:space="preserve">
+    <value>Cancelación pedida</value>
+  </data>
+  <data name="field.calibration.revert_started" xml:space="preserve">
+    <value>Reversión empezada</value>
+  </data>
+  <data name="field.calibration.status" xml:space="preserve">
+    <value>Estado</value>
+  </data>
+  <data name="field.calibration.widget_id" xml:space="preserve">
+    <value>Widget</value>
+  </data>
+  <data name="field.ledger_entry.kind" xml:space="preserve">
+    <value>Clase</value>
+  </data>
+  <data name="field.ledger_entry.recorded_at" xml:space="preserve">
+    <value>Registrado el</value>
+  </data>
+  <data name="field.ledger_entry.widget_id" xml:space="preserve">
+    <value>Widget</value>
+  </data>
+  <data name="field.widget.calibration" xml:space="preserve">
+    <value>Calibración</value>
+  </data>
   <data name="field.widget.contact" xml:space="preserve">
     <value>Contacto</value>
   </data>
@@ -141,11 +165,17 @@
   <data name="field.widget.name" xml:space="preserve">
     <value>Nombre</value>
   </data>
+  <data name="field.widget.parts.id" xml:space="preserve">
+    <value>Número de una pieza</value>
+  </data>
   <data name="field.widget.parts.name" xml:space="preserve">
     <value>Nombre de una pieza</value>
   </data>
   <data name="field.widget.parts.quantity" xml:space="preserve">
     <value>Cantidad de una pieza</value>
+  </data>
+  <data name="field.widget.photo" xml:space="preserve">
+    <value>Foto</value>
   </data>
   <data name="field.widget.status" xml:space="preserve">
     <value>Estado</value>

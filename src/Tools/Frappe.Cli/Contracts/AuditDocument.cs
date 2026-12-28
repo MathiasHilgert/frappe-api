@@ -41,7 +41,10 @@ internal static class AuditDocument
             )
             .Order(StringComparer.Ordinal);
 
-    /// <summary>What the audit calls something by a code and no module gives a text for.</summary>
+    /// <summary>
+    /// What the audit calls something by a code and no module gives a text for: an action, an aggregate, or a field of one
+    /// that a business reads.
+    /// </summary>
     public static IEnumerable<string> Untold(IEnumerable<ModuleDescriptor> modules)
     {
         ModuleDescriptor[] loaded = [.. modules];
@@ -59,8 +62,26 @@ internal static class AuditDocument
             .. aggregates.Where(type =>
                 string.Equals(catalog.TextOfTarget(type, English), type, StringComparison.Ordinal)
             ),
+            .. FieldsRead(loaded)
+                .Where(one =>
+                    string.Equals(
+                        catalog.TextOfField(one.Type, one.Field, English),
+                        one.Field,
+                        StringComparison.Ordinal
+                    )
+                )
+                .Select(one => $"{one.Type} {one.Field}"),
         ];
     }
+
+    /// <summary>What a business reads the changes of, whether it is shown the values or only that they changed.</summary>
+    private static IEnumerable<(string Type, string Field)> FieldsRead(IEnumerable<ModuleDescriptor> modules) =>
+        from one in modules.SelectMany(Entities)
+        where AuditFields.IsAudited(one.Entity) && AuditFields.WhyExcluded(one.Entity) is null
+        where one.Entity.ClrType.IsDefined(typeof(AuditReadByAttribute), inherit: false)
+        from field in AuditFields.Of(one.Entity)
+        where field.Treatment is not AuditTreatment.Excluded
+        select (AuditActions.TypeNameOf(one.Module, one.Entity.ClrType.Name), field.Name);
 
     /// <summary>What the application writes on its own: neither a part of something else, nor a table of the platform.</summary>
     private static bool IsWritten(IEntityType entity) =>

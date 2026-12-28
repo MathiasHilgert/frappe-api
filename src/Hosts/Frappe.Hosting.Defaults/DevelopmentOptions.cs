@@ -1,8 +1,8 @@
 namespace Frappe.Hosting.Defaults;
 
 /// <summary>
-/// Stand-ins for the identity and access modules that do not exist yet. Each is off by default and refuses to
-/// start outside the Development environment.
+/// What a development machine may do without: a real session. It is off by default and refuses to start outside the
+/// Development environment.
 /// </summary>
 public sealed class DevelopmentOptions
 {
@@ -16,10 +16,4 @@ public sealed class DevelopmentOptions
     /// own needs a UUID as the subject, as every real one is.
     /// </summary>
     public bool Authentication { get; set; }
-
-    /// <summary>Allow every authenticated user everything, in every tenant.</summary>
-    public bool AllowAll { get; set; }
-
-    /// <summary>The active tenants of the in-memory directory, until a module registers the real one.</summary>
-    public IList<Guid> Tenants { get; } = [];
 }

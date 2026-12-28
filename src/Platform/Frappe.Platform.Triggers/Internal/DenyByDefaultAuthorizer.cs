@@ -4,7 +4,7 @@ using Frappe.Platform.Application.Abstractions.Tenancy;
 namespace Frappe.Platform.Triggers.Internal;
 
 /// <summary>
-/// The fail-closed authorizer used until an access module exists: it allows only <c>[Public]</c> and
+/// The fail-closed authorizer used when no module owns the tenants: it allows only <c>[Public]</c> and
 /// <c>[Webhook]</c> messages. <c>[System]</c> never reaches an authorizer; the pipeline resolves it.
 /// </summary>
 internal sealed class DenyByDefaultAuthorizer : IAuthorizer
