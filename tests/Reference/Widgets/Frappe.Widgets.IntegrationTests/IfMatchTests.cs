@@ -90,9 +90,11 @@ public sealed class IfMatchTests(WidgetsApp app)
         using var first = await client.WriteTranslationAsync(id, "en", "Moves a chain");
 
         using var blind = await client.WriteTranslationAsync(id, "en", "Oops", seen: null);
+        using var original = await client.DescribeAsync(id, "Oops", "manual", seen: null);
 
         using var problem = JsonDocument.Parse(await blind.Content.ReadAsStringAsync());
         await Assert.That(first.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await Assert.That(original.StatusCode).IsEqualTo(HttpStatusCode.PreconditionRequired);
         await Assert.That(blind.StatusCode).IsEqualTo(HttpStatusCode.PreconditionRequired);
         await Assert
             .That(problem.RootElement.GetProperty("code").GetString())
@@ -174,15 +176,7 @@ public sealed class IfMatchTests(WidgetsApp app)
     private async Task<WidgetId> DescribeAsync(HttpClient client, TenantId tenant)
     {
         var id = await app.WidgetsClientFor(tenant).AssembleAsync();
-        using var described = await client.PutAsJsonAsync(
-            new Uri($"widgets/{id.Value}/description", UriKind.Relative),
-            new
-            {
-                language = "es",
-                text = "Mueve una cadena",
-                mode = "manual",
-            }
-        );
+        using var described = await client.DescribeAsync(id, "Mueve una cadena", "manual");
         described.EnsureSuccessStatusCode();
         return id;
     }

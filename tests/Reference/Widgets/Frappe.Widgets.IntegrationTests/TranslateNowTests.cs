@@ -87,7 +87,7 @@ public sealed class TranslateNowTests(WidgetsApp app)
         using var _ = client;
         app.Translator.Meanwhile(text, async () =>
         {
-            using var changed = await DescribeAsync(client, id, "Another", "automatic");
+            using var changed = await client.DescribeAsync(id, "Another", "automatic");
         });
 
         using var response = await PressAsync(client, id);
@@ -125,17 +125,6 @@ public sealed class TranslateNowTests(WidgetsApp app)
     private static Task<HttpResponseMessage> PressAsync(HttpClient client, WidgetId id) =>
         client.PostAsync(Route(id, "description/translations"), content: null);
 
-    private static Task<HttpResponseMessage> DescribeAsync(HttpClient client, WidgetId id, string text, string mode) =>
-        client.PutAsJsonAsync(
-            Route(id, "description"),
-            new
-            {
-                language = "es",
-                text,
-                mode,
-            }
-        );
-
     private static Task<JsonElement> DescriptionAsync(HttpClient client, WidgetId id) =>
         client.GetFromJsonAsync<JsonElement>(Route(id, "description"));
 
@@ -154,7 +143,7 @@ public sealed class TranslateNowTests(WidgetsApp app)
         var tenant = await app.NewTenantAsync();
         var id = await app.WidgetsClientFor(tenant).AssembleAsync();
         var client = app.HttpFor(tenant, WidgetsClient.Permissions);
-        using var described = await DescribeAsync(client, id, text, mode);
+        using var described = await client.DescribeAsync(id, text, mode);
         await Assert.That(described.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
         return (client, id);
     }
