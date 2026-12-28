@@ -5,4 +5,10 @@
     <ProjectReference Include="..\Frappe.Businesses.Application\Frappe.Businesses.Application.csproj" />
     <ProjectReference Include="..\Frappe.Businesses.Domain\Frappe.Businesses.Domain.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource
+      Include="Persistence\Types\business-types.json"
+      LogicalName="business-types.json"
+    />
+  </ItemGroup>
 </Project>

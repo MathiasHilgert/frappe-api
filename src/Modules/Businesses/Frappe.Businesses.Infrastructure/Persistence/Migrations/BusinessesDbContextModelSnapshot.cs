@@ -16,7 +16,7 @@ partial class BusinessesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228021226_Initial";
+    public override string LastMigrationId => "20261228024034_Businesses";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,6 +27,314 @@ partial class BusinessesDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("Frappe.Businesses.Domain.Businesses.Business", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset?>("ArchivedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("archived_at");
+
+                b.Property<DateTimeOffset?>("ClosedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("closed_at");
+
+                b.Property<DateTimeOffset?>("ClosesOn")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("closes_on");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("CreatedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("created_by");
+
+                b.Property<DateTimeOffset?>("ErasedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("erased_at");
+
+                b.Property<DateTimeOffset>("ModifiedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("modified_at");
+
+                b.Property<string>("ModifiedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("modified_by");
+
+                b.Property<Guid?>("PrimaryOwnerId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("primary_owner_id");
+
+                b.Property<DateTimeOffset?>("SuspendedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("suspended_at");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_businesses");
+
+                b.HasIndex("PrimaryOwnerId")
+                    .HasDatabaseName("ix_businesses_primary_owner_id")
+                    .HasFilter("archived_at IS NULL AND erased_at IS NULL");
+
+                b.ToTable("businesses", "businesses", t =>
+                    {
+                        t.HasCheckConstraint("ck_businesses_closing", "(closed_at IS NULL) = (closes_on IS NULL)");
+
+                        t.HasCheckConstraint("ck_businesses_primary_owner", "(primary_owner_id IS NULL) = (erased_at IS NOT NULL)");
+                    });
+
+                b.HasAnnotation("Frappe:GlobalAccess", "Private");
+            });
+
+        modelBuilder.Entity("Frappe.Businesses.Domain.Creations.CreationLimit", b =>
+            {
+                b.Property<Guid>("PersonId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("person_id");
+
+                b.Property<int?>("RaisedTo")
+                    .HasColumnType("integer")
+                    .HasColumnName("raised_to");
+
+                b.HasKey("PersonId")
+                    .HasName("pk_creation_limits");
+
+                b.ToTable("creation_limits", "businesses");
+
+                b.HasAnnotation("Frappe:GlobalAccess", "Private");
+            });
+
+        modelBuilder.Entity("Frappe.Businesses.Domain.Creations.CreationRequest", b =>
+            {
+                b.Property<Guid>("PersonId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("person_id");
+
+                b.Property<string>("Key")
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)")
+                    .HasColumnName("key");
+
+                b.Property<Guid>("BusinessId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("business_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("RequestHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("request_hash");
+
+                b.HasKey("PersonId", "Key")
+                    .HasName("pk_creation_requests");
+
+                b.HasIndex("BusinessId")
+                    .HasDatabaseName("ix_creation_requests_business_id");
+
+                b.HasIndex("CreatedAt")
+                    .HasDatabaseName("ix_creation_requests_created_at");
+
+                b.ToTable("creation_requests", "businesses");
+
+                b.HasAnnotation("Frappe:GlobalAccess", "Private");
+            });
+
+        modelBuilder.Entity("Frappe.Businesses.Domain.Profiles.BusinessCard", b =>
+            {
+                b.Property<Guid>("BusinessId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("business_id");
+
+                b.Property<string>("Language")
+                    .IsRequired()
+                    .HasMaxLength(35)
+                    .HasColumnType("character varying(35)")
+                    .HasColumnName("language");
+
+                b.Property<string>("MainType")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("main_type");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("character varying(80)")
+                    .HasColumnName("name");
+
+                b.HasKey("BusinessId")
+                    .HasName("pk_cards");
+
+                b.HasIndex("MainType")
+                    .HasDatabaseName("ix_cards_main_type");
+
+                b.ToTable("cards", "businesses");
+
+                b.HasAnnotation("Frappe:GlobalAccess", "Private");
+            });
+
+        modelBuilder.Entity("Frappe.Businesses.Domain.Profiles.Profile", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("CreatedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("created_by");
+
+                b.Property<string>("Description")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("description");
+
+                b.Property<string>("EmailProtected")
+                    .HasColumnType("text")
+                    .HasColumnName("email");
+
+                b.Property<string>("Facebook")
+                    .HasMaxLength(75)
+                    .HasColumnType("character varying(75)")
+                    .HasColumnName("facebook");
+
+                b.Property<string>("Instagram")
+                    .HasMaxLength(30)
+                    .HasColumnType("character varying(30)")
+                    .HasColumnName("instagram");
+
+                b.Property<string>("Language")
+                    .IsRequired()
+                    .HasMaxLength(35)
+                    .HasColumnType("character varying(35)")
+                    .HasColumnName("language");
+
+                b.Property<string>("MainType")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("main_type");
+
+                b.Property<DateTimeOffset>("ModifiedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("modified_at");
+
+                b.Property<string>("ModifiedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("modified_by");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("character varying(80)")
+                    .HasColumnName("name");
+
+                b.PrimitiveCollection<string[]>("OtherTypes")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("other_types");
+
+                b.Property<string>("PhoneProtected")
+                    .HasColumnType("text")
+                    .HasColumnName("phone");
+
+                b.Property<string>("Phrase")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("phrase");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<string>("Tiktok")
+                    .HasMaxLength(24)
+                    .HasColumnType("character varying(24)")
+                    .HasColumnName("tiktok");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.Property<string>("Website")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("website");
+
+                b.Property<string>("WhatsappProtected")
+                    .HasColumnType("text")
+                    .HasColumnName("whatsapp");
+
+                b.Property<string>("X")
+                    .HasMaxLength(15)
+                    .HasColumnType("character varying(15)")
+                    .HasColumnName("x");
+
+                b.HasKey("Id")
+                    .HasName("pk_profiles");
+
+                b.HasIndex("MainType")
+                    .HasDatabaseName("ix_profiles_main_type");
+
+                b.ToTable("profiles", "businesses", t =>
+                    {
+                        t.HasCheckConstraint("ck_profiles_of_its_business", "id = tenant_id");
+                    });
+            });
+
+        modelBuilder.Entity("Frappe.Businesses.Domain.Types.BusinessType", b =>
+            {
+                b.Property<string>("Id")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("id");
+
+                b.Property<string>("Description")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("description");
+
+                b.Property<bool>("IsRetired")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_retired");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("name");
+
+                b.Property<int>("Position")
+                    .HasColumnType("integer")
+                    .HasColumnName("position");
+
+                b.HasKey("Id")
+                    .HasName("pk_business_types");
+
+                b.ToTable("business_types", "businesses");
+
+                b.HasAnnotation("Frappe:GlobalAccess", "ReadOnly");
+            });
 
         modelBuilder.Entity("Frappe.Platform.Persistence.Internal.Messaging.InboxRow", b =>
             {
@@ -237,6 +545,82 @@ partial class BusinessesDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_webhook_inbox_received_at");
 
                 b.ToTable("webhook_inbox", "businesses");
+            });
+
+        modelBuilder.Entity("Frappe.Businesses.Domain.Businesses.Business", b =>
+            {
+                b.OwnsMany("Frappe.Businesses.Domain.Businesses.Owner", "Owners", b1 =>
+                    {
+                        b1.Property<Guid>("BusinessId")
+                            .HasColumnType("uuid")
+                            .HasColumnName("business_id");
+
+                        b1.Property<Guid>("PersonId")
+                            .HasColumnType("uuid")
+                            .HasColumnName("person_id");
+
+                        b1.Property<DateTimeOffset>("Since")
+                            .HasColumnType("timestamp with time zone")
+                            .HasColumnName("since");
+
+                        b1.HasKey("BusinessId", "PersonId")
+                            .HasName("pk_owners");
+
+                        b1.HasIndex("PersonId")
+                            .HasDatabaseName("ix_owners_person_id");
+
+                        b1.ToTable("owners", "businesses");
+
+                        b1.WithOwner()
+                            .HasForeignKey("BusinessId")
+                            .HasConstraintName("fk_owners_businesses_business_id");
+                    });
+
+                b.Navigation("Owners");
+            });
+
+        modelBuilder.Entity("Frappe.Businesses.Domain.Creations.CreationRequest", b =>
+            {
+                b.HasOne("Frappe.Businesses.Domain.Businesses.Business", null)
+                    .WithMany()
+                    .HasForeignKey("BusinessId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_creation_requests_businesses_business_id");
+            });
+
+        modelBuilder.Entity("Frappe.Businesses.Domain.Profiles.BusinessCard", b =>
+            {
+                b.HasOne("Frappe.Businesses.Domain.Businesses.Business", null)
+                    .WithOne()
+                    .HasForeignKey("Frappe.Businesses.Domain.Profiles.BusinessCard", "BusinessId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_cards_businesses_business_id");
+
+                b.HasOne("Frappe.Businesses.Domain.Types.BusinessType", null)
+                    .WithMany()
+                    .HasForeignKey("MainType")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_cards_business_types_main_type");
+            });
+
+        modelBuilder.Entity("Frappe.Businesses.Domain.Profiles.Profile", b =>
+            {
+                b.HasOne("Frappe.Businesses.Domain.Businesses.Business", null)
+                    .WithOne()
+                    .HasForeignKey("Frappe.Businesses.Domain.Profiles.Profile", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_profiles_businesses_id");
+
+                b.HasOne("Frappe.Businesses.Domain.Types.BusinessType", null)
+                    .WithMany()
+                    .HasForeignKey("MainType")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_profiles_business_types_main_type");
             });
 #pragma warning restore 612, 618
     }

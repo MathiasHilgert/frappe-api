@@ -1,0 +1,31 @@
+namespace Frappe.Businesses.IntegrationTests.Statements;
+
+/// <summary>
+/// A database of its own with the businesses of many people, so PostgreSQL chooses how to read as it does with them and
+/// not as it does with a handful of rows.
+/// </summary>
+public sealed class CrowdedApp : BusinessesApp
+{
+    private const string Crowd = """
+        BEGIN;
+        CREATE TEMPORARY TABLE crowd ON COMMIT DROP AS
+            SELECT gen_random_uuid() AS id, gen_random_uuid() AS person, number FROM generate_series(1, 5000) AS number;
+        INSERT INTO businesses.businesses
+            (id, primary_owner_id, created_at, created_by, modified_at, modified_by, version)
+            SELECT id, person, now(), 'test', now(), 'test', 1 FROM crowd;
+        INSERT INTO businesses.owners (business_id, person_id, since) SELECT id, person, now() FROM crowd;
+        INSERT INTO businesses.cards (business_id, name, main_type, language)
+            SELECT id, 'Business ' || number, 'bar', 'es' FROM crowd;
+        INSERT INTO businesses.creation_requests (person_id, key, request_hash, business_id, created_at)
+            SELECT person, id::text, 'hash', id, now() FROM crowd;
+        INSERT INTO businesses.creation_limits (person_id) SELECT person FROM crowd;
+        COMMIT;
+        ANALYZE;
+        """;
+
+    public override async Task InitializeAsync()
+    {
+        await base.InitializeAsync();
+        await ExecuteAsOwnerAsync(Crowd);
+    }
+}

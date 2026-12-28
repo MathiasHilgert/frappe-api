@@ -12,4 +12,25 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="action.create_business" xml:space="preserve">
+    <value>Crear un negocio</value>
+  </data>
+  <data name="action.delete_old_creation_requests" xml:space="preserve">
+    <value>Olvidar pedidos viejos de crear un negocio</value>
+  </data>
+  <data name="action.get_business" xml:space="preserve">
+    <value>Ver un negocio</value>
+  </data>
+  <data name="action.list_business_types" xml:space="preserve">
+    <value>Ver los tipos de negocio</value>
+  </data>
+  <data name="action.list_businesses" xml:space="preserve">
+    <value>Ver sus negocios</value>
+  </data>
+  <data name="resource.business" xml:space="preserve">
+    <value>Negocio</value>
+  </data>
+  <data name="resource.profile" xml:space="preserve">
+    <value>Perfil del negocio</value>
+  </data>
 </root>
