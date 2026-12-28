@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Frappe.Platform.Application.Abstractions;
+using Frappe.Platform.Application.Abstractions.Authorization;
+using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Http;
 using Frappe.Platform.Triggers;
 using Microsoft.AspNetCore.Http;
@@ -42,7 +44,6 @@ internal static class EndpointTrigger
     )
     {
         var http = context.HttpContext;
-        var services = http.RequestServices;
         var caller = plan.IsGlobal
             ? EndpointCaller.InNoTenant(http)
             : await EndpointCaller.InTenantOfRouteAsync(plan, http);
@@ -50,12 +51,7 @@ internal static class EndpointTrigger
             return Problems.Of(StatusCodes.Status404NotFound);
 
         // Only a caller who may know the tenant is answered in the tenant's language.
-        var locale = http.Features.Get<RequestLocale>()!;
-        if (locale.Negotiated is null)
-        {
-            var resolver = services.GetRequiredService<LocaleResolver>();
-            locale.Settle(await resolver.DefaultOfAsync(caller.TenantId, http.RequestAborted));
-        }
+        await SettleLanguageAsync(http, caller.TenantId);
 
         // The framework could not read the route or the query: it set 400 and will not call the endpoint.
         // Nothing runs, so nothing is reserved, authorized or stored. A body it cannot read never gets here:
@@ -68,17 +64,18 @@ internal static class EndpointTrigger
             );
         }
 
-        var (expectedVersion, invalidVersion) = ReadExpectedVersion(http);
-        if (invalidVersion is not null)
-            return invalidVersion;
+        var (expectedVersion, key, invalid) = await ReadHeadersAsync(plan, http, caller);
+        if (invalid is not null)
+            return invalid;
 
-        var (key, invalidKey) = await Idempotency.ReadAsync(http);
-        if (invalidKey is not null)
-            return invalidKey;
-
-        var (principal, refusal) = await EndpointCaller.InFoundTenantAsync(http, caller, key);
+        var (principal, refusal) = await EndpointCaller.InFoundTenantAsync(plan, http, caller, key);
         if (refusal is not null)
             return WithRetryAfter(http, refusal);
+
+        if (principal.TenantId != caller.TenantId)
+            await SettleLanguageAsync(http, principal.TenantId);
+
+        var locale = LocaleOf(http);
 
         // Of a global route the module keeps the key: the platform would have to know the tenant before it is born.
         var idempotency = key is null || plan.IsGlobal ? null : Idempotency.ReservationOf(key, principal);
@@ -97,6 +94,38 @@ internal static class EndpointTrigger
         var outcome = await RunInPipelineAsync(plan, context, next, invocation);
         var result = Respond(http, outcome);
         return idempotency is null ? result : await Idempotency.SettleAsync(http, idempotency, outcome, result);
+    }
+
+    private static RequestLocale LocaleOf(HttpContext http) => http.Features.Get<RequestLocale>()!;
+
+    /// <summary>A caller who named no language is answered in the one of the tenant their work is in.</summary>
+    private static async ValueTask SettleLanguageAsync(HttpContext http, TenantId? tenant)
+    {
+        var locale = LocaleOf(http);
+        if (locale.Negotiated is not null)
+            return;
+
+        var resolver = http.RequestServices.GetRequiredService<LocaleResolver>();
+        locale.Settle(await resolver.DefaultOfAsync(tenant, http.RequestAborted));
+    }
+
+    /// <summary>The version the caller expects and the key of their request, or the problem of the first that is wrong.</summary>
+    private static async ValueTask<(long? Version, RequestKey? Key, IResult? Invalid)> ReadHeadersAsync(
+        EndpointPlan plan,
+        HttpContext http,
+        ICurrentPrincipal caller
+    )
+    {
+        // Whoever has to sign in first is told that, and not what else is wrong: the pipeline refuses them.
+        if (caller.Kind == PrincipalKind.Anonymous && plan.Descriptor.Policy is not PublicAttribute)
+            return default;
+
+        var (version, invalidVersion) = ReadExpectedVersion(http);
+        if (invalidVersion is not null)
+            return (null, null, invalidVersion);
+
+        var (key, invalidKey) = await Idempotency.ReadAsync(http);
+        return (version, key, invalidKey);
     }
 
     private static async ValueTask<TriggerOutcome<object?>> RunInPipelineAsync(

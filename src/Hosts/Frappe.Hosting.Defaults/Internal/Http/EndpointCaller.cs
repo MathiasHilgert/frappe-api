@@ -35,6 +35,7 @@ internal static partial class EndpointCaller
     /// and goes on in no tenant: the pipeline refuses them.
     /// </summary>
     public static async ValueTask<(ICurrentPrincipal Caller, IResult? Refusal)> InFoundTenantAsync(
+        EndpointPlan plan,
         HttpContext http,
         ICurrentPrincipal caller,
         RequestKey? key
@@ -53,10 +54,21 @@ internal static partial class EndpointCaller
         if (found.IsFailure)
             return (caller, TypedResults.Problem(found.Error.ToProblem()));
 
+        // What a query of no rows leaves when nobody looked. Tables of no tenant would take it as one more.
+        if (found.Value == Guid.Empty)
+        {
+            throw new InvalidOperationException(
+                $"{finder.Port.Name} found a tenant with no id: when there is none it answers an error."
+            );
+        }
+
         var tenant = new TenantId(found.Value);
-        return SessionOf(http).TenantId is { } pinned && pinned != tenant
-            ? (caller, Problems.Of(StatusCodes.Status404NotFound))
-            : (new TenantScopedPrincipal(caller, tenant), null);
+        var session = SessionOf(http);
+        if (session.TenantId is null || session.TenantId == tenant)
+            return (new TenantScopedPrincipal(caller, tenant), null);
+
+        await RecordStrangerAsync(plan, http, session, tenant);
+        return (caller, Problems.Of(StatusCodes.Status404NotFound));
     }
 
     /// <summary>The caller acting in the tenant of the URL, or nothing when the caller may not know that tenant.</summary>

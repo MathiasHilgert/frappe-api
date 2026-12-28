@@ -190,11 +190,20 @@ public sealed class HttpConventionsTests
     [Arguments(typeof(BusinessesGlobalEndpoint), "'/businesses'")]
     [Arguments(typeof(FoundForAnyoneEndpoint), "[Self]")]
     [Arguments(typeof(FoundInABusinessEndpoint), "already names")]
+    [Arguments(typeof(ForgottenKeyEndpoint), "ICurrentRequestKey")]
+    [Arguments(typeof(FoundByNobodyEndpoint), "nobody registered it")]
     public async Task EndpointInATenantNobodyChecked_FailsTheStart(Type endpoint, string named)
     {
         var module = new ModuleDescriptor(
             "hosts",
-            [new OnlyTheseTypes(endpoint, typeof(ReadEverythingHandler), typeof(ReadGuardedHandler))]
+            [
+                new OnlyTheseTypes(
+                    endpoint,
+                    typeof(ReadEverythingHandler),
+                    typeof(ReadGuardedHandler),
+                    typeof(ReadOwnHandler)
+                ),
+            ]
         );
 
         var failure = await Assert
@@ -204,6 +213,7 @@ public sealed class HttpConventionsTests
                         .AddSingleton(module)
                         .AddScoped<IQueryHandler<ReadEverything, Result<string>>, ReadEverythingHandler>()
                         .AddScoped<IQueryHandler<ReadGuarded, Result<string>>, ReadGuardedHandler>()
+                        .AddScoped<IQueryHandler<ReadOwn, Result<string>>, ReadOwnHandler>()
                 )
             )
             .Throws<InvalidOperationException>();

@@ -18,7 +18,8 @@ public static class EndpointConventionExtensions
 
     /// <summary>
     /// The endpoint creates or charges: a request repeated with the same <c>Idempotency-Key</c> has one effect and
-    /// the same response. A request without a key answers 400.
+    /// the same response. A request without a key answers 400. One that <see cref="WorksInFoundTenant"/> keeps its keys
+    /// itself, and a repeated request answers what there is now of what the first one did.
     /// </summary>
     public static TBuilder RequireIdempotency<TBuilder>(this TBuilder builder)
         where TBuilder : IEndpointConventionBuilder =>

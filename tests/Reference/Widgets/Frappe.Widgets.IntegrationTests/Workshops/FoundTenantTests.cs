@@ -120,9 +120,10 @@ public sealed class FoundTenantTests(WidgetsApp app)
     }
 
     [Test]
-    [Arguments(null, 0)]
-    [Arguments("alice", 0)]
-    public async Task WhoeverHasNoAccount_Answers401_AndNothingIsAsked(string? subject, int asked)
+    [Arguments(null, true)]
+    [Arguments(null, false)]
+    [Arguments("alice", true)]
+    public async Task WhoeverHasNoAccount_Answers401_AndNothingIsAsked(string? subject, bool sendsAKey)
     {
         var workshop = Guid.CreateVersion7();
         var times = 0;
@@ -132,10 +133,14 @@ public sealed class FoundTenantTests(WidgetsApp app)
             return Guid.CreateVersion7();
         });
 
-        using var response = await OpenAsync(subject is null ? null : new TestSession { Subject = subject }, workshop);
+        using var response = await OpenAsync(
+            subject is null ? null : new TestSession { Subject = subject },
+            workshop,
+            key: sendsAKey ? "one-key" : string.Empty
+        );
 
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Unauthorized);
-        await Assert.That(times).IsEqualTo(asked);
+        await Assert.That(times).IsEqualTo(0);
     }
 
     [Test]
@@ -151,11 +156,14 @@ public sealed class FoundTenantTests(WidgetsApp app)
         await Assert.That(app.Workshops.HandledFor(person.Subject)).IsEmpty();
     }
 
+    /// <summary>An empty id is what a query of no rows leaves when nobody looked: it is no business.</summary>
     [Test]
-    public async Task PortThatBreaks_Answers500_AndNothingRuns()
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task PortThatBreaks_OrFindsNoId_Answers500_AndNothingRuns(bool breaks)
     {
         var (person, workshop) = (Person(), Guid.CreateVersion7());
-        app.Workshops.Set(workshop, () => throw new InvalidOperationException("It broke."));
+        app.Workshops.Set(workshop, () => breaks ? throw new InvalidOperationException("It broke.") : Guid.Empty);
 
         using var response = await OpenAsync(person, workshop);
 
@@ -177,18 +185,34 @@ public sealed class FoundTenantTests(WidgetsApp app)
         await Assert.That(allowed.StatusCode).IsEqualTo(HttpStatusCode.Created);
         await Assert.That(refused.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
         await Assert.That(app.Workshops.HandledFor(elsewhere.Subject)).IsEmpty();
+
+        // Whoever runs the platform is told, as when a route names the business.
+        var told = await app.ScalarAsAuditorAsync<long>(
+            $"SELECT count(*) FROM platform.audit_entries WHERE tenant_id IS NULL AND stream = 'access' AND actor_id = '{elsewhere.Subject}'"
+        );
+        await Assert.That(told).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task WhoeverAsksForNoLanguage_IsServedInTheOneOfTheBusinessThatWasFound()
+    {
+        var tenant = await app.NewTenantAsync(locale: "es");
+
+        using var response = await OpenAsync(Person(), Workshop(tenant.Value));
+
+        var widget = await response.Content.ReadFromJsonAsync<Guid>();
+        var language = await app.ScalarAsOwnerAsync<string>(
+            $"SELECT locale FROM widgets.outbox_messages WHERE aggregate_id = '{widget}' LIMIT 1"
+        );
+        await Assert.That(language).IsEqualTo("es");
     }
 
     [Test]
     public async Task MissingKey_Answers400_AndNothingIsAsked()
     {
         var person = Person();
-        using var client = app.Http(person);
 
-        using var response = await client.PostAsJsonAsync(
-            Route(Workshop(Guid.CreateVersion7())),
-            new { name = "One", contact = Ana }
-        );
+        using var response = await OpenAsync(person, Workshop(Guid.CreateVersion7()), key: string.Empty);
 
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
         await Assert.That(await CodeAsync(response)).IsEqualTo(ErrorProblems.InvalidIdempotencyKeyCode);
@@ -221,7 +245,9 @@ public sealed class FoundTenantTests(WidgetsApp app)
         using var client = app.Http(person);
         using var request = new HttpRequestMessage(HttpMethod.Post, Route(workshop));
         request.Content = JsonContent.Create(new { name, contact });
-        request.Headers.Add(IdempotencyMetadata.Header, key ?? Guid.NewGuid().ToString("N"));
+        if (key is not "")
+            request.Headers.Add(IdempotencyMetadata.Header, key ?? Guid.NewGuid().ToString("N"));
+
         return await client.SendAsync(request);
     }
 

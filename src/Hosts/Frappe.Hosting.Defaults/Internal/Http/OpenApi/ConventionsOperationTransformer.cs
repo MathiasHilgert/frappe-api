@@ -49,15 +49,7 @@ internal sealed class ConventionsOperationTransformer : IOpenApiOperationTransfo
         }
 
         if (metadata.OfType<IdempotencyMetadata>().Any())
-        {
-            AddHeader(
-                operation,
-                IdempotencyMetadata.Header,
-                "A value the caller chooses for this request. Repeating the request with the same value has one effect and the same response.",
-                IdempotencyMetadata.MaxKeyLength,
-                required: true
-            );
-        }
+            DeclareKey(operation, isKeptByItsModule: metadata.OfType<FoundTenantMetadata>().Any());
 
         DeclareRetryAfter(operation);
         var versioned = context.Description.SupportedResponseTypes.Any(response =>
@@ -74,6 +66,21 @@ internal sealed class ConventionsOperationTransformer : IOpenApiOperationTransfo
         }
 
         return Task.CompletedTask;
+    }
+
+    /// <summary>A module that keeps the key does not keep the response with it.</summary>
+    private static void DeclareKey(OpenApiOperation operation, bool isKeptByItsModule)
+    {
+        var repeated = isKeptByItsModule
+            ? "has one effect, and answers what there is now of what it did."
+            : "has one effect and the same response.";
+        AddHeader(
+            operation,
+            IdempotencyMetadata.Header,
+            $"A value the caller chooses for this request. Repeating the request with the same value {repeated}",
+            IdempotencyMetadata.MaxKeyLength,
+            required: true
+        );
     }
 
     /// <summary>

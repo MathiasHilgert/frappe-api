@@ -1,4 +1,5 @@
 using System.Reflection;
+using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Http;
 using Frappe.Platform.Modules;
@@ -58,12 +59,18 @@ internal sealed class RouteChecks(IServiceProvider services)
     private static string? NameOf(RoutePatternPathSegment segment) =>
         segment.Parts is [RoutePatternLiteralPart name] ? name.Content : null;
 
+    private static bool Reads<TPort>(Type handler) =>
+        handler
+            .GetConstructors()
+            .SelectMany(constructor => constructor.GetParameters())
+            .Any(parameter => parameter.ParameterType == typeof(TPort));
+
     /// <summary>
     /// Only whoever is signed in enters a tenant the server finds, and a route that names its tenant has nothing to find.
     /// </summary>
     private void CheckFoundTenant(RouteEndpoint route, MethodInfo method, Type type, bool isGlobal)
     {
-        if (route.Metadata.GetMetadata<FoundTenantMetadata>() is null)
+        if (route.Metadata.GetMetadata<FoundTenantMetadata>() is not { } finder)
             return;
 
         if (!isGlobal)
@@ -73,11 +80,26 @@ internal sealed class RouteChecks(IServiceProvider services)
             );
         }
 
-        var descriptor = EndpointPlan.For(method, services).Descriptor;
-        if (descriptor.Policy is not SelfAttribute)
+        var plan = EndpointPlan.For(method, services);
+        if (plan.Descriptor.Policy is not SelfAttribute)
         {
             throw new InvalidOperationException(
-                $"{type.Name} works in a tenant that is found, so {descriptor.Message.Name} must be [Self]: nobody enters one without a session."
+                $"{type.Name} works in a tenant that is found, so {plan.Descriptor.Message.Name} must be [Self]: nobody enters one without a session."
+            );
+        }
+
+        if (!services.GetRequiredService<IServiceProviderIsService>().IsService(finder.Port))
+        {
+            throw new InvalidOperationException(
+                $"{type.Name} works in a tenant that {finder.Port.Name} finds, and nobody registered it."
+            );
+        }
+
+        // The platform keeps no key here, and a caller who sends one is told that a repeated request has one effect.
+        if (route.Metadata.GetMetadata<IdempotencyMetadata>() is not null && !Reads<ICurrentRequestKey>(plan.Handler))
+        {
+            throw new InvalidOperationException(
+                $"{type.Name} requires an {IdempotencyMetadata.Header} and works in a tenant that is found, so its module keeps the key: {plan.Handler.Name} must take {nameof(ICurrentRequestKey)}."
             );
         }
     }
