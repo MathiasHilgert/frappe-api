@@ -44,11 +44,11 @@ public sealed class CallerPermissionsTests
         bool? holds = null;
         await harness.Pipeline.RunAsync(
             PipelineHarness.Invocation<GetWidget, GetWidgetHandler>(principal, TriggerKind.Subscriber),
-            async (scope, token) =>
+            (scope, _) =>
             {
                 harness.Authorizer.Throws = breaks;
-                holds = await scope.Services.GetRequiredService<ICallerPermissions>().HoldAsync(permission, token);
-                return Result.Success;
+                holds = scope.Services.GetRequiredService<ICallerPermissions>().Hold(permission);
+                return ValueTask.FromResult(Result.Success);
             },
             value => TriggerVerdict.Of(value),
             CancellationToken.None

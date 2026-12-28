@@ -7,13 +7,10 @@ namespace Frappe.Audit.Application.Entries;
 /// <summary>Turns entries into what the caller may see of them, in their language.</summary>
 internal sealed class EntryPresenter(IAuditCatalog catalog, ICallerPermissions caller, ICurrentLocale locale)
 {
-    public async Task<IReadOnlyList<AuditEntryResponse>> PresentAsync(
-        IReadOnlyList<AuditLogEntry> entries,
-        CancellationToken cancellationToken
-    )
+    public IReadOnlyList<AuditEntryResponse> Present(IReadOnlyList<AuditLogEntry> entries)
     {
-        var seesChanges = await caller.HoldAsync(EntryPermissions.ViewChanges, cancellationToken);
-        var seen = await SeenAsync(entries, cancellationToken);
+        var seesChanges = caller.Hold(EntryPermissions.ViewChanges);
+        var seen = Seen(entries);
         return [.. entries.Select(entry => Present(entry, seesChanges, seen))];
     }
 
@@ -21,21 +18,13 @@ internal sealed class EntryPresenter(IAuditCatalog catalog, ICallerPermissions c
         string.Equals(actor?.Type, Actor.OperatorType, StringComparison.Ordinal);
 
     /// <summary>The kinds of thing the caller could see by other means: the audit is no way around their permissions.</summary>
-    private async Task<HashSet<string>> SeenAsync(
-        IReadOnlyList<AuditLogEntry> entries,
-        CancellationToken cancellationToken
-    )
-    {
-        HashSet<string> seen = new(StringComparer.Ordinal);
-        var types = entries.SelectMany(entry => entry.Targets).Select(target => target.Type);
-        foreach (var type in types.Distinct(StringComparer.Ordinal))
-        {
-            if (catalog.PermissionFor(type) is { } permission && await caller.HoldAsync(permission, cancellationToken))
-                seen.Add(type);
-        }
-
-        return seen;
-    }
+    private HashSet<string> Seen(IReadOnlyList<AuditLogEntry> entries) =>
+        entries
+            .SelectMany(entry => entry.Targets)
+            .Select(target => target.Type)
+            .Distinct(StringComparer.Ordinal)
+            .Where(type => catalog.PermissionFor(type) is { } permission && caller.Hold(permission))
+            .ToHashSet(StringComparer.Ordinal);
 
     private AuditEntryResponse Present(AuditLogEntry entry, bool seesChanges, HashSet<string> seen)
     {

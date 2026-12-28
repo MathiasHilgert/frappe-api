@@ -15,22 +15,20 @@ internal sealed partial class CallerPermissions(
         "CA1031:Do not catch general exception types",
         Justification = "Authorization fails closed on any error; the exception is logged."
     )]
-    public ValueTask<bool> HoldAsync(string permission, CancellationToken cancellationToken)
+    public bool Hold(string permission)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(permission);
         if (state is not { Principal: { Kind: PrincipalKind.User } principal, Message: { } message })
-            return ValueTask.FromResult(state.Kind == PrincipalKind.System);
+            return state.Kind == PrincipalKind.System;
 
         try
         {
-            return ValueTask.FromResult(
-                authorizer.IsAllowed(new(principal, new PermissionAttribute(permission), message))
-            );
+            return authorizer.IsAllowed(new(principal, new PermissionAttribute(permission), message));
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception)
         {
             Log.NotAnswered(logger, exception, permission);
-            return ValueTask.FromResult(false);
+            return false;
         }
     }
 
