@@ -52,6 +52,7 @@ public sealed class ErrorProblemsTests
     [Arguments(412)]
     [Arguments(413)]
     [Arguments(415)]
+    [Arguments(428)]
     [Arguments(429)]
     [Arguments(500)]
     [Arguments(503)]

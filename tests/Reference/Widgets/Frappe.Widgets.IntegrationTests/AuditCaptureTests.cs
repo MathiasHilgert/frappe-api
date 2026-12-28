@@ -147,7 +147,7 @@ public sealed class AuditCaptureTests(WidgetsApp app)
         using var client = app.Http(unwritable, tenant);
 
         using var refused = await client.PostAsync(
-            new Uri($"widgets/{id.Value}/archive", UriKind.Relative),
+            new Uri($"widgets/{id.Value}/archival", UriKind.Relative),
             content: null
         );
 

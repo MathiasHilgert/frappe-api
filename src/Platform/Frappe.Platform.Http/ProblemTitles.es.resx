@@ -48,6 +48,9 @@
   <data name="status.422" xml:space="preserve">
     <value>Regla de negocio incumplida</value>
   </data>
+  <data name="status.428" xml:space="preserve">
+    <value>Falta la precondición</value>
+  </data>
   <data name="status.429" xml:space="preserve">
     <value>Demasiadas solicitudes</value>
   </data>

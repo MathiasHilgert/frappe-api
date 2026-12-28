@@ -30,5 +30,5 @@ internal sealed class WriteTranslationEndpoint : IEndpoint
                     return result.ToNoContent();
                 }
             )
-            .WithIfMatch();
+            .RequireIfMatch();
 }

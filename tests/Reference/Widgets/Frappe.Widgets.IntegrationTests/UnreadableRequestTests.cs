@@ -80,7 +80,7 @@ public sealed class UnreadableRequestTests(WidgetsApp app)
 
         using var read = await client.GetAsync(new Uri("widgets/not-an-id", UriKind.Relative));
         using var archived = await client.PostAsync(
-            new Uri("widgets/not-an-id/archive", UriKind.Relative),
+            new Uri("widgets/not-an-id/archival", UriKind.Relative),
             content: null
         );
 

@@ -6,8 +6,13 @@ namespace Frappe.Cli.Scaffolding;
 /// </summary>
 internal static class CommandGenerator
 {
-    public static void Generate(Workspace files, UseCase useCase, bool isSystem)
+    public static void Generate(Workspace files, UseCase useCase, bool isSystem, string? noun)
     {
+        if (isSystem && noun is not null)
+            throw new InvalidOperationException(
+                $"{useCase.Name} has no route when only the platform runs it: drop --noun."
+            );
+
         var aggregate = useCase.Aggregate;
         var creates = !aggregate.Exists;
         if (creates && isSystem)
@@ -29,7 +34,10 @@ internal static class CommandGenerator
         }
 
         if (!isSystem)
-            EndpointGenerator.Generate(files, Message.Read(files, aggregate, MessageFile(useCase), useCase.Name));
+        {
+            var message = Message.Read(files, aggregate, MessageFile(useCase), useCase.Name);
+            EndpointGenerator.Generate(files, message with { Noun = noun });
+        }
     }
 
     /// <summary>Gives an aggregate a method that does what the use case says, and the event that says it happened.</summary>

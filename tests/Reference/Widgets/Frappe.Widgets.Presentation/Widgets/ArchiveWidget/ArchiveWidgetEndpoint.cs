@@ -13,7 +13,7 @@ internal sealed class ArchiveWidgetEndpoint : IEndpoint
 {
     public void Map(IEndpointRouteBuilder app) =>
         app.MapPost(
-                "/widgets/{widgetId}/archive",
+                "/widgets/{widgetId}/archival",
                 async Task<Results<NoContent, ValidationProblem, ProblemHttpResult>> (
                     WidgetId widgetId,
                     ICommandHandler<Command, Result> handler,

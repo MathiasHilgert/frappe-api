@@ -18,6 +18,9 @@ internal sealed record Message(
 {
     public ModuleFolder Module => Aggregate.Module;
 
+    /// <summary>What happens to the aggregate, as its route calls it: <c>Archival</c>. Only a change has one.</summary>
+    public string? Noun { get; init; }
+
     /// <summary>What it answers when it succeeds; <see langword="null"/> when that is nothing.</summary>
     public string? Value { get; } = Result is "Result" ? null : Result["Result<".Length..^1];
 
@@ -26,6 +29,9 @@ internal sealed record Message(
 
     /// <summary>Whether it is about one aggregate that exists.</summary>
     public bool IsAboutOne => Fields.Any(IsTarget);
+
+    /// <summary>Whether something happens to an aggregate that exists.</summary>
+    public bool Changes => !IsQuery && IsAboutOne;
 
     /// <summary>What the caller sends in the body.</summary>
     public IReadOnlyList<Field> Body { get; } =

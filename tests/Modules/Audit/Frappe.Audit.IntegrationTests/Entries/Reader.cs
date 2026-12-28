@@ -48,7 +48,7 @@ internal sealed class Reader(HttpClient client) : IDisposable
     }
 
     public Task<HttpResponseMessage> ArchiveAsync(Guid widget) =>
-        client.PostAsync(new Uri($"widgets/{widget}/archive", UriKind.Relative), content: null);
+        client.PostAsync(new Uri($"widgets/{widget}/archival", UriKind.Relative), content: null);
 
     public async Task<Guid> ArchivedAsync(string name = "Blue")
     {

@@ -43,7 +43,7 @@ public sealed class ListTests(WidgetsApp app)
         using var client = app.HttpFor(await app.NewTenantAsync(), WidgetsClient.Permissions);
         var created = await CreateAsync(client, "A", "B", "C");
         using var archived = await client.PostAsync(
-            new Uri($"widgets/{created[1]}/archive", UriKind.Relative),
+            new Uri($"widgets/{created[1]}/archival", UriKind.Relative),
             content: null
         );
 

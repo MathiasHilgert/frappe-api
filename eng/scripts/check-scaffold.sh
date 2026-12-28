@@ -31,14 +31,14 @@ frappe() {
 # A module with an aggregate and one artifact of every kind.
 frappe new module Orders --owner @frappe/orders
 frappe new command Orders PlaceOrder --aggregate Order
-frappe new command Orders ServeOrder --aggregate Order
+frappe new command Orders ServeOrder --aggregate Order --noun Service
 frappe new command Orders CloseOrder --aggregate Order --system
 frappe new query Orders GetOrder --aggregate Order
 frappe new query Orders ListOrders --aggregate Order
 frappe new event Orders OrderPlaced
 frappe new event Orders OrderServed
 frappe new subscriber Orders CloseOrder --on OrderServedV1
-frappe new command Orders PayOrder --aggregate Order
+frappe new command Orders PayOrder --aggregate Order --noun Payment
 frappe new event Orders OrderPaid
 frappe new saga Orders AwaitPayment --on OrderPlaced --until OrderPaidV1
 frappe new job Orders ExpireOrders --aggregate Order
@@ -48,7 +48,7 @@ sed -i 's/ServeOrder(OrderId OrderId)/ServeOrder(OrderId OrderId, bool IsTakeawa
     src/Modules/Orders/Frappe.Orders.Application/Orders/ServeOrder/ServeOrder.cs
 rm src/Modules/Orders/Frappe.Orders.Presentation/Orders/ServeOrder/ServeOrderEndpoint.cs \
     tests/Modules/Orders/Frappe.Orders.IntegrationTests/Orders/ServeOrderEndpointTests.cs
-frappe new endpoint Orders ServeOrder
+frappe new endpoint Orders ServeOrder --noun Service
 frappe migration add Orders Order
 
 # A second module, with the irregular names, that reacts to the first one.
@@ -57,7 +57,7 @@ frappe new command Kitchen TakeOrder --aggregate Order
 frappe new command Kitchen PrepareOrder --aggregate Order --system
 frappe new subscriber Kitchen PrepareOrder --on Orders.OrderPlacedV1
 frappe new command Kitchen SubmitDish --aggregate Dish
-frappe new command Kitchen SendDish --aggregate Dish
+frappe new command Kitchen SendDish --aggregate Dish --noun Dispatch
 frappe new query Kitchen GetDishSummary --aggregate Dish
 frappe new command Kitchen AddItem --aggregate Item
 frappe new query Kitchen ListItems --aggregate Item --paging offset

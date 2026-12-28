@@ -8,13 +8,14 @@ The first command of an aggregate creates the aggregate: typed id, name, errors,
 the test that no other tenant sees it. Every later command adds a method to the aggregate that exists:
 
 ```sh
-just new command Orders ServeOrder --aggregate Order
+just new command Orders ServeOrder --aggregate Order --noun Service
 ```
 
 Both come with the handler, the domain event, the permission, the endpoint and the tests.
 
 | Option | When |
 | --- | --- |
+| `--noun Service` | It changes what exists over HTTP: its route ends with [the noun of what happens](add-an-endpoint.md#names-of-a-route) |
 | `--event OrderFed` | The past tense the tool guesses is wrong |
 | `--system` | Only a subscriber, a job or a saga runs it: no permission and no endpoint |
 

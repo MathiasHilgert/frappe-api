@@ -1,10 +1,8 @@
-using System.Reflection;
 using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Application.Abstractions.Localization;
 using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Domain;
 using Frappe.Platform.Modules;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Frappe.Hosts.IntegrationTests;
@@ -40,14 +38,7 @@ public sealed class TenantOwnerTests
     }
 
     private static void Declare(string module, IServiceCollection services) =>
-        new Module(module, services).OwnsTenants<Keeper, Keeper, Keeper>();
-
-    private sealed record Module(string Name, IServiceCollection Services) : IModuleBuilder
-    {
-        public IConfiguration Configuration { get; } = new ConfigurationBuilder().Build();
-
-        public IReadOnlyList<Assembly> Assemblies => [];
-    }
+        new RegisteringModule(module, services).OwnsTenants<Keeper, Keeper, Keeper>();
 
     private sealed class Keeper : ITenantDirectory, IAuthorizer, ITenantLocales
     {

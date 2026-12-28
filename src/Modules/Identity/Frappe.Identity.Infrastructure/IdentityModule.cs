@@ -22,7 +22,7 @@ public sealed class IdentityModule : IModule
     public void Register(IModuleBuilder module)
     {
         ArgumentNullException.ThrowIfNull(module);
-        module.AddDbContext<IdentityDbContext>();
+        module.AddDbContext<IdentityDbContext>().LinksToConsole();
         module.Services.TryAddEnumerable(
             ServiceDescriptor.Singleton<IValidateOptions<IdentityOptions>, IdentityOptionsValidator>()
         );

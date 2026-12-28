@@ -14,7 +14,7 @@ public sealed class DescriptionTests(WidgetsApp app)
         var (client, id) = await DescribedAsync("Entrada de la casa");
         using var _ = client;
 
-        using var written = await TranslateAsync(client, id, "en", "House starter");
+        using var written = await client.WriteTranslationAsync(id, "en", "House starter");
 
         await Assert.That(written.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
         await Assert.That(await LabelAsync(client, id, "en-GB")).IsEqualTo("House starter");
@@ -26,8 +26,8 @@ public sealed class DescriptionTests(WidgetsApp app)
     {
         var (client, id) = await DescribedAsync("Entrada de la casa");
         using var _ = client;
-        using var english = await TranslateAsync(client, id, "en", "House starter");
-        using var portuguese = await TranslateAsync(client, id, "pt", "Entrada da casa");
+        using var english = await client.WriteTranslationAsync(id, "en", "House starter");
+        using var portuguese = await client.WriteTranslationAsync(id, "pt", "Entrada da casa");
 
         using var label = await AskAsync(client, Route(id, "label"), "pt-BR, en;q=0.5");
         using var french = await AskAsync(client, Route(id, "label"), "fr");
@@ -46,10 +46,10 @@ public sealed class DescriptionTests(WidgetsApp app)
     {
         var (client, id) = await DescribedAsync("Entrada");
         using var _ = client;
-        using var written = await TranslateAsync(client, id, "en", "Starter");
+        using var written = await client.WriteTranslationAsync(id, "en", "Starter");
         var before = await DescriptionAsync(client, id);
 
-        using var changed = await DescribeAsync(client, id, "Entrada de la casa", "automatic");
+        using var changed = await client.DescribeAsync(id, "Entrada de la casa", "automatic");
         var after = await DescriptionAsync(client, id);
 
         await Assert
@@ -66,11 +66,11 @@ public sealed class DescriptionTests(WidgetsApp app)
     {
         var (client, id) = await DescribedAsync("Le Petit Paris");
         using var _ = client;
-        using var written = await TranslateAsync(client, id, "en", "Little Paris");
+        using var written = await client.WriteTranslationAsync(id, "en", "Little Paris");
 
-        using var original = await DescribeAsync(client, id, "Le Petit Paris", "original");
+        using var original = await client.DescribeAsync(id, "Le Petit Paris", "original");
         var whileOriginal = await LabelAsync(client, id, "en");
-        using var automatic = await DescribeAsync(client, id, "Le Petit Paris", "automatic");
+        using var automatic = await client.DescribeAsync(id, "Le Petit Paris", "automatic");
 
         await Assert.That(whileOriginal).IsEqualTo("Le Petit Paris");
         await Assert.That(await LabelAsync(client, id, "en")).IsEqualTo("Little Paris");
@@ -81,7 +81,7 @@ public sealed class DescriptionTests(WidgetsApp app)
     {
         var (client, id) = await DescribedAsync("Entrada");
         using var _ = client;
-        using var written = await TranslateAsync(client, id, "en", "Starter");
+        using var written = await client.WriteTranslationAsync(id, "en", "Starter");
         await LabelAsync(client, id, "en");
 
         using var deleted = await client.DeleteAsync(Route(id, "description/translations/en"));
@@ -96,16 +96,8 @@ public sealed class DescriptionTests(WidgetsApp app)
         var (client, id) = await DescribedAsync("Entrada");
         using var _ = client;
 
-        using var refused = await client.PutAsJsonAsync(
-            Route(id, "description"),
-            new
-            {
-                language = "es_AR",
-                text = " ",
-                mode = "sometimes",
-            }
-        );
-        using var translation = await TranslateAsync(client, id, "e", " ");
+        using var refused = await client.DescribeAsync(id, " ", "sometimes", language: "es_AR");
+        using var translation = await client.WriteTranslationAsync(id, "e", " ");
 
         await Assert.That(refused.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
         await Assert
@@ -128,7 +120,7 @@ public sealed class DescriptionTests(WidgetsApp app)
         using var client = app.HttpFor(tenant, WidgetsClient.Permissions);
 
         using var read = await client.GetAsync(Route(id, "description"));
-        using var translated = await TranslateAsync(client, id, "en", "Starter");
+        using var translated = await client.WriteTranslationAsync(id, "en", "Starter");
 
         await Assert.That(read.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
         await Assert.That(await read.Content.ReadAsStringAsync()).Contains(WidgetErrors.NoDescriptionCode);
@@ -136,24 +128,6 @@ public sealed class DescriptionTests(WidgetsApp app)
     }
 
     private static Uri Route(WidgetId id, string path) => new($"widgets/{id.Value}/{path}", UriKind.Relative);
-
-    private static Task<HttpResponseMessage> DescribeAsync(HttpClient client, WidgetId id, string text, string mode) =>
-        client.PutAsJsonAsync(
-            Route(id, "description"),
-            new
-            {
-                language = "es",
-                text,
-                mode,
-            }
-        );
-
-    private static Task<HttpResponseMessage> TranslateAsync(
-        HttpClient client,
-        WidgetId id,
-        string language,
-        string text
-    ) => client.PutAsJsonAsync(Route(id, $"description/translations/{language}"), new { text });
 
     private static async Task<JsonElement> DescriptionAsync(HttpClient client, WidgetId id) =>
         await client.GetFromJsonAsync<JsonElement>(Route(id, "description"));
@@ -194,7 +168,7 @@ public sealed class DescriptionTests(WidgetsApp app)
         var tenant = await app.NewTenantAsync();
         var id = await app.WidgetsClientFor(tenant).AssembleAsync();
         var client = app.HttpFor(tenant, WidgetsClient.Permissions);
-        using var described = await DescribeAsync(client, id, text, "automatic");
+        using var described = await client.DescribeAsync(id, text, "automatic");
         await Assert.That(described.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
         return (client, id);
     }

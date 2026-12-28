@@ -183,12 +183,15 @@ internal static class EndpointTrigger
         }
     }
 
-    /// <summary>The version the caller expects, when its endpoint takes one, or the problem of a header that is not one.</summary>
+    /// <summary>The version the caller expects, when its endpoint takes one, or the problem of a header that is missing or wrong.</summary>
     private static (long? Version, IResult? Invalid) ReadExpectedVersion(HttpContext http)
     {
-        var header = http.Request.Headers.IfMatch.ToString();
-        if (http.GetEndpoint()?.Metadata.GetMetadata<IfMatchMetadata>() is null || header.Length == 0)
+        if (http.GetEndpoint()?.Metadata.GetMetadata<IfMatchMetadata>() is not { } convention)
             return (null, null);
+
+        var header = http.Request.Headers.IfMatch.ToString();
+        if (header.Length == 0)
+            return (null, convention.IsRequired ? Problems.Of(StatusCodes.Status428PreconditionRequired) : null);
 
         if (TryReadVersion(header, out var version))
             return (version, null);

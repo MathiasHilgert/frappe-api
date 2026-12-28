@@ -4,7 +4,7 @@
 after its parameters changed:
 
 ```sh
-just new endpoint Orders ServeOrder
+just new endpoint Orders ServeOrder --noun Service
 ```
 
 It reads the command as it is now and creates the endpoint, the request record and the tests. It overwrites nothing, so
@@ -12,7 +12,7 @@ delete the old ones first.
 
 ## Then
 
-1. Check the route. It is permanent once a client uses it.
+1. Check [the names of the route](#names-of-a-route). It is permanent once a client uses it.
 2. Run the tests, then `just accept-snapshots`, then `just check`.
 
 ## Rules
@@ -21,11 +21,22 @@ delete the old ones first.
   `[System]` one is refused.
 - A delicate change adds `[StepUp]` to the message: the person must have proven who they are in the last five minutes. Otherwise the
   platform answers 403 with `platform.request.reauthentication_required`, and changes nothing.
-- What creates requires an `Idempotency-Key`; what changes one aggregate takes an `If-Match`.
+- What creates requires an `Idempotency-Key`; what changes one aggregate takes an `If-Match`. What replaces a text or a form that
+  several people edit requires it, with `RequireIfMatch()`: without it the answer is 428, and nobody erases the work of
+  another in silence.
 - The request reports every invalid field at once, through `RequestValidator`.
 - The endpoint holds no rule and opens no transaction.
-- A route carries no module, so what it starts with belongs to one: `/orders` below a business, `/countries` below none
-  and `/me/sessions` for what is the caller's own. Two modules with the same name stop the start.
+
+## Names of a route
+
+- Its start says whose it is: `/me/...` of the caller, `/businesses/{businessId}/...` of a business, and anything else of
+  everybody or of whoever holds a link.
+- What comes next belongs to one module, which no route names. Two modules with the same name stop the start: change
+  the one of the second in its endpoint, `/kitchen-orders`.
+- A name says what the thing is without its context: `owner-invitations`, because employees are invited too.
+- A thing has the same name in the route, the table, the event and the error.
+- A thing is a plural noun. What happens to one is a `POST` to the noun of what happens: `/orders/{orderId}/service`,
+  never `/serve`. `DELETE` takes a thing away, and never undoes something that happened.
 
 ## A route of no business
 

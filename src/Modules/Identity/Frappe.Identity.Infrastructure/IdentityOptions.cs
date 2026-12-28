@@ -11,12 +11,6 @@ internal sealed class IdentityOptions
     /// </summary>
     public string CodeKey { get; init; } = string.Empty;
 
-    /// <summary>
-    /// The address of the console, ending in a slash: where the buttons of the mails go. A code travels in them, so it
-    /// is HTTPS everywhere but in the machine of a developer.
-    /// </summary>
-    public Uri? Console { get; init; }
-
     /// <summary>Where somebody writes when the address of their account changed and it was not them.</summary>
     public string Support { get; init; } = "soporte@frappe.la";
 }

@@ -31,7 +31,7 @@ public sealed class EmailChangeCodeComposerTests
             world,
             new KeyedCodes(World.Options),
             new WaitingAddress(waits),
-            new ConsoleLinks(World.Options),
+            new ConsoleLinks(Fixtures.Console),
             new FakeTimeProvider(Fixtures.Noon.AddMinutes(minutes))
         ).ComposeAsync(new(world.Change.Id.Value), CancellationToken.None);
 
@@ -42,11 +42,7 @@ public sealed class EmailChangeCodeComposerTests
     private sealed class World : IEmailChangeRepository, ISubjectRepository
     {
         public static readonly IOptions<IdentityOptions> Options = Microsoft.Extensions.Options.Options.Create(
-            new IdentityOptions
-            {
-                CodeKey = Convert.ToBase64String(new byte[32]),
-                Console = new Uri("https://console.frappe.test/"),
-            }
+            new IdentityOptions { CodeKey = Convert.ToBase64String(new byte[32]) }
         );
 
         public World() =>

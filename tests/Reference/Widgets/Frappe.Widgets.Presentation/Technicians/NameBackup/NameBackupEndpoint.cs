@@ -13,7 +13,7 @@ internal sealed class NameBackupEndpoint : IGlobalEndpoint
 {
     public void Map(IEndpointRouteBuilder app) =>
         app.MapPut(
-                "/technicians/me/backup",
+                "/me/technician/backup",
                 async Task<Results<NoContent, ValidationProblem, ProblemHttpResult>> (
                     TechnicianEmailRequest request,
                     ICommandHandler<Command, Result> handler,

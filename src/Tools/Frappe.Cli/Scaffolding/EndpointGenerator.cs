@@ -10,6 +10,7 @@ internal static class EndpointGenerator
                 $"{message.Name} asks for no [Permission], and this creates the endpoint of one that does. A [Public] or [Self] one is written by hand: copy ListMaterials or GetOwnTechnician. A [System] one has none."
             );
 
+        CheckNoun(message);
         if (message.Body.Count > 0 && !message.IsQuery)
         {
             Request(files, message);
@@ -20,6 +21,27 @@ internal static class EndpointGenerator
         Tests(files, message);
     }
 
+    /// <summary>A route has no verbs, and nobody can derive from <c>Serve</c> that what happens is a <c>Service</c>.</summary>
+    private static void CheckNoun(Message message)
+    {
+        if (!message.Changes)
+        {
+            if (message.Noun is not null)
+                throw new InvalidOperationException(
+                    $"{message.Name} changes nothing that exists, so its route needs no noun: drop --noun."
+                );
+            return;
+        }
+
+        if (message.Noun is not { } noun)
+            throw new InvalidOperationException(
+                $"Name what {message.Name} does with a noun, which its route ends with: --noun Archival for ArchiveWidget."
+            );
+
+        if (!Words.IsPascal(noun))
+            throw new InvalidOperationException($"'{noun}' is not a noun in PascalCase, for example Archival.");
+    }
+
     /// <summary>The path of a use case below its business, with the id of its aggregate where it has one.</summary>
     private static string Route(Message message)
     {
@@ -27,11 +49,16 @@ internal static class EndpointGenerator
         if (!message.IsAboutOne)
             return "/" + aggregate.Route;
 
-        var verb = message.Name.Replace(aggregate.Name, string.Empty, StringComparison.Ordinal);
-        if (message.IsQuery && verb.StartsWith("Get", StringComparison.Ordinal))
-            verb = verb["Get".Length..];
         var one = $"/{aggregate.Route}/{{{aggregate.IdVariable}}}";
-        return verb.Length == 0 ? one : $"{one}/{Words.Kebab(verb)}";
+        var noun = message.Noun ?? Part(message);
+        return noun.Length == 0 ? one : $"{one}/{Words.Kebab(noun)}";
+    }
+
+    /// <summary>What a query reads of its aggregate: nothing of <c>GetOrder</c>, <c>Summary</c> of <c>GetOrderSummary</c>.</summary>
+    private static string Part(Message query)
+    {
+        var part = query.Name.Replace(query.Aggregate.Name, string.Empty, StringComparison.Ordinal);
+        return part.StartsWith("Get", StringComparison.Ordinal) ? part["Get".Length..] : part;
     }
 
     private static void Request(Workspace files, Message message)

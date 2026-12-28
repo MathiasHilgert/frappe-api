@@ -31,7 +31,7 @@ public class IdentityApp() : FrappeApp([new IdentityModule()]), IAsyncInitialize
     protected override void ConfigureSettings(IDictionary<string, string?> settings)
     {
         settings["Identity:CodeKey"] = Convert.ToBase64String([.. Enumerable.Range(1, 32).Select(one => (byte)one)]);
-        settings["Identity:Console"] = Console;
+        settings["Console:Address"] = Console;
         settings["Identity:LeakedPasswords:BaseAddress"] = LeaksServer.Address;
         settings["Api:StrictRateLimit:PermitLimit"] = 1_000_000.ToString(CultureInfo.InvariantCulture);
         settings["Api:MailRateLimit:PermitLimit"] = 1_000_000.ToString(CultureInfo.InvariantCulture);

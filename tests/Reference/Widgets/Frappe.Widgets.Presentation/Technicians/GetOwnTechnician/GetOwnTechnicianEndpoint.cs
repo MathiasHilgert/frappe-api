@@ -14,7 +14,7 @@ internal sealed class GetOwnTechnicianEndpoint : IGlobalEndpoint
 {
     public void Map(IEndpointRouteBuilder app) =>
         app.MapGet(
-                "/technicians/me",
+                "/me/technician",
                 async Task<Results<Ok<TechnicianResponse>, ValidationProblem, ProblemHttpResult>> (
                     IQueryHandler<Query, Result<TechnicianResponse>> handler,
                     CancellationToken cancellationToken

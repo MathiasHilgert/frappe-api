@@ -14,6 +14,12 @@ internal static class NewCommand
         Required = true,
     };
 
+    private static readonly Option<string?> Noun = new("--noun")
+    {
+        Description =
+            "What happens to the aggregate, which the route of a change ends with: Archival for ArchiveWidget.",
+    };
+
     public static Command Create() =>
         new("new", "Creates code that builds, passes its tests and is wired into the repository.")
         {
@@ -78,6 +84,7 @@ internal static class NewCommand
                 Module,
                 name,
                 Aggregate,
+                Noun,
                 domainEvent,
                 system,
             },
@@ -86,7 +93,7 @@ internal static class NewCommand
                 var module = Open(parse, files);
                 var aggregate = Scaffolding.Aggregate.Of(module, parse.GetRequiredValue(Aggregate));
                 var useCase = UseCase.Of(aggregate, parse.GetRequiredValue(name), parse.GetValue(domainEvent));
-                CommandGenerator.Generate(files, useCase, parse.GetValue(system));
+                CommandGenerator.Generate(files, useCase, parse.GetValue(system), parse.GetValue(Noun));
                 await files.SaveAsync(Console.Out, cancellationToken);
                 return
                 [
@@ -267,13 +274,11 @@ internal static class NewCommand
     {
         Argument<string> name = new("use-case") { Description = "The command or query it calls: ServeOrder." };
         return Verb(
-            new("endpoint", "Gives a command or a query that has no endpoint one.") { Module, name },
+            new("endpoint", "Gives a command or a query that has no endpoint one.") { Module, name, Noun },
             async (parse, files, cancellationToken) =>
             {
-                EndpointGenerator.Generate(
-                    files,
-                    Message.Find(files, Open(parse, files), parse.GetRequiredValue(name))
-                );
+                var message = Message.Find(files, Open(parse, files), parse.GetRequiredValue(name));
+                EndpointGenerator.Generate(files, message with { Noun = parse.GetValue(Noun) });
                 await files.SaveAsync(Console.Out, cancellationToken);
                 return [];
             }

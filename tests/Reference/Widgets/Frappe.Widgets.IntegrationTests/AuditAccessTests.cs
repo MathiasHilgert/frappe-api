@@ -134,7 +134,7 @@ public sealed class AuditAccessTests(WidgetsApp app)
     }
 
     private static Task<HttpResponseMessage> ArchiveAsync(HttpClient client, WidgetId id) =>
-        client.PostAsync(new Uri($"widgets/{id.Value}/archive", UriKind.Relative), content: null);
+        client.PostAsync(new Uri($"widgets/{id.Value}/archival", UriKind.Relative), content: null);
 
     private HttpClient From(string address, TestSession session, TenantId tenant)
     {

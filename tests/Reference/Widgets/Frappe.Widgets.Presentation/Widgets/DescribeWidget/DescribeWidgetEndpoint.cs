@@ -13,20 +13,21 @@ internal sealed class DescribeWidgetEndpoint : IEndpoint
 {
     public void Map(IEndpointRouteBuilder app) =>
         app.MapPut(
-            "/widgets/{widgetId}/description",
-            async Task<Results<NoContent, ValidationProblem, ProblemHttpResult>> (
-                WidgetId widgetId,
-                DescribeWidgetRequest request,
-                ICommandHandler<Command, Result> handler,
-                CancellationToken cancellationToken
-            ) =>
-            {
-                var command = request.ToCommand(widgetId);
-                if (command.IsFailure)
-                    return command.ToValidationProblem();
+                "/widgets/{widgetId}/description",
+                async Task<Results<NoContent, ValidationProblem, ProblemHttpResult>> (
+                    WidgetId widgetId,
+                    DescribeWidgetRequest request,
+                    ICommandHandler<Command, Result> handler,
+                    CancellationToken cancellationToken
+                ) =>
+                {
+                    var command = request.ToCommand(widgetId);
+                    if (command.IsFailure)
+                        return command.ToValidationProblem();
 
-                var result = await handler.Handle(command.Value, cancellationToken);
-                return result.ToNoContent();
-            }
-        );
+                    var result = await handler.Handle(command.Value, cancellationToken);
+                    return result.ToNoContent();
+                }
+            )
+            .RequireIfMatch();
 }

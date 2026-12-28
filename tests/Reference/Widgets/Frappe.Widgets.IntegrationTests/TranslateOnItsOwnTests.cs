@@ -33,12 +33,9 @@ public sealed class TranslateOnItsOwnTests(WidgetsApp app)
         string[] texts = [Text(), Text(), Text()];
         var (client, tenant, id) = await DescribedAsync(texts[0]);
         using var _ = client;
-        using var written = await client.PutAsJsonAsync(
-            Route(id, "description/translations/en"),
-            new { text = "By hand" }
-        );
-        using var second = await DescribeAsync(client, id, texts[1], "automatic");
-        using var third = await DescribeAsync(client, id, texts[2], "automatic");
+        using var written = await client.WriteTranslationAsync(id, "en", "By hand");
+        using var second = await client.DescribeAsync(id, texts[1], "automatic");
+        using var third = await client.DescribeAsync(id, texts[2], "automatic");
         await WaitForRequestAsync(tenant, texts[2]);
 
         // Each change that arrived in order set an alarm, and the ones before the last find another text.
@@ -58,9 +55,9 @@ public sealed class TranslateOnItsOwnTests(WidgetsApp app)
         var (first, last) = (Text(), Text());
         var (client, tenant, id) = await DescribedAsync(first);
         using var _ = client;
-        using var again = await DescribeAsync(client, id, first, "automatic");
+        using var again = await client.DescribeAsync(id, first, "automatic");
         using var nothing = await client.DeleteAsync(Route(id, "description/translations/en"));
-        using var changed = await DescribeAsync(client, id, last, "automatic");
+        using var changed = await client.DescribeAsync(id, last, "automatic");
         await WaitForRequestAsync(tenant, last);
 
         while (await WaitingAsync(tenant) > 0)
@@ -80,7 +77,7 @@ public sealed class TranslateOnItsOwnTests(WidgetsApp app)
         var (client, tenant, id) = await DescribedAsync(text);
         using var _ = client;
 
-        using var changed = await DescribeAsync(client, id, text, mode);
+        using var changed = await client.DescribeAsync(id, text, mode);
         await FrappeApp.WaitUntilAsync(
             async () =>
                 await app.ScalarAsOwnerAsync<long>(
@@ -105,7 +102,7 @@ public sealed class TranslateOnItsOwnTests(WidgetsApp app)
         using var _ = client;
         app.Translator.Meanwhile(text, async () =>
         {
-            using var changed = await DescribeAsync(client, id, text, mode);
+            using var changed = await client.DescribeAsync(id, text, mode);
         });
 
         await FireAsync(tenant);
@@ -123,10 +120,7 @@ public sealed class TranslateOnItsOwnTests(WidgetsApp app)
         using var _ = client;
         await FireAsync(tenant);
         await WaitForAsync(client, id, 6);
-        using var written = await client.PutAsJsonAsync(
-            Route(id, "description/translations/en"),
-            new { text = "By hand" }
-        );
+        using var written = await client.WriteTranslationAsync(id, "en", "By hand");
 
         using var deleted = await client.DeleteAsync(Route(id, "description/translations/en"));
         await FireAsync(tenant);
@@ -140,17 +134,6 @@ public sealed class TranslateOnItsOwnTests(WidgetsApp app)
     private static string Text() => $"Gira {Guid.NewGuid():N}";
 
     private static Uri Route(WidgetId id, string path) => new($"widgets/{id.Value}/{path}", UriKind.Relative);
-
-    private static Task<HttpResponseMessage> DescribeAsync(HttpClient client, WidgetId id, string text, string mode) =>
-        client.PutAsJsonAsync(
-            Route(id, "description"),
-            new
-            {
-                language = "es",
-                text,
-                mode,
-            }
-        );
 
     private static Task<JsonElement> DescriptionAsync(HttpClient client, WidgetId id) =>
         client.GetFromJsonAsync<JsonElement>(Route(id, "description"));
@@ -222,7 +205,7 @@ public sealed class TranslateOnItsOwnTests(WidgetsApp app)
         var tenant = await app.NewTenantAsync();
         var id = await app.WidgetsClientFor(tenant).AssembleAsync();
         var client = app.HttpFor(tenant, WidgetsClient.Permissions);
-        using var described = await DescribeAsync(client, id, text, "automatic");
+        using var described = await client.DescribeAsync(id, text, "automatic");
         await Assert.That(described.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
         await WaitForRequestAsync(tenant, text);
         return (client, tenant, id);

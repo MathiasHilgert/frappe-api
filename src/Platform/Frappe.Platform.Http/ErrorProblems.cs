@@ -36,6 +36,9 @@ public static class ErrorProblems
 
     public const string PreconditionFailedCode = "platform.request.precondition_failed";
 
+    /// <summary>The code of a 428: the endpoint changes only what the caller has seen, and the caller does not say.</summary>
+    public const string PreconditionRequiredCode = "platform.request.precondition_required";
+
     public const string InvalidIfMatchCode = "platform.request.invalid_if_match";
 
     public const string InvalidIdempotencyKeyCode = "platform.request.invalid_idempotency_key";
@@ -65,6 +68,7 @@ public static class ErrorProblems
             StatusCodes.Status405MethodNotAllowed => "platform.request.method_not_allowed",
             StatusCodes.Status413PayloadTooLarge => "platform.request.too_large",
             StatusCodes.Status415UnsupportedMediaType => "platform.request.unsupported_media_type",
+            StatusCodes.Status428PreconditionRequired => PreconditionRequiredCode,
             StatusCodes.Status429TooManyRequests => RateLimitedCode,
             >= StatusCodes.Status500InternalServerError => UnexpectedCode,
             _ => InvalidRequestCode,
@@ -87,6 +91,8 @@ public static class ErrorProblems
                 "The resource is at another version than the one If-Match names.",
             StatusCodes.Status413PayloadTooLarge => "The body is larger than this endpoint takes.",
             StatusCodes.Status415UnsupportedMediaType => "The Content-Type of the body is not one this endpoint takes.",
+            StatusCodes.Status428PreconditionRequired =>
+                "This endpoint needs If-Match: read the resource, then send its ETag with the change.",
             StatusCodes.Status429TooManyRequests =>
                 "Too many requests: wait the seconds Retry-After says, then send it again.",
             StatusCodes.Status503ServiceUnavailable =>

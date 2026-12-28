@@ -3,7 +3,10 @@ using System.Text.Json;
 
 namespace Frappe.Widgets.IntegrationTests;
 
-/// <summary>An endpoint that opted in with <c>WithIfMatch()</c> changes only the version the caller has seen.</summary>
+/// <summary>
+/// An endpoint that opted in with <c>WithIfMatch()</c> changes only the version the caller has seen, and one with
+/// <c>RequireIfMatch()</c> changes nothing for a caller who does not say which one that is.
+/// </summary>
 [ClassDataSource<WidgetsApp>(Shared = SharedType.PerTestSession)]
 public sealed class IfMatchTests(WidgetsApp app)
 {
@@ -79,6 +82,53 @@ public sealed class IfMatchTests(WidgetsApp app)
     }
 
     [Test]
+    public async Task WithoutTheIfMatchThatIsRequired_Answers428_AndNobodyLosesTheirWork()
+    {
+        var tenant = await app.NewTenantAsync();
+        using var client = app.HttpFor(tenant, WidgetsClient.Permissions);
+        var id = await DescribeAsync(client, tenant);
+        using var first = await client.WriteTranslationAsync(id, "en", "Moves a chain");
+
+        using var blind = await client.WriteTranslationAsync(id, "en", "Oops", seen: null);
+        using var original = await client.DescribeAsync(id, "Oops", "manual", seen: null);
+
+        using var problem = JsonDocument.Parse(await blind.Content.ReadAsStringAsync());
+        await Assert.That(first.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await Assert.That(original.StatusCode).IsEqualTo(HttpStatusCode.PreconditionRequired);
+        await Assert.That(blind.StatusCode).IsEqualTo(HttpStatusCode.PreconditionRequired);
+        await Assert
+            .That(problem.RootElement.GetProperty("code").GetString())
+            .IsEqualTo("platform.request.precondition_required");
+        await Assert.That(await DescriptionAsync(client, id)).Contains("Moves a chain").And.DoesNotContain("Oops");
+    }
+
+    [Test]
+    public async Task WhoeverHasNoSession_IsToldThat_AndNotThatTheirVersionIsMissing()
+    {
+        using var client = app.Http(tenant: await app.NewTenantAsync());
+
+        using var described = await client.DescribeAsync(WidgetId.New(), "Oops", "manual", seen: null);
+
+        await Assert.That(described.StatusCode).IsEqualTo(HttpStatusCode.Unauthorized);
+    }
+
+    [Test]
+    public async Task TwoWhoSawTheSameText_AreNotBothHeard()
+    {
+        var tenant = await app.NewTenantAsync();
+        using var client = app.HttpFor(tenant, WidgetsClient.Permissions);
+        var id = await DescribeAsync(client, tenant);
+        using var read = await client.GetAsync(new Uri($"widgets/{id.Value}", UriKind.Relative));
+
+        using var first = await client.WriteTranslationAsync(id, "en", "Moves a chain", read.Headers.ETag);
+        using var second = await client.WriteTranslationAsync(id, "en", "Oops", read.Headers.ETag);
+
+        await Assert.That(first.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await Assert.That(second.StatusCode).IsEqualTo(HttpStatusCode.PreconditionFailed);
+        await Assert.That(await DescriptionAsync(client, id)).Contains("Moves a chain").And.DoesNotContain("Oops");
+    }
+
+    [Test]
     public async Task ConcurrentChange_ThatSurfacesWhenTheUnitOfWorkIsSaved_Answers409_AndChangesNothing()
     {
         var tenant = await app.NewTenantAsync();
@@ -103,6 +153,9 @@ public sealed class IfMatchTests(WidgetsApp app)
             .IsEqualTo(1);
     }
 
+    private static Task<string> DescriptionAsync(HttpClient client, WidgetId id) =>
+        client.GetStringAsync(new Uri($"widgets/{id.Value}/description", UriKind.Relative));
+
     private static async Task<(Uri Location, string ETag)> CreateAsync(HttpClient client)
     {
         using var created = await client.PostOnceAsync("widgets", Sprocket);
@@ -122,11 +175,19 @@ public sealed class IfMatchTests(WidgetsApp app)
     {
         using var request = new HttpRequestMessage(
             HttpMethod.Post,
-            new Uri($"{location.OriginalString}/archive", UriKind.Relative)
+            new Uri($"{location.OriginalString}/archival", UriKind.Relative)
         );
         if (etag is not null)
             request.Headers.TryAddWithoutValidation("If-Match", etag);
 
         return await client.SendAsync(request);
+    }
+
+    private async Task<WidgetId> DescribeAsync(HttpClient client, TenantId tenant)
+    {
+        var id = await app.WidgetsClientFor(tenant).AssembleAsync();
+        using var described = await client.DescribeAsync(id, "Mueve una cadena", "manual");
+        described.EnsureSuccessStatusCode();
+        return id;
     }
 }

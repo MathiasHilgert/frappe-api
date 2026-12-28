@@ -39,12 +39,14 @@ internal sealed class ConventionsOperationTransformer : IOpenApiOperationTransfo
         if (string.Equals(context.Description.HttpMethod, HttpMethods.Get, StringComparison.Ordinal))
             operation.Responses?.Remove("409");
 
-        if (metadata.OfType<IfMatchMetadata>().Any())
+        if (metadata.OfType<IfMatchMetadata>().LastOrDefault() is { } expected)
         {
+            var missing = expected.IsRequired ? " Without it the answer is 428, and nothing changes." : string.Empty;
             AddHeader(
                 operation,
                 "If-Match",
-                "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412."
+                $"The version the caller means to change, as the ETag of the resource. A resource at another version answers 412.{missing}",
+                required: expected.IsRequired
             );
         }
 

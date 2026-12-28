@@ -13,8 +13,8 @@ namespace Frappe.Widgets.IntegrationTests;
 public sealed class OwnRouteTests(WidgetsApp app)
 {
     private static readonly Uri Technicians = new("v1/technicians", UriKind.Relative);
-    private static readonly Uri Own = new("v1/technicians/me", UriKind.Relative);
-    private static readonly Uri Backup = new("v1/technicians/me/backup", UriKind.Relative);
+    private static readonly Uri Own = new("v1/me/technician", UriKind.Relative);
+    private static readonly Uri Backup = new("v1/me/technician/backup", UriKind.Relative);
 
     [Test]
     public async Task OwnRoute_WithNoSession_Answers401()
