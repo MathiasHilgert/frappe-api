@@ -63,7 +63,7 @@ internal sealed class ShowBusinessQueryService(BusinessesDbContext context) : IS
             transfers
         )
         {
-            LogoUrl = card?.LogoUrl,
+            LogoUrl = business.Life.State is BusinessState.Open ? card?.LogoUrl : null,
         };
     }
 }

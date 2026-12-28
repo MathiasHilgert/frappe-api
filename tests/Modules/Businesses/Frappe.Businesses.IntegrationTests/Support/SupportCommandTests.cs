@@ -117,6 +117,24 @@ public sealed class SupportCommandTests(BusinessesApp app)
             .IsEqualTo(1);
     }
 
+    /// <summary>Its pictures are taken down with it, so an address of one would show nothing.</summary>
+    [Test]
+    [Arguments("suspended")]
+    [Arguments("closing")]
+    [Arguments("archived")]
+    public async Task ShownBusinessThatIsNotOpen_GivesNoAddressOfItsLogo(string state)
+    {
+        var (juana, _, business) = await NewPairAsync();
+        using var primary = app.Proven(juana);
+        await app.LogoAsync(primary, business);
+        await app.BringToAsync(business, state);
+
+        var shown = await app.ShowAsync(business);
+
+        await Assert.That(shown.GetProperty("state").GetString()).IsEqualTo(state);
+        await Assert.That(shown.TryGetProperty("logoUrl", out _)).IsFalse();
+    }
+
     [Test]
     public async Task RaisedLimit_LetsThatPersonHaveMore()
     {
