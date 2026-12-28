@@ -15,7 +15,7 @@ Each comes with its own query service, its response, the endpoint and the tests.
 | Use it when | The list grows without end, or is scrolled | A person jumps between pages or needs the total, and the list stays small |
 | The client sends | `limit`, `cursor`, `sort` | `page`, `pageSize`, `sort` |
 | It answers | `items`, `nextCursor` | `items`, `page`, `pageSize`, `total` |
-| Order | Creation only | Any field the endpoint allows |
+| Order | Creation, which is what is generated. `ListBusinesses` is one by name | Any field the endpoint allows |
 | While rows are added or removed | A row already there is never repeated or skipped | It can be |
 | Cost of a far page | The same as the first | Every row before it is read |
 | Copy | `ListWidgets` | `ListWidgetsInventory` |

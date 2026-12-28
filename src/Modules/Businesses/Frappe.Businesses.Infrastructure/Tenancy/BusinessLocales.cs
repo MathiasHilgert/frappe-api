@@ -13,14 +13,17 @@ namespace Frappe.Businesses.Infrastructure.Tenancy;
 /// </summary>
 internal sealed class BusinessLocales(NpgsqlDataSource dataSource, ICache cache) : ITenantLocales
 {
-    private const string Find = "SELECT language FROM businesses.cards WHERE business_id = $1";
+    internal const string Find = "SELECT language FROM businesses.cards WHERE business_id = $1";
+
+    /// <summary>Whoever changes it drops the copy, so this only bounds what a lost message may leave.</summary>
+    private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(10);
 
     public async ValueTask<Locale?> DefaultOfAsync(TenantId tenant, CancellationToken cancellationToken)
     {
         var language = await cache.GetOrCreateAsync(
-            BusinessLanguage.KeyOf(tenant),
+            CacheKeys.InTenant(tenant, BusinessLanguage.Name),
             token => ReadAsync(tenant, token),
-            BusinessLanguage.Lifetime,
+            Lifetime,
             cancellationToken
         );
         return language is null ? null : Locale.FromStorage(language);

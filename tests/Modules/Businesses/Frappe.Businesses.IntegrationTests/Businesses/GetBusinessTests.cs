@@ -22,6 +22,37 @@ public sealed class GetBusinessTests(BusinessesApp app)
         await Assert.That(CodeOf(await refused.JsonAsync())).IsEqualTo(CodeOf(await none.JsonAsync()));
     }
 
+    /// <summary>The language of the answer would say that there is one, and what it speaks.</summary>
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task WhoeverMayNotKnowIt_ReadsTheSameWords_WhetherItExistsOrNot(bool hasSession)
+    {
+        var business = await app.NewBusinessAsync(_person, language: "es");
+        using var other = hasSession ? app.Person(Guid.CreateVersion7()) : app.Http();
+
+        using var refused = await other.GetAsync(BusinessSteps.At($"v1/businesses/{business}"));
+        using var none = await other.GetAsync(BusinessSteps.At($"v1/businesses/{Guid.CreateVersion7()}"));
+
+        await Assert.That(refused.StatusCode).IsEqualTo(none.StatusCode);
+        await Assert.That(refused.Content.Headers.ContentLanguage).IsEquivalentTo(none.Content.Headers.ContentLanguage);
+        await Assert.That(WordsOf(await refused.JsonAsync())).IsEqualTo(WordsOf(await none.JsonAsync()));
+    }
+
+    /// <summary>The system does not speak French, and whoever writes in it is read in it.</summary>
+    [Test]
+    [Arguments("fr")]
+    [Arguments("es")]
+    public async Task WhoeverNamesNoLanguage_ReadsTheOneTheBusinessWritesIn(string language)
+    {
+        var business = await app.NewBusinessAsync(_person, language: language);
+        using var client = app.Person(_person);
+
+        using var shown = await client.GetAsync(BusinessSteps.At($"v1/businesses/{business}"));
+
+        await Assert.That(shown.Content.Headers.ContentLanguage).IsEquivalentTo([language]);
+    }
+
     [Test]
     [Arguments("closing", HttpStatusCode.OK)]
     [Arguments("suspended", HttpStatusCode.OK)]
@@ -99,6 +130,9 @@ public sealed class GetBusinessTests(BusinessesApp app)
             .That(read.GetProperty("profile").GetProperty("mainType").GetProperty("name").GetString())
             .IsEqualTo("Tea house");
     }
+
+    private static string WordsOf(System.Text.Json.JsonElement problem) =>
+        $"{problem.GetProperty("title")} {problem.GetProperty("detail")} {problem.GetProperty("code")}";
 
     private static string? CodeOf(System.Text.Json.JsonElement problem) => problem.GetProperty("code").GetString();
 }

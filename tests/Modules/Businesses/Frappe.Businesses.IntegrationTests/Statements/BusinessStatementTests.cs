@@ -1,5 +1,7 @@
+using Frappe.Businesses.Infrastructure.Tenancy;
 using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Testing;
+using Npgsql;
 
 namespace Frappe.Businesses.IntegrationTests.Statements;
 
@@ -55,6 +57,38 @@ public sealed class BusinessStatementTests(CrowdedApp app)
 
         await Assert.That(recorder.Statements).Count().IsEqualTo(1);
         await AssertIsIndexedAsync(recorder.Statements);
+    }
+
+    [Test]
+    public async Task Types_AreReadOnce_AndThenFromTheCache()
+    {
+        using var client = app.Http();
+        await client.JsonAsync("v1/business-types");
+        using var recorder = new StatementRecorder();
+
+        await client.JsonAsync("v1/business-types");
+
+        await Assert.That(recorder.Statements).IsEmpty();
+    }
+
+    /// <summary>What the platform asks outside of any unit of work, which no recorder hears.</summary>
+    [Test]
+    [Arguments(OwnerAuthorizer.Find, "business person")]
+    [Arguments(BusinessLocales.Find, "business")]
+    [Arguments(BusinessDirectory.Exists, "business")]
+    [Arguments(BusinessDirectory.IsActive, "business")]
+    [Arguments(BusinessDirectory.ListActive, "business limit")]
+    [Arguments(BusinessDirectory.ListKept, "business limit")]
+    public async Task WhatThePlatformAsks_GoesThroughAnIndex(string sql, string values)
+    {
+        NpgsqlParameter[] parameters =
+        [
+            .. values
+                .Split(' ')
+                .Select(value => new NpgsqlParameter { Value = value is "limit" ? 100 : Guid.CreateVersion7() }),
+        ];
+
+        await AssertIsIndexedAsync([new("businesses", sql, parameters)]);
     }
 
     private async Task AssertIsIndexedAsync(IEnumerable<Statement> statements)

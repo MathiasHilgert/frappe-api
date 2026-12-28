@@ -16,7 +16,9 @@ public sealed class PermissionCatalogTests(WidgetsApp app)
         await Assert.That(names).IsEquivalentTo(WidgetsClient.Permissions);
         await Assert
             .That(catalog.Permissions)
-            .Contains(new PermissionDescriptor("widgets.widget.assemble", "widgets", "widget", "assemble"));
+            .Contains(
+                new PermissionDescriptor("widgets.widget.assemble", "widgets", "widget", "assemble", IsToLook: false)
+            );
     }
 
     [Test]

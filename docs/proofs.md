@@ -132,7 +132,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | What a route asks the database is counted, without what others do at once, and a table read whole is seen | `StatementTests` |
 | Query services never track, and query handlers use no repository | `FRAPPE1017`, `BuildingBlockReferenceTests.QueryHandlers_Never_UseRepositories` |
 | Modules never touch a cache library | `AdapterTests.Library_IsReferencedOnlyByItsAdapter` |
-| A cache key names its tenant, or says it is global | `CacheKeysTests.WorkWithNoTenant_HasNoKeys`, `CacheKeysTests.GlobalKey_IsTheSame_InEveryTenantAndInNone` |
+| A cache key names its tenant, or says it is global, and no use case names the tenant of one | `CacheKeysTests.WorkWithNoTenant_HasNoKeys`, `CacheKeysTests.GlobalKey_IsTheSame_InEveryTenantAndInNone`, `HandlerTests.NoUseCase_NamesTheTenantOfACachedValue` |
 | What is remembered for every tenant is found only by whoever has all of its content, and its key does not say it | `ContentKeyTests`, `CacheWithoutValkeyTests.WhatIsRememberedOfAContent_IsRecalledByItsKeyAlone` |
 | The work of a tenant reads a global cached value and keeps none, and still drops one | `CacheWithoutValkeyTests.WorkOfATenant_ReadsAGlobalValue_KeepsNone_AndStillDropsOne`, `CacheWithoutValkeyTests.WhatATenantCreatesForAGlobalKey_ReachesNoOtherCallerAtTheSameTime`, `CacheWithoutValkeyTests.WorkWithNoTenant_CreatesAGlobalValue` |
 | The code of a division or a locality is never given to the other, even once it is retired: whoever stored it would read something else | `CatalogueLoadTests.CodeThatWasOfOneThing_IsNeverGivenToTheOther_EvenOnceItIsRetired` |
@@ -161,6 +161,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | A business, its owners, its card and its profile are saved together or not at all, and a profile is read by no other business | `CreateBusinessTests.WhatCannotBeSavedWhole_IsNotSavedAtAll`, `GetBusinessTests.Profile_IsReadByNobodyFromAnotherBusiness_NorFromNone` |
 | A request to create a business that is sent again finds the one it made, many at once make one, and nobody passes their limit | `CreateBusinessTests.RequestWhoseAnswerWasLost_FindsItsBusiness_AndCreatesNoOther`, `CreateBusinessTests.SixFirstClicksAtOnce_MakeOneBusiness`, `CreateBusinessTests.LastPlace_IsTakenOnce_AndOneThatWasArchivedLeavesItsOwn` |
 | Creating, reading and listing businesses ask the database a number of times that a test holds, through an index, with thousands of others there | `BusinessStatementTests` |
+| What a business writes of itself is there to be seen: no character that hides a name, or where a link or a mail goes | `ProfileValueTests` |
 | The names of the types are read in more languages than the system speaks, and the answer says which one they are in | `ListBusinessTypesTests.Types_AreInTheLanguageOfWhoeverReads`, `ListBusinessTypesTests.Answer_SaysTheLanguageItsNamesAreIn_AndAnErrorTheOneOfTheSystem` |
 | Jobs and messages know which businesses are open and which are kept, from the businesses themselves | `BusinessDirectoryTests` |
 
@@ -213,7 +214,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | --- | --- |
 | Minimal APIs only | `HttpTests.Endpoints_AreMinimalApis_NeverControllersOrFastEndpoints` |
 | A missing registration fails the start | `RequiredDependenciesTests` |
-| Every invalid field is answered at once, with its path | `EndpointTests.Post_WithSeveralInvalidFields_Answers400_ListingEveryErrorWithItsPath` |
+| Every invalid field is answered at once, with its path, up to a hundred of them | `EndpointTests.Post_WithSeveralInvalidFields_Answers400_ListingEveryErrorWithItsPath`, `RequestValidatorTests` |
 | A body that cannot be read is answered in the platform's shape: one list of fields, the one that failed, and nothing of .NET | `UnreadableRequestTests.Body_ThatCannotBeRead_Answers400_RunsNothing_AndHoldsNoKey`, `AddressTests.FieldThatIsNotOneOfTheRequest_IsRefused_AndNamed_BeforeAnyProviderIsCalled` |
 | A problem is whole whatever the client accepts, and carries no internal detail | `ApiEdgeTests.Problem_IsWhole_EvenForAClientThatTakesNoJson`, `DependencyDownTests.RequestThatNeedsADependencyOutOfReach_Answers503_WithADetail_AndHowLongToWait` |
 | Every problem carries a detail, in English and for a developer | `ErrorProblemsTests.ProblemOfAStatus_AlwaysCarriesADetail_OfItsOwn`, `UnreadableRequestTests.MethodOrMediaType_TheEndpointDoesNotTake_IsAnsweredWithADetail`, `ApiEdgeTests.StrictPolicy_RejectsTheCallerBeyondItsLimit_With429AndRetryAfter` |
@@ -245,7 +246,9 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | What is the caller's own needs a session and no permission, and nobody reaches anybody else's | `OwnRouteTests.OwnRoute_WithNoSession_Answers401`, `OwnRouteTests.OwnRoute_AnswersEachPersonWithTheirOwn_AndNeedsNoPermission`, `AuthorizationTests.OwnMessage_OfAnybodySignedIn_Runs_WithoutAskingTheAuthorizer`, `AuthorizationTests.OwnMessage_OfNobody_OrOfASessionWithNoAccount_IsUnauthenticated`, `HttpConventionsTests.EndpointOfABusiness_ThatAsksForNoPermission_FailsTheStart` |
 | A delicate change needs a proof of the last five minutes, asked only of who may do it, and changes nothing without one | `AuthorizationTests.DelicateMessage_NeedsAProofOfTheLastFiveMinutes`, `AuthorizationTests.DelicateMessage_OfWhoMayNotDoIt_IsForbidden_AndAsksForNoProof`, `OwnRouteTests.DelicateChange_WithAnOldProof_Answers403_WithACodeOfItsOwn_AndChangesNothing`, `IdempotencySettlementTests.AnswerThatAsksForAProof_ReleasesTheKey_SoTheSameRequestGoesThroughAfterIt`, `FRAPPE1018` |
 | A business is entered by whoever owns it now and by nobody else; whoever stops owning it is out with the next request, and somebody else is told the same as of one that does not exist | `GetBusinessTests` |
-| In a business that is closing or suspended its owners look and change nothing, and one that is archived or erased is entered by nobody | `OwnerAuthorizerTests`, `GetBusinessTests.BusinessThatIsNotOpen_IsLookedAt_WhileItCanComeBack` |
+| Whoever may not know a tenant is not answered in its language, with a session or without one | `LocaleTests.CallerOutsideTheTenant_IsNotAnsweredInItsLanguage`, `GetBusinessTests.WhoeverMayNotKnowIt_ReadsTheSameWords_WhetherItExistsOrNot` |
+| A tenant may write in a language the system does not speak: its texts are read in it, and an error says the one it is really in | `LocaleTests.TenantOfALanguageTheSystemDoesNotSpeak_IsToldItsErrorsInTheClosestOne`, `GetBusinessTests.WhoeverNamesNoLanguage_ReadsTheOneTheBusinessWritesIn` |
+| In a business that is closing or suspended its owners look and change nothing, and one that is archived or erased is entered by nobody | `OwnerAuthorizerTests`, `GetBusinessTests.BusinessThatIsNotOpen_IsLookedAt_WhileItCanComeBack`, `BusinessPresenterTests` |
 | A failing authorizer denies | `AuthorizationTests.FailingAuthorizer_DeniesInsteadOfAllowing` |
 | Development stand-ins refuse to start elsewhere | `HttpConventionsTests.DevelopmentStandIn_OutsideDevelopment_FailsTheStart` |
 | No identity provider package | `ForbiddenPackageTests.ForbiddenPackage_IsInNoLockFileOfWhatShips` |

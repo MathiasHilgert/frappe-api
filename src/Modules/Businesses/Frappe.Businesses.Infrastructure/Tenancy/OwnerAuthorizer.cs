@@ -11,7 +11,7 @@ namespace Frappe.Businesses.Infrastructure.Tenancy;
 /// </summary>
 internal sealed class OwnerAuthorizer(NpgsqlDataSource dataSource) : IAuthorizer
 {
-    private const string Find = """
+    internal const string Find = """
         SELECT business.primary_owner_id = owner.person_id, business.closed_at, business.closes_on, business.suspended_at
         FROM businesses.owners AS owner
         JOIN businesses.businesses AS business ON business.id = owner.business_id

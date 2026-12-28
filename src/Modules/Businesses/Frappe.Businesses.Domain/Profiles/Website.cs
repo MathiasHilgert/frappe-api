@@ -32,7 +32,8 @@ internal sealed record Website : IValueObject<string>
     /// and what nobody sees hides where that is.
     /// </summary>
     private static bool IsOfASite(string address) =>
-        !address.Any(character => char.IsWhiteSpace(character) || char.IsControl(character) || character is '\\')
+        WrittenText.IsAddress(address)
+        && !address.Contains('\\', StringComparison.Ordinal)
         && Uri.TryCreate(address, UriKind.Absolute, out var uri)
         && uri.Scheme is "https" or "http"
         && uri.UserInfo.Length == 0

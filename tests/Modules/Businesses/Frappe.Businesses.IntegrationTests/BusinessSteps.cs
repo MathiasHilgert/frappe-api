@@ -24,10 +24,22 @@ internal static class BusinessSteps
     }
 
     /// <summary>A business of that person, open and new.</summary>
-    public static async Task<Guid> NewBusinessAsync(this BusinessesApp app, Guid person, string name = "La Esquina")
+    public static async Task<Guid> NewBusinessAsync(
+        this BusinessesApp app,
+        Guid person,
+        string name = "La Esquina",
+        string? language = null
+    )
     {
         using var client = app.Person(person);
-        using var response = await client.CreateAsync(Named(name));
+        using var response = await client.CreateAsync(
+            new
+            {
+                name,
+                mainType = "restaurant",
+                language,
+            }
+        );
         response.EnsureSuccessStatusCode();
         return (await response.JsonAsync()).GetProperty("id").GetGuid();
     }

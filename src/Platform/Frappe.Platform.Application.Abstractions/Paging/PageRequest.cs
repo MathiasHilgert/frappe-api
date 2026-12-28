@@ -2,7 +2,10 @@ using Frappe.Platform.Primitives;
 
 namespace Frappe.Platform.Application.Abstractions.Paging;
 
-/// <summary>One page of a list that is read in the order its items were created.</summary>
+/// <summary>
+/// One page of a list that is read from where the last one ended: by when its items were created, or by another order that
+/// the item of the cursor has a place in.
+/// </summary>
 public sealed record PageRequest
 {
     private PageRequest(int limit, Guid? after)

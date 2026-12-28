@@ -31,7 +31,8 @@ internal sealed record ContactEmail : IValueObject<string>
     // The framework also reads "Ana <ana@example.com>" and quoted names, which are not an address alone.
     private static bool IsAddress(string address) =>
         address.Length <= MaxLength
-        && !address.Any(character => character is '"' or '<' or '(' or '[' || char.IsWhiteSpace(character))
+        && WrittenText.IsAddress(address)
+        && !address.Any(character => character is '"' or '<' or '(' or '[')
         && MailAddress.TryCreate(address, out var read)
         && string.Equals(read.Address, address, StringComparison.Ordinal)
         && read.Host.Split('.') is { Length: > 1 } labels

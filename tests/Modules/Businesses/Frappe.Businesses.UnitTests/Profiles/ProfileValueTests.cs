@@ -24,6 +24,12 @@ public sealed class ProfileValueTests
     [Arguments("La\nEsquina", BusinessName.UnreadableCode)]
     [Arguments("La\u2028Esquina", BusinessName.UnreadableCode)]
     [Arguments("La\uD800Esquina", BusinessName.UnreadableCode)]
+    [Arguments("Bar\U000E0041\U000E0042", BusinessName.UnreadableCode)]
+    [Arguments("\u200D", BusinessName.UnreadableCode)]
+    [Arguments("\u3164", BusinessName.UnreadableCode)]
+    [Arguments("\u2800 \u115F", BusinessName.UnreadableCode)]
+    [Arguments("\uFE0F", BusinessName.UnreadableCode)]
+    [Arguments("\u034F\u0301", BusinessName.UnreadableCode)]
     public async Task NameThatNobodyCouldRead_IsRefused(string? written, string code) =>
         await Assert.That(BusinessName.Create(written).Error.Code).IsEqualTo(code);
 
@@ -104,6 +110,10 @@ public sealed class ProfileValueTests
     [Arguments("https://la esquina.com")]
     [Arguments("https://laesquina..com")]
     [Arguments("https:\\\\laesquina.com")]
+    [Arguments("https://la\u202Eesquina.com")]
+    [Arguments("https://laesquina.com/\u202Egpj.exe")]
+    [Arguments("https://la\u200Desquina.com")]
+    [Arguments("https://laesquina.com/\u3164")]
     public async Task WhatIsNoSite_IsRefused(string? written) =>
         await Assert.That(Website.Create(written).Error.Code).IsEqualTo(Website.InvalidCode);
 
@@ -124,6 +134,9 @@ public sealed class ProfileValueTests
     [Arguments("hola@.com", false)]
     [Arguments("Ana <ana@laesquina.com>", false)]
     [Arguments("ana@laesquina.com, eva@laesquina.com", false)]
+    [Arguments("hola@la\u202Eesquina.com", false)]
+    [Arguments("ho\u200Bla@laesquina.com", false)]
+    [Arguments("ho\u200Dla@laesquina.com", false)]
     [Arguments(null, false)]
     public async Task Mail_IsAnAddressAlone(string? written, bool isTaken)
     {

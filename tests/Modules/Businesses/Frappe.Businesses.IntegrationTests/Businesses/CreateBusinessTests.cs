@@ -70,7 +70,6 @@ public sealed class CreateBusinessTests(BusinessesApp app)
         using var client = app.Person(_person);
         var key = Guid.CreateVersion7();
         using var first = await client.CreateAsync(BusinessSteps.Named("Noche"), key);
-        await ForgetTheAnswerAsync(key);
 
         using var again = await client.CreateAsync(BusinessSteps.Named("Noche"), key);
 
@@ -86,7 +85,6 @@ public sealed class CreateBusinessTests(BusinessesApp app)
         using var other = app.Person(Guid.CreateVersion7());
         var key = Guid.CreateVersion7();
         using var first = await client.CreateAsync(BusinessSteps.Named("Noche"), key);
-        await ForgetTheAnswerAsync(key);
 
         using var different = await client.CreateAsync(BusinessSteps.Named("Día"), key);
         using var theirs = await other.CreateAsync(BusinessSteps.Named("Noche"), key);
@@ -207,6 +205,25 @@ public sealed class CreateBusinessTests(BusinessesApp app)
         await Assert.That(profile.GetProperty("language").GetString()).IsEqualTo("es");
     }
 
+    /// <summary>A body of a megabyte would be answered with one of forty.</summary>
+    [Test]
+    public async Task ListThatIsTooLong_IsOneMistake_AndIsNotLookedInto()
+    {
+        using var client = app.Person(_person);
+
+        using var refused = await client.CreateAsync(
+            new
+            {
+                name = "Noche",
+                mainType = "bar",
+                otherTypes = Enumerable.Repeat(string.Empty, 5_000),
+            }
+        );
+
+        await Assert.That(refused.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert.That(FieldsOf(await refused.JsonAsync())).IsEquivalentTo(["otherTypes"]);
+    }
+
     [Test]
     public async Task WhatIsRecorded_AndWhatIsTold_IsOfThatBusiness()
     {
@@ -276,8 +293,4 @@ public sealed class CreateBusinessTests(BusinessesApp app)
         app.ScalarAsOwnerAsync<long>(
             $"SELECT count(*) FROM businesses.businesses WHERE primary_owner_id = '{_person}'"
         );
-
-    /// <summary>The answer that was kept for that key is lost, and what it did is not.</summary>
-    private Task ForgetTheAnswerAsync(Guid key) =>
-        app.ExecuteAsOwnerAsync($"DELETE FROM platform.idempotency_keys WHERE key LIKE '%{key}%'");
 }

@@ -14,8 +14,9 @@ internal sealed class FakeSurroundings : ICurrentLocale, IKnownLanguages, ICurre
 
     public IReadOnlyList<PermissionDescriptor> Permissions { get; } =
     [
-        new("menus.menu.view", "menus", "menu", "view"),
-        new("businesses.business.view", "businesses", "business", "view"),
+        new("menus.menu.view", "menus", "menu", "view", IsToLook: true),
+        new("menus.menu.edit", "menus", "menu", "edit", IsToLook: false),
+        new("businesses.business.view", "businesses", "business", "view", IsToLook: true),
     ];
 
     public bool Has(Locale locale) => locale.Value is "es" or "en";

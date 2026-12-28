@@ -40,12 +40,18 @@ internal sealed record CreateBusinessRequest(
         return v.Build(() => new Command(name, types!, language, phrase, description, contact));
     }
 
-    /// <summary>All of them together are judged only when each one is a code: one mistake is told once.</summary>
+    /// <summary>
+    /// All of them together are judged only when each one is a code: one mistake is told once. A list that is too long is
+    /// not looked into, or a body of a megabyte would be answered with a mistake for each thing in it.
+    /// </summary>
     private TypesChosen? ReadTypes(RequestValidator v)
     {
         var main = BusinessTypeCode.Create(MainType);
-        Result<BusinessTypeCode>[] others = [.. (OtherTypes ?? []).Select(BusinessTypeCode.Create)];
         v.Field("mainType", main);
+        if (OtherTypes?.Count > TypesChosen.MaxOthers)
+            return v.Field("otherTypes", Result.Failure<TypesChosen>(TypesChosen.TooMany));
+
+        Result<BusinessTypeCode>[] others = [.. (OtherTypes ?? []).Select(BusinessTypeCode.Create)];
         foreach (var (index, other) in others.Index())
             v.Field(string.Create(CultureInfo.InvariantCulture, $"otherTypes[{index}]"), other);
 

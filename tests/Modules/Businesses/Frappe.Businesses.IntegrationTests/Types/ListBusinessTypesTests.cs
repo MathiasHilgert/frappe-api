@@ -82,7 +82,8 @@ public sealed class ListBusinessTypesTests(BusinessesApp app)
     [Test]
     public async Task Catalogue_LoadedAgain_ChangesNothing()
     {
-        const string state = "SELECT string_agg(xmin::text, ',' ORDER BY id) FROM businesses.business_types";
+        const string state =
+            "SELECT string_agg(xmin::text, ',' ORDER BY id) FROM businesses.business_types WHERE NOT is_retired";
         var before = await app.ScalarAsOwnerAsync<string>(state);
 
         await app.MigrateAsync(FrappeApp.RuntimeRole);

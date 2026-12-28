@@ -16,17 +16,17 @@ internal sealed record TypesChosen
         Others = others;
     }
 
+    public static Error TooMany { get; } =
+        Error.Validation(TooManyCode, $"A business has up to {MaxOthers} types besides the main one.");
+
     public BusinessTypeCode Main { get; }
 
     public IReadOnlyList<BusinessTypeCode> Others { get; }
 
-    /// <summary>All of them, the main one first.</summary>
-    public IEnumerable<BusinessTypeCode> All => Others.Prepend(Main);
-
     public static Result<TypesChosen> Create(BusinessTypeCode main, IReadOnlyList<BusinessTypeCode> others)
     {
         if (others.Count > MaxOthers)
-            return Error.Validation(TooManyCode, $"A business has up to {MaxOthers} types besides the main one.");
+            return TooMany;
 
         return others.Prepend(main).Distinct().Count() == others.Count + 1
             ? new TypesChosen(main, [.. others])

@@ -27,6 +27,7 @@ internal sealed class CreateBusinessHandler(
     ICurrentPrincipal caller,
     ICurrentRequestKey request,
     ICache cache,
+    CacheKeys keys,
     TimeProvider time
 ) : ICommandHandler<CreateBusiness, Result<BusinessResponse>>
 {
@@ -35,6 +36,9 @@ internal sealed class CreateBusinessHandler(
         var (person, id, key) = (caller.Person(), caller.Business(), request.Key);
         var limit = await creations.HoldAsync(person, cancellationToken);
         var before = await creations.ReadAsync(person, key.Value, cancellationToken);
+
+        // Its language was asked before there was one, to answer this very request or the one it repeats.
+        await cache.InvalidateAsync(keys.For(BusinessLanguage.Name), cancellationToken);
         if (before.Made is { } made)
             return await AgainAsync(made, id, cancellationToken);
 
@@ -60,8 +64,6 @@ internal sealed class CreateBusinessHandler(
         profiles.Add(profile);
         creations.Keep(new(person, key.Value, key.RequestHash, id, now));
 
-        // Its language was asked before there was one, to answer this very request.
-        await cache.InvalidateAsync(BusinessLanguage.KeyOf(caller.TenantId!.Value), cancellationToken);
         return presenter.PresentNew(business, profile, code => names[code.Value]);
     }
 

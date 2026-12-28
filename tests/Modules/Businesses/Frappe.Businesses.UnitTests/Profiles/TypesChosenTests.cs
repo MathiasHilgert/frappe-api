@@ -10,7 +10,8 @@ public sealed class TypesChosenTests
     {
         var chosen = BusinessBuilder.Types("restaurant", "bar", "cafe");
 
-        await Assert.That(string.Join(',', chosen.All.Select(type => type.Value))).IsEqualTo("restaurant,bar,cafe");
+        await Assert.That(chosen.Main.Value).IsEqualTo("restaurant");
+        await Assert.That(string.Join(',', chosen.Others.Select(type => type.Value))).IsEqualTo("bar,cafe");
     }
 
     [Test]

@@ -44,7 +44,7 @@ public sealed class CreateBusinessHandlerTests
         await Assert.That(created.Value.Profile.MainType).IsEqualTo(new NamedType("restaurant", "RESTAURANT"));
         await Assert
             .That(string.Join(',', created.Value.Permissions))
-            .IsEqualTo("businesses.business.view,menus.menu.view");
+            .IsEqualTo("businesses.business.view,menus.menu.edit,menus.menu.view");
         await Assert.That(_cache.Forgotten).Count().IsEqualTo(1);
     }
 
@@ -57,6 +57,8 @@ public sealed class CreateBusinessHandlerTests
         var again = await CreateAsync();
 
         await Assert.That(again.Value.Profile.Name).IsEqualTo("Changed since");
+        // The first one may have ended without dropping it: whoever repeats a request does not know how it went.
+        await Assert.That(_cache.Forgotten).Count().IsEqualTo(1);
         await Assert.That(_businesses.Added).IsEmpty();
         await Assert.That(_creations.Kept).IsEmpty();
     }
@@ -151,6 +153,7 @@ public sealed class CreateBusinessHandlerTests
             caller,
             _around,
             _cache,
+            new CacheKeys(caller, _around),
             new FakeTimeProvider(BusinessBuilder.Now)
         );
         return await handler.Handle(

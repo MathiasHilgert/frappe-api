@@ -33,6 +33,15 @@ internal sealed class BusinessPresenter(IPermissionCatalog catalog, ICurrentLoca
             profile.X is { } x ? new(x.Value, x.Link) : null
         );
 
+    /// <summary>What an owner may do: everything, and only look while the business is closing or suspended.</summary>
+    private IReadOnlyList<string> PermissionsIn(BusinessState state) =>
+        [
+            .. catalog
+                .Permissions.Where(permission => state is BusinessState.Open || permission.IsToLook)
+                .Select(permission => permission.Name)
+                .Order(StringComparer.Ordinal),
+        ];
+
     private BusinessResponse Present(
         BusinessLife life,
         OwnerRole role,
@@ -46,7 +55,7 @@ internal sealed class BusinessPresenter(IPermissionCatalog catalog, ICurrentLoca
             life.State,
             life.ClosesOn,
             role,
-            [.. catalog.Permissions.Select(permission => permission.Name).Order(StringComparer.Ordinal)],
+            PermissionsIn(life.State),
             new(
                 profile.Name.Value,
                 Named(profile.MainType),

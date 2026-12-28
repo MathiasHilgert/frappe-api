@@ -10,6 +10,14 @@ namespace Frappe.Businesses.Infrastructure.Tenancy;
 /// </summary>
 internal sealed class BusinessDirectory(NpgsqlDataSource dataSource) : ITenantDirectory
 {
+    internal const string ListActive = $"{Page} AND {Active} ORDER BY id LIMIT $2";
+
+    internal const string ListKept = $"{Page} AND {Kept} ORDER BY id LIMIT $2";
+
+    internal const string Exists = $"SELECT EXISTS (SELECT 1 FROM businesses.businesses WHERE id = $1 AND {Kept})";
+
+    internal const string IsActive = $"SELECT EXISTS (SELECT 1 FROM businesses.businesses WHERE id = $1 AND {Active})";
+
     /// <summary>Something is kept of every business but the erased.</summary>
     private const string Kept = "erased_at IS NULL";
 
@@ -21,27 +29,19 @@ internal sealed class BusinessDirectory(NpgsqlDataSource dataSource) : ITenantDi
         TenantId? after,
         int limit,
         CancellationToken cancellationToken
-    ) => ListAsync($"{Page} AND {Active} ORDER BY id LIMIT $2", after, limit, cancellationToken);
+    ) => ListAsync(ListActive, after, limit, cancellationToken);
 
     public Task<IReadOnlyList<TenantId>> ListKeptAsync(
         TenantId? after,
         int limit,
         CancellationToken cancellationToken
-    ) => ListAsync($"{Page} AND {Kept} ORDER BY id LIMIT $2", after, limit, cancellationToken);
+    ) => ListAsync(ListKept, after, limit, cancellationToken);
 
     public Task<bool> ExistsAsync(TenantId tenantId, CancellationToken cancellationToken) =>
-        IsAsync(
-            $"SELECT EXISTS (SELECT 1 FROM businesses.businesses WHERE id = $1 AND {Kept})",
-            tenantId,
-            cancellationToken
-        );
+        IsAsync(Exists, tenantId, cancellationToken);
 
     public Task<bool> IsActiveAsync(TenantId tenantId, CancellationToken cancellationToken) =>
-        IsAsync(
-            $"SELECT EXISTS (SELECT 1 FROM businesses.businesses WHERE id = $1 AND {Active})",
-            tenantId,
-            cancellationToken
-        );
+        IsAsync(IsActive, tenantId, cancellationToken);
 
     private async Task<IReadOnlyList<TenantId>> ListAsync(
         string sql,
