@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 
-namespace Frappe.Platform.Blobs.Tests;
+namespace Frappe.Audit.UnitTests.Seals;
 
 /// <summary>A store that answers what it is told to, and remembers what it was asked.</summary>
 internal sealed class FakeStore : IAsyncDisposable

@@ -1,6 +1,5 @@
 using Frappe.Audit.IntegrationTests.Entries;
 using Frappe.Audit.IntegrationTests.Operators;
-using Frappe.Platform.Application.Abstractions.Blobs;
 using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Scheduling;
 using Frappe.Platform.Triggers;
@@ -12,8 +11,6 @@ namespace Frappe.Audit.IntegrationTests.Seals;
 internal static class SealSteps
 {
     private static readonly string[] Tables = ["entries", "targets", "origins"];
-
-    public static BlobName NameOf(long run) => BlobName.Of("audit", "seals", $"{run:D10}.json");
 
     public static async Task SealAsync(this AuditJobsApp app) =>
         await Assert.That(await app.RunJobAsync("audit.seal_audit")).IsEqualTo(JobOutcome.Completed);

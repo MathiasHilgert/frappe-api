@@ -1,3 +1,4 @@
+using Frappe.Jobs;
 using Frappe.Platform.Modules;
 using Frappe.Widgets.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
@@ -22,21 +23,12 @@ internal sealed class HostFactory<THost>(
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(environment);
-        builder.ConfigureAppConfiguration(configuration =>
-        {
-            configuration.AddInMemoryCollection(app.Settings);
+        var settings = Settings();
 
-            // Fast enough for a test to wait on, with the production shape.
-            configuration.AddInMemoryCollection(
-                new Dictionary<string, string?>(StringComparer.Ordinal)
-                {
-                    ["Messaging:PollInterval"] = "00:00:00.100",
-                    ["OTEL_EXPORTER_OTLP_ENDPOINT"] = string.Empty,
-                }
-            );
-            if (overrides is not null)
-                configuration.AddInMemoryCollection(overrides);
-        });
+        // A module reads some while it registers, before the factory adds its own: a real host has them all by then.
+        foreach (var (name, value) in settings)
+            builder.UseSetting(name, value);
+        builder.ConfigureAppConfiguration(configuration => configuration.AddInMemoryCollection(settings));
         builder.ConfigureServices(
             (context, services) =>
             {
@@ -48,5 +40,28 @@ internal sealed class HostFactory<THost>(
                 configure?.Invoke(services);
             }
         );
+    }
+
+    private static bool IsOfTheSeals(string setting) => setting.StartsWith("Audit:Seals:", StringComparison.Ordinal);
+
+    private Dictionary<string, string?> Settings()
+    {
+        Dictionary<string, string?> settings = new(app.Settings, StringComparer.Ordinal)
+        {
+            // Fast enough for a test to wait on, with the production shape.
+            ["Messaging:PollInterval"] = "00:00:00.100",
+            ["OTEL_EXPORTER_OTLP_ENDPOINT"] = string.Empty,
+        };
+
+        // Only the host that seals is told anything of the seals.
+        if (!typeof(THost).Equals(typeof(JobsHost)))
+        {
+            foreach (var name in app.Settings.Keys.Where(IsOfTheSeals))
+                settings.Remove(name);
+        }
+
+        foreach (var (name, value) in overrides ?? new Dictionary<string, string?>(StringComparer.Ordinal))
+            settings[name] = value;
+        return settings;
     }
 }

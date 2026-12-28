@@ -31,9 +31,6 @@
 - name: 'platform: application-abstractions'
   color: '1f6feb'
   description: "Frappe.Platform.Application.Abstractions"
-- name: 'platform: blobs'
-  color: '1f6feb'
-  description: "Frappe.Platform.Blobs"
 - name: 'platform: caching'
   color: '1f6feb'
   description: "Frappe.Platform.Caching"

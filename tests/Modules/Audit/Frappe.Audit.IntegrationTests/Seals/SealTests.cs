@@ -1,8 +1,8 @@
 using System.Text.Json;
+using Frappe.Audit.Infrastructure.Seals;
 using Frappe.Audit.IntegrationTests.Entries;
 using Frappe.Audit.IntegrationTests.Operators;
 using Frappe.Platform.Application.Abstractions.Auditing;
-using Frappe.Platform.Application.Abstractions.Blobs;
 using Frappe.Platform.Scheduling;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -369,9 +369,7 @@ public sealed class SealTests(SealsApp app)
 
     private async Task<string?> CopyAsync(long run)
     {
-        var copy = await app
-            .Services.GetRequiredService<IRecordStore>()
-            .ReadAsync("frappe", SealSteps.NameOf(run), CancellationToken.None);
+        var copy = await app.Services.GetRequiredService<SealStore>().ReadAsync(run, CancellationToken.None);
         if (copy is null)
             return null;
 

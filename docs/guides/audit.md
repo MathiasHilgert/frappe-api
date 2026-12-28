@@ -46,9 +46,14 @@ to be told, encrypted with the key it was written with.
 ## How anybody can tell that nobody changed it
 
 Every hour a job seals what was written since the last time, also when it is nothing: it signs how many entries there were in
-each month and a digest of them, with a key the database never sees. Each seal names the one before, and a copy goes to the blob
-store, `platform/audit/seals/0000000042.json` in the bucket of `Audit:Seals:Bucket`, written once and never replaced. An entry
-that commits late falls in the next seal: it goes by the transactions, and never by the clock.
+each month and a digest of them, with a key the database never sees. Each seal names the one before, and a copy goes to the store
+of `Audit:Seals`, as `platform/audit/seals/0000000042.json`, written once and never replaced. An entry that commits late falls
+in the next seal: it goes by the transactions, and never by the clock.
+
+Only the Jobs host is told where that store is. In production it holds nothing else, it is on another machine than the database,
+and its bucket keeps every file for as long as the audit is kept, with an object lock: not every S3-compatible store has one, and
+R2 does not offer it through that API. Locally it is the store of the pictures. `/health/ready` of the Jobs host names it
+`seal-store`, and that host refuses to start when one of its settings is missing.
 
 Every day another job reads again what the last day of seals covers, twenty-four older ones at random, and the ones that did not
 hold the last time. Three things may be missing and break nothing:

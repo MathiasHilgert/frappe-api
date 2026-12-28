@@ -1,8 +1,8 @@
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
-using Frappe.Platform.Blobs;
 using Frappe.Platform.Caching;
 using Frappe.Platform.Notifications;
+using Frappe.Platform.Persistence;
 using Testcontainers.Redis;
 
 namespace Frappe.Platform.Testing;
@@ -47,10 +47,7 @@ internal sealed class BackingServices : IAsyncDisposable
     public void AddTo(IDictionary<string, string?> settings)
     {
         settings[$"{CacheOptions.Section}:ConnectionString"] = _valkey.GetConnectionString();
-        settings[$"{BlobOptions.Section}:Endpoint"] = Address(_blobs, BlobPort).AbsoluteUri;
-        settings[$"{BlobOptions.Section}:Bucket"] = Bucket;
-        settings[$"{BlobOptions.Section}:AccessKey"] = AccessKey;
-        settings[$"{BlobOptions.Section}:SecretKey"] = SecretKey;
+        AddSealsTo(settings);
         AddPicturesTo(settings);
         settings[$"{EmailOptions.Section}:Provider"] = nameof(EmailProvider.Mailpit);
         settings[$"{EmailOptions.Section}:Endpoint"] = Address(_mail, MailPort).AbsoluteUri;
@@ -67,6 +64,15 @@ internal sealed class BackingServices : IAsyncDisposable
 
     private static Uri Address(IContainer container, ushort port) =>
         new UriBuilder(Uri.UriSchemeHttp, container.Hostname, container.GetMappedPublicPort(port)).Uri;
+
+    /// <summary>The copies of the seals of the audit.</summary>
+    private void AddSealsTo(IDictionary<string, string?> settings)
+    {
+        settings[$"{AuditSealOptions.Section}:Endpoint"] = Address(_blobs, BlobPort).AbsoluteUri;
+        settings[$"{AuditSealOptions.Section}:Bucket"] = Bucket;
+        settings[$"{AuditSealOptions.Section}:AccessKey"] = AccessKey;
+        settings[$"{AuditSealOptions.Section}:SecretKey"] = SecretKey;
+    }
 
     /// <summary>The module of the pictures uses the same store here, and a stand-in prepares them.</summary>
     private void AddPicturesTo(IDictionary<string, string?> settings)

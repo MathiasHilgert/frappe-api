@@ -708,8 +708,10 @@
       "frappe.audit.infrastructure": {
         "type": "Project",
         "dependencies": {
+          "AWSSDK.S3": "[4.1.4.4, )",
           "Frappe.Audit.Application": "[1.0.0, )",
           "Frappe.Audit.Domain": "[1.0.0, )",
+          "Frappe.Platform.Dependencies": "[1.0.0, )",
           "Frappe.Platform.Modules": "[1.0.0, )",
           "Frappe.Platform.Persistence": "[1.0.0, )"
         }
@@ -818,7 +820,6 @@
         "type": "Project",
         "dependencies": {
           "Frappe.Platform.Application.Abstractions": "[1.0.0, )",
-          "Frappe.Platform.Blobs": "[1.0.0, )",
           "Frappe.Platform.Caching": "[1.0.0, )",
           "Frappe.Platform.Dependencies": "[1.0.0, )",
           "Frappe.Platform.Domain": "[1.0.0, )",
@@ -954,14 +955,6 @@
         "dependencies": {
           "Frappe.Platform.Domain": "[1.0.0, )",
           "Frappe.Platform.Primitives": "[1.0.0, )"
-        }
-      },
-      "frappe.platform.blobs": {
-        "type": "Project",
-        "dependencies": {
-          "AWSSDK.S3": "[4.1.4.4, )",
-          "Frappe.Platform.Application.Abstractions": "[1.0.0, )",
-          "Frappe.Platform.Dependencies": "[1.0.0, )"
         }
       },
       "frappe.platform.caching": {

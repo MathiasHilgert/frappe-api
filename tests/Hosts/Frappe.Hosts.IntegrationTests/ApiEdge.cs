@@ -45,10 +45,6 @@ internal sealed class ApiEdge : IAsyncDisposable
         {
             ["Persistence:ConnectionString"] = "Host=127.0.0.1;Port=1;Username=nobody;Password=hunter2;Timeout=1",
             ["Localization:Supported:0"] = "es",
-            ["Blobs:Endpoint"] = "http://127.0.0.1:1",
-            ["Blobs:Bucket"] = "frappe",
-            ["Blobs:AccessKey"] = "key",
-            ["Blobs:SecretKey"] = "secret",
             ["Cache:ConnectionString"] = "127.0.0.1:1",
             ["PersonalData:Keys:k1"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),
             ["PersonalData:CurrentKeyId"] = "k1",

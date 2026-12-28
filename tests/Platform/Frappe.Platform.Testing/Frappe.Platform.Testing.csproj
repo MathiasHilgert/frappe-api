@@ -10,7 +10,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\Hosts\Frappe.Hosting.Defaults\Frappe.Hosting.Defaults.csproj" />
-    <ProjectReference Include="..\..\..\src\Platform\Frappe.Platform.Blobs\Frappe.Platform.Blobs.csproj" />
     <ProjectReference Include="..\..\..\src\Platform\Frappe.Platform.Caching\Frappe.Platform.Caching.csproj" />
     <ProjectReference Include="..\..\..\src\Platform\Frappe.Platform.FeatureFlags\Frappe.Platform.FeatureFlags.csproj" />
     <ProjectReference Include="..\..\..\src\Platform\Frappe.Platform.Http\Frappe.Platform.Http.csproj" />

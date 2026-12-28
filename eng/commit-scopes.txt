@@ -22,7 +22,6 @@ messaging-nats
 scheduling
 caching
 feature-flags
-blobs
 notifications
 scheduling-quartz
 testing

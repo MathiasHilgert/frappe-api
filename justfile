@@ -94,6 +94,10 @@ check-env:
 check-compose:
     eng/scripts/check-compose.py
 
+# Fail when the tool cannot load the modules that ship: `just contracts`, `just alerts` and the generators need them.
+check-tool:
+    @dotnet run --project src/Tools/Frappe.Cli -- contracts export >/dev/null
+
 # Fail when a locked package has a license outside eng/licenses.json.
 check-licenses:
     eng/scripts/check-licenses.py
@@ -136,4 +140,4 @@ check-scaffold:
     eng/scripts/check-scaffold.sh
 
 # Run every local verification of the fast gate.
-check: format-check check-root check-suppressions check-codeowners check-env check-compose check-scripts test-pictures test check-licenses
+check: format-check check-root check-suppressions check-codeowners check-env check-compose check-tool check-scripts test-pictures test check-licenses

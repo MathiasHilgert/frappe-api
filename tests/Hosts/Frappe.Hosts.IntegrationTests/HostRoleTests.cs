@@ -45,7 +45,6 @@ public sealed class HostRoleTests(HostsApp app)
         await Assert
             .That(ready.Dependencies)
             .IsEquivalentTo([
-                "blob-store",
                 "calibration-gateway",
                 "georef-addresses",
                 "google-addresses",
@@ -74,7 +73,6 @@ public sealed class HostRoleTests(HostsApp app)
         await Assert
             .That(ready.Dependencies.Order(StringComparer.Ordinal))
             .IsEquivalentTo([
-                "blob-store",
                 "calibration-gateway",
                 "email",
                 "nats",
@@ -104,6 +102,7 @@ public sealed class HostRoleTests(HostsApp app)
         var ready = await ReadyAsync(client);
 
         await Assert.That(ready.Status).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(ready.Dependencies).Contains("seal-store");
         await Assert.That(Hosted(host.Services).Intersect(MessagingWork, StringComparer.Ordinal)).IsEmpty();
         await Assert
             .That(Hosted(host.Services).Intersect(ClockWork, StringComparer.Ordinal).Count())
@@ -211,6 +210,19 @@ public sealed class HostRoleTests(HostsApp app)
         var failure = await Assert.That(() => host.CreateClient()).Throws<OptionsValidationException>();
 
         await Assert.That(failure!.Message).Contains("Servers");
+    }
+
+    [Test]
+    [Arguments("Endpoint")]
+    [Arguments("Bucket")]
+    [Arguments("AccessKey")]
+    public async Task Jobs_ToldHalfOfWhereTheSealsGo_RefusesToStart_AndNamesTheRest(string missing)
+    {
+        await using var host = new HostFactory<JobsHost>(app, overrides: Without($"Audit:Seals:{missing}"));
+
+        var failure = await Assert.That(() => host.CreateClient()).Throws<OptionsValidationException>();
+
+        await Assert.That(failure!.Message).Contains(missing);
     }
 
     [Test]

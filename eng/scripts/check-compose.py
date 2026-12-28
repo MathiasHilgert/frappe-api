@@ -11,7 +11,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-DEVELOPMENT_TOOLS = {"mailpit", "otel-lgtm", "pictures", "public-bucket"}
+# The stores of production are somebody else's, so the local one is a tool too.
+DEVELOPMENT_TOOLS = {"mailpit", "otel-lgtm", "pictures", "public-bucket", "seaweedfs"}
 HOSTS = {"migrator", "api", "worker", "jobs"}
 # What only a local host is told.
 LOCAL_SETTINGS = {"DOTNET_ENVIRONMENT", "ASPNETCORE_ENVIRONMENT", "Notifications__Email__Endpoint"}
