@@ -167,6 +167,7 @@ public abstract class FrappeApp(IEnumerable<IModule> modules) : IAsyncDisposable
 
     public async Task StartAsync()
     {
+        ModuleCommands.Watch(_modules.Select(module => module.Name));
         _postgres = CreatePostgres();
         _nats = await CreateNatsAsync();
         await Task.WhenAll(_postgres.StartAsync(), _nats.StartAsync(), _backing.StartAsync());
@@ -265,12 +266,25 @@ public abstract class FrappeApp(IEnumerable<IModule> modules) : IAsyncDisposable
         Http(new TestSession { Memberships = [tenant], Permissions = permissions }, tenant);
 
     /// <summary>An HTTP client of the Api host for any session, or for none.</summary>
+    [SuppressMessage(
+        "ApiDesign",
+        "RS0030:Do not use banned APIs",
+        Justification = "It calls a server in memory: there is no network to be resilient to."
+    )]
+    [SuppressMessage(
+        "Reliability",
+        "CA2000:Dispose objects before losing scope",
+        Justification = "The client owns its handler and disposes it."
+    )]
     public HttpClient Http(TestSession? session = null, TenantId? tenant = null)
     {
-        var client = (_api ?? throw NotStarted()).GetTestClient();
-        client.BaseAddress = tenant is { } scoped
-            ? new Uri($"http://localhost/v1/businesses/{scoped}/")
-            : new Uri("http://localhost/");
+        var server = (_api ?? throw NotStarted()).GetTestServer();
+        HttpClient client = new(new TracedRequests(server.CreateHandler()))
+        {
+            BaseAddress = tenant is { } scoped
+                ? new Uri($"http://localhost/v1/businesses/{scoped}/")
+                : new Uri("http://localhost/"),
+        };
         if (session is not null)
         {
             client.DefaultRequestHeaders.Authorization = new(

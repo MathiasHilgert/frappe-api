@@ -23,7 +23,8 @@ The matrix itself is `eng/Directory.Build.targets`. Do not change it without ask
 ## Where a module ends
 
 - Another module is reached only through its Contracts: an event, a command or its facade.
-- There are no foreign keys and no queries across schemas.
+- There are no foreign keys and no queries across schemas: a module keeps the id, and asks for the rest through
+  Contracts.
 - A contract carries ids and plain values. Never a typed id, a value object or personal data.
 
 The example to copy is `tests/Reference/Widgets`.
