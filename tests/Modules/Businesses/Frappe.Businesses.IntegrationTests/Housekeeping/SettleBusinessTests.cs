@@ -1,5 +1,10 @@
+using System.Globalization;
+using System.Net;
+using Frappe.Businesses.Application.Ports;
+using Frappe.Businesses.Domain.Businesses;
 using Frappe.Identity.Contracts;
 using Frappe.Platform.Testing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Frappe.Businesses.IntegrationTests.Housekeeping;
 
@@ -49,6 +54,53 @@ public sealed class SettleBusinessTests(HousekeepingApp app)
             .That((await app.Mailbox.ReadAsync(juana.Email)).Select(mail => mail.Subject))
             .ContainsOnly(subject => subject is "Martín Gómez ya es parte de La Esquina");
         await Assert.That(await app.Mailbox.ReadAsync(martin.Email)).Count().IsLessThanOrEqualTo(2);
+    }
+
+    [Test]
+    public async Task ClosedBusiness_IsRemindedOnce_AndThenArchived()
+    {
+        var (juana, business) = await NewOwnerAsync();
+        var martin = await app.JoinAsync(juana, business);
+        using var client = app.Proven(juana);
+        using var closed = await client.CloseAsync(business);
+        closed.EnsureSuccessStatusCode();
+        await CloseOnAsync(business, "now() + interval '6 days'");
+
+        await app.SettleAsync();
+
+        var subject = $"La Esquina se cierra del todo el {LastDay(TimeProvider.System.GetUtcNow().AddDays(6))}";
+        await app.MailAsync(juana.Email, subject);
+        await app.MailAsync(martin.Email, subject);
+
+        // Nothing is due until its days end, however many times the clock goes by.
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var due = await scope
+                .ServiceProvider.GetRequiredService<IDueBusinesses>()
+                .ListAsync(TimeProvider.System.GetUtcNow(), CancellationToken.None);
+            await Assert.That(due).DoesNotContain(new BusinessId(business));
+        }
+
+        await CloseOnAsync(business, "now()");
+        await app.SettleAsync();
+
+        await FrappeApp.WaitUntilAsync(
+            async () =>
+                await app.ScalarAsOwnerAsync<long>(
+                    $"SELECT count(*) FROM businesses.businesses WHERE id = '{business}' AND archived_at IS NOT NULL"
+                ) == 1,
+            "the business is archived"
+        );
+        using var gone = await client.GetAsync(BusinessSteps.At($"v1/businesses/{business}"));
+        await Assert.That(gone.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
+        var received = await app.Mailbox.ReadAsync(martin.Email);
+        await Assert
+            .That(
+                received
+                    .Select(mail => mail.Subject)
+                    .Count(one => string.Equals(one, subject, StringComparison.Ordinal))
+            )
+            .IsEqualTo(1);
     }
 
     [Test]
@@ -118,6 +170,13 @@ public sealed class SettleBusinessTests(HousekeepingApp app)
 
         await Assert.That(await CountAsync(invitation, "true")).IsEqualTo(left);
     }
+
+    /// <summary>As a mail says it: the day it is everywhere.</summary>
+    private static string LastDay(DateTimeOffset end) =>
+        end.ToOffset(TimeSpan.FromHours(-12)).ToString("d 'de' MMMM", CultureInfo.GetCultureInfo("es"));
+
+    private Task CloseOnAsync(Guid business, string when) =>
+        app.ExecuteAsOwnerAsync($"UPDATE businesses.businesses SET closes_on = {when} WHERE id = '{business}'");
 
     private async Task<(IdentityPerson Juana, Guid Business)> NewOwnerAsync()
     {

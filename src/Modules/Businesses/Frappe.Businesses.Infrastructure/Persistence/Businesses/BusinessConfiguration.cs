@@ -32,6 +32,10 @@ internal sealed class BusinessConfiguration : IEntityTypeConfiguration<Business>
             .HasIndex(business => business.TransferOfferExpiresAt)
             .HasFilter("transfer_offer_expires_at IS NOT NULL")
             .IsCreatedConcurrently();
+        builder
+            .HasIndex(business => business.ClosesOn)
+            .HasFilter("closes_on IS NOT NULL AND archived_at IS NULL AND erased_at IS NULL")
+            .IsCreatedConcurrently();
         builder.HasIndex(business => business.PrimaryOwnerId).HasFilter("archived_at IS NULL AND erased_at IS NULL");
         builder.OwnsMany(
             business => business.Owners,

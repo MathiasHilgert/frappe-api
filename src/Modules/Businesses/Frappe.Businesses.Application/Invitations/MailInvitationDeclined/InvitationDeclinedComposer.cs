@@ -33,8 +33,7 @@ internal sealed class InvitationDeclinedComposer(
 
         return InvitationDeclinedMail.Write(
             reader.Email,
-            found.Invitation.Email.Value,
-            found.Name,
+            found,
             OwnerMails.LanguageOf(reader.Language, found.Language),
             console.Owners(found.BusinessId)
         );

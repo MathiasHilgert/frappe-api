@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Body" xml:space="preserve">
+    <value>{0} todavía puede volver a abrirlo antes de ese día. Después nadie va a poder entrar, y sus datos quedan guardados.</value>
+  </data>
+  <data name="BodyOfPrimary" xml:space="preserve">
+    <value>Todavía podés volver a abrirlo antes de ese día. Después nadie va a poder entrar, y sus datos quedan guardados.</value>
+  </data>
+  <data name="Footer" xml:space="preserve">
+    <value>Si preferís que borremos sus datos, escribinos a {0}.</value>
+  </data>
+  <data name="FooterOfSuspended" xml:space="preserve">
+    <value>También está suspendido, y eso se tiene que levantar antes de volver a abrirlo. Escribinos a {0}.</value>
+  </data>
+</root>

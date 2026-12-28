@@ -15,4 +15,7 @@
   <data name="Body" xml:space="preserve">
     <value>No va a formar parte de {0}. Podés invitar a otra persona cuando quieras.</value>
   </data>
+  <data name="BodyWhenNotOpen" xml:space="preserve">
+    <value>No va a formar parte de {0}.</value>
+  </data>
 </root>

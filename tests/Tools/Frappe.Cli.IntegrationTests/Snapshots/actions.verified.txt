@@ -12,6 +12,7 @@ audit.verify_audit: change
 businesses.accept_invitation: change
 businesses.accept_ownership_transfer: change
 businesses.cancel_invitation: change
+businesses.close_business: change
 businesses.create_business: change
 businesses.decline_invitation: change
 businesses.decline_ownership_transfer: change
@@ -33,6 +34,7 @@ businesses.look_up_invitation: only when it is refused
 businesses.offer_ownership_transfer: change
 businesses.refuse_link: change
 businesses.remove_owner: change
+businesses.reopen_business: change
 businesses.send_invitation_again: change
 businesses.settle_business: change
 businesses.turn_off_languages: change

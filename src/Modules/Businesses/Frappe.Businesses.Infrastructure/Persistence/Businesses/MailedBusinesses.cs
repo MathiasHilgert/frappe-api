@@ -15,6 +15,7 @@ internal sealed class MailedBusinesses(BusinessesDbContext context) : IMailedBus
             select new MailedBusiness(
                 card.Name.Value,
                 card.Language,
+                new(business.ClosedAt, business.ClosesOn, business.SuspendedAt, business.ArchivedAt, business.ErasedAt),
                 business.PrimaryOwnerId,
                 OwnershipTransferOffer.Of(business.TransferOfferedTo, business.TransferOfferExpiresAt)
             )

@@ -14,6 +14,15 @@ internal sealed record BusinessLife(
     DateTimeOffset? ErasedAt
 )
 {
+    /// <summary>For how long whoever closed a business may open it again.</summary>
+    public static readonly TimeSpan OpensAgainFor = TimeSpan.FromDays(30);
+
+    /// <summary>How long before the end its owners are reminded.</summary>
+    public static readonly TimeSpan RemindedBefore = TimeSpan.FromDays(7);
+
+    /// <summary>Whether its primary owner closed it and may still open it again.</summary>
+    public bool IsClosing => ClosedAt is not null && ArchivedAt is null && ErasedAt is null;
+
     /// <summary>
     /// A business may be closed while it is suspended, and it goes on being suspended: only whoever stopped it lifts that.
     /// </summary>
@@ -26,4 +35,8 @@ internal sealed record BusinessLife(
             { ClosedAt: not null } => BusinessState.Closing,
             _ => BusinessState.Open,
         };
+
+    /// <summary>Whether the days to open it again are ending, and there are some left.</summary>
+    public bool IsInLastWeek(DateTimeOffset now) =>
+        IsClosing && ClosesOn is { } end && now < end && end - RemindedBefore <= now;
 }
