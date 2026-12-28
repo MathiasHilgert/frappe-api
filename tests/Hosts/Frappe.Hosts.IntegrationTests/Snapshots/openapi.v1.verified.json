@@ -1011,7 +1011,7 @@
         }
       }
     },
-    "/v1/businesses/{businessId}/widgets/{widgetId}/archive": {
+    "/v1/businesses/{businessId}/widgets/{widgetId}/archival": {
       "post": {
         "tags": [
           "widgets"

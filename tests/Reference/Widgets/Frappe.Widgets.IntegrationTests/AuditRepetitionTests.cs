@@ -219,7 +219,7 @@ public sealed class AuditRepetitionTests(JobsApp app)
     private static async Task ArchiveAsync(HttpClient client)
     {
         using var refused = await client.PostAsync(
-            new Uri($"widgets/{Guid.NewGuid()}/archive", UriKind.Relative),
+            new Uri($"widgets/{Guid.NewGuid()}/archival", UriKind.Relative),
             content: null
         );
         if (refused.StatusCode != HttpStatusCode.Forbidden)

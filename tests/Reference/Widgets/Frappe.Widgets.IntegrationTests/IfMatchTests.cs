@@ -122,7 +122,7 @@ public sealed class IfMatchTests(WidgetsApp app)
     {
         using var request = new HttpRequestMessage(
             HttpMethod.Post,
-            new Uri($"{location.OriginalString}/archive", UriKind.Relative)
+            new Uri($"{location.OriginalString}/archival", UriKind.Relative)
         );
         if (etag is not null)
             request.Headers.TryAddWithoutValidation("If-Match", etag);

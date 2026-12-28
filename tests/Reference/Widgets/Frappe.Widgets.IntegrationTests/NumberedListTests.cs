@@ -62,7 +62,7 @@ public sealed class NumberedListTests(WidgetsApp app)
         await CreateAsync(other, ("Theirs", 1));
         var created = await CreateAsync(client, ("A", 1), ("B", 1), ("C", 1));
         using var archived = await client.PostAsync(
-            new Uri($"widgets/{created[1]}/archive", UriKind.Relative),
+            new Uri($"widgets/{created[1]}/archival", UriKind.Relative),
             content: null
         );
         archived.EnsureSuccessStatusCode();
