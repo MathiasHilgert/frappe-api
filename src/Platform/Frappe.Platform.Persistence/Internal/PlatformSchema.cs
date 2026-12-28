@@ -19,6 +19,11 @@ internal static class PlatformSchema
     /// <summary>What was repeated and the audit still has to tell. It waits there for minutes, and then it is gone.</summary>
     public const string AuditTallies = "audit_tallies";
 
+    /// <summary>
+    /// Which part still has to empty a tenant that was erased. It names the tenant, and is read when nothing of it is left.
+    /// </summary>
+    public const string TenantErasures = "tenant_erasures";
+
     /// <summary>Tenant-owned tables: each gets the tenant policy, enabled and forced, like a module's table.</summary>
     public static IReadOnlyList<string> TenantTables { get; } = [IdempotencyKeys, FeatureFlags];
 
@@ -43,7 +48,8 @@ internal static class PlatformSchema
     ];
 
     /// <summary>Every table the application reads and writes that carries no tenant policy, by exact name.</summary>
-    public static IReadOnlyList<string> ExemptTables { get; } = [.. SchedulerTables, DataProtectionKeys, AuditTallies];
+    public static IReadOnlyList<string> ExemptTables { get; } =
+    [.. SchedulerTables, DataProtectionKeys, AuditTallies, TenantErasures];
 
     /// <summary>
     /// Tables the application adds rows to and never reads, changes or deletes: what they say is for whoever runs
@@ -100,6 +106,20 @@ internal static class PlatformSchema
             -- They are told in this order, a page after another.
             CONSTRAINT uq_audit_tallies_due UNIQUE (due_at, id)
         )
+        """,
+        $"""
+        CREATE TABLE IF NOT EXISTS {Name}.{TenantErasures} (
+            tenant_id uuid NOT NULL,
+            part text NOT NULL,
+            asked_at timestamptz NOT NULL,
+            emptied_at timestamptz NULL,
+            emptied_again_at timestamptz NULL,
+            CONSTRAINT pk_tenant_erasures PRIMARY KEY (tenant_id, part)
+        )
+        """,
+        $"""
+        CREATE INDEX IF NOT EXISTS ix_tenant_erasures_due ON {Name}.{TenantErasures} (part, asked_at, tenant_id)
+        WHERE emptied_again_at IS NULL
         """,
         // Who changed a row every business reads, until the audit replaced it. What it recorded stays.
         $"""

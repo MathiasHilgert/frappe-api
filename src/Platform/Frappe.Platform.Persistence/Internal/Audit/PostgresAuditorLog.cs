@@ -64,12 +64,19 @@ internal sealed class PostgresAuditorLog(
             && string.Equals(tenant.ToString("D"), id, StringComparison.Ordinal)
         )
         {
-            return new("SELECT platform.audit_erase_tenant($1)", connection) { Parameters = { new() { Value = tenant } } };
+            return new("SELECT platform.audit_erase_tenant($1)", connection)
+            {
+                Parameters = { new() { Value = tenant } },
+            };
         }
 
         return new("SELECT platform.audit_erase_actor($1, $2)", connection)
         {
-            Parameters = { new() { Value = type }, new() { Value = id } },
+            Parameters =
+            {
+                new() { Value = type },
+                new() { Value = id },
+            },
         };
     }
 }

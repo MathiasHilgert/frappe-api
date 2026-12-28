@@ -20,9 +20,9 @@ internal sealed class EraseActorHandler(
 {
     public async ValueTask<Result<long>> Handle(EraseActor command, CancellationToken cancellationToken)
     {
-        // The commit may land and its answer be lost: the same run writes it down once.
+        // The commit may land and its answer be lost: the same run writes each one down once.
         var started = await once.RunAsync(
-            nameof(StartErasure),
+            $"{nameof(StartErasure)}:{command.Kind.Value}:{command.Key.Value}",
             token =>
                 unitOfWork.RunAsync(
                     inner => start.Handle(new(command.Kind, command.Key), inner),
