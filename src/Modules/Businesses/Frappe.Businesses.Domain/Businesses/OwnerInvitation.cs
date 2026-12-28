@@ -32,8 +32,8 @@ internal sealed class OwnerInvitation
     public DateTimeOffset ExpiresAt { get; private set; }
 
     /// <summary>
-    /// When whoever has the link said no without an account. From then on it is good for nothing, and the business ends it
-    /// when it settles: that request was of nobody who is inside of it.
+    /// When whoever was invited said no, with an account or without one. From then on it is good for nothing, and the business
+    /// ends it when it settles: that request was of nobody who is inside of it.
     /// </summary>
     public DateTimeOffset? RefusedAt { get; private set; }
 

@@ -2,6 +2,7 @@ using Frappe.Businesses.Application.Invitations.AcceptInvitation;
 using Frappe.Businesses.Application.Invitations.InviteOwner;
 using Frappe.Businesses.Application.Owners.LeaveBusiness;
 using Frappe.Businesses.Application.Owners.RemoveOwner;
+using Frappe.Businesses.Application.Transfers.AcceptOwnershipTransfer;
 using Frappe.Businesses.Contracts.Events;
 using Frappe.Businesses.Domain.Businesses;
 
@@ -45,5 +46,22 @@ public sealed class OwnerEventTests
 
         await Assert.That(removed).IsEqualTo(new OwnerRemovedV1(_business.Value, _martin.Value, BusinessBuilder.Now));
         await Assert.That(left).IsEqualTo(removed);
+    }
+
+    [Test]
+    public async Task OwnershipTransferred_SaysWhoWasAndWhoIsNow()
+    {
+        var told = new OwnershipTransferredPublisher().Map(new(_business, _juana, _martin, BusinessBuilder.Now));
+
+        await Assert
+            .That(told)
+            .IsEqualTo(
+                new OwnershipTransferredV1(
+                    BusinessId: _business.Value,
+                    PreviousOwnerId: _juana.Value,
+                    PrimaryOwnerId: _martin.Value,
+                    TransferredAt: BusinessBuilder.Now
+                )
+            );
     }
 }

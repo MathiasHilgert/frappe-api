@@ -67,7 +67,15 @@ internal static class OwnerSteps
 
     /// <summary>Offers the business to one of its owners.</summary>
     public static Task<HttpResponseMessage> OfferAsync(this HttpClient client, Guid business, IdentityPerson person) =>
-        client.PostAsJsonAsync(TransferAt(business), new { personId = person.Id });
+        client.OfferAsync(business, new { personId = person.Id });
+
+    public static async Task<HttpResponseMessage> OfferAsync(this HttpClient client, Guid business, object body)
+    {
+        using HttpRequestMessage request = new(HttpMethod.Post, TransferAt(business));
+        request.Headers.Add(IdempotencyMetadata.Header, Guid.CreateVersion7().ToString("D"));
+        request.Content = JsonContent.Create(body, body.GetType());
+        return await client.SendAsync(request);
+    }
 
     public static Task<HttpResponseMessage> AnswerOfferAsync(this HttpClient client, Guid business, string answer) =>
         client.PostAsync(TransferAt(business, $"/{answer}"), content: null);

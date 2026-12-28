@@ -30,6 +30,7 @@ internal sealed class OfferOwnershipTransferEndpoint : IEndpoint
                     return result.ToCreated(_ => $"/v1/businesses/{businessId}");
                 }
             )
+            .RequireIdempotency()
             .RequireRateLimiting(RateLimitPolicies.Mail)
             .WithMetadata(ProblemBody.Response(StatusCodes.Status409Conflict));
 }

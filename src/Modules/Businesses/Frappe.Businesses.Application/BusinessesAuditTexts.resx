@@ -118,7 +118,7 @@
     <value>Times it was sent</value>
   </data>
   <data name="field.business.invitations.refused_at" xml:space="preserve">
-    <value>Declined from the link on</value>
+    <value>Declined on</value>
   </data>
   <data name="field.business.owners.person_id" xml:space="preserve">
     <value>Owner</value>

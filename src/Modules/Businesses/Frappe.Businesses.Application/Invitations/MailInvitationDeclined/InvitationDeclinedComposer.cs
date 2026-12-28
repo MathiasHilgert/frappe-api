@@ -7,12 +7,11 @@ using Frappe.Platform.Primitives;
 namespace Frappe.Businesses.Application.Invitations.MailInvitationDeclined;
 
 /// <summary>
-/// Writes to whoever is the primary owner when the mail leaves. It names the address they invited, which they wrote themselves,
-/// and never whose it is. The invitation is kept for a day after it ends, for this.
+/// Writes to whoever invited, also when the business passed to somebody else meanwhile. It names the address, which they wrote
+/// themselves, and never whose it is. The invitation is kept for a day after it ends, for this.
 /// </summary>
 internal sealed class InvitationDeclinedComposer(
     IInvitationReader invitations,
-    IMailedBusinesses businesses,
     IIdentityFacade identity,
     IConsoleLinks console
 ) : INotificationComposer<InvitationDeclinedNotification>
@@ -25,10 +24,7 @@ internal sealed class InvitationDeclinedComposer(
         if (await invitations.FindAsync(new(notification.InvitationId), cancellationToken) is not { } found)
             return Result.Of<Notification?>(null);
 
-        if (await businesses.FindAsync(found.BusinessId, cancellationToken) is not { PrimaryOwnerId: { } primary })
-            return Result.Of<Notification?>(null);
-
-        var people = await identity.ListPeopleAsync([primary.Value], cancellationToken);
+        var people = await identity.ListPeopleAsync([found.Invitation.InvitedBy.Value], cancellationToken);
         if (people.IsFailure)
             return people.Error;
 

@@ -6,8 +6,11 @@ using Frappe.Platform.Primitives;
 
 namespace Frappe.Businesses.Application.Transfers.OfferOwnershipTransfer;
 
+/// <summary>What is offered is counted once, however many times the platform runs the work again.</summary>
 internal sealed class OfferOwnershipTransferHandler(
     IBusinessRepository businesses,
+    IOfferAllowance allowance,
+    IOncePerRun once,
     ICurrentPrincipal caller,
     TimeProvider time
 ) : ICommandHandler<OfferOwnershipTransfer, Result<OwnershipTransferResponse>>
@@ -21,8 +24,16 @@ internal sealed class OfferOwnershipTransferHandler(
             return BusinessErrors.NotFound;
 
         var offered = business.OfferTransfer(command.PersonId, caller.Person(), time.GetUtcNow());
-        return offered.IsSuccess
-            ? new OwnershipTransferResponse(offered.Value.PersonId.Value, offered.Value.ExpiresAt)
-            : offered.Error;
+        if (offered.IsFailure)
+            return offered.Error;
+
+        var wait = await once.RunAsync(
+            nameof(IOfferAllowance),
+            async token => await allowance.TakeAsync(caller.Person(), command.PersonId, token),
+            cancellationToken
+        );
+        return wait is { } left
+            ? OwnershipTransferErrors.TooSoon(left)
+            : new OwnershipTransferResponse(offered.Value.PersonId.Value, offered.Value.ExpiresAt);
     }
 }

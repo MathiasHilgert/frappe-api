@@ -32,4 +32,6 @@ There is no generator. Copy `NameBackup`, in `tests/Reference/Widgets`: everythi
 - A button that opens the console asks `ConsoleOptions.At` for its address, behind a port of the module that names its
   pages, as `ConsoleLinks` of Identity does. The module says `LinksToConsole()`: `Console:Address` is one setting for all
   of them, and no host starts without it. A secret in an address goes after its `#`, which no server ever sees.
+- A mail that says where to write when something is wrong asks `ConsoleOptions.Support`, behind the same port:
+  `Console:Support` is the one address of support.
 - The composer only reads: it can run again for the same mail.

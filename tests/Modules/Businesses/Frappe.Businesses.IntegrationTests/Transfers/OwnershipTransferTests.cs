@@ -93,6 +93,29 @@ public sealed class OwnershipTransferTests(BusinessesApp app)
         await Assert.That(another.StatusCode).IsEqualTo(HttpStatusCode.Created);
     }
 
+    /// <summary>Each offer is a mail that whoever gets it did not ask for.</summary>
+    [Test]
+    public async Task SixthOfferOfTheDay_ToTheSamePerson_WaitsForTomorrow()
+    {
+        var (juana, martin, business) = await NewPairAsync();
+        using var primary = app.Proven(juana);
+        for (var time = 0; time < 5; time++)
+        {
+            using var offered = await primary.OfferAsync(business, martin);
+            offered.EnsureSuccessStatusCode();
+            using var withdrawn = await primary.DeleteAsync(OwnerSteps.TransferAt(business));
+            withdrawn.EnsureSuccessStatusCode();
+        }
+
+        using var sixth = await primary.OfferAsync(business, martin);
+
+        await Assert.That(sixth.StatusCode).IsEqualTo(HttpStatusCode.TooManyRequests);
+        await Assert.That(await sixth.ProblemAsync()).Contains("businesses.ownership_transfer.too_soon");
+        await Assert.That(sixth.Headers.RetryAfter).IsNotNull();
+        var shown = await primary.JsonAsync($"v1/businesses/{business}");
+        await Assert.That(shown.GetProperty("ownershipTransfer").ValueKind).IsEqualTo(JsonValueKind.Null);
+    }
+
     [Test]
     public async Task OfferingAndAccepting_AskForThePassword_AndEachIsOfOnePerson()
     {
@@ -121,7 +144,7 @@ public sealed class OwnershipTransferTests(BusinessesApp app)
         var (juana, _, business) = await NewPairAsync();
         using var client = app.Proven(juana);
 
-        using var refused = await client.PostAsJsonAsync(OwnerSteps.TransferAt(business), new { });
+        using var refused = await client.OfferAsync(business, new { });
 
         await Assert.That(refused.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
         await Assert.That(await refused.ProblemAsync()).Contains("personId");

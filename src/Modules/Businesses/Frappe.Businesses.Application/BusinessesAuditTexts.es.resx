@@ -118,7 +118,7 @@
     <value>Veces que se envió</value>
   </data>
   <data name="field.business.invitations.refused_at" xml:space="preserve">
-    <value>Rechazada desde el enlace el</value>
+    <value>Rechazada el</value>
   </data>
   <data name="field.business.owners.person_id" xml:space="preserve">
     <value>Dueño</value>
