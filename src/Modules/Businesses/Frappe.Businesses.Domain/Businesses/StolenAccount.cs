@@ -9,11 +9,13 @@ namespace Frappe.Businesses.Domain.Businesses;
 /// <param name="personId">Whose account.</param>
 /// <param name="takenAt">Since when somebody else had it.</param>
 /// <param name="givenBackAt">Until when.</param>
+/// <param name="primary">Who the primary owner is now. One that never passed to anybody was always of them.</param>
 /// <param name="transfers">Every time that the business passed from one primary owner to another.</param>
 internal sealed class StolenAccount(
     PersonId personId,
     DateTimeOffset takenAt,
     DateTimeOffset givenBackAt,
+    PersonId primary,
     IReadOnlyList<OwnershipTransfer> transfers
 )
 {
@@ -31,8 +33,8 @@ internal sealed class StolenAccount(
     /// </summary>
     public bool Decided(DateTimeOffset at)
     {
-        var primary = PrimaryAt(at);
-        return primary.PersonId == PersonId ? IsTaken(at) : primary.BecauseOf is not null;
+        var who = PrimaryAt(at);
+        return who.PersonId == PersonId ? IsTaken(at) : who.BecauseOf is not null;
     }
 
     private bool IsTaken(DateTimeOffset at) => at >= takenAt && at <= givenBackAt;
@@ -40,7 +42,7 @@ internal sealed class StolenAccount(
     /// <summary>Goes over what happened until then, in order. A transfer that was undone leaves things as they were before it.</summary>
     private Primary PrimaryAt(DateTimeOffset at)
     {
-        Primary primary = new(transfers.MinBy(one => one.TransferredAt)?.FromPersonId ?? PersonId, BecauseOf: null);
+        Primary current = new(transfers.MinBy(one => one.TransferredAt)?.FromPersonId ?? primary, BecauseOf: null);
         Dictionary<OwnershipTransferId, Primary> before = [];
         var changes = transfers
             .Select(transfer => (At: transfer.TransferredAt, Transfer: transfer, IsUndone: false))
@@ -55,15 +57,15 @@ internal sealed class StolenAccount(
         {
             if (isUndone)
             {
-                primary = before[transfer.Id];
+                current = before[transfer.Id];
                 continue;
             }
 
-            before[transfer.Id] = primary;
-            primary = new(transfer.ToPersonId, BecauseOf(transfer, primary));
+            before[transfer.Id] = current;
+            current = new(transfer.ToPersonId, BecauseOf(transfer, current));
         }
 
-        return primary;
+        return current;
     }
 
     private OwnershipTransfer? BecauseOf(OwnershipTransfer transfer, Primary previous)

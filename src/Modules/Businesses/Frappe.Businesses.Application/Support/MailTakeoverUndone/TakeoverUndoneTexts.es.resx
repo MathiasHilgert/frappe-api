@@ -25,7 +25,7 @@
     <value>Ya no formas parte de {0}</value>
   </data>
   <data name="BodyOfOut" xml:space="preserve">
-    <value>Soporte deshizo unos cambios que {0} no había hecho, y tu lugar entre los dueños era uno de ellos. Si te corresponde, {0} puede invitarte otra vez.</value>
+    <value>Soporte deshizo unos cambios que {0} no había hecho, y tu lugar entre los dueños era uno de ellos. Si te corresponde, quien está a cargo puede invitarte otra vez.</value>
   </data>
   <data name="TitleOfOther" xml:space="preserve">
     <value>{0} vuelve a estar a cargo de {1}</value>
@@ -38,5 +38,14 @@
   </data>
   <data name="Button" xml:space="preserve">
     <value>Ver los dueños</value>
+  </data>
+  <data name="TitleOfKept" xml:space="preserve">
+    <value>Revisamos quiénes son los dueños de {0}</value>
+  </data>
+  <data name="BodyOfKept" xml:space="preserve">
+    <value>Alguien más usó tu cuenta, y quitamos a dueños que habían entrado por eso. El negocio sigue a cargo de quien lo tiene ahora.</value>
+  </data>
+  <data name="BodyOfPrimary" xml:space="preserve">
+    <value>Soporte deshizo unos cambios que {0} no había hecho, y quitó a dueños que habían entrado por ellos. El negocio sigue a tu cargo.</value>
   </data>
 </root>

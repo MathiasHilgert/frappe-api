@@ -25,7 +25,7 @@
     <value>You are no longer part of {0}</value>
   </data>
   <data name="BodyOfOut" xml:space="preserve">
-    <value>Support undid some changes that {0} did not make, and your place among the owners was one of them. If it is yours, {0} can invite you again.</value>
+    <value>Support undid some changes that {0} did not make, and your place among the owners was one of them. If it is yours, whoever is in charge can invite you again.</value>
   </data>
   <data name="TitleOfOther" xml:space="preserve">
     <value>{1} is in charge of {0} again</value>
@@ -38,5 +38,14 @@
   </data>
   <data name="Button" xml:space="preserve">
     <value>View the owners</value>
+  </data>
+  <data name="TitleOfKept" xml:space="preserve">
+    <value>We went over the owners of {0}</value>
+  </data>
+  <data name="BodyOfKept" xml:space="preserve">
+    <value>Somebody else used your account, and we took out owners who had come in because of it. The business stays with whoever has it now.</value>
+  </data>
+  <data name="BodyOfPrimary" xml:space="preserve">
+    <value>Support undid some changes that {0} did not make, and took out owners who had come in through them. The business is still yours.</value>
   </data>
 </root>

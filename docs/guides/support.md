@@ -16,7 +16,7 @@ docker compose --file deploy/compose.yaml --profile apps run --rm jobs \
 | Lift that | `reinstate-business --tenant <id>` | Get a mail, which says so when it is still closed. One that is archived gets none until it is recovered |
 | Bring back one whose thirty days ended | `recover-business --tenant <id>` | Get a mail |
 | Delete everything of one that is closed | `erase-business --tenant <id>` | Get nothing: whoever asked is told by hand |
-| Give back what a stolen account lost | `undo-takeover --tenant <id> --person <id>` | Whoever is back, whoever is out and whoever had it get a mail |
+| Give back what a stolen account lost | `undo-takeover --tenant <id> --person <id>` | Whoever is back, whoever is out, whoever had it and whoever has it now get a mail |
 | Let somebody have more than ten businesses, or correct what they were let | `raise-business-limit --person <id> --limit <number>` | Get nothing |
 
 The id of a business is in the address of its page in the console.
@@ -41,14 +41,16 @@ not opened again until the suspension is lifted.
    within seconds.
 2. `show-business` for each of their businesses. It says who the owners are, when each one was invited and came in, and the last
    transfers, with when each was offered.
-3. `undo-takeover`, for each one where somebody came in or that was handed over. The business is theirs again, and whoever was
-   let in from their account is out, however late they accepted. When it had been handed over, so is whoever came in since.
+3. `undo-takeover`, for each one where somebody came in or that was handed over. The business is theirs again, unless they
+   passed it on themselves since, and whoever was let in from their account is out, however late they accepted. When it had been
+   handed over, so is whoever came in since.
 
 Who had the business when somebody was let in decides it, and not the day alone. What it undoes is what was sent or offered from
 the account between the moment its address was changed and the moment it was given back, every time that this happened; and
 whoever was let in by somebody who had the business because of that, until it came back to its owner, also when they gave it
 back by themselves. Whoever another primary owner let in meanwhile stays. What was done before or after is taken for theirs,
-and so is a business that came back to them since and that they passed on later: the command says that there is nothing to undo.
+and so is a business that came back to them since and that they passed on later: it stays with whoever has it now, also when that
+is somebody who came in meanwhile. The rest of whoever was let in is out all the same, and the one who has it gets a mail.
 
 ## Erasing
 
