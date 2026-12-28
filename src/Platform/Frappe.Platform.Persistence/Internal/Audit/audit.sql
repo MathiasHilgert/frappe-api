@@ -50,6 +50,11 @@ CREATE TABLE IF NOT EXISTS platform.audit_targets (
     CONSTRAINT fk_audit_targets_entry FOREIGN KEY (stream, occurred_at, entry_id) REFERENCES platform.audit_entries
 ) PARTITION BY LIST (stream);
 
+-- What may be emptied of a thing, proved like a name: the digest of its name and its fields goes on saying what they were.
+-- What was written before has none, and the seal covers its text.
+ALTER TABLE platform.audit_targets ADD COLUMN IF NOT EXISTS content_salt bytea NULL;
+ALTER TABLE platform.audit_targets ADD COLUMN IF NOT EXISTS content_proof bytea NULL;
+
 -- Where it was done from. Each part is over before the entry is, so it is apart and points to it with no foreign key.
 CREATE TABLE IF NOT EXISTS platform.audit_origins (
     part text NOT NULL,
@@ -316,6 +321,26 @@ BEGIN
     WHERE entry.stream = theirs.stream AND entry.occurred_at = theirs.occurred_at AND entry.id = theirs.id;
     GET DIAGNOSTICS emptied = ROW_COUNT;
     RETURN emptied;
+END;
+$$;
+
+-- Empties what a tenant said of itself and who worked in it: names, reasons, where they were, and what each thing was called
+-- and had. What was done stays, with its ids, and so does who of the platform came in and why. What was written with no proof
+-- of its content is left as it is: its seal covers the text. It says how many entries are of the tenant.
+CREATE OR REPLACE FUNCTION platform.audit_erase_tenant(erased uuid) RETURNS bigint
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    theirs bigint;
+BEGIN
+    SELECT count(*) INTO theirs FROM platform.audit_entries AS entry WHERE entry.tenant_id = erased;
+    UPDATE platform.audit_entries AS entry
+    SET actor_name = NULL, actor_name_salt = NULL, reason = NULL, reason_salt = NULL
+    WHERE entry.tenant_id = erased AND entry.actor_type <> 'operator'
+      AND (entry.actor_name IS NOT NULL OR entry.reason IS NOT NULL);
+    UPDATE platform.audit_targets AS target SET name = NULL, fields = NULL, content_salt = NULL
+    WHERE target.tenant_id = erased AND target.content_salt IS NOT NULL;
+    DELETE FROM platform.audit_origins AS origin WHERE origin.tenant_id = erased;
+    RETURN theirs;
 END;
 $$;
 

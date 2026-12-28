@@ -134,6 +134,7 @@ internal sealed partial class AuditRepetitions(
     /// <summary>They did it, or nobody known tried it on what is theirs: where that was from is of them, more likely than not.</summary>
     private static bool IsOf(AuditEntry entry, ActorReference actor) =>
         entry.Actor.Reference == actor
+        || (entry.TenantId is { } tenant && ActorReference.OfTenant(tenant) == actor)
         || (
             entry.Actor.Type is Actor.AnonymousType
             && actor.Type is Actor.PersonType
