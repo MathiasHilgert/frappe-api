@@ -17,7 +17,7 @@ internal sealed class ConsoleOptionsValidator : IValidateOptions<ConsoleOptions>
     }
 
     private static bool IsAddress(Uri? address) =>
-        address is { IsAbsoluteUri: true, Query: "", Fragment: "" }
+        address is { IsAbsoluteUri: true, UserInfo: "", Query: "", Fragment: "" }
         && address.AbsolutePath[^1] == '/'
         && (IsOf(address, Uri.UriSchemeHttps) || (IsOf(address, Uri.UriSchemeHttp) && address.IsLoopback));
 

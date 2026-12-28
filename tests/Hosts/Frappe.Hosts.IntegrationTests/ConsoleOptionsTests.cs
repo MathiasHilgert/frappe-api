@@ -19,6 +19,15 @@ public sealed class ConsoleOptionsTests
         await Assert.That(console.At("invitations#token=1").OriginalString).IsEqualTo(page);
     }
 
+    /// <summary>What goes after the <c>#</c> opens an account: it never leaves for somebody else's address.</summary>
+    [Test]
+    [Arguments("//evil.example/invitations#token=1")]
+    [Arguments("https://evil.example/invitations#token=1")]
+    [Arguments("/invitations#token=1")]
+    [Arguments("../invitations#token=1")]
+    public async Task PageOutsideTheConsole_IsRefused(string page) =>
+        await Assert.That(() => Read("https://example.com/console/").At(page)).Throws<ArgumentException>();
+
     [Test]
     [Arguments(null)]
     [Arguments("/console/")]
@@ -27,6 +36,7 @@ public sealed class ConsoleOptionsTests
     [Arguments("http://console.example.com/")]
     [Arguments("https://example.com/?next=/")]
     [Arguments("https://example.com/#/")]
+    [Arguments("https://example.com@evil.example/")]
     [Arguments("javascript:alert(1)/")]
     public async Task AddressTheMailsCouldNotUse_IsRefused_AndNamed(string? address)
     {

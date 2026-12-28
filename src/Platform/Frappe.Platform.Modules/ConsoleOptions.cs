@@ -12,11 +12,17 @@ public sealed class ConsoleOptions
     public Uri? Address { get; init; }
 
     /// <summary>The address of a page of the console.</summary>
-    /// <param name="page">The page below the console, without a slash at its start. A secret goes after its <c>#</c>.</param>
-    public Uri At(string page) =>
-        new(
-            Address
-                ?? throw new InvalidOperationException($"{Section}:{nameof(Address)} is not set: call LinksToConsole."),
-            page
-        );
+    /// <param name="page">
+    /// The page below the console, without a slash at its start. A secret goes after its <c>#</c>. One that would leave the
+    /// console is a mistake of the code, and throws.
+    /// </param>
+    public Uri At(string page)
+    {
+        var console = Address
+            ?? throw new InvalidOperationException($"{Section}:{nameof(Address)} is not set: call LinksToConsole.");
+        Uri address = new(console, page);
+        return console.IsBaseOf(address)
+            ? address
+            : throw new ArgumentException("The page is not below the console.", nameof(page));
+    }
 }
