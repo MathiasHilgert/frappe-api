@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Frappe.Platform.Scheduling.Quartz.Internal;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,6 +15,9 @@ public static class QuartzSchedulingServiceCollectionExtensions
 
     /// <summary>The name Quartz gives the data source of a scheduler that names none.</summary>
     private const string DataSource = "quartz";
+
+    /// <summary>One for each job that may run at once, and a few for what watches the cluster.</summary>
+    private const int MostConnections = 15;
 
     /// <summary>
     /// Registers the clock: a clustered Quartz scheduler over PostgreSQL that fires every job of the catalog. Only
@@ -52,7 +56,7 @@ public static class QuartzSchedulingServiceCollectionExtensions
         services
             .AddOptions<DataSourceOptions>(DataSource)
             .Configure<IOptions<SchedulerOptions>>(
-                (store, scheduler) => store.ConnectionString = scheduler.Value.ConnectionString
+                (store, scheduler) => store.ConnectionString = WithALimit(scheduler.Value.ConnectionString)
             );
         services
             .AddOptions<ClusteringOptions>()
@@ -80,4 +84,12 @@ public static class QuartzSchedulingServiceCollectionExtensions
         services.AddHostedService<StoppableClock>();
         return services;
     }
+
+    /// <summary>The database has a number of connections for every host: the clock never takes them all.</summary>
+    private static string WithALimit(string connectionString) =>
+        new DbConnectionStringBuilder
+        {
+            ConnectionString = connectionString,
+            ["Maximum Pool Size"] = MostConnections,
+        }.ConnectionString;
 }

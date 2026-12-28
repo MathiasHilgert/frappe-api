@@ -62,6 +62,8 @@ x-host-environment: &host-environment
 services:
   postgres:
     image: postgres:18.7
+    # It gives 100 connections. Each host opens up to 20 (`Persistence__MaxConnections`), and Jobs up to 20 more for its
+    # clock and the audit: 80, and the rest is for the commands of support. One more replica needs a larger `max_connections`.
     restart: unless-stopped
     stop_grace_period: 60s
     environment:

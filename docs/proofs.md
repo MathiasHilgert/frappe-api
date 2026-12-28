@@ -47,6 +47,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | --- | --- |
 | A tenant never reads another's rows, with filters off or raw SQL | `TenantIsolationTests.IgnoreQueryFilters_AsAnotherTenant_StillReturnsNoRows`, `TenantIsolationTests.RawSql_AsAnotherTenant_ReturnsNoRowsFromRootOrChildTables`, `TenantIsolationTests.EveryTableWithRowsOfATenant_IsEmptyForAnotherTenantAndForNone` |
 | Two tenants share a server connection behind PgBouncer | `PoolerTests.TwoTenants_InterleavedOnOneServerConnection_OnlyEverSeeTheirOwnRows`, `PoolerTests.ServerConnection_KeepsNothingOfTheTenantThatUsedIt` |
+| A crowd at one host waits for a connection and leaves the others theirs | `ConnectionBudgetTests` |
 | A request never holds one connection while it waits for another | `PoolerTests.RequestWithAnIdempotencyKey_NeverHoldsOneConnectionWhileItWaitsForAnother`, `PoolerTests.HandlerThatReadsAFeatureFlag_UsesOnlyTheConnectionItHas`, `UnitOfWorkTests.CommandWithAnIdempotencyKey_ReservesItBetweenTheChecksAndTheWork` |
 | Unique indexes of a tenant's table start with the tenant | `PersistenceModelTests.EveryUniqueIndex_StartsWithTheTenantColumn` |
 | The runtime role cannot bypass row-level security | `TenantIsolationTests.RuntimeRole_IsNeitherSuperuserNorOwnerAndCannotBypassRowLevelSecurity`, `MigratorTests.RuntimeRoleThatBypassesRowLevelSecurity_IsRefused` |
@@ -262,7 +263,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | Minimal APIs only | `HttpTests.Endpoints_AreMinimalApis_NeverControllersOrFastEndpoints` |
 | A missing registration fails the start | `RequiredDependenciesTests` |
 | Two types of one name are never described as one in the document of the API | `SchemaNamesTests` |
-| Every invalid field is answered at once, with its path, up to a hundred of them | `EndpointTests.Post_WithSeveralInvalidFields_Answers400_ListingEveryErrorWithItsPath`, `RequestValidatorTests` |
+| Every field that is wrong by itself is answered at once, with its path, up to a hundred of them, and then every one that only the platform can judge | `EndpointTests.Post_WithSeveralInvalidFields_Answers400_ListingEveryErrorWithItsPath`, `RequestValidatorTests` |
 | A body that cannot be read is answered in the platform's shape: one list of fields, the one that failed, and nothing of .NET | `UnreadableRequestTests.Body_ThatCannotBeRead_Answers400_RunsNothing_AndHoldsNoKey`, `AddressTests.FieldThatIsNotOneOfTheRequest_IsRefused_AndNamed_BeforeAnyProviderIsCalled` |
 | A field that a request does not have is refused by its path, in every endpoint; the API description closes what is sent and never what is answered | `UnreadableRequestTests.Body_ThatCannotBeRead_Answers400_RunsNothing_AndHoldsNoKey`, `OpenApiTests.Document_ClosesWhatIsSent_AndNeverWhatIsAnswered` |
 | A problem is whole whatever the client accepts, and carries no internal detail | `ApiEdgeTests.Problem_IsWhole_EvenForAClientThatTakesNoJson`, `StoreDownTests.RequestThatNeedsADependencyOutOfReach_Answers503_WithADetail_AndHowLongToWait` |

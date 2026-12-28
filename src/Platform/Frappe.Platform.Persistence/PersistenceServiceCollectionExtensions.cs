@@ -71,9 +71,7 @@ public static class PersistenceServiceCollectionExtensions
         services.AddDependency<PostgresHealthCheck>("postgresql", Criticality.Critical);
 
         services.TryAddSingleton(TimeProvider.System);
-        services.TryAddSingleton(provider =>
-            NpgsqlDataSource.Create(provider.GetRequiredService<IOptions<PersistenceOptions>>().Value.ConnectionString)
-        );
+        services.TryAddSingleton(Connections);
         services.TryAddSingleton<PersonalDataProtector>();
         services.TryAddSingleton<ConstraintErrorMap>();
         services.TryAddScoped<UnitOfWorkConnection>();
@@ -233,5 +231,13 @@ public static class PersistenceServiceCollectionExtensions
         services.TryAddSingleton<TenantParts>();
         services.TryAddScoped<ITenantErasures, PostgresTenantErasures>();
         services.AddPlatformJob<EmptyErasedTenantsJob>();
+    }
+
+    private static NpgsqlDataSource Connections(IServiceProvider provider)
+    {
+        var settings = provider.GetRequiredService<IOptions<PersistenceOptions>>().Value;
+        return NpgsqlDataSource.Create(
+            new NpgsqlConnectionStringBuilder(settings.ConnectionString) { MaxPoolSize = settings.MaxConnections }
+        );
     }
 }
