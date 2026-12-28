@@ -3,7 +3,6 @@ using System.Security.Cryptography;
 using System.Text;
 using DotNet.Testcontainers.Builders;
 using Frappe.Hosting.Defaults;
-using Frappe.Hosting.Defaults.Internal.Tenancy;
 using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Application.Abstractions.Localization;
 using Frappe.Platform.Application.Abstractions.Tenancy;

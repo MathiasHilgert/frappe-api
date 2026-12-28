@@ -45,10 +45,9 @@ public sealed class HttpConventionsTests
     }
 
     [Test]
-    [Arguments("Development:Authentication")]
-    [Arguments("Development:AllowAll")]
-    public async Task DevelopmentStandIn_OutsideDevelopment_FailsTheStart(string setting)
+    public async Task DevelopmentStandIn_OutsideDevelopment_FailsTheStart()
     {
+        const string setting = "Development:Authentication";
         var failure = await Assert
             .That(() => ApiEdge.StartAsync("Production", configure: settings => settings[setting] = "true"))
             .Throws<OptionsValidationException>();
@@ -57,12 +56,10 @@ public sealed class HttpConventionsTests
     }
 
     [Test]
-    [Arguments("Development:Authentication")]
-    [Arguments("Development:AllowAll")]
-    public async Task DevelopmentStandIn_InDevelopment_Starts(string setting)
+    public async Task DevelopmentStandIn_InDevelopment_Starts()
     {
         await using var api = await ApiEdge.StartAsync("Development", "http://localhost", settings =>
-            settings[setting] = "true"
+            settings["Development:Authentication"] = "true"
         );
 
         using var response = await api.Client.GetAsync(new Uri("/ok", UriKind.Relative));

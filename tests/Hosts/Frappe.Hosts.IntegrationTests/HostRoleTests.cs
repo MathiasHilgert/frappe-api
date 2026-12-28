@@ -12,6 +12,7 @@ using Frappe.Widgets.Contracts.Events;
 using Frappe.Worker;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
@@ -208,29 +209,30 @@ public sealed class HostRoleTests(HostsApp app)
     }
 
     [Test]
-    public async Task Jobs_OutsideDevelopment_WithoutATenantDirectory_RefusesToStart_AndSaysWhy()
+    [Arguments("Development")]
+    [Arguments("Production")]
+    public async Task Jobs_WithNobodyWhoListsTheTenants_RefusesToStart_AndSaysWhy(string environment)
     {
-        await using var host = new HostFactory<JobsHost>(app, "Production");
+        await using var host = new HostFactory<JobsHost>(app, environment, configure: services =>
+            services.RemoveAll<ITenantDirectory>()
+        );
 
         var failure = await Assert.That(() => host.CreateClient()).Throws<InvalidOperationException>();
 
         await Assert.That(failure!.Message).Contains(nameof(ITenantDirectory));
     }
 
+    /// <summary>The module of the businesses answers for them in every host, and nothing stands in for it.</summary>
     [Test]
-    public async Task Jobs_InDevelopment_ListsTheConfiguredTenants()
+    [Arguments("Development")]
+    [Arguments("Production")]
+    public async Task Jobs_AsksTheModuleOfTheBusinesses_WhichTenantsThereAre(string environment)
     {
-        var tenant = Guid.CreateVersion7();
-        Dictionary<string, string?> settings = new(StringComparer.Ordinal)
-        {
-            ["Development:Tenants:0"] = tenant.ToString("D"),
-        };
-        await using var host = new HostFactory<JobsHost>(app, overrides: settings);
+        await using var host = new HostFactory<JobsHost>(app, environment);
 
         var directory = host.Services.GetRequiredService<ITenantDirectory>();
 
-        var active = await directory.ListActiveAsync(after: null, 10, CancellationToken.None);
-        await Assert.That(active.Single().Value).IsEqualTo(tenant);
+        await Assert.That(directory.GetType().Assembly.GetName().Name).IsEqualTo("Frappe.Businesses.Infrastructure");
     }
 
     [Test]

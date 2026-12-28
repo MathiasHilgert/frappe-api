@@ -127,10 +127,6 @@ internal static class ApiSetup
 
         services.TryAddSingleton<ITenantResolver, RouteTenantResolver>();
         services.AddSingleton<IAuthenticator, DevelopmentAuthenticator>();
-
-        // Registered after the pipeline's deny-by-default, so it is the Api's authorizer until an access module
-        // registers its own.
-        services.AddSingleton<IAuthorizer, DefaultAuthorizer>();
     }
 
     /// <summary>

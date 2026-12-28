@@ -16,8 +16,8 @@ internal sealed class TenantDirectoryCheck(IServiceProviderIsService services) :
             return Task.CompletedTask;
 
         throw new InvalidOperationException(
-            $"No {nameof(ITenantDirectory)} is registered. The module that owns tenants registers its own; the "
-                + "in-memory one exists only in the Development environment."
+            $"No {nameof(ITenantDirectory)} is registered. The module that owns the tenants registers it: "
+                + "this host was composed without that module."
         );
     }
 

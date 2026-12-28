@@ -1,13 +1,12 @@
 using System.Collections.Immutable;
 using Frappe.Platform.Application.Abstractions.Tenancy;
 
-namespace Frappe.Hosting.Defaults.Internal.Tenancy;
+namespace Frappe.Platform.Testing;
 
 /// <summary>
-/// The tenants of a development machine or of a test session. The real directory belongs to the module that owns
-/// tenants; its registration replaces this one.
+/// The tenants of a test session. The real ones are of the module that owns them, which most fixtures do not load.
 /// </summary>
-internal sealed class InMemoryTenantDirectory : ITenantDirectory
+public sealed class InMemoryTenantDirectory : ITenantDirectory
 {
     private ImmutableSortedDictionary<Guid, bool> _tenants = ImmutableSortedDictionary<Guid, bool>.Empty;
 
@@ -15,6 +14,7 @@ internal sealed class InMemoryTenantDirectory : ITenantDirectory
 
     public InMemoryTenantDirectory(IEnumerable<Guid> tenants)
     {
+        ArgumentNullException.ThrowIfNull(tenants);
         foreach (var tenant in tenants)
             Register(new TenantId(tenant));
     }
