@@ -43,6 +43,13 @@ frappe.identity.account.password_changed.v1
 frappe.identity.account.profile_changed.v1
 frappe.identity.account.registered.v1
 frappe.identity.legal_document.accepted.v1
+frappe.media._internal.gallery.changed
+frappe.media._internal.picture.late
+frappe.media._internal.picture.prepare
+frappe.media.picture.ready.v1
+frappe.media.picture.refused.v1
+frappe.media.picture.retire.v1
+frappe.media.picture.use.v1
 frappe.translations._internal.request.due
 frappe.translations.texts.failed.v1
 frappe.translations.texts.translate.v1

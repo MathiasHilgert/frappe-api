@@ -36,6 +36,13 @@
     <Project Path="src/Modules/Identity/Frappe.Identity.Infrastructure/Frappe.Identity.Infrastructure.csproj" />
     <Project Path="src/Modules/Identity/Frappe.Identity.Presentation/Frappe.Identity.Presentation.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Media/">
+    <Project Path="src/Modules/Media/Frappe.Media.Application/Frappe.Media.Application.csproj" />
+    <Project Path="src/Modules/Media/Frappe.Media.Contracts/Frappe.Media.Contracts.csproj" />
+    <Project Path="src/Modules/Media/Frappe.Media.Domain/Frappe.Media.Domain.csproj" />
+    <Project Path="src/Modules/Media/Frappe.Media.Infrastructure/Frappe.Media.Infrastructure.csproj" />
+    <Project Path="src/Modules/Media/Frappe.Media.Presentation/Frappe.Media.Presentation.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Translations/">
     <Project Path="src/Modules/Translations/Frappe.Translations.Application/Frappe.Translations.Application.csproj" />
     <Project Path="src/Modules/Translations/Frappe.Translations.Contracts/Frappe.Translations.Contracts.csproj" />
@@ -88,6 +95,10 @@
   <Folder Name="/tests/Modules/Identity/">
     <Project Path="tests/Modules/Identity/Frappe.Identity.IntegrationTests/Frappe.Identity.IntegrationTests.csproj" />
     <Project Path="tests/Modules/Identity/Frappe.Identity.UnitTests/Frappe.Identity.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Modules/Media/">
+    <Project Path="tests/Modules/Media/Frappe.Media.IntegrationTests/Frappe.Media.IntegrationTests.csproj" />
+    <Project Path="tests/Modules/Media/Frappe.Media.UnitTests/Frappe.Media.UnitTests.csproj" />
   </Folder>
   <Folder Name="/tests/Modules/Translations/">
     <Project Path="tests/Modules/Translations/Frappe.Translations.IntegrationTests/Frappe.Translations.IntegrationTests.csproj" />

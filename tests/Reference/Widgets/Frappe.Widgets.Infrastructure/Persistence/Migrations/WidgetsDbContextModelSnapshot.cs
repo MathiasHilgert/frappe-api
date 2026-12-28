@@ -16,7 +16,7 @@ partial class WidgetsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226084759_OutboxClaims";
+    public override string LastMigrationId => "20261228090353_PhotoFromMedia";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -580,9 +580,27 @@ partial class WidgetsDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(80)")
                     .HasColumnName("name");
 
+                b.Property<Guid?>("NextPhoto")
+                    .HasColumnType("uuid")
+                    .HasColumnName("next_photo");
+
                 b.Property<Guid?>("Photo")
                     .HasColumnType("uuid")
                     .HasColumnName("photo");
+
+                b.Property<string>("PhotoLargeUrl")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("photo_large_url");
+
+                b.Property<long>("PhotoRevision")
+                    .HasColumnType("bigint")
+                    .HasColumnName("photo_revision");
+
+                b.Property<string>("PhotoSmallUrl")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("photo_small_url");
 
                 b.Property<string>("Status")
                     .IsRequired()

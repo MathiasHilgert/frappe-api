@@ -829,6 +829,16 @@ groups:
           severity: ticket
         annotations:
           summary: "Most sign-ins fail: somebody may be trying passwords."
+  - name: frappe-media
+    rules:
+      - alert: FrappeMediaPicturesFailing
+        expr: |-
+          sum((frappe_media_pictures_total{frappe_media_outcome="failed"} unless last_over_time(frappe_media_pictures_total{frappe_media_outcome="failed"}[30m] offset 30m)) or increase(frappe_media_pictures_total{frappe_media_outcome="failed"}[30m])) > 0
+        for: 0m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "Pictures could not be prepared in twenty minutes, and whoever uploaded them was told. Look at the Worker of pictures."
   - name: frappe-translations
     rules:
       - alert: FrappeTranslationsBalanceLow

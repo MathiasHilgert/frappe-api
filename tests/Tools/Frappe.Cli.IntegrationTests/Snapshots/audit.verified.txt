@@ -117,6 +117,8 @@ identity.subject password.changed_at: kept
 identity.subject password.hash: secret
 identity.subject sessions_valid_from: kept
 identity.subject: shown to nobody in a tenant: it belongs to none
+media.gallery: not audited. It follows the business, and that is audited there.
+media.picture: not audited. What a business does with a picture is audited where it is used, by the module that has it.
 translations.translation_request: not audited. A queue: what a business writes, and what it takes of a translation, is audited where it is kept.
 widgets.calibrate_widget_state: not audited. How far a process got. What each step changes is recorded.
 widgets.calibration cancel_requested: kept
@@ -140,9 +142,13 @@ widgets.widget calibration: kept
 widgets.widget contact: personal
 widgets.widget description: kept
 widgets.widget name: kept
+widgets.widget next_photo: kept
 widgets.widget parts.id: kept
 widgets.widget parts.name: kept
 widgets.widget parts.quantity: kept
 widgets.widget photo: kept
+widgets.widget photo_large_url: hidden
+widgets.widget photo_revision: kept
+widgets.widget photo_small_url: hidden
 widgets.widget status: kept
 widgets.widget: shown to widgets.widget.view

@@ -3,8 +3,7 @@ using System.Text.RegularExpressions;
 namespace Frappe.Platform.Application.Abstractions.Blobs;
 
 /// <summary>
-/// The name of a blob inside its tenant: the module and whatever identifies it, as in
-/// <c>widgets/photos/0193b3a0</c>. The platform puts the tenant in front of it, so a module never sees one.
+/// The name of a record: the module and whatever identifies it, as in <c>audit/seals/42.json</c>.
 /// </summary>
 public sealed partial record BlobName
 {

@@ -16,6 +16,8 @@ one tenant that fails stops nobody else. It comes with its command, its handler 
 
 ## Rules
 
+- It visits the active tenants. One that only tidies what is kept says `[PerTenant(IncludesClosed = true)]`, and visits
+  the ones that are closed, suspended or archived too.
 - Count from `AsOf`, the tick that asked, and not from the current time: a tick that repeats does the same.
 - Work in batches. What is left waits for the next tick.
 - What a job did must take the row out of the filter, or it is done again every day.

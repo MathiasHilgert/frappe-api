@@ -35,6 +35,9 @@ internal sealed class SweepJob : SampleJob;
 [Schedule("0 0 * * * ?"), PerTenant]
 internal sealed class Sweep : SampleJob;
 
+[Schedule("0 0 * * * ?"), PerTenant(IncludesClosed = true)]
+internal sealed class TidyJob : SampleJob;
+
 [PerTenant]
 internal sealed class UnscheduledJob : SampleJob;
 

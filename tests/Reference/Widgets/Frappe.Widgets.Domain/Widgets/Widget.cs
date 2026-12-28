@@ -25,7 +25,18 @@ internal sealed class Widget : AggregateRoot<WidgetId>
 
     public ContactEmail? Contact { get; private set; }
 
+    /// <summary>The photo that is seen.</summary>
     public PhotoId? Photo { get; private set; }
+
+    public Uri? PhotoLargeUrl { get; private set; }
+
+    public Uri? PhotoSmallUrl { get; private set; }
+
+    /// <summary>The photo that was chosen and is being prepared. Until it is ready, the one before is seen.</summary>
+    public PhotoId? NextPhoto { get; private set; }
+
+    /// <summary>Which choice of a photo it is. An answer about an older one is of no use.</summary>
+    public PhotoRevision PhotoRevision { get; private set; }
 
     /// <summary>What the widget is for, in the language somebody wrote it in and in those it was translated to.</summary>
     public TranslatedText? Description { get; private set; }
@@ -65,13 +76,37 @@ internal sealed class Widget : AggregateRoot<WidgetId>
         return Result.Success;
     }
 
-    public Result AttachPhoto(PhotoId photo)
+    public Result ChoosePhoto(PhotoId photo)
     {
         if (Status != WidgetStatus.Active)
             return WidgetErrors.NotActive(Id);
 
-        Photo = photo;
+        if (photo == (NextPhoto ?? Photo))
+            return Result.Success;
+
+        // Whoever goes back to the one that is seen only leaves the other: it was never left, so there is nothing to wait for.
+        PhotoRevision = PhotoRevision.Next();
+        NextPhoto = photo == Photo ? null : photo;
         return Result.Success;
+    }
+
+    /// <summary>The photo that was chosen is ready. One that nobody waits for any more is left alone.</summary>
+    public void ShowPhoto(WidgetPhoto photo, PhotoRevision revision)
+    {
+        if (!IsWaitingFor(photo.Id, revision))
+            return;
+
+        Photo = photo.Id;
+        PhotoLargeUrl = photo.LargeUrl;
+        PhotoSmallUrl = photo.SmallUrl;
+        NextPhoto = null;
+    }
+
+    /// <summary>The photo that was chosen will not be seen: the one before stays.</summary>
+    public void RefusePhoto(PhotoId photo, PhotoRevision revision)
+    {
+        if (IsWaitingFor(photo, revision))
+            NextPhoto = null;
     }
 
     /// <summary>Says what it is for. The translations that still stand are kept.</summary>
@@ -195,4 +230,6 @@ internal sealed class Widget : AggregateRoot<WidgetId>
         Calibration = ended;
         return Result.Success;
     }
+
+    private bool IsWaitingFor(PhotoId photo, PhotoRevision revision) => NextPhoto == photo && PhotoRevision == revision;
 }

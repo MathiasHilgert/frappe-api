@@ -12,6 +12,8 @@ internal sealed class WidgetConfiguration : IEntityTypeConfiguration<Widget>
         builder.ToTable("widgets");
         builder.HasKey(widget => widget.Id);
         builder.Property(widget => widget.Name).HasMaxLength(WidgetName.MaxLength);
+        builder.Property(widget => widget.PhotoLargeUrl).HasMaxLength(500);
+        builder.Property(widget => widget.PhotoSmallUrl).HasMaxLength(500);
         builder.HasPersonalLookup(widget => widget.Contact);
         builder.OwnsMany(
             widget => widget.Parts,

@@ -63,7 +63,8 @@ public sealed partial class JobCatalog : ISubscriberSource
     {
         var schedule = job.GetCustomAttribute<ScheduleAttribute>()
             ?? throw new InvalidOperationException($"{job.FullName} is a job with no [Schedule].");
-        var perTenant = job.IsDefined(typeof(PerTenantAttribute), inherit: false);
+        var visits = job.GetCustomAttribute<PerTenantAttribute>(inherit: false);
+        var perTenant = visits is not null;
         if (perTenant == job.IsDefined(typeof(GlobalAttribute), inherit: false))
             throw new InvalidOperationException($"{job.FullName} must declare either [PerTenant] or [Global].");
 
@@ -77,6 +78,7 @@ public sealed partial class JobCatalog : ISubscriberSource
             Module = module,
             Cron = schedule.Cron,
             IsPerTenant = perTenant,
+            IncludesClosed = visits is { IncludesClosed: true },
             Trigger = TriggerDescriptor.Dispatching(TriggerKind.Job, job, candidates) with { Module = module },
         };
     }

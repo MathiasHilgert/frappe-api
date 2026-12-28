@@ -156,6 +156,7 @@ public sealed class MessageCatalog
             },
             RetryCodes = Codes(subscriber.GetCustomAttributes<RetryOnAttribute>().Select(attribute => attribute.Code)),
             LatestStateOnly = subscriber.IsDefined(typeof(LatestStateOnlyAttribute), inherit: false),
+            AtOnce = subscriber.GetCustomAttribute<AtOnceAttribute>()?.Most,
         };
     }
 
@@ -169,6 +170,11 @@ public sealed class MessageCatalog
 
         foreach (var subscriber in Subscribers)
         {
+            if (subscriber.AtOnce < 1)
+                throw new InvalidOperationException(
+                    $"{subscriber.Subscriber.FullName} handles {subscriber.AtOnce} messages at once, so it would handle none."
+                );
+
             var message = subscriber.Message;
             if (
                 message.Kind != MessageKind.Event

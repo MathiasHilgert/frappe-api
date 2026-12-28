@@ -17,6 +17,9 @@ internal sealed class FakeWorld(int tenants)
         .. Enumerable.Range(0, tenants).Select(_ => new TenantId(Guid.CreateVersion7())).OrderBy(id => id.Value),
     ];
 
+    /// <summary>A tenant that is kept and does not work, after every other one.</summary>
+    public TenantId Closed { get; } = new(Guid.AllBitsSet);
+
     public List<IReadOnlyList<OutboxMessage>> Appended { get; } = [];
 
     public bool IsLocked { get; init; }
@@ -41,7 +44,10 @@ internal sealed class FakeWorld(int tenants)
         TenantId? after,
         int limit,
         CancellationToken cancellationToken
-    ) => throw new NotSupportedException("A job does the work of a tenant only in the active ones.");
+    ) =>
+        Task.FromResult<IReadOnlyList<TenantId>>([
+            .. _tenants.Append(Closed).Where(id => after is not { } last || id.Value > last.Value).Take(limit),
+        ]);
 
     public Task<bool> ExistsAsync(TenantId tenantId, CancellationToken cancellationToken) =>
         Task.FromResult(_tenants.Contains(tenantId));

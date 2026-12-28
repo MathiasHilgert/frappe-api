@@ -573,3 +573,20 @@ tests:
           - exp_labels: { severity: ticket, frappe_translations_stuck: late }
             exp_annotations: { summary: "Texts are not translated: late. Look at the log of the translator." }
       - { eval_time: 180m, alertname: FrappeTranslationsStuck, exp_alerts: [] }
+
+  - name: the first picture that nobody prepared, and one that was a broken file
+    interval: 1m
+    input_series:
+      - series: 'frappe_media_pictures_total{frappe_media_outcome="failed",frappe_media_use="businesses.logo"}'
+        values: "_x20 1x250"
+      - series: 'frappe_media_pictures_total{frappe_media_outcome="unreadable",frappe_media_use="businesses.logo"}'
+        values: "_x5 1x250"
+    alert_rule_test:
+      - { eval_time: 15m, alertname: FrappeMediaPicturesFailing, exp_alerts: [] }
+      - eval_time: 25m
+        alertname: FrappeMediaPicturesFailing
+        exp_alerts:
+          - exp_labels: { severity: ticket }
+            exp_annotations:
+              summary: "Pictures could not be prepared in twenty minutes, and whoever uploaded them was told. Look at the Worker of pictures."
+      - { eval_time: 180m, alertname: FrappeMediaPicturesFailing, exp_alerts: [] }

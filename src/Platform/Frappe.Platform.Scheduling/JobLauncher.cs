@@ -110,7 +110,9 @@ public sealed partial class JobLauncher(
         TenantId? last = null;
         while (true)
         {
-            var page = await tenants.ListActiveAsync(last, PageSize, cancellationToken);
+            var page = job.IncludesClosed
+                ? await tenants.ListKeptAsync(last, PageSize, cancellationToken)
+                : await tenants.ListActiveAsync(last, PageSize, cancellationToken);
             if (page.Count > 0)
                 await outbox.AppendAsync(
                     job.Module!,

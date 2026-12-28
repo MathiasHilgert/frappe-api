@@ -62,7 +62,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | Whoever is refused leaves who, what and from where, and is refused also when that cannot be written | `AuditAccessTests.Refusal_SaysWhoWantedWhat_InTheTenantTheyWantedItIn`, `AuditAccessTests.RefusalThatCannotBeWritten_IsStillOne_AndIsCountedAsLost`, `AuditNoticeTests` |
 | Who belongs to a tenant is read once for each request and never kept, so an access that ends, ends with the next one | `MembershipTests` |
 | Whoever names a tenant they are no member of is told to nobody of that tenant | `AuditAccessTests.Stranger_IsToldToWhoeverRunsThePlatform_AndNotToTheTenantTheyNamed` |
-| A delicate read is answered only once the audit says who asked | `BlobTests.PhotoThatIsSeen_SaysWhoSawIt_BeforeItIsGiven`, `BlobTests.PhotoNobodyCouldSayWhoSaw_IsNotGiven` |
+| A delicate read is answered only once the audit says who asked | `PhotoTests.PhotoThatIsSeen_SaysWhoSawIt_BeforeItIsGiven`, `PhotoTests.PhotoNobodyCouldSayWhoSaw_IsNotGiven` |
 | An entry keeps the address and the device encrypted, each with a proof that outlives it | `AuditAccessTests.Change_SaysWhereItWasDoneFrom_AndWhatFollowsFromItDoesNot`, `AuditAccessTests.Origin_IsEncrypted_AndHasAProofThatOutlivesIt` |
 | Somebody who comes in signs the entry, and a failure says the account when there is one and never the address they typed | `AuditTests.WhoeverComesIn_IsThemselves_AndWhatTheyDidThereIsKeptAYear`, `AuditTests.FailureToComeIn_SaysTheAccountWhenThereIsOne_AndNeverTheAddressTheyTyped`, `AuditTests.ProofThatFails_IsOfWhoeverHoldsTheSession`, `AuditTests.WrongCodeOfAReset_IsAFailureToComeIn_AndTheRightOneIsAChangeOfThePassword`, `GiveAccountBackTests.TryOnAnAccountWithNoPassword_SaysWhichAccountItIs` |
 | The same refusal many times is a few entries and one that says how many more, written once, and a count that is lost is told and known | `AuditRepetitionTests`, `AuditRepetitionsTests`, `SharedCounterTests` |
@@ -132,6 +132,15 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | What a machine answers is shown only when a person could have written it | `TranslatedTextTests.WhatAMachineAnswers_IsTaken_OnlyWhenAPersonCouldHaveWrittenIt`, `WrittenTextTests` |
 | A text that is taken away does not travel once more to withdraw its translation | `WithdrawalTests`, `EditProfileHandlerTests.TextThatIsTakenAway_WithdrawsWhatWaitsForIt` |
 | A text its business wants as it was written is the same in every language, and loses no translation by it | `TranslatedTextTests.For_AnOriginalText_IsTheSameInEveryLanguage`, `DescriptionTests.OriginalText_IsReadTheSameInEveryLanguage_AndLosesNothingByIt` |
+| A picture is uploaded straight to the store, once, of the type and size that were said, and nobody reads it without a signature | `RequestPictureTests` |
+| A business asks for so many pictures a day, used or not, and so many that wait to be used | `RequestPictureTests.WhoeverAskedForManyToday_WaitsForTomorrow`, `RequestPictureTests.WhoeverAsksForManyAndUsesNone_WaitsUntilTheyAreForgotten` |
+| A module that uses a picture is told where anybody sees it, or why nobody will, twenty minutes later at the latest; another use and another business find it missing | `UsePictureTests`, `PhotoTests` |
+| Whatever the order the messages arrive in, a picture ends as the last change of whoever uses it says, and one that is seen is never deleted for having been chosen again | `UsePictureTests.MessagesThatArriveInAnotherOrder_EndInTheLastOne`, `PictureTests.ChangeThatIsNotNewer_IsIgnored`, `PhotoTests.PhotoThatIsSeen_ChosenAgain_IsNotPreparedAgain_AndTheOtherIsLeft` |
+| A business that is closed or suspended shows no picture, also one that was being prepared, and shows them again when both are over | `BusinessTests`, `GalleryTests` |
+| No picture is kept for longer than it is used: one that nobody used goes in a day, one that was taken away in thirty, with every file, also of a business that is closed | `DeletePicturesTests`, `PictureTests` |
+| A business that is erased leaves no file, in private or in public, and nobody else loses one; one that cannot be erased stops no other | `EraseFilesTests` |
+| Who opens the pictures is asked once for each message, with a secret that never travels in the clear, and an answer nobody expected is none | `WorkerPicturePreparerTests` |
+| A host does not start with one bucket for what is private and what is public, nor with a store it reaches in the clear | `StoreOptionsTests` |
 | What is stored of a translated text keeps its format, and its fingerprint never changes | `TranslatedTextConverterTests`, `TranslatedTextTests.Fingerprint_NeverChanges_BecauseItIsStored` |
 | A context maps only its own schema | `PersistenceModelTests.EveryTable_LivesInTheModuleSchema` |
 | No foreign key goes from one schema to another | `SchemaTests.NoForeignKey_GoesFromOneSchemaToAnother`, `SchemaTests.ForeignKeyThatDoes_IsFound` |
@@ -205,6 +214,8 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | A broker that is slow or frozen holds no connection, transaction or lock of the database, and what it acknowledged in time is not sent again | `SlowBrokerTests` |
 | The messages of a unit of work are inserted together, one statement for each module and thousand messages | `OutboxWriterTests` |
 | A row of an outbox is published by one relay at a time, and one that comes back late changes nothing | `OutboxClaimTests` |
+| A host takes a message only when it has room for it, and the ones that wait to be tried again hold up no other | `WaitingPicturesTests` |
+| Heavy work goes a few messages at a time, and holds up no other | `MessageCatalogTests.Subscriber_SaysHowManyItHandlesAtOnce`, `UsePictureTests.ManyPicturesAtOnce_ArePreparedFourAtATime` |
 | A message the stream can never take is set aside, and the ones behind it arrive | `FaultInjectionTests.MessageTheStreamCanNeverTake_IsSetAside_AndTheOnesBehindItArrive` |
 | Transient failures retry the whole schedule; permanent ones go straight to the dead letters | `MessagingTests.CodeDeclaredRetryable_IsRetriedTheWholeSchedule_ThenDeadLetteredWithItsCode`, `MessagingTests.UnexpectedException_OnEveryDelivery_DeadLettersAfterSixDeliveries`, `MessagingTests.DomainError_IsTerminatedOnTheFirstDelivery_AndDeadLetteredWithItsCode` |
 | A subscriber names only error codes that exist | `FRAPPE1007` |
@@ -248,10 +259,10 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | Two types of one name are never described as one in the document of the API | `SchemaNamesTests` |
 | Every invalid field is answered at once, with its path, up to a hundred of them | `EndpointTests.Post_WithSeveralInvalidFields_Answers400_ListingEveryErrorWithItsPath`, `RequestValidatorTests` |
 | A body that cannot be read is answered in the platform's shape: one list of fields, the one that failed, and nothing of .NET | `UnreadableRequestTests.Body_ThatCannotBeRead_Answers400_RunsNothing_AndHoldsNoKey`, `AddressTests.FieldThatIsNotOneOfTheRequest_IsRefused_AndNamed_BeforeAnyProviderIsCalled` |
-| A problem is whole whatever the client accepts, and carries no internal detail | `ApiEdgeTests.Problem_IsWhole_EvenForAClientThatTakesNoJson`, `DependencyDownTests.RequestThatNeedsADependencyOutOfReach_Answers503_WithADetail_AndHowLongToWait` |
+| A problem is whole whatever the client accepts, and carries no internal detail | `ApiEdgeTests.Problem_IsWhole_EvenForAClientThatTakesNoJson`, `StoreDownTests.RequestThatNeedsADependencyOutOfReach_Answers503_WithADetail_AndHowLongToWait` |
 | A body in an alphabet the platform does not know is the mistake of whoever sent it, and the ways to write UTF-8 are one | `UnreadableRequestTests.Body_InAnAlphabetThePlatformDoesNotKnow_IsNoMistakeOfTheServer` |
 | Every problem carries a detail, in English and for a developer | `ErrorProblemsTests.ProblemOfAStatus_AlwaysCarriesADetail_OfItsOwn`, `UnreadableRequestTests.MethodOrMediaType_TheEndpointDoesNotTake_IsAnsweredWithADetail`, `ApiEdgeTests.StrictPolicy_RejectsTheCallerBeyondItsLimit_With429AndRetryAfter` |
-| A dependency out of reach answers 503 with its detail and how long to wait, and the API description declares it on every route | `DependencyDownTests.RequestThatNeedsADependencyOutOfReach_Answers503_WithADetail_AndHowLongToWait`, `ApiContractTests.Document_MatchesTheCommittedSnapshot` |
+| A dependency out of reach answers 503 with its detail and how long to wait, and the API description declares it on every route | `StoreDownTests.RequestThatNeedsADependencyOutOfReach_Answers503_WithADetail_AndHowLongToWait`, `ApiContractTests.Document_MatchesTheCommittedSnapshot` |
 | The OpenAPI document is reviewed as a snapshot, limits included | `ApiContractTests.Document_MatchesTheCommittedSnapshot`, `OpenApiTests.Document_ShowsTheLimitsThatCreateEnforces_AndTypedIdsAsUuids` |
 | A closed list of values is published as text and never holds null | `ApiContractTests.Document_ShowsAClosedListOfValues_AsTextThatIsNeverNull` |
 | A reference is never flattened into an id and a name | `OpenApiTests.Lint_RejectsSiblingIdAndName_WhereverTheyAreNested`, `OpenApiTests.Document_NeverFlattensAReferenceIntoSiblingIdAndName` |
@@ -386,7 +397,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | Every options class has a validator, and a host names the setting it misses | `HostTests.EveryOptionsClass_HasAValidator`, `HostRoleTests.Api_WithoutARequiredSetting_RefusesToStart_AndNamesIt` |
 | Every module that links to the console reads one address, and no host starts with one the mails could not use | `ConsoleOptionsTests` |
 | OpenFeature, HybridCache and FusionCache stay in their adapters | `AdapterTests.Library_IsReferencedOnlyByItsAdapter` |
-| Each capability works in a module | `CacheTests`, `FeatureFlagTests`, `BlobTests`, `NotificationTests`, `LocaleTests` |
+| Each capability works in a module | `CacheTests`, `FeatureFlagTests`, `PhotoTests`, `NotificationTests`, `LocaleTests` |
 
 ## Changes and releases
 

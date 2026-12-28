@@ -9,6 +9,13 @@ namespace Frappe.Platform.Messaging.Nats.Internal;
 /// </summary>
 internal sealed class Topology(NatsSession nats, MessageCatalog catalog, IOptions<MessagingOptions> options)
 {
+    /// <summary>
+    /// How many messages of a consumer may be on their way, in every host together. The ones that wait to be tried again count
+    /// too, for up to ten minutes: with few, some that fail would hold up everybody else's. Each host handles as many as it has
+    /// room for, whatever this says.
+    /// </summary>
+    private const int MostUnsettled = 10_000;
+
     private readonly Lock _gate = new();
     private Task? _declared;
 
@@ -103,7 +110,7 @@ internal sealed class Topology(NatsSession nats, MessageCatalog catalog, IOption
                     AckPolicy = ConsumerConfigAckPolicy.Explicit,
                     AckWait = settings.AckWait,
                     MaxDeliver = settings.MaxDeliver,
-                    MaxAckPending = settings.Concurrency,
+                    MaxAckPending = MostUnsettled,
                 },
                 cancellationToken
             );

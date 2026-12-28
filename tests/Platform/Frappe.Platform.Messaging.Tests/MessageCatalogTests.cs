@@ -1,4 +1,5 @@
 using Frappe.Platform.Application.Abstractions.Authorization;
+using Frappe.Platform.Primitives;
 using Frappe.Platform.Triggers;
 
 namespace Frappe.Platform.Messaging.Tests;
@@ -33,6 +34,27 @@ public sealed class MessageCatalogTests
         await Assert.That(subscriber.Trigger.Policy).IsTypeOf<SystemAttribute>();
         await Assert.That(subscriber.LatestStateOnly).IsTrue();
         await Assert.That(subscriber.Message.Module).IsEqualTo("gadgets");
+    }
+
+    [Test]
+    public async Task Subscriber_SaysHowManyItHandlesAtOnce()
+    {
+        var heavy = Catalog(("gauges", typeof(HeavySubscriber))).Subscribers.Single();
+        var light = Catalog(("gauges", typeof(GadgetBuiltSubscriber))).Subscribers.Single();
+
+        await Assert.That(heavy.AtOnce).IsEqualTo(4);
+        await Assert.That(light.AtOnce).IsNull();
+    }
+
+    /// <summary>It would handle nothing, and nobody would know.</summary>
+    [Test]
+    public async Task SubscriberThatHandlesNoneAtOnce_IsRejected()
+    {
+        var failure = await Assert
+            .That(() => Catalog(("gauges", typeof(StoppedSubscriber))))
+            .Throws<InvalidOperationException>();
+
+        await Assert.That(failure!.Message).Contains(nameof(StoppedSubscriber));
     }
 
     [Test]
@@ -119,6 +141,20 @@ public sealed class MessageCatalogTests
     }
 
     private static MessageCatalog Catalog(params (string Name, Type Type)[] types) => new(types);
+
+    [AtOnce(4)]
+    private sealed class HeavySubscriber : ISubscriber<GadgetBuiltV1>
+    {
+        public ValueTask<Result> Handle(IncomingMessage<GadgetBuiltV1> incoming, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Result.Success);
+    }
+
+    [AtOnce(0)]
+    private sealed class StoppedSubscriber : ISubscriber<GadgetBuiltV1>
+    {
+        public ValueTask<Result> Handle(IncomingMessage<GadgetBuiltV1> incoming, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Result.Success);
+    }
 
     private sealed class OneSubscriber(SubscriberDescriptor subscriber) : ISubscriberSource
     {

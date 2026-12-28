@@ -18,6 +18,9 @@ public sealed record JobDescriptor
 
     public required bool IsPerTenant { get; init; }
 
+    /// <summary>Whether it visits the tenants that do not work too.</summary>
+    public bool IncludesClosed { get; init; }
+
     /// <summary>How the trigger pipeline sees one run.</summary>
     public required TriggerDescriptor Trigger { get; init; }
 }

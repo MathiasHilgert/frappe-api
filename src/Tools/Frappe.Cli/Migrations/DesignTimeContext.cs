@@ -32,12 +32,10 @@ internal static class DesignTimeContext
 
     private static async Task BuildAsync(string project, CancellationToken cancellationToken)
     {
-        // The build's own output goes to the error stream: the command's result may be piped into a file.
-        var start = new ProcessStartInfo("dotnet", ["build", project, "--nologo", "-v", "quiet"])
-        {
-            UseShellExecute = false,
-            RedirectStandardOutput = true,
-        };
+        // The build's own output goes to the error stream: the command's result may be piped into a file. The packages of a
+        // module are left beside it: a type that holds one of theirs is loaded only when they are found.
+        string[] arguments = ["build", project, "--nologo", "-v", "quiet", "-p:CopyLocalLockFileAssemblies=true"];
+        ProcessStartInfo start = new("dotnet", arguments) { UseShellExecute = false, RedirectStandardOutput = true };
         using var build = Process.Start(start)!;
         var output = await build.StandardOutput.ReadToEndAsync(cancellationToken);
         await build.WaitForExitAsync(cancellationToken);

@@ -28,4 +28,7 @@ public sealed record SubscriberDescriptor
     public IReadOnlySet<string> FinalCodes { get; init; } = new HashSet<string>(StringComparer.Ordinal);
 
     public required bool LatestStateOnly { get; init; }
+
+    /// <summary>How many a host handles at once, when the subscriber says less than the rest.</summary>
+    public int? AtOnce { get; init; }
 }

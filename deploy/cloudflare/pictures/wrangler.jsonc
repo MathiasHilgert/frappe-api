@@ -1,0 +1,12 @@
+{
+  // The Worker that prepares the pictures of Media. See docs/guides/pictures.md.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "frappe-pictures",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "images": { "binding": "IMAGES" },
+  "observability": { "enabled": true },
+  // The only place it reads from and writes to: `https://<account>.r2.cloudflarestorage.com`. Given when it is deployed.
+  "vars": { "STORE": "" }
+  // SECRET is not written here: `wrangler secret put SECRET`.
+}

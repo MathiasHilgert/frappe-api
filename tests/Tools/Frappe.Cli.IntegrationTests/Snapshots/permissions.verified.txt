@@ -12,6 +12,7 @@ businesses.owner.view
 businesses.owner_invitation.view
 businesses.ownership_transfer.answer
 businesses.ownership_transfer.offer
+media.picture.upload
 widgets.calibration.revert
 widgets.widget.archive
 widgets.widget.assemble

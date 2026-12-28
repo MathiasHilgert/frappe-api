@@ -17,18 +17,12 @@ internal static class WidgetErrors
     public const string CalibrationRunningCode = "widgets.widget.calibration_running";
     public const string CalibrationNotRunningCode = "widgets.widget.calibration_not_running";
 
-    public const string PhotoUploadsOffCode = "widgets.photo.uploads_off";
-    public const string PhotoNotUploadedCode = "widgets.photo.not_uploaded";
+    public const string PhotosOffCode = "widgets.photo.off";
     public const string PhotoNotFoundCode = "widgets.photo.not_found";
 
-    public static readonly Error PhotoUploadsOff = Error.BusinessRule(
-        PhotoUploadsOffCode,
-        "Photo uploads are not available to this business."
-    );
-
-    public static readonly Error PhotoNotUploaded = Error.Conflict(
-        PhotoNotUploadedCode,
-        "The photo has not been uploaded yet."
+    public static readonly Error PhotosOff = Error.BusinessRule(
+        PhotosOffCode,
+        "Photos are not available to this business."
     );
 
     public static readonly Error LanguageNobodyReads = Error.Validation([

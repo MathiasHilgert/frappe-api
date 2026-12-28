@@ -105,7 +105,7 @@ public sealed class WidgetTests
         [
             widget.ChangePartQuantity(widget.Parts[0].Id, Quantity.Create(9).Value).Error,
             widget.AssignContact(Contact).Error,
-            widget.AttachPhoto(PhotoId.New()).Error,
+            widget.ChoosePhoto(PhotoId.New()).Error,
             widget.Describe(Description).Error,
             widget.WriteTranslation(Spanish, Text("Mueve una cadena")).Error,
             widget.DeleteTranslation(Spanish).Error,
@@ -122,13 +122,11 @@ public sealed class WidgetTests
     public async Task AnActiveWidget_KeepsWhatItIsGiven()
     {
         var widget = new WidgetBuilder().Build();
-        var photo = PhotoId.New();
 
-        Result[] results = [widget.AssignContact(Contact), widget.AttachPhoto(photo), widget.Describe(Description)];
+        Result[] results = [widget.AssignContact(Contact), widget.Describe(Description)];
 
         await Assert.That(results.All(result => result.IsSuccess)).IsTrue();
         await Assert.That(widget.Contact).IsEqualTo(Contact);
-        await Assert.That(widget.Photo).IsEqualTo(photo);
         await Assert.That(widget.Description).IsEqualTo(Description);
     }
 

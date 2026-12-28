@@ -177,6 +177,7 @@ public sealed class ModuleAlertTests
                 "identity:FrappeIdentityCodesUnused",
                 "identity:FrappeIdentityLeakCheckDown",
                 "identity:FrappeIdentitySignInFailuresRise",
+                "media:FrappeMediaPicturesFailing",
                 "translations:FrappeTranslationsBalanceLow",
                 "translations:FrappeTranslationsSpendUnusual",
                 "translations:FrappeTranslationsStuck",

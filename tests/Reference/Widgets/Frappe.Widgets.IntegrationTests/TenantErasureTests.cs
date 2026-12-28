@@ -11,6 +11,9 @@ public sealed class TenantErasureTests(RetentionApp app)
 {
     private const string Job = "platform.empty_erased_tenants";
 
+    /// <summary>The files of the pictures are in no table, and Media deletes them.</summary>
+    private const string FilesJob = "media.erase_files";
+
     [Test]
     public async Task ErasedTenant_LeavesEveryTableThatCarriesIt_AndNobodyElseDoes()
     {
@@ -41,12 +44,14 @@ public sealed class TenantErasureTests(RetentionApp app)
         var tenant = await NewTenantWithDataAsync();
         await EraseAsync(tenant);
         await RunAsync(JobOutcome.Completed);
+        await RunAsync(JobOutcome.Completed, FilesJob);
         await AddDataAsync(tenant);
 
         await RunAsync(JobOutcome.Completed);
         var late = await TablesWithAsync(tenant);
         await AskedDaysAgoAsync(tenant, 3);
         await RunAsync(JobOutcome.Completed);
+        await RunAsync(JobOutcome.Completed, FilesJob);
 
         await Assert.That(late).IsNotEmpty();
         await Assert.That(await TablesWithAsync(tenant)).IsEmpty();
@@ -106,9 +111,9 @@ public sealed class TenantErasureTests(RetentionApp app)
             .Throws<InvalidOperationException>();
     }
 
-    private async Task RunAsync(JobOutcome expected) =>
+    private async Task RunAsync(JobOutcome expected, string job = Job) =>
         await Assert
-            .That(await app.Launcher.RunAsync(Job, TimeProvider.System.GetUtcNow(), CancellationToken.None))
+            .That(await app.Launcher.RunAsync(job, TimeProvider.System.GetUtcNow(), CancellationToken.None))
             .IsEqualTo(expected);
 
     private async Task EraseAsync(TenantId tenant)

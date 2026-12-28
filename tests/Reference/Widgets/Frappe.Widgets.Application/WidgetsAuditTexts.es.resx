@@ -30,11 +30,11 @@
   <data name="action.assemble_widget" xml:space="preserve">
     <value>Armar un widget</value>
   </data>
-  <data name="action.attach_photo" xml:space="preserve">
-    <value>Adjuntar una foto a un widget</value>
-  </data>
   <data name="action.cancel_calibration" xml:space="preserve">
     <value>Cancelar una calibración</value>
+  </data>
+  <data name="action.choose_photo" xml:space="preserve">
+    <value>Elegir la foto de un widget</value>
   </data>
   <data name="action.complete_calibration" xml:space="preserve">
     <value>Completar una calibración</value>
@@ -96,6 +96,9 @@
   <data name="action.record_revert" xml:space="preserve">
     <value>Registrar que se revirtió una calibración</value>
   </data>
+  <data name="action.refuse_photo" xml:space="preserve">
+    <value>Dejar de lado una foto que no se pudo preparar</value>
+  </data>
   <data name="action.replace_widget" xml:space="preserve">
     <value>Reemplazar un widget</value>
   </data>
@@ -108,9 +111,6 @@
   <data name="action.request_inspection" xml:space="preserve">
     <value>Pedir una inspección</value>
   </data>
-  <data name="action.request_photo_upload" xml:space="preserve">
-    <value>Pedir subir una foto</value>
-  </data>
   <data name="action.request_revert" xml:space="preserve">
     <value>Pedir revertir una calibración</value>
   </data>
@@ -119,6 +119,9 @@
   </data>
   <data name="action.run_calibration" xml:space="preserve">
     <value>Hacer una calibración</value>
+  </data>
+  <data name="action.show_photo" xml:space="preserve">
+    <value>Mostrar la foto de un widget cuando está lista</value>
   </data>
   <data name="action.start_calibration" xml:space="preserve">
     <value>Empezar una calibración</value>
@@ -165,6 +168,9 @@
   <data name="field.widget.name" xml:space="preserve">
     <value>Nombre</value>
   </data>
+  <data name="field.widget.next_photo" xml:space="preserve">
+    <value>Foto en preparación</value>
+  </data>
   <data name="field.widget.parts.id" xml:space="preserve">
     <value>Número de una pieza</value>
   </data>
@@ -176,6 +182,15 @@
   </data>
   <data name="field.widget.photo" xml:space="preserve">
     <value>Foto</value>
+  </data>
+  <data name="field.widget.photo_large_url" xml:space="preserve">
+    <value>Foto grande</value>
+  </data>
+  <data name="field.widget.photo_revision" xml:space="preserve">
+    <value>Fotos elegidas</value>
+  </data>
+  <data name="field.widget.photo_small_url" xml:space="preserve">
+    <value>Foto chica</value>
   </data>
   <data name="field.widget.status" xml:space="preserve">
     <value>Estado</value>

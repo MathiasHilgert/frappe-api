@@ -10,7 +10,7 @@ public sealed class TranslatorServer
     private readonly ConcurrentQueue<(string To, string Text)> _calls = new();
     private readonly ConcurrentDictionary<string, string> _contexts = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, byte> _down = new(StringComparer.Ordinal);
-    private readonly ConcurrentDictionary<string, Func<Task>> _meanwhile = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, Lazy<Task>> _meanwhile = new(StringComparer.Ordinal);
 
     /// <summary>The languages it was asked a text in, in the words of the provider.</summary>
     public IReadOnlyList<string> AskedOf(string text) =>
@@ -29,8 +29,11 @@ public sealed class TranslatorServer
 
     public void Up(string to, string text) => _down.TryRemove($"{to}: {text}", out _);
 
-    /// <summary>Does something while this text is being translated, once.</summary>
-    public void Meanwhile(string text, Func<Task> work) => _meanwhile[text] = work;
+    /// <summary>
+    /// Does something while this text is being translated, once. No language of it is answered until that ends: they are
+    /// asked at the same time, and each is kept as soon as it is there.
+    /// </summary>
+    public void Meanwhile(string text, Func<Task> work) => _meanwhile[text] = new(work);
 
     /// <summary>The wire between a client and this. The client factory owns it.</summary>
     public HttpMessageHandler Connect() => new Wire(this);
@@ -45,8 +48,8 @@ public sealed class TranslatorServer
         var text = asked.GetProperty("text")[0].GetString()!;
         _calls.Enqueue((to, text));
         _contexts[text] = asked.TryGetProperty("context", out var context) ? context.GetString()! : string.Empty;
-        if (_meanwhile.TryRemove(text, out var work))
-            await work();
+        if (_meanwhile.TryGetValue(text, out var work))
+            await work.Value;
 
         var translated = $"{to}: {text}";
         return _down.ContainsKey(translated)

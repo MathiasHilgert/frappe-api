@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Platform\Frappe.Platform.Domain\Frappe.Platform.Domain.csproj" />
+    <ProjectReference Include="..\..\..\Platform\Frappe.Platform.Primitives\Frappe.Platform.Primitives.csproj" />
+  </ItemGroup>
+</Project>

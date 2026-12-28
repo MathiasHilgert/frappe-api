@@ -37,11 +37,19 @@ x-host-environment: &host-environment
   Translations__DeepL__ApiKey: ${Translations__DeepL__ApiKey:-}
   Cache__ConnectionString: valkey:6379,password=${VALKEY_PASSWORD:?run `just up` to create deploy/.env}
   Blobs__Endpoint: http://seaweedfs:8333/
-  # Signed addresses are opened outside the network of the containers, so they name the port published below.
-  Blobs__PublicEndpoint: http://localhost:8333/
   Blobs__Bucket: frappe
   Blobs__AccessKey: ${Blobs__AccessKey:?run `just up` to create deploy/.env}
   Blobs__SecretKey: ${Blobs__SecretKey:?run `just up` to create deploy/.env}
+  Media__Store__Endpoint: http://seaweedfs:8333/
+  # Whoever uploads or looks is outside the network of the containers, so these name the port published below.
+  Media__Store__PublicEndpoint: http://localhost:8333/
+  Media__Store__PublicAddress: http://localhost:8333/frappe-public/
+  Media__Store__PrivateBucket: frappe
+  Media__Store__PublicBucket: frappe-public
+  Media__Store__AccessKey: ${Media__Store__AccessKey:?run `just up` to create deploy/.env}
+  Media__Store__SecretKey: ${Media__Store__SecretKey:?run `just up` to create deploy/.env}
+  Media__Worker__BaseAddress: http://pictures:8787/
+  Media__Worker__Secret: ${Media__Worker__Secret:?run `just up` to create deploy/.env}
   OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4317
 
 services:
@@ -97,7 +105,7 @@ services:
     environment:
       AWS_ACCESS_KEY_ID: ${Blobs__AccessKey:?run `just up` to create deploy/.env}
       AWS_SECRET_ACCESS_KEY: ${Blobs__SecretKey:?run `just up` to create deploy/.env}
-      S3_BUCKET: frappe
+      S3_BUCKET: frappe,frappe-public
     volumes:
       - blob-data:/data
     ports: ["127.0.0.1:8333:8333"]
@@ -106,6 +114,32 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+
+  public-bucket:
+    # Anybody reads what is in the bucket of the pictures that are seen, one by one. It ends once that is said.
+    image: chrislusf/seaweedfs:4.58
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - echo 's3.anonymous.set -bucket frappe-public -access Read' | weed shell -master seaweedfs:9333 -filer seaweedfs:8888
+    restart: "no"
+    depends_on:
+      seaweedfs: { condition: service_healthy }
+
+  pictures:
+    # The Worker of Cloudflare that prepares the pictures, in its simulator. A development tool: production deploys it there.
+    build: ./cloudflare/pictures
+    environment:
+      SECRET: ${Media__Worker__Secret:?run `just up` to create deploy/.env}
+      # The only store it reads from and writes to.
+      STORE: http://seaweedfs:8333
+    ports: ["127.0.0.1:8787:8787"]
+    healthcheck:
+      test: ["CMD", "node", "--eval", "fetch('http://127.0.0.1:8787/').then(() => process.exit(0), () => process.exit(1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    depends_on:
+      public-bucket: { condition: service_completed_successfully }
 
   mailpit:
     # Every email sent locally ends up here and nowhere else: http://localhost:8025.

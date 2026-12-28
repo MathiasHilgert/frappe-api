@@ -46,11 +46,21 @@ x-host-environment: &host-environment
   Translations__DeepL__ApiKey: ${Translations__DeepL__ApiKey:-}
   Cache__ConnectionString: valkey:6379,password=${VALKEY_PASSWORD:?set it from the secret store}
   Blobs__Endpoint: http://seaweedfs:8333/
-  # Signed addresses are opened by browsers, so this is the public address in front of the blob store.
-  Blobs__PublicEndpoint: ${BLOBS_PUBLIC_ENDPOINT:?set it from the secret store}
   Blobs__Bucket: frappe
   Blobs__AccessKey: ${Blobs__AccessKey:?set it from the secret store}
   Blobs__SecretKey: ${Blobs__SecretKey:?set it from the secret store}
+  # The pictures have a store of their own, with keys that open nothing else: docs/guides/pictures.md.
+  Media__Store__Endpoint: ${MEDIA_STORE_ENDPOINT:?set it from the secret store}
+  # The address browsers upload to, and the one in front of the public bucket, which is written in mails.
+  Media__Store__PublicEndpoint: ${MEDIA_STORE_ENDPOINT:?set it from the secret store}
+  Media__Store__PublicAddress: ${MEDIA_PUBLIC_ADDRESS:?set it from the secret store}
+  Media__Store__Region: ${MEDIA_STORE_REGION:-auto}
+  Media__Store__PrivateBucket: ${MEDIA_PRIVATE_BUCKET:?set it from the secret store}
+  Media__Store__PublicBucket: ${MEDIA_PUBLIC_BUCKET:?set it from the secret store}
+  Media__Store__AccessKey: ${Media__Store__AccessKey:?set it from the secret store}
+  Media__Store__SecretKey: ${Media__Store__SecretKey:?set it from the secret store}
+  Media__Worker__BaseAddress: ${MEDIA_WORKER_ADDRESS:?set it from the secret store}
+  Media__Worker__Secret: ${Media__Worker__Secret:?set it from the secret store}
   OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:?set it from the secret store}
 
 services:

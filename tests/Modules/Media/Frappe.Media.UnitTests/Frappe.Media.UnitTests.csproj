@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Platform\Frappe.Platform.Testing\Frappe.Platform.Testing.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Media\Frappe.Media.Application\Frappe.Media.Application.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Media\Frappe.Media.Contracts\Frappe.Media.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Media\Frappe.Media.Domain\Frappe.Media.Domain.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Media\Frappe.Media.Infrastructure\Frappe.Media.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Media\Frappe.Media.Presentation\Frappe.Media.Presentation.csproj" />
+  </ItemGroup>
+</Project>

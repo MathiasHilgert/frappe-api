@@ -48,7 +48,9 @@ public sealed class ReadinessTests(HostsApp app)
 
     /// <summary>Everything the Api depends on is up but the dependency under test.</summary>
     private static bool IsReal(string setting) =>
-        setting is Database || setting.StartsWith("Blobs:", StringComparison.Ordinal);
+        setting is Database
+        || setting.StartsWith("Blobs:", StringComparison.Ordinal)
+        || setting.StartsWith("Media:Store:", StringComparison.Ordinal);
 
     private static string? Dependency(JsonDocument body, string name) =>
         body.RootElement.GetProperty("dependencies").GetProperty(name).GetString();
