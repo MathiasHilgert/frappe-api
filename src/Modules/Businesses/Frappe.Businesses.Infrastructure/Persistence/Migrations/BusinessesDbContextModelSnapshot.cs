@@ -16,7 +16,7 @@ partial class BusinessesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228055734_OwnershipTransferExpiry";
+    public override string LastMigrationId => "20261228063923_ClosingClock";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -45,6 +45,10 @@ partial class BusinessesDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("ClosesOn")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("closes_on");
+
+                b.Property<DateTimeOffset?>("ClosingRemindedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("closing_reminded_at");
 
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone")
@@ -91,6 +95,11 @@ partial class BusinessesDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id")
                     .HasName("pk_businesses");
+
+                b.HasIndex("ClosesOn")
+                    .HasDatabaseName("ix_businesses_closes_on")
+                    .HasFilter("closes_on IS NOT NULL AND archived_at IS NULL AND erased_at IS NULL")
+                    .HasAnnotation("Npgsql:CreatedConcurrently", true);
 
                 b.HasIndex("PrimaryOwnerId")
                     .HasDatabaseName("ix_businesses_primary_owner_id")

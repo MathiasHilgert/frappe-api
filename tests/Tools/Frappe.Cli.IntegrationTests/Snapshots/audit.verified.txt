@@ -22,6 +22,7 @@ audit.verification: shown to nobody in a tenant: it belongs to none
 businesses.business archived_at: kept
 businesses.business closed_at: kept
 businesses.business closes_on: kept
+businesses.business closing_reminded_at: kept
 businesses.business erased_at: kept
 businesses.business invitations.email: personal
 businesses.business invitations.ended_at: kept

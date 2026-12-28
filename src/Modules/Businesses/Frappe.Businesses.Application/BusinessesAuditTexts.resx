@@ -180,6 +180,12 @@
   <data name="resource.profile" xml:space="preserve">
     <value>Profile of the business</value>
   </data>
+  <data name="action.close_business" xml:space="preserve">
+    <value>Close the business</value>
+  </data>
+  <data name="action.reopen_business" xml:space="preserve">
+    <value>Open the business again</value>
+  </data>
   <data name="action.offer_ownership_transfer" xml:space="preserve">
     <value>Offer the business to another owner</value>
   </data>
@@ -191,6 +197,9 @@
   </data>
   <data name="action.decline_ownership_transfer" xml:space="preserve">
     <value>Decline to be the primary owner</value>
+  </data>
+  <data name="field.business.closing_reminded_at" xml:space="preserve">
+    <value>When its owners were reminded that it closes for good</value>
   </data>
   <data name="field.business.transfer_offered_to" xml:space="preserve">
     <value>Offered to</value>

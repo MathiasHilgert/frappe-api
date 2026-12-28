@@ -14,7 +14,7 @@ internal static class OwnerErrors
 
     public static readonly Error NotPrimary = Error.Forbidden(
         NotPrimaryCode,
-        "Only the primary owner decides who else owns the business."
+        "Only the primary owner of the business may do this."
     );
 
     public static readonly Error IsPrimary = Error.Conflict(

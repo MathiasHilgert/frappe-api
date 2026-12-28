@@ -83,6 +83,17 @@ internal static class OwnerSteps
     public static Uri TransferAt(Guid business, string answer = "") =>
         BusinessSteps.At($"v1/businesses/{business}/ownership-transfer{answer}");
 
+    /// <summary>The primary owner closes the business.</summary>
+    public static async Task<HttpResponseMessage> CloseAsync(this HttpClient client, Guid business)
+    {
+        using HttpRequestMessage request = new(HttpMethod.Post, BusinessSteps.At($"v1/businesses/{business}/closure"));
+        request.Headers.Add(IdempotencyMetadata.Header, Guid.CreateVersion7().ToString("D"));
+        return await client.SendAsync(request);
+    }
+
+    public static Task<HttpResponseMessage> ReopenAsync(this HttpClient client, Guid business) =>
+        client.PostAsync(BusinessSteps.At($"v1/businesses/{business}/reopening"), content: null);
+
     /// <summary>
     /// What the clock does every ten minutes. It runs once at a time, and the one of another test may have looked before
     /// this one asked: it waits for its turn.

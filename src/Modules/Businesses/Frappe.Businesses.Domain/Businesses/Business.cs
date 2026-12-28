@@ -43,6 +43,9 @@ internal sealed class Business : AggregateRoot<BusinessId>
 
     public DateTimeOffset? ClosesOn { get; private set; }
 
+    /// <summary>When its owners were told that the days to open it again are ending. Each closure has its own.</summary>
+    public DateTimeOffset? ClosingRemindedAt { get; private set; }
+
     public DateTimeOffset? SuspendedAt { get; private set; }
 
     public DateTimeOffset? ArchivedAt { get; private set; }
@@ -235,7 +238,7 @@ internal sealed class Business : AggregateRoot<BusinessId>
         var previous = PrimaryOwnerId!.Value;
         PrimaryOwnerId = person;
         Keep(offer: null);
-        CancelInvitations(now);
+        CancelWhatWaits(now);
         Raise(new OwnershipTransferred(Id, previous, person, now));
         return new OwnershipTransfer(OwnershipTransferId.New(), Id, previous, person, now);
     }
@@ -250,9 +253,68 @@ internal sealed class Business : AggregateRoot<BusinessId>
         return Result.Success;
     }
 
-    /// <summary>Ends what is over, and forgets what ended a day ago. Once more changes nothing.</summary>
+    /// <summary>
+    /// Closes the business. From now on its owners only look, and for thirty days it may be opened again. One that is
+    /// suspended may be closed too: its days run all the same.
+    /// </summary>
+    public Result<DateTimeOffset> Close(PersonId by, DateTimeOffset now)
+    {
+        if (PrimaryOwnerId != by)
+            return OwnerErrors.NotPrimary;
+
+        if (Life.State is not (BusinessState.Open or BusinessState.Suspended) || ClosedAt is not null)
+            return BusinessErrors.AlreadyClosed;
+
+        var closesOn = now + BusinessLife.OpensAgainFor;
+        (ClosedAt, ClosesOn, ClosingRemindedAt) = (now, closesOn, null);
+        CancelWhatWaits(now);
+        Raise(new BusinessClosed(Id, by, now, closesOn));
+        return closesOn;
+    }
+
+    /// <summary>Opens it again, as it was. What waited for an answer was cancelled and does not come back.</summary>
+    public Result Reopen(PersonId by, DateTimeOffset now)
+    {
+        if (PrimaryOwnerId != by)
+            return OwnerErrors.NotPrimary;
+
+        if (!Life.IsClosing)
+            return BusinessErrors.NotClosed;
+
+        if (SuspendedAt is not null)
+            return BusinessErrors.Suspended;
+
+        (ClosedAt, ClosesOn, ClosingRemindedAt) = (null, null, null);
+        Raise(new BusinessReopened(Id, by, now));
+        return Result.Success;
+    }
+
+    /// <summary>
+    /// Says, once for each closure, that the days to open it again are ending. It says nothing when there are none left.
+    /// </summary>
+    /// <returns>Whether its owners have to be told.</returns>
+    public bool RemindOfClosing(DateTimeOffset now)
+    {
+        if (ClosingRemindedAt is not null || !Life.IsInLastWeek(now))
+            return false;
+
+        ClosingRemindedAt = now;
+        Raise(new ClosingSoon(Id, ClosesOn!.Value, now));
+        return true;
+    }
+
+    /// <summary>
+    /// Ends what is over, and forgets what ended a day ago. Once more changes nothing. A closure is over when the clock says
+    /// so and not before: until then nothing was lost, and it may still be opened again.
+    /// </summary>
     public void Settle(DateTimeOffset now)
     {
+        if (Life.IsClosing && ClosesOn <= now)
+        {
+            ArchivedAt = now;
+            Raise(new BusinessArchived(Id, now));
+        }
+
         EndWhatIsOver(now);
         _invitations.RemoveAll(one => one.EndedAt is { } ended && ended + OwnerInvitation.Kept <= now);
     }
@@ -312,9 +374,13 @@ internal sealed class Business : AggregateRoot<BusinessId>
     private void Keep(OwnershipTransferOffer? offer) =>
         (TransferOfferedTo, TransferOfferExpiresAt) = (offer?.PersonId, offer?.ExpiresAt);
 
-    private void CancelInvitations(DateTimeOffset now)
+    /// <summary>The offer of the business and the invitations. Nobody has to answer them any more.</summary>
+    private void CancelWhatWaits(DateTimeOffset now)
     {
         EndWhatIsOver(now);
+        if (TransferOffer is { } offer)
+            Withdraw(offer.PersonId, now);
+
         foreach (var invitation in _invitations.Where(one => one.EndedAt is null))
         {
             invitation.End(now);

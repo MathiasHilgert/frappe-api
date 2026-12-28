@@ -16,7 +16,7 @@ internal sealed class BusinessPresenter(IPermissionCatalog catalog, ICurrentLoca
         Present(
             stored.Life,
             stored.Role,
-            PermissionsOf(stored.Role, stored.IsOfferedToThem, stored.Life.State),
+            PermissionsOf(stored.Role, stored.IsOfferedToThem, stored.Life),
             stored.TransferOffer,
             stored.Profile,
             stored.Profile.Version,
@@ -28,7 +28,7 @@ internal sealed class BusinessPresenter(IPermissionCatalog catalog, ICurrentLoca
         Present(
             business.Life,
             OwnerRole.PrimaryOwner,
-            PermissionsOf(OwnerRole.PrimaryOwner, isOffered: false, business.Life.State),
+            PermissionsOf(OwnerRole.PrimaryOwner, isOffered: false, business.Life),
             offer: null,
             profile,
             FirstVersion,
@@ -49,18 +49,14 @@ internal sealed class BusinessPresenter(IPermissionCatalog catalog, ICurrentLoca
 
     /// <summary>
     /// What an owner may do: everything but what is of the primary one, and only look and leave while the business is closing
-    /// or suspended. Whoever it is offered to may answer.
+    /// or suspended. Whoever it is offered to may answer, and the primary one closes it and opens it again.
     /// </summary>
-    private IReadOnlyList<string> PermissionsOf(OwnerRole role, bool isOffered, BusinessState state) =>
+    private IReadOnlyList<string> PermissionsOf(OwnerRole role, bool isOffered, BusinessLife life) =>
         [
             .. catalog
                 .Permissions.Where(permission =>
                     BusinessPermissions.AreFor(role, isOffered, permission.Name)
-                    && (
-                        state is BusinessState.Open
-                        || permission.IsToLook
-                        || BusinessPermissions.AreAlwaysGood(permission.Name)
-                    )
+                    && BusinessPermissions.AreGoodIn(life, permission.Name, permission.IsToLook)
                 )
                 .Select(permission => permission.Name)
                 .Order(StringComparer.Ordinal),

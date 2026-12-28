@@ -96,6 +96,51 @@
       ]
     }
   },
+  "frappe.businesses.business.archived.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "businessId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "archivedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "businessId",
+        "archivedAt"
+      ]
+    }
+  },
+  "frappe.businesses.business.closed.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "businessId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "closedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "closesOn": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "businessId",
+        "closedAt",
+        "closesOn"
+      ]
+    }
+  },
   "frappe.businesses.business.created.v1": {
     "kind": "event",
     "schema": {
@@ -168,6 +213,26 @@
       "required": [
         "businessId",
         "changedAt"
+      ]
+    }
+  },
+  "frappe.businesses.business.reopened.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "businessId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "reopenedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "businessId",
+        "reopenedAt"
       ]
     }
   },

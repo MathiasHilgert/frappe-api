@@ -181,6 +181,9 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | A name that looks like an address on the web is never a link in a mail | `UnlinkedTests`, `InvitationTests.NameThatLooksLikeALink_IsOnlyTextInTheMail` |
 | Whoever stops being an owner is out with their next request, and nobody is kept in by a business that is closing or suspended | `OwnersTests` |
 | A business passes only to one of its owners, who accepts in seven days with their password; whoever hands it over stays, and there is always one primary owner, whatever happens at once | `OwnershipTransferTests`, `OwnershipTransferTests.AcceptedAndRemovedAtOnce_ThereIsOnePrimaryOwner_AndTheyAreAnOwner` |
+| A business that was closed is only looked at and may be opened again for thirty days, its owners are reminded once a week before, and the clock archives it | `ClosingTests`, `SettleBusinessTests.ClosedBusiness_IsRemindedOnce_AndThenArchived` |
+| Whatever is accepted while a business is closed, nobody comes in after it was | `ClosingTests.ClosedAndAcceptedAtOnce_NobodyIsLeftHalfWay` |
+| A business is offered to one person, and closed, five times a day at most, because each one is a mail | `OwnershipTransferTests.SixthOfferOfTheDay_ToTheSamePerson_WaitsForTomorrow`, `ClosingTests.SixthClosureOfTheDay_WaitsForTomorrow` |
 | An invitation that expired or was refused is ended by the clock inside of its business and on record | `SettleBusinessTests` |
 
 ## Messaging, sagas, external effects and jobs

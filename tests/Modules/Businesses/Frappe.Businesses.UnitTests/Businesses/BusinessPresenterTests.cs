@@ -11,17 +11,24 @@ public sealed class BusinessPresenterTests
     private const string OfOwnerToLook = "businesses.business.view,businesses.owner.leave,menus.menu.view";
 
     private const string OfPrimary =
-        "businesses.business.view,businesses.owner.invite,businesses.owner_invitation.view,businesses.ownership_transfer.offer,menus.menu.edit,menus.menu.view";
+        "businesses.business.close,businesses.business.view,businesses.owner.invite,businesses.owner_invitation.view,businesses.ownership_transfer.offer,menus.menu.edit,menus.menu.view";
 
     private const string OfPrimaryToLook = "businesses.business.view,businesses.owner_invitation.view,menus.menu.view";
+
+    private const string OfPrimaryWhoMayReopen =
+        "businesses.business.reopen,businesses.business.view,businesses.owner_invitation.view,menus.menu.view";
+
+    private const string OfPrimaryWhoMayClose =
+        "businesses.business.close,businesses.business.view,businesses.owner_invitation.view,menus.menu.view";
 
     [Test]
     [Arguments(false, false, false, OfOwner)]
     [Arguments(false, true, false, OfOwnerToLook)]
     [Arguments(false, false, true, OfOwnerToLook)]
     [Arguments(true, false, false, OfPrimary)]
-    [Arguments(true, true, false, OfPrimaryToLook)]
-    [Arguments(true, false, true, OfPrimaryToLook)]
+    [Arguments(true, true, false, OfPrimaryWhoMayReopen)]
+    [Arguments(true, false, true, OfPrimaryWhoMayClose)]
+    [Arguments(true, true, true, OfPrimaryToLook)]
     public async Task Owner_IsToldWhatTheyMayDo_InTheStateItIsIn(
         bool isPrimary,
         bool isClosing,

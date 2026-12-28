@@ -4,6 +4,7 @@ using Frappe.Businesses.Application.Mails;
 using Frappe.Businesses.Application.Ports;
 using Frappe.Businesses.Application.Profiles;
 using Frappe.Businesses.Application.Types;
+using Frappe.Businesses.Infrastructure.Closing;
 using Frappe.Businesses.Infrastructure.Invitations;
 using Frappe.Businesses.Infrastructure.Persistence;
 using Frappe.Businesses.Infrastructure.Persistence.Businesses;
@@ -49,6 +50,7 @@ public sealed class BusinessesModule : IModule
         module.Services.TryAddSingleton<IConsoleLinks, ConsoleLinks>();
         module.Services.TryAddScoped<IInvitationAllowance, InvitationAllowance>();
         module.Services.TryAddScoped<IOfferAllowance, OfferAllowance>();
+        module.Services.TryAddScoped<IClosureAllowance, ClosureAllowance>();
         module.Services.TryAddSingleton<IInvitationLinks, KeyedInvitationLinks>();
         module.Services.TryAddScoped<BusinessTypeCatalogue>();
         module.Services.TryAddScoped<BusinessPresenter>();

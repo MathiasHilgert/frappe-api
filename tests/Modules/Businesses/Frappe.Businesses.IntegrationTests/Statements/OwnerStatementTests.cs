@@ -115,6 +115,25 @@ public sealed class OwnerStatementTests(CrowdedApp app)
     }
 
     [Test]
+    public async Task ClosingAndReopening_HoldTheBusiness_AndSaveOnce()
+    {
+        var (juana, business) = await NewOwnerAsync();
+        await app.JoinAsync(juana, business);
+        using var client = app.Proven(juana);
+        using var recorder = new StatementRecorder();
+
+        using var closed = await client.CloseAsync(business);
+        await AssertAsksAsync(recorder, times: 4);
+
+        recorder.Clear();
+        using var reopened = await client.ReopenAsync(business);
+
+        await Assert.That(closed.StatusCode).IsEqualTo(HttpStatusCode.Created);
+        await Assert.That(reopened.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await AssertAsksAsync(recorder, times: 4);
+    }
+
+    [Test]
     public async Task Removing_HoldsTheBusiness_AndSavesOnce()
     {
         var (juana, business) = await NewOwnerAsync();
