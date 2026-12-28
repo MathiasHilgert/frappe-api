@@ -51,6 +51,16 @@ public sealed class KnownLanguagesTests
         await Assert.That(languages.IsRead(Locale.Create(tag).Value)).IsEqualTo(isRead);
     }
 
+    [Test]
+    public async Task LanguagesThatAreRead_AreAllListed()
+    {
+        await using var services = Platform();
+
+        var languages = services.GetRequiredService<IKnownLanguages>();
+
+        await Assert.That(languages.Read.Select(language => language.Value)).IsEquivalentTo(["gn", "pt-BR"]);
+    }
+
     private static ServiceProvider Platform() =>
         new ServiceCollection()
             .AddFrappeTriggers()

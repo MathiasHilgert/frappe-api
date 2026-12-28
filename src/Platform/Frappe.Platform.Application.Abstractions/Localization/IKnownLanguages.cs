@@ -6,6 +6,12 @@ namespace Frappe.Platform.Application.Abstractions.Localization;
 public interface IKnownLanguages
 {
     /// <summary>
+    /// Every language somebody is shown what a business writes in, those of <see cref="IsRead"/>. Whoever lets a person
+    /// write translations shows them these.
+    /// </summary>
+    IReadOnlyCollection<Locale> Read { get; }
+
+    /// <summary>
     /// Whether the platform speaks it, or somebody may write in it. The variant of a country it has no texts for is
     /// known too, and is served the general ones: <c>es-CO</c> reads <c>es</c>. A tag that only looks like one, such as
     /// <c>xx-nope</c>, is not.

@@ -22,6 +22,8 @@ internal sealed class ConfiguredLanguages(IOptions<LocalizationOptions> options)
         .Value.Content.Select(tag => Locale.Create(tag).Value)
         .ToFrozenSet();
 
+    public IReadOnlyCollection<Locale> Read => _read;
+
     public bool IsRead(Locale locale) => _read.Contains(locale);
 
     public bool Has(Locale locale)

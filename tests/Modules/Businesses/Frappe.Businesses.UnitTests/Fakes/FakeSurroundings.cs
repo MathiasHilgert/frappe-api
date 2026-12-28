@@ -27,7 +27,10 @@ internal sealed class FakeSurroundings : ICurrentLocale, IKnownLanguages, ICurre
         new(BusinessPermissions.Leave, "businesses", "owner", "leave", IsToLook: false),
     ];
 
+    public IReadOnlyCollection<Locale> Read { get; } =
+    [Locale.Create("es").Value, Locale.Create("en").Value, Locale.Create("fr").Value];
+
     public bool Has(Locale locale) => locale.Value is "es" or "en" or "fr" or "fr-CA";
 
-    public bool IsRead(Locale locale) => locale.Value is "es" or "en" or "fr";
+    public bool IsRead(Locale locale) => Read.Contains(locale);
 }

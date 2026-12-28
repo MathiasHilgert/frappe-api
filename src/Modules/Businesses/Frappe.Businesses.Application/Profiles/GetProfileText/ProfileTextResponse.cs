@@ -17,15 +17,14 @@ internal sealed record ProfileTextResponse(
 {
     /// <summary>The text with every language it could be read in.</summary>
     /// <param name="text">The text as it is stored.</param>
-    /// <param name="languages">The languages it can be translated to today.</param>
+    /// <param name="languages">The languages a translation may be written in, also those that nobody translates to by itself.</param>
     /// <param name="version">The version of the profile.</param>
-    public static ProfileTextResponse Of(TranslatedText text, IEnumerable<string> languages, long version) =>
+    public static ProfileTextResponse Of(TranslatedText text, IEnumerable<Locale> languages, long version) =>
         new(
             text.Original.Value,
             text.Language.Value,
             [
                 .. languages
-                    .Select(tag => Locale.Create(tag).Value)
                     .Concat(text.Translations.Keys)
                     .Concat(text.TurnedOff)
                     .Where(language => language != text.Language)
