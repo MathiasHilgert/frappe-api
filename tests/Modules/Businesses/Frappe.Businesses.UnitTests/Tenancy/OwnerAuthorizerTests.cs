@@ -1,5 +1,7 @@
 using Frappe.Businesses.Application.Businesses.CreateBusiness;
 using Frappe.Businesses.Application.Businesses.GetBusiness;
+using Frappe.Businesses.Application.Closing.CloseBusiness;
+using Frappe.Businesses.Application.Closing.ReopenBusiness;
 using Frappe.Businesses.Application.Owners.LeaveBusiness;
 using Frappe.Businesses.Domain.Businesses;
 using Frappe.Businesses.Infrastructure.Tenancy;
@@ -28,8 +30,11 @@ public sealed class OwnerAuthorizerTests
         await Assert.That(IsAllowed(owner, typeof(GetBusiness))).IsEqualTo(looks);
         await Assert.That(IsAllowed(owner, typeof(CreateBusiness))).IsEqualTo(changes);
 
-        // Nobody is kept in by a business that is closing or suspended.
+        // Nobody is kept in by a business that is closing or suspended, and that is when it is closed or opened again: the
+        // business says which of the two it admits.
         await Assert.That(IsAllowed(owner, typeof(LeaveBusiness))).IsEqualTo(looks);
+        await Assert.That(IsAllowed(owner, typeof(CloseBusiness))).IsEqualTo(looks);
+        await Assert.That(IsAllowed(owner, typeof(ReopenBusiness))).IsEqualTo(looks);
     }
 
     [Test]

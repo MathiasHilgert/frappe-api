@@ -10,14 +10,12 @@ internal static class BusinessReopenedMail
     public static Notification Write(OwnerMail mail, Uri page)
     {
         var texts = Texts.Of(BusinessReopenedTexts.ResourceManager, mail.Locale);
-
-        var primary = Unlinked.Of(PersonName.Of(mail.About));
+        var whoever = Unlinked.Of(PersonName.Of(mail.About));
         var isTheirs = mail.To.Id == mail.About.Id;
-
         var title = texts.Get(nameof(BusinessReopenedTexts.Title), Unlinked.Of(mail.Business.Name));
         var body = isTheirs
-            ? texts.Get(nameof(BusinessReopenedTexts.BodyOfPrimary))
-            : texts.Get(nameof(BusinessReopenedTexts.Body), primary);
+            ? texts.Get(nameof(BusinessReopenedTexts.BodyOfWhoeverDid))
+            : texts.Get(nameof(BusinessReopenedTexts.Body), whoever);
         return new BusinessMail(texts.Locale, title, body)
         {
             Button = new(texts.Get(nameof(BusinessReopenedTexts.Button)), page),

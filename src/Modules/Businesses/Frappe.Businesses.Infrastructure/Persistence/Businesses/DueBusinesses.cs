@@ -4,7 +4,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Frappe.Businesses.Infrastructure.Persistence.Businesses;
 
-/// <summary>Each part follows an index that holds only what may be due, so it costs the same however many there are.</summary>
+/// <summary>
+/// Each part follows an index that holds only what may be due, so it costs the same however many businesses there are. The
+/// closures that were reminded are looked at again until their week ends, which are few.
+/// </summary>
 internal sealed class DueBusinesses(BusinessesDbContext context) : IDueBusinesses
 {
     /// <summary>What one tick starts at most of each part. The next one goes on.</summary>

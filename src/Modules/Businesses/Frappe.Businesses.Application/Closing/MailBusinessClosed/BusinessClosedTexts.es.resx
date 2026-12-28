@@ -16,10 +16,10 @@
     <value>{0} se cerró</value>
   </data>
   <data name="Body" xml:space="preserve">
-    <value>{0} lo cerró. Desde ahora solo se puede mirar. {0} puede volver a abrirlo hasta el {1:M}.</value>
+    <value>{0} lo cerró. Desde ahora solo se puede mirar. {0} puede volver a abrirlo antes del {1:M}.</value>
   </data>
   <data name="BodyOfPrimary" xml:space="preserve">
-    <value>Lo cerraste. Desde ahora solo se puede mirar. Puedes volver a abrirlo hasta el {0:M}.</value>
+    <value>Lo cerraste. Desde ahora solo se puede mirar. Puedes volver a abrirlo antes del {0:M}.</value>
   </data>
   <data name="Button" xml:space="preserve">
     <value>Ver el negocio</value>

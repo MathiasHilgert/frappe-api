@@ -19,7 +19,7 @@
     <value>Todavía podés volver a abrirlo antes de ese día. Después nadie va a poder entrar, y sus datos quedan guardados.</value>
   </data>
   <data name="Footer" xml:space="preserve">
-    <value>¿Algo no está bien? Escribinos a {0}.</value>
+    <value>Si preferís que borremos sus datos, escribinos a {0}.</value>
   </data>
   <data name="FooterOfSuspended" xml:space="preserve">
     <value>También está suspendido, y eso se tiene que levantar antes de volver a abrirlo. Escribinos a {0}.</value>

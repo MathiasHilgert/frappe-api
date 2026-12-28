@@ -21,20 +21,20 @@ public sealed class ClosingMailTests
     [Arguments(
         "en",
         "La Esquina was closed",
-        "Juana Pérez closed it. From now on it can only be looked at. Juana Pérez can open it again until February 3.",
-        "You closed it. From now on it can only be looked at. You can open it again until February 3."
+        "Juana Pérez closed it. From now on it can only be looked at. Juana Pérez can open it again before February 3.",
+        "You closed it. From now on it can only be looked at. You can open it again before February 3."
     )]
     [Arguments(
         "es",
         "La Esquina se cerró",
-        "Juana Pérez lo cerró. Desde ahora solo se puede mirar. Juana Pérez puede volver a abrirlo hasta el 3 de febrero.",
-        "Lo cerraste. Desde ahora solo se puede mirar. Puedes volver a abrirlo hasta el 3 de febrero."
+        "Juana Pérez lo cerró. Desde ahora solo se puede mirar. Juana Pérez puede volver a abrirlo antes del 3 de febrero.",
+        "Lo cerraste. Desde ahora solo se puede mirar. Puedes volver a abrirlo antes del 3 de febrero."
     )]
     [Arguments(
         "es-AR",
         "La Esquina se cerró",
-        "Juana Pérez lo cerró. Desde ahora solo se puede mirar. Juana Pérez puede volver a abrirlo hasta el 3 de febrero.",
-        "Lo cerraste. Desde ahora solo se puede mirar. Podés volver a abrirlo hasta el 3 de febrero."
+        "Juana Pérez lo cerró. Desde ahora solo se puede mirar. Juana Pérez puede volver a abrirlo antes del 3 de febrero.",
+        "Lo cerraste. Desde ahora solo se puede mirar. Podés volver a abrirlo antes del 3 de febrero."
     )]
     public async Task Closed(string language, string subject, string body, string ofPrimary)
     {
@@ -51,28 +51,31 @@ public sealed class ClosingMailTests
         "en",
         "La Esquina closes for good on February 3",
         "Juana Pérez can still open it again before that day.",
-        "You can still open it again before that day."
+        "You can still open it again before that day.",
+        "If you would rather have its data erased, write to us at"
     )]
     [Arguments(
         "es",
         "La Esquina se cierra del todo el 3 de febrero",
         "Juana Pérez todavía puede volver a abrirlo antes de ese día. Después nadie podrá entrar",
-        "Todavía puedes volver a abrirlo antes de ese día. Después nadie podrá entrar"
+        "Todavía puedes volver a abrirlo antes de ese día. Después nadie podrá entrar",
+        "Si prefieres que borremos sus datos, escríbenos a"
     )]
     [Arguments(
         "es-AR",
         "La Esquina se cierra del todo el 3 de febrero",
         "Juana Pérez todavía puede volver a abrirlo antes de ese día. Después nadie va a poder entrar",
-        "Todavía podés volver a abrirlo antes de ese día. Después nadie va a poder entrar"
+        "Todavía podés volver a abrirlo antes de ese día. Después nadie va a poder entrar",
+        "Si preferís que borremos sus datos, escribinos a"
     )]
-    public async Task Soon(string language, string subject, string body, string ofPrimary)
+    public async Task Soon(string language, string subject, string body, string ofPrimary, string footer)
     {
         var mail = ClosingSoonMail.Write(To(Martin, language), Page, Support);
         var own = ClosingSoonMail.Write(To(Juana, language), Page, Support);
 
         await Assert.That((mail.Subject, own.Subject)).IsEqualTo((subject, subject));
-        await Assert.That(mail.Text).Contains(body).And.Contains(Page.AbsoluteUri).And.Contains(Support);
-        await Assert.That(own.Text).Contains(ofPrimary);
+        await Assert.That(mail.Text).Contains(body).And.Contains(Page.AbsoluteUri).And.Contains(footer);
+        await Assert.That(own.Text).Contains(ofPrimary).And.Contains(Support);
     }
 
     [Test]

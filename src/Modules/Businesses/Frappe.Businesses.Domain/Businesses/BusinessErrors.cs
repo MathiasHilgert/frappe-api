@@ -9,7 +9,7 @@ internal static class BusinessErrors
     public const string AlreadyClosedCode = "businesses.business.already_closed";
     public const string NotClosedCode = "businesses.business.not_closed";
     public const string TooSoonCode = "businesses.business.too_soon";
-    public const string SuspendedCode = "businesses.business.suspended";
+    public const string SuspendedCode = "businesses.business.is_suspended";
     public const string LimitReachedCode = "businesses.business.limit_reached";
 
     /// <summary>It says the same of one that does not exist and of one that is not theirs.</summary>

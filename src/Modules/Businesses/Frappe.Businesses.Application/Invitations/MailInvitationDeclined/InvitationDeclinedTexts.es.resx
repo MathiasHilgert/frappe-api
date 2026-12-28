@@ -21,4 +21,7 @@
   <data name="Button" xml:space="preserve">
     <value>Ver los dueños</value>
   </data>
+  <data name="BodyWhenNotOpen" xml:space="preserve">
+    <value>No formará parte de {0}.</value>
+  </data>
 </root>

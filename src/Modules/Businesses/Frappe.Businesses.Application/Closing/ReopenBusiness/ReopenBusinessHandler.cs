@@ -21,11 +21,12 @@ internal sealed class ReopenBusinessHandler(
         if (await businesses.HoldAsync(caller.Business(), cancellationToken) is not { } business)
             return BusinessErrors.NotFound;
 
-        var reopened = business.Reopen(caller.Person(), time.GetUtcNow());
+        var person = caller.Person();
+        var reopened = business.Reopen(person, time.GetUtcNow());
         if (reopened.IsFailure)
             return reopened.Error;
 
-        sender.SendToOwners(business, person => new BusinessReopenedNotification(person));
+        sender.SendToOwners(business, owner => new BusinessReopenedNotification(owner, person.Value));
         return Result.Success;
     }
 }

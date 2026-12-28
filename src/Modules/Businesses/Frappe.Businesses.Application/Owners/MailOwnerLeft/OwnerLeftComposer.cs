@@ -19,15 +19,8 @@ internal sealed class OwnerLeftComposer(OwnerMails mails, IConsoleLinks console,
         if (found.IsFailure)
             return found.Error;
 
-        if (found.Value is not { } mail)
-            return Result.Of<Notification?>(null);
-
-        return OwnerLeftMail.Write(
-            mail.To.Email,
-            mail.About,
-            mail.Business.Name,
-            mail.Locale,
-            console.Owners(caller.Business())
-        );
+        return found.Value is { } mail
+            ? OwnerLeftMail.Write(mail, console.Owners(caller.Business()))
+            : Result.Of<Notification?>(null);
     }
 }

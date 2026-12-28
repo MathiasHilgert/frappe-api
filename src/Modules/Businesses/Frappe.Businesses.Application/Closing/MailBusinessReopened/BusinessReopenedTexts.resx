@@ -18,7 +18,7 @@
   <data name="Body" xml:space="preserve">
     <value>{0} opened it again. Everything is as it was, but for the invitations and the transfer that were waiting: they were cancelled.</value>
   </data>
-  <data name="BodyOfPrimary" xml:space="preserve">
+  <data name="BodyOfWhoeverDid" xml:space="preserve">
     <value>You opened it again. Everything is as it was, but for the invitations and the transfer that were waiting: they were cancelled.</value>
   </data>
   <data name="Button" xml:space="preserve">

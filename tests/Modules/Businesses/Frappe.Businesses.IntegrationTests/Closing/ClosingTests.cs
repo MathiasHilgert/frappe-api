@@ -94,7 +94,7 @@ public sealed class ClosingTests(BusinessesApp app)
         await Assert.That(twice.StatusCode).IsEqualTo(HttpStatusCode.Conflict);
         await Assert.That(await twice.ProblemAsync()).Contains("businesses.business.already_closed");
         await Assert.That(reopened.StatusCode).IsEqualTo(HttpStatusCode.Conflict);
-        await Assert.That(await reopened.ProblemAsync()).Contains("businesses.business.suspended");
+        await Assert.That(await reopened.ProblemAsync()).Contains("businesses.business.is_suspended");
         var told = await app.MailAsync(juana.Email, "La Esquina se cerró");
         await Assert.That(told.Text).Contains("También está suspendido");
     }
@@ -160,11 +160,21 @@ public sealed class ClosingTests(BusinessesApp app)
         var state = await app.ScalarAsOwnerAsync<string>(
             $"""
             SELECT concat_ws('|', closed_at IS NOT NULL, transfer_offered_to IS NULL, primary_owner_id,
-                (SELECT count(*) FROM businesses.owner_invitations WHERE business_id = '{business}' AND ended_at IS NULL))
+                (SELECT count(*) FROM businesses.owner_invitations WHERE business_id = '{business}' AND ended_at IS NULL),
+                (SELECT count(*) FROM businesses.owners WHERE business_id = '{business}' AND person_id = '{ana.Id}'))
             FROM businesses.businesses WHERE id = '{business}'
             """
         );
-        await Assert.That(state).IsEqualTo($"{(isHanded ? 'f' : 't')}|t|{(isHanded ? martin.Id : juana.Id)}|0");
+        var isIn = answers[3].IsSuccessStatusCode ? 1 : 0;
+        await Assert.That(state).IsEqualTo($"{(isHanded ? 'f' : 't')}|t|{(isHanded ? martin.Id : juana.Id)}|0|{isIn}");
+        var late = await app.ScalarAsOwnerAsync<long>(
+            $"""
+            SELECT count(*) FROM businesses.owners AS owner
+            JOIN businesses.businesses AS business ON business.id = owner.business_id
+            WHERE business.id = '{business}' AND owner.since > business.closed_at
+            """
+        );
+        await Assert.That(late).IsEqualTo(0);
         foreach (var answer in answers)
             answer.Dispose();
     }

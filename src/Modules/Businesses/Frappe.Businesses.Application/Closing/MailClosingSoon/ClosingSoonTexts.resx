@@ -25,7 +25,7 @@
     <value>View the business</value>
   </data>
   <data name="Footer" xml:space="preserve">
-    <value>Is something wrong? Write to us at {0}.</value>
+    <value>If you would rather have its data erased, write to us at {0}.</value>
   </data>
   <data name="FooterOfSuspended" xml:space="preserve">
     <value>It is suspended too, and has to stop being so before it can be opened again. Write to us at {0}.</value>

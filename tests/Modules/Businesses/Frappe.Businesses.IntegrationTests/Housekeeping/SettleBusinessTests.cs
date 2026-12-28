@@ -1,7 +1,10 @@
 using System.Globalization;
 using System.Net;
+using Frappe.Businesses.Application.Ports;
+using Frappe.Businesses.Domain.Businesses;
 using Frappe.Identity.Contracts;
 using Frappe.Platform.Testing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Frappe.Businesses.IntegrationTests.Housekeeping;
 
@@ -69,8 +72,15 @@ public sealed class SettleBusinessTests(HousekeepingApp app)
         await app.MailAsync(juana.Email, subject);
         await app.MailAsync(martin.Email, subject);
 
-        // The clock goes by again, and its days end.
-        await app.SettleAsync();
+        // Nothing is due until its days end, however many times the clock goes by.
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var due = await scope
+                .ServiceProvider.GetRequiredService<IDueBusinesses>()
+                .ListAsync(TimeProvider.System.GetUtcNow(), CancellationToken.None);
+            await Assert.That(due).DoesNotContain(new BusinessId(business));
+        }
+
         await CloseOnAsync(business, "now()");
         await app.SettleAsync();
 

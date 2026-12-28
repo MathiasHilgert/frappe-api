@@ -271,7 +271,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | A business is entered by whoever owns it now and by nobody else; whoever stops owning it is out with the next request, and somebody else is told the same as of one that does not exist | `GetBusinessTests` |
 | Whoever may not know a tenant is not answered in its language, with a session or without one | `LocaleTests.CallerOutsideTheTenant_IsNotAnsweredInItsLanguage`, `GetBusinessTests.WhoeverMayNotKnowIt_ReadsTheSameWords_WhetherItExistsOrNot` |
 | A tenant may write in a language the system does not speak: its texts are read in it, and an error says the one it is really in | `LocaleTests.TenantOfALanguageTheSystemDoesNotSpeak_IsToldItsErrorsInTheClosestOne`, `GetBusinessTests.WhoeverNamesNoLanguage_ReadsTheOneTheBusinessWritesIn` |
-| In a business that is closing or suspended its owners look and change nothing, and one that is archived or erased is entered by nobody | `OwnerAuthorizerTests`, `GetBusinessTests.BusinessThatIsNotOpen_IsLookedAt_WhileItCanComeBack`, `BusinessPresenterTests` |
+| In a business that is closing or suspended its owners only look, but to leave, to close one that is suspended and to open again one that is closing; one that is archived or erased is entered by nobody | `OwnerAuthorizerTests`, `GetBusinessTests.BusinessThatIsNotOpen_IsLookedAt_WhileItCanComeBack`, `BusinessPresenterTests` |
 | A failing authorizer denies | `AuthorizationTests.FailingAuthorizer_DeniesInsteadOfAllowing` |
 | Development stand-ins refuse to start elsewhere | `HttpConventionsTests.DevelopmentStandIn_OutsideDevelopment_FailsTheStart` |
 | No identity provider package | `ForbiddenPackageTests.ForbiddenPackage_IsInNoLockFileOfWhatShips` |

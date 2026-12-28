@@ -25,7 +25,7 @@
     <value>Ver el negocio</value>
   </data>
   <data name="Footer" xml:space="preserve">
-    <value>¿Algo no está bien? Escríbenos a {0}.</value>
+    <value>Si prefieres que borremos sus datos, escríbenos a {0}.</value>
   </data>
   <data name="FooterOfSuspended" xml:space="preserve">
     <value>También está suspendido, y eso tiene que levantarse antes de volver a abrirlo. Escríbenos a {0}.</value>
