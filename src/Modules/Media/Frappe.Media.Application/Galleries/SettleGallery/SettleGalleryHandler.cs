@@ -8,7 +8,8 @@ namespace Frappe.Media.Application.Galleries.SettleGallery;
 
 /// <summary>
 /// It reads how the business is, copies or takes down, and reads again: when it changed meanwhile, it is done once more. So
-/// two at once, or one that was interrupted, always end in what the business is.
+/// two at once, or one that was interrupted, always end in what the business is. It says that it begins before it lists
+/// anything, so a picture that is told ready meanwhile is listed here, or whoever tells it knows that it has to look again.
 /// </summary>
 [ExternalEffect]
 internal sealed class SettleGalleryHandler(
@@ -24,7 +25,7 @@ internal sealed class SettleGalleryHandler(
     public async ValueTask<Result> Handle(SettleGallery command, CancellationToken cancellationToken)
     {
         var looked = await unitOfWork.RunAsync(
-            async token => Result.Of(await galleries.IsOpenAsync(token)),
+            async token => Result.Of((await galleries.HoldAsync(token)).BeginRound().IsOpen),
             writesInbox: false,
             cancellationToken
         );
@@ -38,8 +39,18 @@ internal sealed class SettleGalleryHandler(
         if (!looked.Value)
             await store.HideAllAsync(cancellationToken);
 
-        return await unitOfWork.RunAsync(
+        // It is sent on its own, and not with the word that this message is done: when the message came twice and the other
+        // one was done first, that word is refused and what goes with it is lost, and this one was the last to act.
+        var again = await unitOfWork.RunAsync(
             token => LookAgainAsync(looked.Value, token),
+            writesInbox: false,
+            cancellationToken
+        );
+        if (again.IsFailure)
+            return again;
+
+        return await unitOfWork.RunAsync(
+            static _ => ValueTask.FromResult(Result.Success),
             writesInbox: true,
             cancellationToken
         );
@@ -72,7 +83,7 @@ internal sealed class SettleGalleryHandler(
 
     private async ValueTask<Result> LookAgainAsync(bool wasOpen, CancellationToken cancellationToken)
     {
-        if (await galleries.IsOpenAsync(cancellationToken) != wasOpen)
+        if ((await galleries.LookAsync(cancellationToken)).IsOpen != wasOpen)
             sender.Send(new GalleryChanged());
 
         return Result.Success;

@@ -69,7 +69,7 @@ internal sealed class DeletePicturesHandler(
         await pictures.RemoveGoingAsync(gone, cancellationToken);
 
         // The store may have been out of reach for longer than hiding them is tried: a closed business is hidden again each day.
-        if (!await galleries.IsOpenAsync(cancellationToken))
+        if (!(await galleries.LookAsync(cancellationToken)).IsOpen)
             sender.Send(new GalleryChanged());
 
         return Result.Success;

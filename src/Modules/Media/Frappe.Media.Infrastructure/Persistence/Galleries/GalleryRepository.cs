@@ -17,9 +17,9 @@ internal sealed class GalleryRepository(MediaDbContext context, ICurrentPrincipa
         await context.Database.ExecuteSqlAsync(
             $"""
             INSERT INTO media.galleries
-                (id, tenant_id, is_closed, closed_revision, is_suspended, suspended_revision,
+                (id, tenant_id, is_closed, closed_revision, is_suspended, suspended_revision, rounds,
                  version, created_at, created_by, modified_at, modified_by)
-            VALUES ({tenant}, {tenant}, false, 0, false, 0, 1, {now}, 'system', {now}, 'system')
+            VALUES ({tenant}, {tenant}, false, 0, false, 0, 0, 1, {now}, 'system', {now}, 'system')
             ON CONFLICT (id) DO NOTHING
             """,
             cancellationToken
@@ -30,12 +30,19 @@ internal sealed class GalleryRepository(MediaDbContext context, ICurrentPrincipa
             .SingleAsync(cancellationToken);
     }
 
-    public async Task<bool> IsOpenAsync(CancellationToken cancellationToken)
+    // One that nobody made yet is open, and nothing was heard of it.
+    public Task<GalleryState> LookAsync(CancellationToken cancellationToken)
     {
         GalleryId own = new(principal.TenantId!.Value.Value);
-        return !await context.Galleries.AnyAsync(
-            gallery => gallery.Id == own && (gallery.IsClosed || gallery.IsSuspended),
-            cancellationToken
-        );
+        return context
+            .Galleries.Where(gallery => gallery.Id == own)
+            .Select(gallery => new GalleryState(
+                gallery.IsClosed,
+                gallery.ClosedRevision,
+                gallery.IsSuspended,
+                gallery.SuspendedRevision,
+                gallery.Rounds
+            ))
+            .SingleOrDefaultAsync(cancellationToken);
     }
 }

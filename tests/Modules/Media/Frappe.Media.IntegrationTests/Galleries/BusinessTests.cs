@@ -87,6 +87,96 @@ public sealed class BusinessTests(MediaApp app)
         await Assert.That(await ChangesAsync(tenant)).IsEqualTo(2);
     }
 
+    /// <summary>
+    /// It was closed and opened again between showing the picture and saying that it is ready: what was put up was taken down,
+    /// and whoever put the rest up again did not know of this one.
+    /// </summary>
+    [Test]
+    public async Task BusinessThatClosesAndOpensWhileAPictureIsPrepared_ShowsItAsSoonAsItIsReady()
+    {
+        var tenant = await app.NewTenantAsync();
+        var picture = await app.UploadPictureAsync(tenant);
+        app.Moments.AfterShowing(picture, async () =>
+        {
+            await CloseAsync(tenant, version: 2);
+            await SettledAsync(tenant, changes: 1);
+            await ReopenAsync(tenant, version: 3);
+            await SettledAsync(tenant, changes: 2);
+        });
+
+        await app.UseAsync(tenant, picture, revision: 1);
+
+        var told = await app.ToldAsync(tenant, picture, revision: 1, "ready");
+        await Assert.That(await PictureSteps.IsSeenAsync(told)).IsTrue();
+    }
+
+    /// <summary>
+    /// The business is open again and its pictures are still being taken down, slowly, from when it was closed. That takes
+    /// down the one that was just put, and the look that follows does not list it, because nobody was told of it yet.
+    /// </summary>
+    [Test]
+    public async Task PictureThatIsTakenDownByWhoeverWasLate_IsSeenOnceItIsReady()
+    {
+        var tenant = await app.NewTenantAsync();
+        var picture = await app.UploadPictureAsync(tenant);
+        TaskCompletionSource isLate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource goesOn = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        app.Moments.BeforeHiding(tenant, () =>
+        {
+            isLate.SetResult();
+            return goesOn.Task;
+        });
+        app.Moments.AfterShowing(picture, async () =>
+        {
+            goesOn.SetResult();
+            await SettledAsync(tenant, changes: 3);
+        });
+        await CloseAsync(tenant, version: 2);
+        await isLate.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        await ReopenAsync(tenant, version: 3);
+
+        await app.UseAsync(tenant, picture, revision: 1);
+
+        var told = await app.ToldAsync(tenant, picture, revision: 1, "ready");
+        await SeenAsync(told, expected: true);
+    }
+
+    /// <summary>
+    /// The same change was delivered twice, and the second one was done while the first was still taking pictures down. That
+    /// one ends last, so it is the one that has to say that the business is open again.
+    /// </summary>
+    [Test]
+    public async Task ChangeThatIsDeliveredTwice_LeavesThePicturesAsTheBusinessIs()
+    {
+        var tenant = await app.NewTenantAsync();
+        var picture = await app.UploadPictureAsync(tenant);
+        await app.UseAsync(tenant, picture, revision: 1);
+        var told = await app.ToldAsync(tenant, picture, revision: 1, "ready");
+        TaskCompletionSource isLate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource goesOn = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        app.Moments.BeforeHiding(tenant, () =>
+        {
+            isLate.SetResult();
+            return goesOn.Task;
+        });
+        await CloseAsync(tenant, version: 2);
+        await isLate.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        await app.ExecuteAsOwnerAsync(
+            $"""
+            INSERT INTO media.inbox_messages (consumer, message_id, tenant_id, processed_at)
+            SELECT 'media-GalleryChangedSubscriber', id::text, tenant_id, now() FROM media.outbox_messages
+            WHERE tenant_id = '{tenant}' AND subject = 'frappe.media._internal.gallery.changed'
+            """
+        );
+        await ReopenAsync(tenant, version: 3);
+        await SettledAsync(tenant, changes: 2);
+
+        goesOn.SetResult();
+
+        await SettledAsync(tenant, changes: 3);
+        await SeenAsync(told, expected: true);
+    }
+
     /// <summary>With no version nobody knows whether it is news, so it is kept for whoever looks at what failed.</summary>
     [Test]
     public async Task EventThatDoesNotSayItsVersion_IsNotLost()
@@ -122,7 +212,7 @@ public sealed class BusinessTests(MediaApp app)
         );
         using var recorder = new StatementRecorder();
 
-        var isOpen = await galleries.IsOpenAsync(CancellationToken.None);
+        var isOpen = (await galleries.LookAsync(CancellationToken.None)).IsOpen;
 
         var asked = recorder.Statements;
         await Assert.That(isOpen).IsTrue();
@@ -138,6 +228,20 @@ public sealed class BusinessTests(MediaApp app)
         FrappeApp.WaitUntilAsync(
             async () => await PictureSteps.IsSeenAsync(told) == expected,
             expected ? "the picture is seen" : "the picture is hidden"
+        );
+
+    /// <summary>What is seen was put as the business is, that many times.</summary>
+    private Task SettledAsync(TenantId tenant, int changes) =>
+        FrappeApp.WaitUntilAsync(
+            async () =>
+                await app.ScalarAsOwnerAsync<long>(
+                    $"""
+                    SELECT count(*) FROM media.outbox_messages AS change
+                    JOIN media.inbox_messages AS handled ON handled.message_id = change.id::text
+                    WHERE change.tenant_id = '{tenant}' AND change.subject = 'frappe.media._internal.gallery.changed'
+                    """
+                ) >= changes,
+            "what is seen is as the business is"
         );
 
     /// <summary>
