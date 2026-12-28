@@ -120,6 +120,10 @@ internal static class ApiSetup
 
             // A number is a number: the web defaults would also read "4", and the document would say so.
             json.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+
+            // A field that nobody reads is a mistake of the caller. Ignored, a misspelled edit would answer that it was
+            // made.
+            json.SerializerOptions.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow;
         });
 
         // A request the framework cannot read is answered by the platform, the same way in every environment:

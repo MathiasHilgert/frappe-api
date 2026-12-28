@@ -80,6 +80,27 @@ public sealed class EditProfileTests(BusinessesApp app)
     }
 
     [Test]
+    public async Task FieldThatAProfileDoesNotHave_IsRefused_AndNothingOfTheEditIsMade()
+    {
+        var (client, business) = await OpenAsync();
+        using var _ = client;
+
+        var before = await ProfileAsync(client, business);
+        using var misspelled = await client.EditAsync(
+            business,
+            new { phrase = "Pan de campo", descripcion = "Desde 1950" }
+        );
+        using var inside = await client.EditAsync(business, new { contact = new { whatsap = "+5491155550000" } });
+
+        await Assert
+            .That((misspelled.StatusCode, inside.StatusCode))
+            .IsEqualTo((HttpStatusCode.BadRequest, HttpStatusCode.BadRequest));
+        await Assert.That(await misspelled.ProblemAsync()).Contains("\"descripcion\"");
+        await Assert.That(await inside.ProblemAsync()).Contains("\"contact.whatsap\"");
+        await Assert.That((await ProfileAsync(client, business)).GetRawText()).IsEqualTo(before.GetRawText());
+    }
+
+    [Test]
     [Arguments("mainType", "spaceship", "businesses.type.unknown")]
     [Arguments("mainType", "bar", "businesses.type.repeated")]
     [Arguments("language", "tlh", "businesses.profile.unknown_language")]
