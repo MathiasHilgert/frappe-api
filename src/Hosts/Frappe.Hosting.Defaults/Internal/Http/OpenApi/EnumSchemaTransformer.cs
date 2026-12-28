@@ -9,7 +9,7 @@ namespace Frappe.Hosting.Defaults.Internal.Http.OpenApi;
 /// </summary>
 internal sealed class EnumSchemaTransformer : IOpenApiSchemaTransformer
 {
-    public Task TransformAsync(
+    public async Task TransformAsync(
         OpenApiSchema schema,
         OpenApiSchemaTransformerContext context,
         CancellationToken cancellationToken
@@ -17,10 +17,13 @@ internal sealed class EnumSchemaTransformer : IOpenApiSchemaTransformer
     {
         var type = Nullable.GetUnderlyingType(context.JsonTypeInfo.Type) ?? context.JsonTypeInfo.Type;
         if (!type.IsEnum || schema.Enum is null)
-            return Task.CompletedTask;
+            return;
 
         schema.Type = JsonSchemaType.String;
         schema.Enum = [.. schema.Enum.Where(value => value is not null && !JsonNullSentinel.IsJsonNullSentinel(value))];
-        return Task.CompletedTask;
+
+        // What the code says of it is known by the type alone, and the first property that uses it may be optional.
+        if (type != context.JsonTypeInfo.Type)
+            schema.Description ??= (await context.GetOrCreateSchemaAsync(type, null, cancellationToken)).Description;
     }
 }

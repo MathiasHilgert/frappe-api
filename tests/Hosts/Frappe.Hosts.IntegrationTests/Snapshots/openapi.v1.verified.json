@@ -8178,7 +8178,8 @@
           "changed",
           "deleted"
         ],
-        "type": "string"
+        "type": "string",
+        "description": "What happened to a thing an entry is about."
       },
       "BusinessProfile": {
         "required": [
@@ -10529,7 +10530,8 @@
           "machine",
           "person"
         ],
-        "type": "string"
+        "type": "string",
+        "description": "Who wrote a translation. A machine never replaces a person."
       },
       "TranslationMode": {
         "enum": [
