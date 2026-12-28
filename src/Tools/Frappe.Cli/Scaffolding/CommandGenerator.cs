@@ -77,6 +77,7 @@ internal static class CommandGenerator
             );
             return CodeFile.AddUsing(CodeFile.AddUsing(code, $"{domain}.Events"), Namespaces.Primitives);
         });
+        AuditTextFiles.AddField(files, aggregate.Module, name, useCase.Moment);
     }
 
     private static string MessageFile(UseCase useCase) =>
