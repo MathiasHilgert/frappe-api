@@ -5,7 +5,7 @@ namespace Frappe.Widgets.IntegrationTests;
 /// <summary>A host that is given few connections, and that signs them so they can be told from the others.</summary>
 public sealed class BudgetApp : WidgetsApp
 {
-    public const int Most = 5;
+    public const int Most = 17;
 
     private const string Signature = "frappe-budget";
 

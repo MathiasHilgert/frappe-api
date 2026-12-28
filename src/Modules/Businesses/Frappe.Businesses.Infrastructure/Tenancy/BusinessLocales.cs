@@ -1,20 +1,21 @@
 using Frappe.Businesses.Application.Businesses;
+using Frappe.Businesses.Domain.Businesses;
+using Frappe.Businesses.Infrastructure.Persistence;
 using Frappe.Platform.Application.Abstractions.Caching;
 using Frappe.Platform.Application.Abstractions.Localization;
 using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Domain;
-using Npgsql;
+using Microsoft.EntityFrameworkCore;
 
 namespace Frappe.Businesses.Infrastructure.Tenancy;
 
 /// <summary>
 /// The language a business writes in is the one it is spoken to in. It is read before the work of the business starts,
-/// so it comes from its card and not from its profile, which only that work reads.
+/// so it comes from its card and not from its profile, which only that work reads. A message asks with its unit of work open:
+/// it reads on the connection that it has, because waiting for another could be waiting for others that do the same.
 /// </summary>
-internal sealed class BusinessLocales(NpgsqlDataSource dataSource, ICache cache) : ITenantLocales
+internal sealed class BusinessLocales(BusinessesDbContext context, ICache cache) : ITenantLocales
 {
-    internal const string Find = "SELECT language FROM businesses.cards WHERE business_id = $1";
-
     /// <summary>Whoever changes it drops the copy, so this only bounds what a lost message may leave.</summary>
     private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(10);
 
@@ -31,8 +32,11 @@ internal sealed class BusinessLocales(NpgsqlDataSource dataSource, ICache cache)
 
     private async ValueTask<string?> ReadAsync(TenantId tenant, CancellationToken cancellationToken)
     {
-        await using var find = dataSource.CreateCommand(Find);
-        find.Parameters.Add(new() { Value = tenant.Value });
-        return await find.ExecuteScalarAsync(cancellationToken) as string;
+        BusinessId business = new(tenant.Value);
+        var language = await context
+            .Cards.Where(card => card.BusinessId == business)
+            .Select(card => card.Language)
+            .SingleOrDefaultAsync(cancellationToken);
+        return language?.Value;
     }
 }

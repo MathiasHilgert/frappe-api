@@ -114,7 +114,7 @@ internal static class AggregateGenerator
                             return Error.Validation(BlankCode, "A name cannot be blank.");
 
                         var trimmed = value.Trim();
-                        return trimmed.Length <= MaxLength
+                        return WrittenText.LengthOf(trimmed) <= MaxLength
                             ? new {{name}}Name(trimmed)
                             : Error.Validation(TooLongCode, $"A name cannot be longer than {MaxLength} characters.");
                     }

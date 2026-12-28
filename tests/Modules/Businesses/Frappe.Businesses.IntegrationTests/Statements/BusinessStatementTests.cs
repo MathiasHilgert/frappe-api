@@ -200,7 +200,6 @@ public sealed class BusinessStatementTests(CrowdedApp app)
     /// <summary>What the platform asks outside of any unit of work, which no recorder hears.</summary>
     [Test]
     [Arguments(OwnerAuthorizer.Find, "business person")]
-    [Arguments(BusinessLocales.Find, "business")]
     [Arguments(BusinessDirectory.Exists, "business")]
     [Arguments(BusinessDirectory.IsActive, "business")]
     [Arguments(BusinessDirectory.ListActive, "business limit")]
