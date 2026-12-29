@@ -1,4 +1,5 @@
 using Frappe.Audit.Infrastructure;
+using Frappe.Branches.Infrastructure;
 using Frappe.Businesses.Infrastructure;
 using Frappe.Geo.Infrastructure;
 using Frappe.Identity.Infrastructure;
@@ -19,5 +20,6 @@ public static class FrappeModules
         new TranslationsModule(),
         new BusinessesModule(),
         new MediaModule(),
+        new BranchesModule(),
     ];
 }

@@ -45,3 +45,4 @@ audit
 translations
 businesses
 media
+branches

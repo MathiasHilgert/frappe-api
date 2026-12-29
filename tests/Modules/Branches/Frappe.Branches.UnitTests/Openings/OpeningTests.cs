@@ -1,0 +1,417 @@
+using Frappe.Branches.Domain.Branches;
+using Frappe.Branches.Domain.Openings;
+using Frappe.Branches.Domain.Timetables;
+using static Frappe.Branches.UnitTests.TimetableBuilder;
+
+namespace Frappe.Branches.UnitTests.Openings;
+
+/// <summary>Which layer decides, and what is said of it. 29 December 2026 is a Tuesday.</summary>
+public sealed class OpeningTests
+{
+    [Test]
+    [Arguments("2026-12-29 08:59", "closed, opens 12-29 09:00 (Week)")]
+    [Arguments("2026-12-29 09:00", "open until 12-29 13:00, orders until 12-29 12:30 (Week)")]
+    [Arguments("2026-12-29 12:29", "open until 12-29 13:00, orders until 12-29 12:30 (Week)")]
+    [Arguments("2026-12-29 12:30", "open until 12-29 13:00, no orders since 12-29 12:30 (Week)")]
+    [Arguments("2026-12-29 13:00", "closed, opens 12-29 19:00 (Week)")]
+    [Arguments("2026-12-29 20:20", "open until 12-30 01:00, orders until 12-30 00:30 (Week)")]
+    [Arguments("2026-12-30 00:40", "open until 12-30 01:00, no orders since 12-30 00:30 (Week)")]
+    [Arguments("2026-12-30 01:30", "closed, opens 12-30 09:00 (Week)")]
+    public async Task NormalWeek_SaysUntilWhen(string at, string expected) =>
+        await Assert.That(Palermo.Ask(at).Branch.Say()).IsEqualTo(expected);
+
+    [Test]
+    [Arguments("2026-12-30 00:40", "2026-12-29")]
+    [Arguments("2026-12-30 04:59", "2026-12-29")]
+    [Arguments("2026-12-30 05:00", "2026-12-30")]
+    [Arguments("2026-12-30 23:59", "2026-12-30")]
+    public async Task SmallHours_AreOfTheDayBefore(string at, string day) =>
+        await Assert.That(Palermo.Ask(at).BusinessDay).IsEqualTo(Date(day));
+
+    [Test]
+    public async Task WayOfServing_FollowsTheBranch_OrItsOwnHours()
+    {
+        var services = Palermo.Ask("2026-12-30 01:30").Services;
+
+        await Assert.That(services[Service.Pickup].Say()).IsEqualTo("closed, opens 12-30 09:00 (Week)");
+        await Assert
+            .That(services[Service.Delivery].Say())
+            .IsEqualTo("open until 12-30 02:00, no orders since 12-30 01:30 (Week)");
+    }
+
+    [Test]
+    public async Task WayOfServing_MayHaveOnlyItsOwnLastOrder()
+    {
+        var timetable = Of(HoursOf(Day("19:00-01:00"), deliveryLastOrder: 60));
+        var asked = timetable.Ask("2026-12-30 00:15");
+
+        await Assert.That(asked.Branch.Say()).IsEqualTo("open until 12-30 01:00, orders until 12-30 00:30 (Week)");
+        await Assert
+            .That(asked.Services[Service.Delivery].Say())
+            .IsEqualTo("open until 12-30 01:00, no orders since 12-30 00:00 (Week)");
+    }
+
+    [Test]
+    public async Task ShiftsThatTouch_AreOne()
+    {
+        var timetable = Of(HoursOf(Day("09:00-13:00", "13:00-17:00")));
+
+        await Assert
+            .That(timetable.Ask("2026-12-29 12:45").Branch.Say())
+            .IsEqualTo("open until 12-29 17:00, orders until 12-29 16:30 (Week)");
+    }
+
+    [Test]
+    public async Task AllDayEveryDay_NeverCloses()
+    {
+        var asked = Of(HoursOf(DayHours.AllDay)).Ask("2026-12-30 04:45").Branch;
+
+        await Assert.That(asked.Say()).IsEqualTo("open, never closes (Week)");
+        await Assert.That(asked.AcceptsOrders).IsTrue();
+        await Assert.That(asked.OrdersUntil).IsNull();
+    }
+
+    [Test]
+    public async Task AllDay_GoesFromTheEndOfTheDayBefore_ToItsOwn()
+    {
+        var timetable = Of(HoursOf(Day("09:00-13:00"))) with { Dates = Dates(On("2026-12-29", DayHours.AllDay)) };
+
+        await Assert.That(timetable.Ask("2026-12-29 04:59").Branch.Say()).IsEqualTo("closed, opens 12-29 05:00 (Week)");
+        await Assert
+            .That(timetable.Ask("2026-12-29 05:00").Branch.Say())
+            .IsEqualTo("open until 12-30 05:00, orders until 12-30 04:30 (Date)");
+    }
+
+    [Test]
+    public async Task BusinessThatDoesNotWork_ClosesEverything_AndNobodyKnowsUntilWhen()
+    {
+        var timetable = Palermo with { Live = [Opened("2026-12-29 10:00", "2026-12-29 23:00")] };
+        var asked = Opening.At(isBusinessActive: false, InService, EveryService, timetable, At("2026-12-29 12:00"));
+
+        await Assert.That(asked.Branch.Say()).IsEqualTo("closed (Business)");
+        await Assert
+            .That(asked.Services.Values.Select(service => service.Say()))
+            .IsEquivalentTo(Enumerable.Repeat("closed (Business)", 3));
+    }
+
+    [Test]
+    public async Task BranchInPreparation_OrClosedForGood_IsClosedByItsLife()
+    {
+        var launched = InService.LaunchedAt;
+
+        await Assert
+            .That(Palermo.Ask("2026-12-29 12:00", new(null, null, null)).Branch.Say())
+            .IsEqualTo("closed (Life)");
+        await Assert
+            .That(Palermo.Ask("2026-12-29 12:00", new(launched, null, launched)).Branch.Say())
+            .IsEqualTo("closed (Life)");
+    }
+
+    [Test]
+    public async Task LastDay_CountsWithItsSmallHours_AndNothingOpensItAfter()
+    {
+        var life = InService with { LastDay = Date("2027-03-31") };
+        var timetable = Palermo with { Live = [Opened("2027-04-01 10:00", "2027-04-01 14:00")] };
+
+        await Assert
+            .That(timetable.Ask("2027-04-01 00:20", life).Branch.Say())
+            .IsEqualTo("open until 04-01 01:00, orders until 04-01 00:30 (Week)");
+        await Assert.That(timetable.Ask("2027-04-01 01:00", life).Branch.Say()).IsEqualTo("closed (Week)");
+        await Assert.That(timetable.Ask("2027-04-01 12:00", life).Branch.Say()).IsEqualTo("closed (Life)");
+    }
+
+    [Test]
+    public async Task LastDay_OfWhatNeverCloses_IsWhenItCloses()
+    {
+        var life = InService with { LastDay = Date("2027-03-31") };
+        var timetable = Of(HoursOf(DayHours.AllDay));
+
+        await Assert
+            .That(timetable.Ask("2026-12-29 12:00", life).Branch.Say())
+            .IsEqualTo("open until 04-01 05:00, orders until 04-01 04:30 (Week)");
+    }
+
+    [Test]
+    public async Task WayOfServingThatIsNotOffered_IsClosed_AlsoWhenEverythingWasOpened()
+    {
+        var timetable = Palermo with { Live = [Opened("2026-12-29 14:00", "2026-12-29 16:00")] };
+        var offers = new HashSet<Service> { Service.EatIn };
+        var asked = Opening.At(isBusinessActive: true, InService, offers, timetable, At("2026-12-29 15:00"));
+
+        await Assert.That(asked.Services[Service.Delivery].Say()).IsEqualTo("closed (NotOffered)");
+        await Assert
+            .That(asked.Services[Service.EatIn].Say())
+            .IsEqualTo("open until 12-29 16:00, orders until 12-29 15:30 (Live)");
+    }
+
+    [Test]
+    public async Task ClosedDate_KeepsTheNightBefore_AndSaysTheDayItOpens()
+    {
+        var timetable = Palermo with { Dates = Dates(ClosedOn("2026-12-25")) };
+
+        await Assert
+            .That(timetable.Ask("2026-12-25 00:20").Branch.Say())
+            .IsEqualTo("open until 12-25 01:00, orders until 12-25 00:30 (Week)");
+        await Assert.That(timetable.Ask("2026-12-25 12:00").Branch.Say()).IsEqualTo("closed, opens 12-26 09:00 (Date)");
+        await Assert
+            .That(timetable.Ask("2026-12-26 00:20").Services[Service.Delivery].Say())
+            .IsEqualTo("closed, opens 12-26 19:00 (Date)");
+    }
+
+    [Test]
+    public async Task DateWithHours_ReplacesTheWholeDay_AndTheRestFollowsIt()
+    {
+        var timetable = Palermo with
+        {
+            Dates = Dates(On("2026-12-24", Day("10:00-16:00"), delivery: Day("10:00-18:00"))),
+        };
+        var asked = timetable.Ask("2026-12-24 15:45");
+
+        await Assert.That(asked.Branch.Say()).IsEqualTo("open until 12-24 16:00, no orders since 12-24 15:30 (Date)");
+        await Assert.That(asked.Services[Service.Pickup].Say()).IsEqualTo(asked.Branch.Say());
+        await Assert
+            .That(asked.Services[Service.Delivery].Say())
+            .IsEqualTo("open until 12-24 18:00, orders until 12-24 17:30 (Date)");
+        await Assert.That(timetable.Ask("2026-12-24 20:00").Branch.Say()).IsEqualTo("closed, opens 12-25 09:00 (Date)");
+    }
+
+    [Test]
+    public async Task ClosedPeriod_SaysTheDayItComesBack_HoweverFar()
+    {
+        var timetable = Palermo with { Periods = [ClosedFrom("2027-01-05", "2027-04-30")] };
+
+        await Assert
+            .That(timetable.Ask("2027-01-07 12:00").Branch.Say())
+            .IsEqualTo("closed, opens 05-01 09:00 (Period)");
+    }
+
+    [Test]
+    public async Task DateInsideAPeriod_WinsOverIt()
+    {
+        var timetable = Palermo with
+        {
+            Periods = [ClosedFrom("2027-01-05", "2027-01-20")],
+            Dates = Dates(On("2027-01-10", Day("20:00-02:00"))),
+        };
+
+        await Assert
+            .That(timetable.Ask("2027-01-07 12:00").Branch.Say())
+            .IsEqualTo("closed, opens 01-10 20:00 (Period)");
+        await Assert
+            .That(timetable.Ask("2027-01-10 21:00").Branch.Say())
+            .IsEqualTo("open until 01-11 02:00, orders until 01-11 01:30 (Date)");
+    }
+
+    [Test]
+    public async Task PeriodWithNoEnd_SaysNoDay()
+    {
+        var timetable = Palermo with { Periods = [ClosedFrom("2027-01-05", null)] };
+
+        await Assert.That(timetable.Ask("2027-01-07 12:00").Branch.Say()).IsEqualTo("closed (Period)");
+    }
+
+    [Test]
+    public async Task PeriodWithAWeek_HasItsOwnHoursAndLastOrder()
+    {
+        var summer = HoursOf(Day("18:00-02:00"), delivery: Day("18:00-01:00"), lastOrder: 60);
+        var timetable = Palermo with
+        {
+            Periods = [Period.Create(Date("2027-01-05"), Date("2027-01-20"), summer).Value],
+        };
+        var asked = timetable.Ask("2027-01-07 20:00");
+
+        await Assert.That(asked.Branch.Say()).IsEqualTo("open until 01-08 02:00, orders until 01-08 01:00 (Period)");
+        await Assert
+            .That(asked.Services[Service.Delivery].Say())
+            .IsEqualTo("open until 01-08 01:00, orders until 01-08 00:00 (Period)");
+        await Assert.That(timetable.Ask("2027-01-21 10:00").Branch.Say()).StartsWith("open until 01-21 13:00");
+    }
+
+    [Test]
+    public async Task HoursLoadedForLater_CountFromTheirDay()
+    {
+        var timetable = Palermo with { Next = new(HoursOf(Day("12:00-15:00"), lastOrder: 10), Date("2027-01-04")) };
+
+        await Assert.That(timetable.Ask("2027-01-03 10:00").Branch.Say()).StartsWith("open until 01-03 13:00");
+        await Assert.That(timetable.Ask("2027-01-04 00:20").Branch.Say()).StartsWith("open until 01-04 01:00");
+        await Assert.That(timetable.Ask("2027-01-04 02:00").Branch.Say()).IsEqualTo("closed, opens 01-04 12:00 (Week)");
+        await Assert
+            .That(timetable.Ask("2027-01-04 14:00").Branch.Say())
+            .IsEqualTo("open until 01-04 15:00, orders until 01-04 14:50 (Week)");
+    }
+
+    [Test]
+    public async Task Pause_ComesBackByItself()
+    {
+        var timetable = Palermo with { Live = [Paused("2026-12-29 21:00", "2026-12-29 21:40")] };
+
+        await Assert.That(timetable.Ask("2026-12-29 21:10").Branch.Say()).IsEqualTo("closed, opens 12-29 21:40 (Live)");
+        await Assert.That(timetable.Ask("2026-12-29 21:40").Branch.Say()).StartsWith("open until 12-30 01:00");
+    }
+
+    [Test]
+    public async Task PauseThatEndsWhenItIsClosed_SaysTheNextOpening_AndNotItsOwnEnd()
+    {
+        var timetable = Palermo with { Live = [Paused("2026-12-29 23:00", "2026-12-30 01:40")] };
+
+        await Assert.That(timetable.Ask("2026-12-29 23:30").Branch.Say()).IsEqualTo("closed, opens 12-30 09:00 (Live)");
+    }
+
+    [Test]
+    public async Task PauseThatWasEndedBefore_SaysNothingMore()
+    {
+        var pause = Paused("2026-12-29 21:00", "2026-12-29 21:40") with { EndedAt = At("2026-12-29 21:15") };
+        var timetable = Palermo with { Live = [pause] };
+
+        await Assert.That(timetable.Ask("2026-12-29 21:14").Branch.Say()).IsEqualTo("closed, opens 12-29 21:15 (Live)");
+        await Assert.That(timetable.Ask("2026-12-29 21:15").Branch.IsOpen).IsTrue();
+    }
+
+    [Test]
+    public async Task PauseOfOneWayOfServing_LeavesTheOthers()
+    {
+        var timetable = Palermo with { Live = [Paused("2026-12-29 21:00", "2026-12-29 21:40", Service.Delivery)] };
+        var asked = timetable.Ask("2026-12-29 21:10");
+
+        await Assert.That(asked.Branch.IsOpen).IsTrue();
+        await Assert.That(asked.Services[Service.Pickup].IsOpen).IsTrue();
+        await Assert.That(asked.Services[Service.Delivery].Say()).IsEqualTo("closed, opens 12-29 21:40 (Live)");
+    }
+
+    [Test]
+    public async Task PauseOfEverything_ReachesTheOnesWithTheirOwnHours()
+    {
+        var timetable = Palermo with { Live = [Paused("2026-12-29 21:00", "2026-12-29 21:40")] };
+
+        await Assert
+            .That(timetable.Ask("2026-12-29 21:10").Services[Service.Delivery].Say())
+            .IsEqualTo("closed, opens 12-29 21:40 (Live)");
+    }
+
+    [Test]
+    public async Task ExtraOpening_IsJoinedToTheShiftItTouches()
+    {
+        var timetable = Palermo with { Live = [Opened("2026-12-29 17:00", "2026-12-29 19:00")] };
+
+        await Assert
+            .That(timetable.Ask("2026-12-29 18:00").Branch.Say())
+            .IsEqualTo("open until 12-30 01:00, orders until 12-30 00:30 (Live)");
+    }
+
+    [Test]
+    public async Task ExtraOpening_WinsOverAClosedDate()
+    {
+        var timetable = Palermo with
+        {
+            Dates = Dates(ClosedOn("2026-12-29")),
+            Live = [Opened("2026-12-29 20:00", "2026-12-29 22:00")],
+        };
+
+        await Assert
+            .That(timetable.Ask("2026-12-29 20:30").Branch.Say())
+            .IsEqualTo("open until 12-29 22:00, orders until 12-29 21:30 (Live)");
+    }
+
+    [Test]
+    public async Task FoodTruck_IsOpenAtItsStops_AndSaysTheNextOne()
+    {
+        await Assert.That(FoodTruck.Ask("2026-12-28 12:00").Branch.Say()).IsEqualTo("closed, opens 12-29 12:00 (Stop)");
+        await Assert
+            .That(FoodTruck.Ask("2026-12-29 13:00").Branch.Say())
+            .IsEqualTo("open until 12-29 15:00, orders until 12-29 15:00 (Stop)");
+    }
+
+    [Test]
+    public async Task FoodTruck_WithACancelledStop_WaitsForTheNextOne()
+    {
+        var timetable = FoodTruck with { Stops = [Weekly(DayOfWeek.Tuesday, "12:00-15:00", cancelled: "2026-12-29")] };
+
+        await Assert.That(timetable.Ask("2026-12-29 13:00").Branch.Say()).IsEqualTo("closed, opens 01-05 12:00 (Stop)");
+    }
+
+    [Test]
+    public async Task FoodTruck_WithNoStopsAhead_SaysNoDay()
+    {
+        var timetable = FoodTruck with { Stops = [Stop.Once(Date("2026-12-29"), Shift("12:00-15:00"))] };
+
+        await Assert.That(timetable.Ask("2026-12-29 12:00").Branch.IsOpen).IsTrue();
+        await Assert.That(timetable.Ask("2026-12-29 15:00").Branch.Say()).IsEqualTo("closed (Stop)");
+    }
+
+    [Test]
+    public async Task FoodTruck_WithSeveralStopsInADay_IsOpenAtEach()
+    {
+        var stops = Enumerable.Range(8, 8).Select(hour => Weekly(DayOfWeek.Tuesday, $"{hour:00}:00-{hour:00}:30"));
+        var timetable = FoodTruck with { Stops = [.. stops] };
+
+        await Assert.That(timetable.Ask("2026-12-29 15:10").Branch.IsOpen).IsTrue();
+        await Assert.That(timetable.Ask("2026-12-29 14:40").Branch.Say()).IsEqualTo("closed, opens 12-29 15:00 (Stop)");
+    }
+
+    [Test]
+    public async Task FoodTruck_StaysLongerAtItsStop_AndOpensNowhereWithoutOne()
+    {
+        var timetable = FoodTruck with
+        {
+            Live = [Opened("2026-12-29 15:00", "2026-12-29 16:00"), Opened("2026-12-31 12:00", "2026-12-31 15:00")],
+        };
+
+        await Assert.That(timetable.Ask("2026-12-29 14:00").Branch.Say()).StartsWith("open until 12-29 16:00");
+        await Assert.That(timetable.Ask("2026-12-29 15:30").Branch.Say()).EndsWith("(Live)");
+        await Assert.That(timetable.Ask("2026-12-31 13:00").Branch.Say()).IsEqualTo("closed, opens 01-05 12:00 (Stop)");
+    }
+
+    [Test]
+    public async Task FoodTruck_IsOnlyClosedByADateOrAPeriod()
+    {
+        var ofADate = FoodTruck with { Dates = Dates(On("2026-12-29", Day("12:00-18:00")), ClosedOn("2027-01-05")) };
+        var ofAPeriod = FoodTruck with
+        {
+            Periods = [Period.Create(Date("2026-12-28"), Date("2027-01-03"), HoursOf(Day("09:00-18:00"))).Value],
+        };
+
+        await Assert.That(ofADate.Ask("2026-12-29 13:00").Branch.Say()).IsEqualTo("closed, opens 01-12 12:00 (Date)");
+        await Assert
+            .That(ofAPeriod.Ask("2026-12-29 13:00").Branch.Say())
+            .IsEqualTo("closed, opens 01-05 12:00 (Period)");
+    }
+
+    [Test]
+    public async Task WeekWithNoHours_IsClosed_AndSaysNoDay()
+    {
+        await Assert.That(Of(HoursOf(DayHours.Closed)).Ask("2026-12-29 12:00").Branch.Say()).IsEqualTo("closed (Week)");
+        await Assert.That(Of(hours: null).Ask("2026-12-29 12:00").Branch.Say()).IsEqualTo("closed (Stop)");
+    }
+
+    [Test]
+    public async Task LastOrder_IsTheOneOfTheDayThatCloses_AndNotOfTheNext()
+    {
+        var timetable = Of(HoursOf(DayHours.AllDay, lastOrder: 30)) with
+        {
+            Next = new(HoursOf(DayHours.Closed, lastOrder: 10), Date("2027-01-04")),
+        };
+        const string UntilTheLastNight = "open until 01-04 05:00, orders until 01-04 04:30 (Week)";
+
+        await Assert.That(timetable.Ask("2026-12-29 12:00").Branch.Say()).IsEqualTo(UntilTheLastNight);
+        await Assert
+            .That(timetable.Ask("2026-12-29 12:00", InService with { LastDay = Date("2027-01-03") }).Branch.Say())
+            .IsEqualTo(UntilTheLastNight);
+    }
+
+    [Test]
+    public async Task WhatWasChangedForOneWayOfServing_WinsOverWhatWasChangedForAll()
+    {
+        var timetable = Palermo with
+        {
+            Live =
+            [
+                Opened("2026-12-29 14:00", "2026-12-29 18:00"),
+                Paused("2026-12-29 14:00", "2026-12-29 15:00", Service.Delivery),
+            ],
+        };
+        var services = timetable.Ask("2026-12-29 14:30").Services;
+
+        await Assert.That(services[Service.Pickup].Say()).StartsWith("open until 12-29 18:00");
+        await Assert.That(services[Service.Delivery].Say()).IsEqualTo("closed, opens 12-29 15:00 (Live)");
+    }
+}

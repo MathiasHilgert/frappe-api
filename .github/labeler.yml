@@ -131,3 +131,7 @@
 'module: media':
   - changed-files:
       - any-glob-to-any-file: ['src/Modules/Media/**', 'tests/Modules/Media/**']
+
+'module: branches':
+  - changed-files:
+      - any-glob-to-any-file: ['src/Modules/Branches/**', 'tests/Modules/Branches/**']

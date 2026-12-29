@@ -23,6 +23,9 @@
 - name: 'module: media'
   color: '8957e5'
   description: "The Media module"
+- name: 'module: branches'
+  color: '8957e5'
+  description: "The Branches module"
 
 # Platform
 - name: 'platform: analyzers'

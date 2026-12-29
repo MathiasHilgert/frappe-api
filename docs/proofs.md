@@ -379,6 +379,15 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | Every metric an alert reads is one the code makes | `AlertMetricTests.EveryMetricAnAlertReads_IsOneTheCodeMakes` |
 | A trace crosses from the sender to the consumer | `HostRoleTests.Worker_ConsumesAMessage_InTheTraceOfWhateverSentIt` |
 
+## Hours of a branch
+
+| Guarantee | Proof |
+| --- | --- |
+| Whether a branch is open follows from what was loaded and from the instant, and the most precise layer decides: the business, its life, what was changed now, a date, a period, the week | `OpeningTests` |
+| Every instant is of one day of work and of one only, also when the clocks change or the day ends at another hour, and the change that is said is the first one | `OpeningPropertyTests`, `OpeningClockTests` |
+| What passes the end of the day of work is refused with the way to write it, and an end that would cut something names it | `TimetableTests.SaturdayFromMidnightToThree_IsRefused_AndSaysToWriteItOnFriday`, `TimetableTests.DayEndThatCutsWhatIsLoaded_IsRefused_AndNamesEachOne` |
+| A food truck is never open without a stop | `OpeningTests.FoodTruck_StaysLongerAtItsStop_AndOpensNowhereWithoutOne`, `OpeningTests.FoodTruck_IsOnlyClosedByADateOrAPeriod` |
+
 ## Conventions of the code
 
 | Guarantee | Proof |
