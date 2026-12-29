@@ -58,6 +58,13 @@ branches.schedule live.is_open: kept
 branches.schedule live.reason: kept
 branches.schedule live.service: kept
 branches.schedule live.until: kept
+branches.schedule next_hours: kept
+branches.schedule next_hours_from: kept
+branches.schedule periods.first_day: kept
+branches.schedule periods.hours: kept
+branches.schedule periods.id: kept
+branches.schedule periods.last_day: kept
+branches.schedule periods.reason: kept
 branches.schedule rules.ends_at: kept
 branches.schedule rules.from: kept
 branches.schedule rules.zone: kept

@@ -16,7 +16,7 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229120844_Dates";
+    public override string LastMigrationId => "20261229134248_PeriodsCheck";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -432,6 +432,14 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("text")
                     .HasColumnName("modified_by");
 
+                b.Property<string>("NextHours")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("next_week");
+
+                b.Property<DateOnly?>("NextHoursFrom")
+                    .HasColumnType("date")
+                    .HasColumnName("next_week_from");
+
                 b.Property<Guid>("TenantId")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
@@ -448,7 +456,10 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
                 b.HasAlternateKey("TenantId", "Id")
                     .HasName("ak_schedules_tenant_id_id");
 
-                b.ToTable("schedules", "branches");
+                b.ToTable("schedules", "branches", t =>
+                    {
+                        t.HasCheckConstraint("ck_schedules_next", "(next_week IS NULL) = (next_week_from IS NULL)");
+                    });
             });
 
         modelBuilder.Entity("Frappe.Platform.Persistence.Internal.Messaging.InboxRow", b =>
@@ -791,6 +802,64 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
                             .HasConstraintName("fk_live_changes_schedules_tenant_id_schedule_id");
                     });
 
+                b.OwnsMany("Frappe.Branches.Domain.Timetables.Period", "Periods", b1 =>
+                    {
+                        b1.Property<Guid>("schedule_id")
+                            .HasColumnType("uuid")
+                            .HasColumnName("schedule_id");
+
+                        b1.Property<Guid>("Id")
+                            .HasColumnType("uuid")
+                            .HasColumnName("id");
+
+                        b1.Property<DateOnly>("FirstDay")
+                            .HasColumnType("date")
+                            .HasColumnName("first_day");
+
+                        b1.Property<string>("Hours")
+                            .HasColumnType("jsonb")
+                            .HasColumnName("week");
+
+                        b1.Property<DateOnly?>("LastDay")
+                            .HasColumnType("date")
+                            .HasColumnName("final_day");
+
+                        b1.Property<string>("Reason")
+                            .HasColumnType("character varying(40)")
+                            .HasColumnName("reason");
+
+                        b1.Property<Guid>("TenantId")
+                            .HasColumnType("uuid")
+                            .HasColumnName("tenant_id");
+
+                        b1.HasKey("schedule_id", "Id")
+                            .HasName("pk_periods");
+
+                        b1.HasIndex("Reason")
+                            .HasDatabaseName("ix_periods_reason");
+
+                        b1.HasIndex("TenantId", "schedule_id")
+                            .HasDatabaseName("ix_periods_tenant_id_schedule_id");
+
+                        b1.ToTable("periods", "branches", t =>
+                            {
+                                t.HasCheckConstraint("ck_periods_order", "final_day >= first_day");
+
+                                t.HasCheckConstraint("ck_periods_week_ends", "week IS NULL OR final_day IS NOT NULL");
+                            });
+
+                        b1.HasOne("Frappe.Branches.Domain.Options.ClosingReason", null)
+                            .WithMany()
+                            .HasForeignKey("Reason")
+                            .OnDelete(DeleteBehavior.Restrict)
+                            .HasConstraintName("fk_periods_closing_reasons_reason");
+
+                        b1.WithOwner()
+                            .HasForeignKey("TenantId", "schedule_id")
+                            .HasPrincipalKey("TenantId", "Id")
+                            .HasConstraintName("fk_periods_schedules_tenant_id_schedule_id");
+                    });
+
                 b.OwnsMany("Frappe.Branches.Domain.Timetables.SpecialDate", "Dates", b1 =>
                     {
                         b1.Property<Guid>("schedule_id")
@@ -840,6 +909,8 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Dates");
 
                 b.Navigation("Live");
+
+                b.Navigation("Periods");
 
                 b.Navigation("Rules");
             });

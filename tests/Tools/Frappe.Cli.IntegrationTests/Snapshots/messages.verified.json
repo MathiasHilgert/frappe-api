@@ -578,6 +578,87 @@
                 "services"
               ]
             },
+            "nextHours": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "from": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "hours": {
+                  "type": "object",
+                  "properties": {
+                    "week": {
+                      "$ref": "#/properties/schedule/properties/hours/properties/week"
+                    },
+                    "lastOrderMinutes": {
+                      "type": "integer"
+                    },
+                    "services": {
+                      "$ref": "#/properties/schedule/properties/hours/properties/services"
+                    }
+                  },
+                  "required": [
+                    "week",
+                    "lastOrderMinutes",
+                    "services"
+                  ]
+                }
+              },
+              "required": [
+                "from",
+                "hours"
+              ]
+            },
+            "periods": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "firstDay": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "lastDay": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date"
+                  },
+                  "hours": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "week": {
+                        "$ref": "#/properties/schedule/properties/hours/properties/week"
+                      },
+                      "lastOrderMinutes": {
+                        "type": "integer"
+                      },
+                      "services": {
+                        "$ref": "#/properties/schedule/properties/hours/properties/services"
+                      }
+                    },
+                    "required": [
+                      "week",
+                      "lastOrderMinutes",
+                      "services"
+                    ]
+                  }
+                },
+                "required": [
+                  "firstDay",
+                  "lastDay",
+                  "hours"
+                ]
+              }
+            },
             "specialDates": {
               "type": "array",
               "items": {
@@ -670,6 +751,8 @@
           "required": [
             "dayRules",
             "hours",
+            "nextHours",
+            "periods",
             "specialDates",
             "inForce"
           ]
@@ -808,6 +891,87 @@
                 "services"
               ]
             },
+            "nextHours": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "from": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "hours": {
+                  "type": "object",
+                  "properties": {
+                    "week": {
+                      "$ref": "#/properties/schedule/properties/hours/properties/week"
+                    },
+                    "lastOrderMinutes": {
+                      "type": "integer"
+                    },
+                    "services": {
+                      "$ref": "#/properties/schedule/properties/hours/properties/services"
+                    }
+                  },
+                  "required": [
+                    "week",
+                    "lastOrderMinutes",
+                    "services"
+                  ]
+                }
+              },
+              "required": [
+                "from",
+                "hours"
+              ]
+            },
+            "periods": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "firstDay": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "lastDay": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date"
+                  },
+                  "hours": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "week": {
+                        "$ref": "#/properties/schedule/properties/hours/properties/week"
+                      },
+                      "lastOrderMinutes": {
+                        "type": "integer"
+                      },
+                      "services": {
+                        "$ref": "#/properties/schedule/properties/hours/properties/services"
+                      }
+                    },
+                    "required": [
+                      "week",
+                      "lastOrderMinutes",
+                      "services"
+                    ]
+                  }
+                },
+                "required": [
+                  "firstDay",
+                  "lastDay",
+                  "hours"
+                ]
+              }
+            },
             "specialDates": {
               "type": "array",
               "items": {
@@ -900,6 +1064,8 @@
           "required": [
             "dayRules",
             "hours",
+            "nextHours",
+            "periods",
             "specialDates",
             "inForce"
           ]

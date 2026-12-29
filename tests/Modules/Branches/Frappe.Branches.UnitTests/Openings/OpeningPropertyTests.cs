@@ -133,7 +133,7 @@ public sealed class OpeningPropertyTests
             from.AddMinutes(random.Next(1, 300)),
             Reason: null
         );
-        var closed = Period.Create(monday.AddDays(2), monday.AddDays(3), hours: null).Value;
+        var closed = Period.Create(PeriodId.New(), monday.AddDays(2), monday.AddDays(3), hours: null).Value;
         DayRule[] rules =
         [
             new(DateOnly.MinValue, before, Time(random.GetItems(DayEnds, 1)[0])),

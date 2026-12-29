@@ -207,4 +207,46 @@
   <data name="field.schedule.live.ended_at" xml:space="preserve">
     <value>Ended at</value>
   </data>
+  <data name="action.set_next_hours" xml:space="preserve">
+    <value>Set the next hours of a branch</value>
+  </data>
+  <data name="action.clear_next_hours" xml:space="preserve">
+    <value>Clear the next hours of a branch</value>
+  </data>
+  <data name="action.set_period" xml:space="preserve">
+    <value>Set a period of a branch</value>
+  </data>
+  <data name="action.clear_period" xml:space="preserve">
+    <value>Clear a period of a branch</value>
+  </data>
+  <data name="action.load_date" xml:space="preserve">
+    <value>Set a date in several branches</value>
+  </data>
+  <data name="action.load_period" xml:space="preserve">
+    <value>Set a period in several branches</value>
+  </data>
+  <data name="action.settle_branches" xml:space="preserve">
+    <value>Close the branches whose last day ended</value>
+  </data>
+  <data name="field.schedule.next_hours" xml:space="preserve">
+    <value>Next hours</value>
+  </data>
+  <data name="field.schedule.next_hours_from" xml:space="preserve">
+    <value>First day of the next hours</value>
+  </data>
+  <data name="field.schedule.periods.id" xml:space="preserve">
+    <value>Period</value>
+  </data>
+  <data name="field.schedule.periods.first_day" xml:space="preserve">
+    <value>First day of the period</value>
+  </data>
+  <data name="field.schedule.periods.last_day" xml:space="preserve">
+    <value>Last day of the period</value>
+  </data>
+  <data name="field.schedule.periods.hours" xml:space="preserve">
+    <value>Hours of the period</value>
+  </data>
+  <data name="field.schedule.periods.reason" xml:space="preserve">
+    <value>Reason of the period</value>
+  </data>
 </root>

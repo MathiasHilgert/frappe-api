@@ -174,29 +174,51 @@ internal static class BranchSteps
             branch.GetProperty("schedule").GetProperty("version").GetInt64()
         );
 
-    /// <summary>Makes a date as any other again.</summary>
-    public static Task<HttpResponseMessage> ClearAsync(this HttpClient client, JsonElement branch, DateOnly day) =>
+    /// <summary>Takes something away of the time of a branch, as somebody who has just read it that way.</summary>
+    public static Task<HttpResponseMessage> ClearAsync(this HttpClient client, JsonElement branch, string path) =>
         client.ActAsync(
             HttpMethod.Delete,
             branch,
-            $"special-dates/{day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}",
+            path,
             body: null,
             branch.GetProperty("schedule").GetProperty("version").GetInt64()
         );
 
+    /// <summary>The day of work it is in a branch that was read.</summary>
+    public static DateOnly Today(this JsonElement branch) =>
+        DateOnly.ParseExact(
+            branch.GetProperty("opening").Text("businessDay"),
+            "yyyy-MM-dd",
+            CultureInfo.InvariantCulture
+        );
+
+    /// <summary>A branch in service, with the hours of the design.</summary>
+    public static async Task<JsonElement> WorkingAsync(this HttpClient client, string name = "Palermo")
+    {
+        var ready = await client.ReadyAsync(await client.NewAsync(name));
+        using var launched = await client.ActAsync(HttpMethod.Post, ready, "launch");
+        launched.EnsureSuccessStatusCode();
+        return await client.JsonAsync($"branches/{ready.Id()}");
+    }
+
     /// <summary>Starts something, with a key of its own unless a test repeats one.</summary>
-    public static async Task<HttpResponseMessage> PostAsync(
+    public static Task<HttpResponseMessage> PostAsync(
         this HttpClient client,
         JsonElement branch,
         string path,
         object body,
         string? key = null
+    ) => client.LoadAsync($"branches/{branch.Id()}/{path}", body, key);
+
+    /// <summary>The same, of several branches at once.</summary>
+    public static async Task<HttpResponseMessage> LoadAsync(
+        this HttpClient client,
+        string path,
+        object body,
+        string? key = null
     )
     {
-        using HttpRequestMessage request = new(HttpMethod.Post, At($"branches/{branch.Id()}/{path}"))
-        {
-            Content = JsonContent.Create(body),
-        };
+        using HttpRequestMessage request = new(HttpMethod.Post, At(path)) { Content = JsonContent.Create(body) };
         request.Headers.Add("Idempotency-Key", key ?? Guid.CreateVersion7().ToString());
         return await client.SendAsync(request);
     }

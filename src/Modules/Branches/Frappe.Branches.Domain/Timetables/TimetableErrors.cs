@@ -25,6 +25,11 @@ internal static class TimetableErrors
     public const string OnlyStopsCode = "branches.schedule.only_stops";
     public const string DatePassedCode = "branches.schedule.date_passed";
     public const string DateTooFarCode = "branches.schedule.date_too_far";
+    public const string PeriodPassedCode = "branches.schedule.period_passed";
+    public const string PeriodOverlapsCode = "branches.schedule.period_overlaps";
+    public const string TooManyPeriodsCode = "branches.schedule.too_many_periods";
+    public const string AlreadyLoadedCode = "branches.schedule.already_loaded";
+    public const string NextHoursNotAheadCode = "branches.schedule.next_hours_not_ahead";
     public const string TooManyDatesCode = "branches.schedule.too_many_dates";
     public const string LiveEndInvalidCode = "branches.live.end_invalid";
     public const string LiveTooLateCode = "branches.live.too_late";
@@ -98,6 +103,32 @@ internal static class TimetableErrors
     public static readonly Error DateTooFar = Error.BusinessRule(
         DateTooFarCode,
         $"A date is loaded up to {Branch.MonthsAhead} months ahead."
+    );
+
+    public static readonly Error PeriodPassed = Error.BusinessRule(
+        PeriodPassedCode,
+        "A period starts today or later, and one that ended stays as it was."
+    );
+
+    public static readonly Error PeriodOverlaps = Error.Conflict(
+        PeriodOverlapsCode,
+        "Another period has some of those days."
+    );
+
+    public static readonly Error TooManyPeriods = Error.BusinessRule(
+        TooManyPeriodsCode,
+        $"A branch has up to {Schedules.Schedule.MaxPeriods} periods ahead."
+    );
+
+    /// <summary>For a group of branches, where each one that has something is told and left as it is.</summary>
+    public static readonly Error AlreadyLoaded = Error.Conflict(
+        AlreadyLoadedCode,
+        "The branch already has something on those days."
+    );
+
+    public static readonly Error NextHoursNotAhead = Error.BusinessRule(
+        NextHoursNotAheadCode,
+        "The next hours count from tomorrow on. The ones of today are loaded as the normal week."
     );
 
     public static readonly Error TooManyDates = Error.BusinessRule(

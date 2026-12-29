@@ -97,7 +97,7 @@ public sealed class TimetableTests
         await Assert.That(Accepts(hours: null).IsSuccess).IsTrue();
 
         static Platform.Primitives.Result Accepts(Hours? hours) =>
-            Palermo.Accepts(Period.Create(Date("2027-01-05"), Date("2027-01-20"), hours).Value);
+            Palermo.Accepts(Period.Create(PeriodId.New(), Date("2027-01-05"), Date("2027-01-20"), hours).Value);
     }
 
     [Test]
@@ -118,8 +118,22 @@ public sealed class TimetableTests
             Dates = Dates(On("2027-01-04", Day("20:00-04:00")), On("2027-01-05", Day("20:00-04:10"))),
             Periods =
             [
-                Period.Create(Date("2026-12-01"), Date("2027-01-04"), Only(DayOfWeek.Sunday, "20:00-04:40")).Value,
-                Period.Create(Date("2027-01-10"), Date("2027-01-20"), Only(DayOfWeek.Sunday, "20:00-04:20")).Value,
+                Period
+                    .Create(
+                        PeriodId.New(),
+                        Date("2026-12-01"),
+                        Date("2027-01-04"),
+                        Only(DayOfWeek.Sunday, "20:00-04:40")
+                    )
+                    .Value,
+                Period
+                    .Create(
+                        PeriodId.New(),
+                        Date("2027-01-10"),
+                        Date("2027-01-20"),
+                        Only(DayOfWeek.Sunday, "20:00-04:20")
+                    )
+                    .Value,
             ],
         };
 

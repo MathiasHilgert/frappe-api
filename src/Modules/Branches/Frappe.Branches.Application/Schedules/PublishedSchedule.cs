@@ -14,10 +14,15 @@ internal static class PublishedSchedule
         return new(
             [.. schedule.Rules.Select(rule => new DayRuleData(rule.From, rule.Zone.Value, rule.EndsAt))],
             schedule.Hours is null ? null : Of(schedule.Hours),
+            schedule.Next is { } next ? new(next.From, Of(next.Hours)) : null,
+            [.. schedule.Periods.Select(Of)],
             [.. schedule.Dates.Select(Of)],
             [.. schedule.InForce.Select(Of)]
         );
     }
+
+    private static PeriodData Of(Period period) =>
+        new(period.FirstDay, period.LastDay, period.Hours is null ? null : Of(period.Hours));
 
     private static SpecialDateData Of(SpecialDate date) =>
         new(

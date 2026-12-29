@@ -40,7 +40,30 @@ internal sealed class BranchDays(IBranchReader branches)
         if (branch.LastDay is not { } last || branch.ClosedForGoodAt is not null)
             return;
 
-        var timetable = await OfAsync(branch.Id, cancellationToken);
-        branch.Settle(timetable.DayOf(now), timetable.BoundsOf(last).End);
+        Settle(branch, last, await OfAsync(branch.Id, cancellationToken), now);
     }
+
+    /// <summary>The same of several that have a last day, asking once for all of them.</summary>
+    public async ValueTask SettleAsync(
+        IReadOnlyCollection<Branch> ending,
+        DateTimeOffset now,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(ending);
+        if (ending.Count == 0)
+            return;
+
+        var stored = (
+            await branches.FindAsync([.. ending.Select(branch => branch.Id)], cancellationToken)
+        ).ToDictionary(one => one.Branch.Id);
+        foreach (var branch in ending)
+        {
+            var (_, schedule, hasStops) = stored[branch.Id];
+            Settle(branch, branch.LastDay!.Value, schedule.AsTimetable(hasStops), now);
+        }
+    }
+
+    private static void Settle(Branch branch, DateOnly last, Timetable timetable, DateTimeOffset now) =>
+        branch.Settle(timetable.DayOf(now), timetable.BoundsOf(last).End);
 }

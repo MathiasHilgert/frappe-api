@@ -21,17 +21,21 @@ internal sealed class BranchReader(BranchesDbContext context) : IBranchReader
     public Task<StoredBranch?> FindAsync(BranchId id, CancellationToken cancellationToken) =>
         Whole(context.Branches.Where(branch => branch.Id == id)).AsSplitQuery().SingleOrDefaultAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<StoredBranch>> FindAsync(
+        IReadOnlyCollection<BranchId> ids,
+        CancellationToken cancellationToken
+    ) =>
+        await Whole(context.Branches.Where(branch => ids.Contains(branch.Id)))
+            .AsSplitQuery()
+            .ToListAsync(cancellationToken);
+
     public Task<TypedBranch?> FindBranchAsync(BranchId id, CancellationToken cancellationToken) =>
-        context
-            .Branches.AsNoTracking()
-            .Where(branch => branch.Id == id)
-            .Join(
-                context.Types.AsNoTracking(),
-                branch => branch.Type,
-                type => type.Id,
-                (branch, type) => new TypedBranch(branch, type.HasStops)
-            )
-            .SingleOrDefaultAsync(cancellationToken);
+        Typed(context.Branches.Where(branch => branch.Id == id)).SingleOrDefaultAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<TypedBranch>> FindBranchesAsync(
+        IReadOnlyCollection<BranchId> ids,
+        CancellationToken cancellationToken
+    ) => await Typed(context.Branches.Where(branch => ids.Contains(branch.Id))).ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<StoredBranch>> ListAsync(
         bool areClosedForGood,
@@ -53,6 +57,11 @@ internal sealed class BranchReader(BranchesDbContext context) : IBranchReader
         );
         return await Whole(page).AsSplitQuery().ToListAsync(cancellationToken);
     }
+
+    private IQueryable<TypedBranch> Typed(IQueryable<Branch> branches) =>
+        from branch in branches.AsNoTracking()
+        join type in context.Types.AsNoTracking() on branch.Type equals type.Id
+        select new TypedBranch(branch, type.HasStops);
 
     /// <summary>In their order, which a page does not keep once it is joined.</summary>
     private IQueryable<StoredBranch> Whole(IQueryable<Branch> branches) =>

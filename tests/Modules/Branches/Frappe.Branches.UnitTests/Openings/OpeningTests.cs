@@ -216,7 +216,7 @@ public sealed class OpeningTests
         var summer = HoursOf(Day("18:00-02:00"), delivery: Day("18:00-01:00"), lastOrder: 60);
         var timetable = Palermo with
         {
-            Periods = [Period.Create(Date("2027-01-05"), Date("2027-01-20"), summer).Value],
+            Periods = [Period.Create(PeriodId.New(), Date("2027-01-05"), Date("2027-01-20"), summer).Value],
         };
         var asked = timetable.Ask("2027-01-07 20:00");
 
@@ -401,7 +401,12 @@ public sealed class OpeningTests
         var ofADate = FoodTruck with { Dates = Dates(On("2026-12-29", Day("12:00-18:00")), ClosedOn("2027-01-05")) };
         var ofAPeriod = FoodTruck with
         {
-            Periods = [Period.Create(Date("2026-12-28"), Date("2027-01-03"), HoursOf(Day("09:00-18:00"))).Value],
+            Periods =
+            [
+                Period
+                    .Create(PeriodId.New(), Date("2026-12-28"), Date("2027-01-03"), HoursOf(Day("09:00-18:00")))
+                    .Value,
+            ],
         };
 
         await Assert.That(ofADate.Ask("2026-12-29 13:00").Branch.Say()).IsEqualTo("closed, opens 01-12 12:00 (Date)");

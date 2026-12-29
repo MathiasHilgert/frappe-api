@@ -14,6 +14,21 @@ internal sealed class BranchRepository(BranchesDbContext context) : IBranchRepos
             .Branches.FromSql($"SELECT * FROM branches.branches WHERE id = {id.Value} FOR UPDATE")
             .SingleOrDefaultAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<Branch>> HoldEndingAsync(
+        DateOnly day,
+        int take,
+        CancellationToken cancellationToken
+    ) =>
+        await context
+            .Branches.FromSql(
+                $"""
+                SELECT * FROM branches.branches
+                WHERE last_day <= {day} AND closed_for_good_at IS NULL
+                ORDER BY last_day, id LIMIT {take} FOR UPDATE SKIP LOCKED
+                """
+            )
+            .ToListAsync(cancellationToken);
+
     public DateTimeOffset CreatedAt(Branch branch) =>
         context.Entry(branch).Property<DateTimeOffset>("CreatedAt").CurrentValue;
 

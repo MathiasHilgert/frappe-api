@@ -22,7 +22,7 @@ public sealed class DateTests(BranchesApp app)
         using var set = await client.PutAsync(branch, $"special-dates/{Text(day)}", Closed);
         var read = await ReadAsync(client, branch);
         var opening = await OpeningAsync(client, branch, day, "10:00");
-        using var cleared = await client.ClearAsync(read, day);
+        using var cleared = await client.ClearAsync(read, $"special-dates/{Text(day)}");
         var after = await ReadAsync(client, branch);
 
         await Assert.That(set.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
@@ -333,7 +333,7 @@ public sealed class DateTests(BranchesApp app)
         using var other = app.Owner(await app.NewTenantAsync());
 
         using var date = await other.PutAsync(branch, $"special-dates/{Text(Today(branch))}", Closed);
-        using var clear = await other.ClearAsync(branch, Today(branch));
+        using var clear = await other.ClearAsync(branch, $"special-dates/{Text(Today(branch))}");
         using var pausing = await other.PostAsync(branch, "pauses", new { service = "all", minutes = 5 });
         using var ending = await other.DeleteAsync(BranchSteps.At($"branches/{branch.Id()}/pauses/{id}"));
 
