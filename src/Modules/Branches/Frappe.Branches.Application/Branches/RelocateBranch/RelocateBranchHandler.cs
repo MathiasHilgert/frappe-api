@@ -34,7 +34,7 @@ internal sealed class RelocateBranchHandler(
 
         var place = await places.PutAsync(
             branch,
-            command.Address,
+            command.Address.Point,
             command.Locality,
             command.ConfirmsDistance,
             cancellationToken

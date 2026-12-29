@@ -42,7 +42,7 @@ internal sealed class ListBranchesHandler(
         if (business.IsFailure)
             return business.Error;
 
-        var names = await places.NameAsync(fetched.Select(stored => stored.Branch), cancellationToken);
+        var names = await places.NameAsync(fetched.Select(stored => stored.Branch.Locality), cancellationToken);
         if (names.IsFailure)
             return names.Error;
 
@@ -64,7 +64,7 @@ internal sealed class ListBranchesHandler(
                 type,
                 new(locality, names.Value[locality]),
                 stored.Branch.Life.StateOn(opening.BusinessDay),
-                BranchPresenter.MissingOf(stored, business.Value, opening.BusinessDay),
+                BranchPresenter.MissingOf(stored, business.Value, now),
                 opening.Branch
             );
         }

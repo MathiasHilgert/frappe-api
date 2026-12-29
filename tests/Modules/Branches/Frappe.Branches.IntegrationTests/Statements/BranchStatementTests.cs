@@ -1,4 +1,5 @@
 using System.Net;
+using Frappe.Branches.Application.Branches.SettleBranches;
 using Frappe.Branches.Application.Descriptions.KeepTranslations;
 using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Domain;
@@ -33,7 +34,7 @@ public sealed class BranchStatementTests(CrowdedApp app)
     }
 
     /// <summary>
-    /// The other one is held with its schedule, and the four lists of this are read once they are: whatever it has loaded. Then its
+    /// The other one is held with its schedule, and the five lists of this are read once they are: whatever it has loaded. Then its
     /// type, besides what any creation asks.
     /// </summary>
     [Test]
@@ -55,7 +56,7 @@ public sealed class BranchStatementTests(CrowdedApp app)
         );
 
         await Assert.That(copied.StatusCode).IsEqualTo(HttpStatusCode.Created);
-        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(11);
+        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(12);
         await AssertIsIndexedAsync(
             business,
             OfBranches(recorder).Where(statement => !statement.Text.Contains("INSERT", StringComparison.Ordinal))
@@ -117,9 +118,9 @@ public sealed class BranchStatementTests(CrowdedApp app)
         await client.JsonAsync("branches");
         var many = recorder.Statements.ToList();
 
-        // The branches with their schedules, the four lists of these, and the names of their cities to Geo.
-        await Assert.That(one).Count().IsEqualTo(6);
-        await Assert.That(many).Count().IsEqualTo(6);
+        // The branches with their schedules, the five lists of these, and the names of their cities to Geo.
+        await Assert.That(one).Count().IsEqualTo(7);
+        await Assert.That(many).Count().IsEqualTo(7);
         await AssertIsIndexedAsync(business, [.. one, .. many]);
     }
 
@@ -163,9 +164,9 @@ public sealed class BranchStatementTests(CrowdedApp app)
             }
         );
 
-        // The branch, its type, its schedule held and read with its four lists, and the save. The rest is of Geo, as for a new one.
+        // The branch, its type, its schedule held and read with its five lists, and the save. The rest is of Geo, as for a new one.
         await Assert.That(set.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
-        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(9);
+        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(10);
         await AssertIsIndexedAsync(
             business,
             OfBranches(recorder).Where(one => one.Text.StartsWith("SELECT", StringComparison.Ordinal))
@@ -186,10 +187,10 @@ public sealed class BranchStatementTests(CrowdedApp app)
         await client.JsonAsync($"branches/{branch.Id()}/opening?at=2027-06-29T10:00");
         var asking = recorder.Statements.ToList();
 
-        // The schedule is held, and read once it is, with one more for each of its lists: rules, dates, periods and what was
-        // changed at the moment. Then its branch, and the save. An opening is the branch with its schedule, and those four lists.
+        // The schedule is held, and read once it is, with one more for each of its lists: rules, dates, periods, stops and
+        // what was changed at the moment. Then its branch, and the save. An opening is the branch with its schedule, and those five lists.
         await Assert.That(set.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
-        await Assert.That((setting.Count, asking.Count)).IsEqualTo((8, 5));
+        await Assert.That((setting.Count, asking.Count)).IsEqualTo((9, 6));
         await AssertIsIndexedAsync(
             business,
             [.. setting.Where(one => one.Text.StartsWith("SELECT", StringComparison.Ordinal)), .. asking]
@@ -206,9 +207,9 @@ public sealed class BranchStatementTests(CrowdedApp app)
 
         using var launched = await client.ActAsync(HttpMethod.Post, branch, "launch");
 
-        // The branch held, its schedule held and read with its four lists, its type, and the save of both.
+        // The branch held, its schedule held and read with its five lists, its type, and the save of both.
         await Assert.That(launched.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
-        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(9);
+        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(10);
         await AssertIsIndexedAsync(
             business,
             OfBranches(recorder).Where(one => one.Text.StartsWith("SELECT", StringComparison.Ordinal))
@@ -240,7 +241,34 @@ public sealed class BranchStatementTests(CrowdedApp app)
         );
 
         await Assert.That(loaded.StatusCode).IsEqualTo(HttpStatusCode.OK);
-        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(8);
+        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(9);
+    }
+
+    /// <summary>The ones that end, held; all of them with their schedules at once; and one save.</summary>
+    [Test]
+    [Arguments(1)]
+    [Arguments(5)]
+    public async Task LastDays_AreWrittenDown_AskingTheSameForOneOrForMany(int count)
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        for (var index = 0; index < count; index++)
+        {
+            var id = (await client.NewAsync($"Sucursal {index}")).Id();
+            await app.LaunchAsync(id);
+            await app.ExecuteAsOwnerAsync(
+                $"UPDATE branches.branches SET last_day = current_date - 3, closing_reason = 'sold' WHERE id = '{id}'"
+            );
+        }
+
+        using var recorder = new StatementRecorder();
+        var settled = await app.SystemFor(business)
+            .SendAsync<SettleBranches, Result>(new(TimeProvider.System.GetUtcNow()));
+
+        await Assert.That(settled.Value!.IsSuccess).IsTrue();
+        await Assert.That(OfBranches(recorder).Count(IsRead)).IsEqualTo(7);
+
+        static bool IsRead(Statement one) => one.Text.StartsWith("SELECT", StringComparison.Ordinal);
     }
 
     [Test]

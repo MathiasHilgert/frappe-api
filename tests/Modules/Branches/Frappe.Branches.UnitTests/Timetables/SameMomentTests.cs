@@ -18,7 +18,6 @@ using Frappe.Branches.Domain.Schedules;
 using Frappe.Branches.Domain.Schedules.Events;
 using Frappe.Branches.Domain.Timetables;
 using Frappe.Businesses.Contracts;
-using Frappe.Geo.Contracts;
 using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Domain;
@@ -146,6 +145,23 @@ public sealed class SameMomentTests
         await Assert.That(_world.Schedule.Live.Single().EndedAt).IsNotNull();
     }
 
+    /// <summary>And when it changes something else: a pause that began by the clock of the other one is told, and one that ended is not.</summary>
+    [Test]
+    [Arguments(false, 1)]
+    [Arguments(true, 0)]
+    public async Task ServerWhoseClockIsBehind_TellsWhatTheOtherOneDid(bool isEnded, int inForce)
+    {
+        _clock.SetUtcNow(Second("12:10:10.700"));
+        var pause = await StartAsync(LiveScope.All, isOpen: false);
+        _clock.SetUtcNow(Second("12:10:10.800"));
+        if (isEnded)
+            Must(await EndAsync(pause));
+
+        await ChangeAsync("date of one", new(Second("12:10:10.400")));
+
+        await Assert.That(ToldInForce()).IsEqualTo(inForce);
+    }
+
     /// <summary>
     /// Whoever changes something else of the schedule waits for its row too, and tells which pauses are in force: one that began
     /// meanwhile is.
@@ -230,30 +246,31 @@ public sealed class SameMomentTests
 
     private int ToldInForce() => _world.Schedule.Events().OfType<ScheduleChanged>().Last().Schedule.InForce.Count;
 
-    private async Task ChangeAsync(string change)
+    private async Task ChangeAsync(string change, FakeTimeProvider? itsOwn = null)
     {
-        HeldSchedules held = new(_world, _world, _clock);
+        var clock = itsOwn ?? _clock;
+        HeldSchedules held = new(_world, _world, clock);
         ClosingReasons reasons = new(_world);
         var id = _world.Branch.Id;
         switch (change)
         {
             case "date of one":
                 Must(
-                    await new SetSpecialDateHandler(held, reasons, _clock).Handle(
+                    await new SetSpecialDateHandler(held, reasons, clock).Handle(
                         new(id, ClosedOn("2027-02-20")),
                         CancellationToken.None
                     )
                 );
                 break;
             case "date of a group":
-                var date = await new LoadDateHandler(new(held, _clock), reasons).Handle(
+                var date = await new LoadDateHandler(new(held, clock), reasons).Handle(
                     new([id], ClosedOn("2027-02-20"), Loading.LeavesWhatThereIs),
                     CancellationToken.None
                 );
                 await Assert.That(date.Value.Results.Single().Outcome).IsEqualTo(GroupOutcome.Loaded);
                 break;
             case "period of a group":
-                var period = await new LoadPeriodHandler(new(held, _clock), reasons).Handle(
+                var period = await new LoadPeriodHandler(new(held, clock), reasons).Handle(
                     new([id], ClosedFrom("2027-02-20", "2027-02-21"), Loading.LeavesWhatThereIs),
                     CancellationToken.None
                 );
@@ -265,10 +282,10 @@ public sealed class SameMomentTests
                         _world,
                         _world,
                         _world,
-                        new(new CityOfAnotherZone()),
+                        new(new CityOf("America/Argentina/Cordoba")),
                         Mails(),
                         new(_world),
-                        _clock
+                        clock
                     ).Handle(
                         new(id, World.Somewhere, new("AR-14014010"), ConfirmsDistance: true),
                         CancellationToken.None
@@ -442,55 +459,5 @@ public sealed class SameMomentTests
             Must(branch.Edit(new() { Offers = [.. EveryService] }, Today, BranchBuilder.Now));
             return branch;
         }
-    }
-
-    /// <summary>Whatever is asked, it is Córdoba, whose clocks have rules of their own.</summary>
-    private sealed class CityOfAnotherZone : IGeoFacade
-    {
-        public ValueTask<Result<GeoLocality>> GetLocalityAsync(string code, CancellationToken cancellationToken) =>
-            ValueTask.FromResult<Result<GeoLocality>>(
-                new GeoLocality(
-                    code,
-                    "AR",
-                    "Córdoba",
-                    new("AR-X", "Córdoba", "province"),
-                    Within: [],
-                    Government: null,
-                    PartOf: null,
-                    "America/Argentina/Cordoba",
-                    Centre: null,
-                    IsRetired: false
-                )
-            );
-
-        public ValueTask<Result<GeoCountry>> GetCountryAsync(string code, CancellationToken cancellationToken) =>
-            ValueTask.FromResult<Result<GeoCountry>>(
-                new GeoCountry(code, "Argentina", "America/Argentina/Buenos_Aires", "ARS", IsRetired: false)
-            );
-
-        public ValueTask<Result<IReadOnlyList<GeoCurrency>>> ListCurrenciesOfAsync(
-            string countryCode,
-            CancellationToken cancellationToken
-        ) => throw new NotSupportedException();
-
-        public ValueTask<Result<GeoDivision>> GetDivisionAsync(string code, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
-
-        public ValueTask<Result<IReadOnlyList<GeoLocalityReference>>> ListLocalityNamesAsync(
-            IReadOnlyList<string> codes,
-            CancellationToken cancellationToken
-        ) => throw new NotSupportedException();
-
-        public ValueTask<Result<IReadOnlyList<GeoLanguage>>> ListLanguagesAsync(CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
-
-        public ValueTask<Result<GeoHolidays>> ListHolidaysAsync(
-            string countryCode,
-            string? divisionCode,
-            string? localityCode,
-            DateOnly first,
-            DateOnly last,
-            CancellationToken cancellationToken
-        ) => throw new NotSupportedException();
     }
 }

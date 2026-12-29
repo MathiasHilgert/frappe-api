@@ -12,6 +12,7 @@ public sealed class PersonalDataTests
     private static readonly Dictionary<string, string> OfSeveralParts = new(StringComparer.Ordinal)
     {
         ["Frappe.Branches.Domain.Places.Address"] = $"1\n{Secret}\n{Secret}\n\n{Secret}\n\n{Secret}\n\n\nby_hand",
+        ["Frappe.Branches.Domain.Places.StopPlace"] = $"1\n{Secret}\n{Secret}\n\n",
     };
 
     public static IEnumerable<Type> PersonalTypes() =>

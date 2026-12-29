@@ -22,16 +22,13 @@ internal sealed class GetBranchHandler(
         if (business.IsFailure)
             return business.Error;
 
-        var names = await places.NameAsync([stored.Branch], cancellationToken);
+        var names = await places.NameAsync(
+            [stored.Branch.Locality, .. stored.Schedule.Stops.Select(stop => stop.Locality)],
+            cancellationToken
+        );
         if (names.IsFailure)
             return names.Error;
 
-        var locality = stored.Branch.Locality.Value;
-        return presenter.Present(
-            stored,
-            business.Value,
-            new(locality, names.Value[locality]),
-            (stored.Branch.Version, stored.Schedule.Version)
-        );
+        return presenter.Present(stored, business.Value, names.Value, (stored.Branch.Version, stored.Schedule.Version));
     }
 }

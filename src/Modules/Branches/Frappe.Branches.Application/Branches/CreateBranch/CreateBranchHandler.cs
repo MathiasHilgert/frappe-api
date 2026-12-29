@@ -80,7 +80,10 @@ internal sealed class CreateBranchHandler(
         return presenter.Present(
             new(branch, schedule, type.HasStops),
             business.Value,
-            place.Value.Locality,
+            new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                [place.Value.Locality.Code] = place.Value.Locality.Name,
+            },
             (BranchPresenter.FirstVersion, BranchPresenter.FirstVersion)
         );
     }

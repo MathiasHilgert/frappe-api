@@ -659,6 +659,75 @@
                 ]
               }
             },
+            "stops": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "weekday": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "firstDay": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "lastDay": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date"
+                  },
+                  "cancelled": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "date"
+                    }
+                  },
+                  "hours": {
+                    "type": "object",
+                    "properties": {
+                      "from": {
+                        "type": "string",
+                        "format": "time"
+                      },
+                      "to": {
+                        "type": "string",
+                        "format": "time"
+                      }
+                    },
+                    "required": [
+                      "from",
+                      "to"
+                    ]
+                  },
+                  "locality": {
+                    "type": "string"
+                  },
+                  "isPublic": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "weekday",
+                  "firstDay",
+                  "lastDay",
+                  "cancelled",
+                  "hours",
+                  "locality",
+                  "isPublic"
+                ]
+              }
+            },
             "specialDates": {
               "type": "array",
               "items": {
@@ -753,6 +822,7 @@
             "hours",
             "nextHours",
             "periods",
+            "stops",
             "specialDates",
             "inForce"
           ]
@@ -972,6 +1042,75 @@
                 ]
               }
             },
+            "stops": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "weekday": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "firstDay": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "lastDay": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date"
+                  },
+                  "cancelled": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "date"
+                    }
+                  },
+                  "hours": {
+                    "type": "object",
+                    "properties": {
+                      "from": {
+                        "type": "string",
+                        "format": "time"
+                      },
+                      "to": {
+                        "type": "string",
+                        "format": "time"
+                      }
+                    },
+                    "required": [
+                      "from",
+                      "to"
+                    ]
+                  },
+                  "locality": {
+                    "type": "string"
+                  },
+                  "isPublic": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "weekday",
+                  "firstDay",
+                  "lastDay",
+                  "cancelled",
+                  "hours",
+                  "locality",
+                  "isPublic"
+                ]
+              }
+            },
             "specialDates": {
               "type": "array",
               "items": {
@@ -1066,6 +1205,7 @@
             "hours",
             "nextHours",
             "periods",
+            "stops",
             "specialDates",
             "inForce"
           ]

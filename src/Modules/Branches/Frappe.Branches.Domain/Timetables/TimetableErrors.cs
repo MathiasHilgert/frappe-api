@@ -37,7 +37,6 @@ internal static class TimetableErrors
     public const string InstantInvalidCode = "branches.live.instant_invalid";
     public const string LiveNotOfferedCode = "branches.live.not_offered";
     public const string LiveNotFoundCode = "branches.live.not_found";
-    public const string NeedsAPlaceCode = "branches.stop.needs_a_place";
     public const string UnknownZoneCode = "branches.schedule.time_zone_unknown";
 
     public static readonly Error NotWholeMinutes = Error.Validation(
@@ -163,12 +162,6 @@ internal static class TimetableErrors
     public static readonly Error LiveNotFound = Error.NotFound(
         LiveNotFoundCode,
         "There is no such pause nor extra opening."
-    );
-
-    /// <summary>A food truck is never open without a place.</summary>
-    public static readonly Error NeedsAPlace = Error.BusinessRule(
-        NeedsAPlaceCode,
-        "It is open only at its stops, so an extra opening makes one of them longer."
     );
 
     public static readonly Error UnknownZone = Error.Validation(

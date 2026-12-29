@@ -10,10 +10,14 @@ audit.seal_audit: change
 audit.start_audit_again: change
 audit.start_erasure: change
 audit.verify_audit: change
+branches.add_stop: change
+branches.cancel_stop: change
 branches.clear_next_hours: change
 branches.clear_period: change
 branches.clear_special_date: change
+branches.clear_stop: change
 branches.close_branch: change
+branches.convert_branch: change
 branches.create_branch: change
 branches.delete_branch: change
 branches.delete_translation: change
@@ -34,6 +38,7 @@ branches.pause_branch: change
 branches.publish_address: change
 branches.relocate_branch: change
 branches.reopen_branch: change
+branches.restore_stop: change
 branches.set_address: change
 branches.set_day_end: change
 branches.set_hours: change
@@ -41,6 +46,7 @@ branches.set_last_day: change
 branches.set_next_hours: change
 branches.set_period: change
 branches.set_special_date: change
+branches.set_stop: change
 branches.settle_branches: change
 branches.take_back_last_day: change
 branches.turn_off_languages: change

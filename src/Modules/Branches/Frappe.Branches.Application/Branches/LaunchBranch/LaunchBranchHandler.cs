@@ -36,11 +36,7 @@ internal sealed class LaunchBranchHandler(
         var type = (await options.FindTypeAsync(branch.Type, cancellationToken))!;
         var isFirst = branch.FirstLaunchedAt is null;
         var launched = branch.Launch(
-            BranchPresenter.ReadinessOf(
-                new(branch, schedule, type.HasStops),
-                business.Value,
-                schedule.AsTimetable(type.HasStops).DayOf(now)
-            ),
+            BranchPresenter.ReadinessOf(new(branch, schedule, type.HasStops), business.Value, now),
             today,
             now
         );

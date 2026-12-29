@@ -267,4 +267,52 @@
   <data name="field.branch.description" xml:space="preserve">
     <value>Description</value>
   </data>
+  <data name="action.add_stop" xml:space="preserve">
+    <value>Add a stop of a food truck</value>
+  </data>
+  <data name="action.set_stop" xml:space="preserve">
+    <value>Change a stop of a food truck</value>
+  </data>
+  <data name="action.clear_stop" xml:space="preserve">
+    <value>Remove a stop of a food truck</value>
+  </data>
+  <data name="action.cancel_stop" xml:space="preserve">
+    <value>Cancel a day of a stop</value>
+  </data>
+  <data name="action.convert_branch" xml:space="preserve">
+    <value>Turn a branch into a food truck, or back</value>
+  </data>
+  <data name="field.schedule.stops.id" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="field.schedule.stops.weekday" xml:space="preserve">
+    <value>Day of the week of the stop</value>
+  </data>
+  <data name="field.schedule.stops.first_day" xml:space="preserve">
+    <value>First day of the stop</value>
+  </data>
+  <data name="field.schedule.stops.last_day" xml:space="preserve">
+    <value>Last day of the stop</value>
+  </data>
+  <data name="field.schedule.stops.from" xml:space="preserve">
+    <value>The stop starts at</value>
+  </data>
+  <data name="field.schedule.stops.to" xml:space="preserve">
+    <value>The stop ends at</value>
+  </data>
+  <data name="field.schedule.stops.locality" xml:space="preserve">
+    <value>City of the stop</value>
+  </data>
+  <data name="field.schedule.stops.place" xml:space="preserve">
+    <value>Place of the stop</value>
+  </data>
+  <data name="field.schedule.stops.is_public" xml:space="preserve">
+    <value>The place of the stop is public</value>
+  </data>
+  <data name="field.schedule.stops.cancelled" xml:space="preserve">
+    <value>Cancelled days of the stop</value>
+  </data>
+  <data name="action.restore_stop" xml:space="preserve">
+    <value>Bring back a cancelled day of a stop</value>
+  </data>
 </root>

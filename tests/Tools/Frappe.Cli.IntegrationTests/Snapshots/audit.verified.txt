@@ -69,6 +69,16 @@ branches.schedule periods.reason: kept
 branches.schedule rules.ends_at: kept
 branches.schedule rules.from: kept
 branches.schedule rules.zone: kept
+branches.schedule stops.cancelled: kept
+branches.schedule stops.first_day: kept
+branches.schedule stops.from: kept
+branches.schedule stops.id: kept
+branches.schedule stops.is_public: kept
+branches.schedule stops.last_day: kept
+branches.schedule stops.locality: kept
+branches.schedule stops.place: personal
+branches.schedule stops.to: kept
+branches.schedule stops.weekday: kept
 branches.schedule: shown to branches.branch.view
 businesses.business archived_at: kept
 businesses.business closed_at: kept

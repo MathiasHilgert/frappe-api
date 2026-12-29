@@ -332,7 +332,7 @@ public sealed class OpeningTests
     [Test]
     public async Task FoodTruck_WithNoStopsAhead_SaysNoDay()
     {
-        var timetable = FoodTruck with { Stops = [Stop.Once(Date("2026-12-29"), Shift("12:00-15:00"))] };
+        var timetable = FoodTruck with { Stops = [Once("2026-12-29", "12:00-15:00")] };
 
         await Assert.That(timetable.Ask("2026-12-29 12:00").Branch.IsOpen).IsTrue();
         await Assert.That(timetable.Ask("2026-12-29 15:00").Branch.Say()).IsEqualTo("closed (Stop)");

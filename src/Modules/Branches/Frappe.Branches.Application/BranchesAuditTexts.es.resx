@@ -267,4 +267,52 @@
   <data name="field.branch.description" xml:space="preserve">
     <value>Descripción</value>
   </data>
+  <data name="action.add_stop" xml:space="preserve">
+    <value>Agregar una parada de un food truck</value>
+  </data>
+  <data name="action.set_stop" xml:space="preserve">
+    <value>Cambiar una parada de un food truck</value>
+  </data>
+  <data name="action.clear_stop" xml:space="preserve">
+    <value>Quitar una parada de un food truck</value>
+  </data>
+  <data name="action.cancel_stop" xml:space="preserve">
+    <value>Cancelar un día de una parada</value>
+  </data>
+  <data name="action.convert_branch" xml:space="preserve">
+    <value>Convertir una sucursal en food truck, o al revés</value>
+  </data>
+  <data name="field.schedule.stops.id" xml:space="preserve">
+    <value>Parada</value>
+  </data>
+  <data name="field.schedule.stops.weekday" xml:space="preserve">
+    <value>Día de la semana de la parada</value>
+  </data>
+  <data name="field.schedule.stops.first_day" xml:space="preserve">
+    <value>Primer día de la parada</value>
+  </data>
+  <data name="field.schedule.stops.last_day" xml:space="preserve">
+    <value>Último día de la parada</value>
+  </data>
+  <data name="field.schedule.stops.from" xml:space="preserve">
+    <value>La parada empieza a las</value>
+  </data>
+  <data name="field.schedule.stops.to" xml:space="preserve">
+    <value>La parada termina a las</value>
+  </data>
+  <data name="field.schedule.stops.locality" xml:space="preserve">
+    <value>Ciudad de la parada</value>
+  </data>
+  <data name="field.schedule.stops.place" xml:space="preserve">
+    <value>Lugar de la parada</value>
+  </data>
+  <data name="field.schedule.stops.is_public" xml:space="preserve">
+    <value>El lugar de la parada es público</value>
+  </data>
+  <data name="field.schedule.stops.cancelled" xml:space="preserve">
+    <value>Días cancelados de la parada</value>
+  </data>
+  <data name="action.restore_stop" xml:space="preserve">
+    <value>Recuperar un día cancelado de una parada</value>
+  </data>
 </root>

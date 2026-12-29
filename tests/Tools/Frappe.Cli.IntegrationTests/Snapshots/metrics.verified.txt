@@ -9,6 +9,7 @@ frappe.audit.trail.inspected
 frappe.audit.upkeep.behind (counter)
 frappe.branches.branch.address_set [found_by]
 frappe.branches.branch.closed
+frappe.branches.branch.converted [is_food_truck]
 frappe.branches.branch.created
 frappe.branches.branch.launched
 frappe.branches.branch.moved [found_by]

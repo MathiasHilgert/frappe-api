@@ -215,6 +215,7 @@ public sealed class PeriodsTests
             new(summer, Date("2027-04-01")),
             [ClosedFrom("2027-02-20", last: null), open],
             [],
+            [],
             []
         );
 
