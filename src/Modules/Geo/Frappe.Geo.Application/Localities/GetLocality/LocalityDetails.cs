@@ -11,6 +11,7 @@ namespace Frappe.Geo.Application.Localities.GetLocality;
 /// <param name="Government">The division that governs it locally, when that is not one it is in.</param>
 /// <param name="PartOf">The locality it is a piece of, when it is one.</param>
 /// <param name="TimeZone">The IANA time zone of the place.</param>
+/// <param name="Centre">About the middle of it, to open a map there; none where its source gives none.</param>
 /// <param name="IsRetired">It no longer exists. Its code still answers, for whoever stored it.</param>
 internal sealed record LocalityDetails(
     string Code,
@@ -21,5 +22,6 @@ internal sealed record LocalityDetails(
     PlaceReference? Government,
     LocalityReference? PartOf,
     string TimeZone,
+    LocalityCentre? Centre,
     bool IsRetired
 );

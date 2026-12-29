@@ -15,12 +15,25 @@ internal static class BranchSteps
         "branches.branch.view",
         "branches.branch.edit",
         "branches.branch.create",
+        "branches.branch.relocate",
     ];
 
     public static Uri At(string path) => new(path, UriKind.Relative);
 
     /// <summary>An owner: they may do everything.</summary>
     public static HttpClient Owner(this BranchesApp app, TenantId business) => app.HttpFor(business, Everything);
+
+    /// <summary>The same one, who has just proved again who they are.</summary>
+    public static HttpClient ProvenOwner(this BranchesApp app, TenantId business) =>
+        app.Http(
+            new TestSession
+            {
+                Memberships = [business],
+                Permissions = Everything,
+                ProvenAt = TimeProvider.System.GetUtcNow(),
+            },
+            business
+        );
 
     public static Task<HttpResponseMessage> CreateAsync(
         this HttpClient client,
@@ -54,15 +67,28 @@ internal static class BranchSteps
         client.ChangeAsync(HttpMethod.Patch, branch, changes);
 
     /// <summary>Changes a branch as somebody who has just read it that way.</summary>
-    public static async Task<HttpResponseMessage> ChangeAsync(
+    public static Task<HttpResponseMessage> ChangeAsync(
         this HttpClient client,
         HttpMethod method,
         JsonElement branch,
         object? body = null,
         long? version = null
+    ) => client.ActAsync(method, branch, path: null, body, version);
+
+    /// <summary>Does something with a branch: <c>address</c>, <c>relocation</c>.</summary>
+    public static async Task<HttpResponseMessage> ActAsync(
+        this HttpClient client,
+        HttpMethod method,
+        JsonElement branch,
+        string? path,
+        object? body = null,
+        long? version = null
     )
     {
-        using HttpRequestMessage request = new(method, At($"branches/{branch.Id()}"));
+        using HttpRequestMessage request = new(
+            method,
+            At(path is null ? $"branches/{branch.Id()}" : $"branches/{branch.Id()}/{path}")
+        );
         request.Headers.TryAddWithoutValidation(
             "If-Match",
             $"\"{version ?? branch.GetProperty("version").GetInt64()}\""
@@ -74,6 +100,12 @@ internal static class BranchSteps
     }
 
     /// <summary>What a later act does: here it is brought there by hand.</summary>
+    public static Task LaunchAsync(this BranchesApp app, Guid branch) =>
+        app.ExecuteAsOwnerAsync(
+            $"UPDATE branches.branches SET launched_at = now(), first_launched_at = now() WHERE id = '{branch}'"
+        );
+
+    /// <inheritdoc cref="LaunchAsync"/>
     public static Task CloseForGoodAsync(this BranchesApp app, Guid branch) =>
         app.ExecuteAsOwnerAsync(
             $"""

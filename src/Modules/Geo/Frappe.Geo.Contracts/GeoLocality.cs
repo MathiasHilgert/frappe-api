@@ -9,6 +9,7 @@ namespace Frappe.Geo.Contracts;
 /// <param name="Government">The division that governs it locally, when that is not one it is in.</param>
 /// <param name="PartOf">The locality it is a piece of, when it is one.</param>
 /// <param name="TimeZone">The IANA time zone of the place.</param>
+/// <param name="Centre">About the middle of it; none where its source gives none.</param>
 /// <param name="IsRetired">It no longer exists.</param>
 public sealed record GeoLocality(
     string Code,
@@ -19,5 +20,6 @@ public sealed record GeoLocality(
     GeoDivisionReference? Government,
     GeoLocalityReference? PartOf,
     string TimeZone,
+    GeoPoint? Centre,
     bool IsRetired
 );

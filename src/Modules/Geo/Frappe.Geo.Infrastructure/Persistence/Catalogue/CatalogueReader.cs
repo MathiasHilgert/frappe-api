@@ -13,7 +13,7 @@ internal sealed class CatalogueReader(IEnumerable<ICatalogueFiles> places)
     private const string HolidaysFolder = "holidays/";
     private const string LocalitiesFolder = "localities/";
     private const string DivisionHeader = "code\tkind\tname\tparent\ttimeZone";
-    private const string LocalityHeader = "code\tname\tdivision\tgovernment\ttimeZone\tpartOf";
+    private const string LocalityHeader = "code\tname\tdivision\tgovernment\ttimeZone\tpartOf\tcentre";
 
     /// <summary>The columns a line cannot go without: the ones before the first that may be empty.</summary>
     private const int Needed = 3;
@@ -62,7 +62,8 @@ internal sealed class CatalogueReader(IEnumerable<ICatalogueFiles> places)
                             columns[2]!,
                             columns[3],
                             columns[4],
-                            columns[5]
+                            columns[5],
+                            columns[6]
                         )
                     ),
                 ];

@@ -156,7 +156,8 @@ internal sealed class CatalogueReferenceData(CatalogueReader reader) : IReferenc
                     new DivisionCode(line.Division),
                     line.Government is null ? null : new DivisionCode(line.Government),
                     line.TimeZone ?? zones[line.Division],
-                    line.PartOf is null ? null : new LocalityCode(line.PartOf)
+                    line.PartOf is null ? null : new LocalityCode(line.PartOf),
+                    MapPoint.TryRead(line.Centre, out var centre) ? centre : null
                 );
                 if (stored.Remove(new(line.Code), out var locality))
                     locality.Describe(place);

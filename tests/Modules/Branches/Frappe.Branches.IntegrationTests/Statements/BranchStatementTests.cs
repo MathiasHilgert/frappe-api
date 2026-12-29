@@ -71,6 +71,36 @@ public sealed class BranchStatementTests(CrowdedApp app)
     }
 
     [Test]
+    public async Task PuttingItSomewhere_ReadsItsType_HoldsItsSchedule_AndSavesOnce()
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        var branch = await client.NewAsync();
+        using var recorder = new StatementRecorder();
+
+        using var set = await client.ActAsync(
+            HttpMethod.Put,
+            branch,
+            "address",
+            new
+            {
+                locality = "AR-14014010",
+                street = "Colón",
+                number = "100",
+                foundBy = "byHand",
+            }
+        );
+
+        // The branch, its type, its schedule held and read, and the save. The rest is of Geo, as for a new one.
+        await Assert.That(set.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(5);
+        await AssertIsIndexedAsync(
+            business,
+            OfBranches(recorder).Where(one => one.Text.StartsWith("SELECT", StringComparison.Ordinal))
+        );
+    }
+
+    [Test]
     public async Task Options_AreAskedToTheDatabaseOnce()
     {
         using var client = app.Http();

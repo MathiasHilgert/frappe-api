@@ -9,6 +9,11 @@ internal sealed class BranchRepository(BranchesDbContext context) : IBranchRepos
     public Task<Branch?> GetAsync(BranchId id, CancellationToken cancellationToken) =>
         context.Branches.FirstOrDefaultAsync(branch => branch.Id == id, cancellationToken);
 
+    public Task<Branch?> HoldAsync(BranchId id, CancellationToken cancellationToken) =>
+        context
+            .Branches.FromSql($"SELECT * FROM branches.branches WHERE id = {id.Value} FOR UPDATE")
+            .SingleOrDefaultAsync(cancellationToken);
+
     public void Add(Branch branch) => context.Branches.Add(branch);
 
     // What hangs from it goes with it: the database deletes its schedule.

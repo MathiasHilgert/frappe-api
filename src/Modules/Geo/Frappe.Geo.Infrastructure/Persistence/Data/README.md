@@ -35,7 +35,7 @@ Tab-separated, with a header: `code`, `kind`, `name`, `parent`, `timeZone`.
 A locality is a city or a town: what an address names. Every country has them, whatever its levels are, so they are
 not a level. Which rows are localities is which file they are in.
 
-Tab-separated, with a header: `code`, `name`, `division`, `government`, `timeZone`, `partOf`.
+Tab-separated, with a header: `code`, `name`, `division`, `government`, `timeZone`, `partOf`, `centre`.
 
 - `code` follows the rule of a division's code, and no division of the country has the same one.
 - `division` is the narrowest division the locality is in. The divisions above that one hold it too.
@@ -43,6 +43,8 @@ Tab-separated, with a header: `code`, `name`, `division`, `government`, `timeZon
 - `timeZone` is set only when it differs from the one of its division.
 - `partOf` is the locality it is a piece of, when its source counts it inside another one: a neighbourhood of a
   city, a town of a conurbation. It names a line of the same file, and a whole is never a piece of another.
+- `centre` is its middle on the map, as its source gives it: the latitude, a comma and the longitude, in degrees
+  (`-34.6037,-58.3816`). Empty when the source has none.
 - A line that leaves the file is not deleted from the table: the row is marked retired, and its code is never given
   to anything else, whether a division or a locality.
 
@@ -114,6 +116,8 @@ How `divisions/AR.tsv` and `localities/AR.tsv` are adapted from Georef:
 - A locality names its municipality (`gobierno_local`) as its government when the municipalities file has it. 99
   localities have none and 189 name one that the file does not hold: those lines leave it empty.
 - A locality is a part of its census locality (`localidad_censal`) when that is another line of the file: 631 are.
+- `centre` is the `centroide` of the locality, or of the census locality with its code, read on 2026-12-29 and rounded to five
+  decimals, which is about a metre. 40 of our lines have none there, and leave it empty.
 - The city of Buenos Aires is one more line, `AR-02000010`, in its province: Georef lists it among its census
   localities (`localidades-censales`, read on 2026-12-18) and not among its localities. Its 49 neighbourhoods are
   parts of it, as Georef says of them on that date.

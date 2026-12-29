@@ -93,4 +93,46 @@
   <data name="action.list_branch_options" xml:space="preserve">
     <value>See what a branch may choose</value>
   </data>
+  <data name="action.set_address" xml:space="preserve">
+    <value>Set the address of a branch</value>
+  </data>
+  <data name="action.relocate_branch" xml:space="preserve">
+    <value>Move a branch</value>
+  </data>
+  <data name="action.publish_address" xml:space="preserve">
+    <value>Publish the address of a branch</value>
+  </data>
+  <data name="action.hide_address" xml:space="preserve">
+    <value>Hide the address of a branch</value>
+  </data>
+  <data name="field.branch.address" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="field.branch.neighbourhood" xml:space="preserve">
+    <value>Neighbourhood</value>
+  </data>
+  <data name="field.branch.phone" xml:space="preserve">
+    <value>Phone</value>
+  </data>
+  <data name="field.branch.whatsapp" xml:space="preserve">
+    <value>WhatsApp</value>
+  </data>
+  <data name="field.branch.email" xml:space="preserve">
+    <value>Contact e-mail</value>
+  </data>
+  <data name="field.branch.website" xml:space="preserve">
+    <value>Website</value>
+  </data>
+  <data name="field.branch.instagram" xml:space="preserve">
+    <value>Instagram</value>
+  </data>
+  <data name="field.branch.facebook" xml:space="preserve">
+    <value>Facebook</value>
+  </data>
+  <data name="field.branch.tiktok" xml:space="preserve">
+    <value>TikTok</value>
+  </data>
+  <data name="field.branch.x" xml:space="preserve">
+    <value>X</value>
+  </data>
 </root>

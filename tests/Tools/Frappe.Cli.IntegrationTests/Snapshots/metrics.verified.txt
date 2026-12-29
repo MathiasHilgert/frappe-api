@@ -7,7 +7,9 @@ frappe.audit.store.oldest (gauge, s)
 frappe.audit.store.size (gauge, By)
 frappe.audit.trail.inspected
 frappe.audit.upkeep.behind (counter)
+frappe.branches.branch.address_set [found_by]
 frappe.branches.branch.created
+frappe.branches.branch.moved [found_by]
 frappe.businesses.business.closed
 frappe.businesses.business.created
 frappe.businesses.business.ownership_transferred

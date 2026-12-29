@@ -36,7 +36,7 @@ public sealed class BranchTests(BranchesApp app)
         await Assert.That(branch.Line("missing")).IsEqualTo("address hours");
         await Assert
             .That(branch.Line("permissions"))
-            .IsEqualTo("branches.branch.create branches.branch.edit branches.branch.view");
+            .IsEqualTo("branches.branch.create branches.branch.edit branches.branch.relocate branches.branch.view");
 
         // What is answered when it is created is what is read after.
         await Assert.That(read.GetRawText()).IsEqualTo(branch.GetRawText());

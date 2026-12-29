@@ -1,3 +1,4 @@
+using System.Globalization;
 using Frappe.Branches.Domain.Options;
 using Frappe.Platform.Primitives;
 
@@ -12,6 +13,12 @@ internal static class BranchErrors
     public const string NeedsConversionCode = "branches.type.needs_conversion";
     public const string WasInServiceCode = "branches.branch.was_in_service";
     public const string RequiredInServiceCode = "branches.branch.required_in_service";
+    public const string InServiceCode = "branches.branch.in_service";
+    public const string NotInServiceCode = "branches.branch.not_in_service";
+    public const string OtherCountryCode = "branches.branch.other_country";
+    public const string PointIsFarCode = "branches.branch.point_is_far";
+    public const string NoAddressCode = "branches.address.missing";
+    public const string HasStopsCode = "branches.address.has_stops";
     public const string TooManyTagsCode = "branches.tag.too_many";
 
     /// <summary>More than there are to choose: a list that is longer is not looked into.</summary>
@@ -29,11 +36,28 @@ internal static class BranchErrors
         "The branch worked once, so it is closed for good and not deleted."
     );
 
+    public static readonly Error InService = Error.BusinessRule(
+        InServiceCode,
+        "The branch works, or did: this is for one that is in preparation."
+    );
+
+    public static readonly Error NotInService = Error.BusinessRule(NotInServiceCode, "The branch is not in service.");
+
     /// <summary>One that works keeps what it needed to start.</summary>
     public static readonly Error RequiredInService = Error.BusinessRule(
         RequiredInServiceCode,
         "A branch in service keeps an address, hours, a contact and a way of serving."
     );
+
+    public static readonly Error OtherCountry = Error.BusinessRule(
+        OtherCountryCode,
+        "A branch stays in its country: create another one there."
+    );
+
+    public static readonly Error NoAddress = Error.BusinessRule(NoAddressCode, "The branch has no address yet.");
+
+    /// <summary>What goes from place to place says its places one by one.</summary>
+    public static readonly Error HasStops = Error.BusinessRule(HasStopsCode, "A food truck has stops, and no address.");
 
     public static readonly Error UnknownLanguage = Error.Validation(
         UnknownLanguageCode,
@@ -53,6 +77,16 @@ internal static class BranchErrors
 
     /// <summary>It says the same of one that does not exist and of one of another business.</summary>
     public static Error NotFound(BranchId id) => Error.NotFound(NotFoundCode, $"Branch {id.Value} was not found.");
+
+    /// <summary>It is told and not refused: whoever sends it again and confirms it knows better.</summary>
+    public static Error PointIsFar(double kilometres) =>
+        Error.BusinessRule(
+            PointIsFarCode,
+            string.Create(
+                CultureInfo.InvariantCulture,
+                $"The point is {Math.Round(kilometres)} km away from the city. Send it again with confirmsDistance if it is right."
+            )
+        );
 
     public static Error LimitReached(int limit) =>
         Error.BusinessRule(

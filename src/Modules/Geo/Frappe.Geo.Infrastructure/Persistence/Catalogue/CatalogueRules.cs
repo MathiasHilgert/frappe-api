@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Frappe.Geo.Domain.Localities;
 using Frappe.Platform.Domain;
 
 namespace Frappe.Geo.Infrastructure.Persistence.Catalogue;
@@ -150,6 +151,12 @@ internal static class CatalogueRules
         {
             Place(name, country, file, line.Code, line.Name, line.TimeZone);
             Require(codes.Add(line.Code), name, $"{line.Code} is listed twice.");
+
+            Require(
+                line.Centre is null || MapPoint.TryRead(line.Centre, out _),
+                name,
+                $"the centre of {line.Code} is no point of the map: it is a latitude, a comma and a longitude."
+            );
 
             // A code is what another module stores: it must say by itself which of the two it is.
             Require(!divisions.Contains(line.Code), name, $"{line.Code} is the code of a division.");

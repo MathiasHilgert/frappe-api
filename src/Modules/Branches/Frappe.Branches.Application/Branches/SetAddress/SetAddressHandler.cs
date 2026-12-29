@@ -1,0 +1,52 @@
+using Frappe.Branches.Application.Ports;
+using Frappe.Branches.Domain.Branches;
+using Frappe.Platform.Application.Abstractions;
+using Frappe.Platform.Primitives;
+
+namespace Frappe.Branches.Application.Branches.SetAddress;
+
+internal sealed class SetAddressHandler(
+    IBranchRepository branches,
+    IScheduleRepository schedules,
+    IBranchOptions options,
+    BranchPlaces places,
+    TimeProvider time
+) : ICommandHandler<SetAddress, Result>
+{
+    public async ValueTask<Result> Handle(SetAddress command, CancellationToken cancellationToken)
+    {
+        if (await branches.HoldAsync(command.BranchId, cancellationToken) is not { } branch)
+            return BranchErrors.NotFound(command.BranchId);
+
+        // Before anything is asked of the place: nobody confirms a distance that does not matter.
+        var may = branch.MayBePut();
+        if (may.IsFailure)
+            return may;
+
+        if (await options.FindTypeAsync(branch.Type, cancellationToken) is { HasStops: true })
+            return BranchErrors.HasStops;
+
+        var place = await places.PutAsync(
+            branch,
+            command.Address,
+            command.Locality,
+            command.ConfirmsDistance,
+            cancellationToken
+        );
+        if (place.IsFailure)
+            return place.Error;
+
+        var now = time.GetUtcNow();
+        var set = branch.SetAddress(command.Address, new(place.Value.Locality.Code), now);
+        if (set.IsFailure)
+            return set;
+
+        var schedule = await schedules.HoldAsync(branch.Id, cancellationToken);
+        if (branch.FirstLaunchedAt is null)
+            schedule.StartIn(place.Value.Zone);
+        else
+            schedule.MoveTo(place.Value.Zone, now);
+
+        return Result.Success;
+    }
+}

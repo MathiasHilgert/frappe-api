@@ -1,4 +1,5 @@
 using Frappe.Branches.Domain.Branches.Events;
+using Frappe.Branches.Domain.Contacts;
 using Frappe.Branches.Domain.Options;
 using Frappe.Branches.Domain.Places;
 using Frappe.Platform.Domain;
@@ -58,6 +59,12 @@ internal sealed class Branch : AggregateRoot<BranchId>
     /// <summary>Whether others see more of its address than its city.</summary>
     public bool IsAddressPublic { get; private set; }
 
+    /// <summary>The area it says it is in.</summary>
+    public Neighbourhood? Neighbourhood { get; private set; }
+
+    /// <summary>None in preparation, until somebody gives it one, and for a food truck.</summary>
+    public Address? Address { get; private set; }
+
     public CurrencyCode Currency { get; private set; }
 
     /// <summary>The one it writes in, born as the one of its business.</summary>
@@ -65,6 +72,23 @@ internal sealed class Branch : AggregateRoot<BranchId>
 
     /// <summary>What it says it has. What is not here was not said, and is not told as missing.</summary>
     public IReadOnlyList<TagCode> Tags => _tags;
+
+    /// <summary>Its own ones. What it does not say is the one of its business.</summary>
+    public PhoneNumber? Phone { get; private set; }
+
+    public PhoneNumber? Whatsapp { get; private set; }
+
+    public ContactEmail? Email { get; private set; }
+
+    public Website? Website { get; private set; }
+
+    public InstagramUser? Instagram { get; private set; }
+
+    public FacebookUser? Facebook { get; private set; }
+
+    public TikTokUser? Tiktok { get; private set; }
+
+    public XUser? X { get; private set; }
 
     public DateTimeOffset? LaunchedAt { get; private set; }
 
@@ -104,6 +128,9 @@ internal sealed class Branch : AggregateRoot<BranchId>
     public Result Edit(BranchChanges changes, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(changes);
+        if (changes.TouchTheAddress && Address is null)
+            return BranchErrors.NoAddress;
+
         if (Life.State is BranchState.InService && changes.Offers is { Count: 0 })
             return BranchErrors.RequiredInService;
 
@@ -113,6 +140,16 @@ internal sealed class Branch : AggregateRoot<BranchId>
         Type = Take(Type, changes.Type ?? Type);
         Currency = Take(Currency, changes.Currency ?? Currency);
         Language = Take(Language, changes.Language ?? Language);
+        Neighbourhood = Take(Neighbourhood, changes.Neighbourhood.Over(Neighbourhood));
+        Address = Take(Address, Address?.With(changes.Unit, changes.Floor, changes.InsideOf));
+        Phone = Take(Phone, changes.Contact.Phone.Over(Phone));
+        Whatsapp = Take(Whatsapp, changes.Contact.Whatsapp.Over(Whatsapp));
+        Email = Take(Email, changes.Contact.Email.Over(Email));
+        Website = Take(Website, changes.Contact.Website.Over(Website));
+        Instagram = Take(Instagram, changes.Contact.Instagram.Over(Instagram));
+        Facebook = Take(Facebook, changes.Contact.Facebook.Over(Facebook));
+        Tiktok = Take(Tiktok, changes.Contact.Tiktok.Over(Tiktok));
+        X = Take(X, changes.Contact.X.Over(X));
         isChanged |= Fill(_offers, changes.Offers?.Distinct().Order());
         isChanged |= Fill(_tags, changes.Tags?.Distinct());
         if (isChanged)
@@ -125,6 +162,66 @@ internal sealed class Branch : AggregateRoot<BranchId>
             isChanged |= !EqualityComparer<T>.Default.Equals(before, after);
             return after;
         }
+    }
+
+    /// <summary>Whether it is in preparation, which is when its address is said and corrected.</summary>
+    public Result MayBePut() => Life.State is BranchState.InPreparation ? Result.Success : BranchErrors.InService;
+
+    /// <summary>Whether it works, so another address is a move.</summary>
+    public Result MayMove() => Life.State is BranchState.InService ? Result.Success : BranchErrors.NotInService;
+
+    /// <summary>Puts one in preparation somewhere. Whether others see it does not change.</summary>
+    public Result SetAddress(Address address, LocalityCode locality, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(address);
+        var may = MayBePut();
+        if (may.IsFailure)
+            return may;
+
+        if (Address == address && Locality == locality)
+            return Result.Success;
+
+        (Address, Locality) = (address, locality);
+        Raise(new AddressSet(Id, address.FoundBy, now));
+        return Result.Success;
+    }
+
+    /// <summary>
+    /// Takes one that works to another place. It is the same branch, with its history and its hours, and one that hid where it
+    /// was goes on hiding it.
+    /// </summary>
+    public Result Relocate(Address address, LocalityCode locality, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(address);
+        var may = MayMove();
+        if (may.IsFailure)
+            return may;
+
+        if (Address == address && Locality == locality)
+            return Result.Success;
+
+        (Address, Locality) = (address, locality);
+        Raise(new BranchMoved(Id, address.FoundBy, now));
+        return Result.Success;
+    }
+
+    /// <summary>The only way from hidden to public. It says nothing when it is public already.</summary>
+    public void PublishAddress(DateTimeOffset now)
+    {
+        if (IsAddressPublic)
+            return;
+
+        IsAddressPublic = true;
+        Raise(new AddressPublished(Id, now));
+    }
+
+    public void HideAddress(DateTimeOffset now)
+    {
+        if (!IsAddressPublic)
+            return;
+
+        IsAddressPublic = false;
+        Raise(new AddressHidden(Id, now));
     }
 
     /// <summary>Only one that never worked goes away: nothing is lost with it.</summary>

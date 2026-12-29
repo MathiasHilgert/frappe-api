@@ -23,7 +23,7 @@ public sealed class ZedlandApp : GeoApp
 
             // Harbor is one town and a piece of it, and the piece has the shorter code. Twin is two towns.
             ["localities/ZZ.tsv"] =
-                "code\tname\tdivision\tgovernment\ttimeZone\tpartOf\n"
+                "code\tname\tdivision\tgovernment\ttimeZone\tpartOf\tcentre\n"
                 + "ZZ-H\tHarbor\tZZ-1\t\t\tZZ-HARBOR-TOWN\n"
                 + "ZZ-HARBOR-TOWN\tHarbor\tZZ-1\n"
                 + "ZZ-T1\tTwin\tZZ-1\n"
