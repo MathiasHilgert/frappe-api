@@ -26,6 +26,9 @@ internal sealed record LocalZone : IValueObject<string>
     /// <summary>The date and the hour that a clock on the wall shows there.</summary>
     public DateTime ClockAt(DateTimeOffset instant) => TimeZoneInfo.ConvertTime(instant, _zone).DateTime;
 
+    /// <summary>The same instant, with the offset its clocks have then.</summary>
+    public DateTimeOffset There(DateTimeOffset instant) => TimeZoneInfo.ConvertTime(instant, _zone);
+
     /// <summary>
     /// The instant a clock on the wall shows this. When the clocks go forward, an hour that is skipped is the first one that
     /// exists; when they go back, an hour that happens twice is the first of the two.

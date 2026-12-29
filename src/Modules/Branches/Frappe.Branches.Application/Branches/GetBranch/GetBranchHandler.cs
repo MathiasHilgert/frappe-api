@@ -27,6 +27,11 @@ internal sealed class GetBranchHandler(
             return names.Error;
 
         var locality = stored.Branch.Locality.Value;
-        return presenter.Present(stored, business.Value, new(locality, names.Value[locality]), stored.Branch.Version);
+        return presenter.Present(
+            stored,
+            business.Value,
+            new(locality, names.Value[locality]),
+            (stored.Branch.Version, stored.Schedule.Version)
+        );
     }
 }

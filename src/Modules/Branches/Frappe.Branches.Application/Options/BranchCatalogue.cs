@@ -25,17 +25,32 @@ internal sealed class BranchCatalogue(IBranchOptions options, ICache cache, Cach
 
     private async ValueTask<BranchOptionsResponse> NameAsync(CancellationToken cancellationToken)
     {
-        var offered = await options.ReadAsync(cancellationToken);
+        var all = await options.ReadAsync(cancellationToken);
         return new(
-            [.. offered.Types.Select(Named)],
-            [.. offered.Tags.Select(tag => new TagOption(tag.Id.Value, tag.Group, In(tag.Name)))],
-            [.. offered.Moments.Select(moment => new MomentOption(moment.Id.Value, In(moment.Name)))],
-            [.. offered.Reasons.Select(reason => new ReasonOption(reason.Id.Value, reason.IsForGood, In(reason.Name)))]
+            [.. all.Types.Select(Named)],
+            [.. all.Tags.Select(tag => new TagOption(tag.Id.Value, tag.Group, In(tag.Name), tag.IsRetired))],
+            [.. all.Moments.Select(moment => new MomentOption(moment.Id.Value, In(moment.Name), moment.IsRetired))],
+            [
+                .. all.Reasons.Select(reason => new ReasonOption(
+                    reason.Id.Value,
+                    reason.IsForGood,
+                    In(reason.Name),
+                    reason.IsRetired
+                )),
+            ]
         );
     }
 
     private BranchTypeOption Named(BranchType type) =>
-        new(type.Id.Value, In(type.Name), In(type.Description), type.Proposes, type.ShowsAddress, type.HasStops);
+        new(
+            type.Id.Value,
+            In(type.Name),
+            In(type.Description),
+            type.Proposes,
+            type.ShowsAddress,
+            type.HasStops,
+            type.IsRetired
+        );
 
     private string In(LocalizedText text) => text.For(current.Reader, current.Locale);
 }

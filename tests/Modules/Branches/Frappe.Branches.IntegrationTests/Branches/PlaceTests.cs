@@ -67,7 +67,7 @@ public sealed class PlaceTests(BranchesApp app)
 
         await Assert.That(set.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
         await Assert.That(read.GetProperty("locality").Text("code")).IsEqualTo(Cordoba);
-        await Assert.That(read.Text("timeZone")).IsEqualTo("America/Argentina/Cordoba");
+        await Assert.That(read.GetProperty("schedule").Text("timeZone")).IsEqualTo("America/Argentina/Cordoba");
     }
 
     /// <summary>Córdoba is 646 kilometres away from Buenos Aires.</summary>

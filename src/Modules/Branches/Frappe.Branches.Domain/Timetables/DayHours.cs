@@ -45,6 +45,8 @@ internal sealed class DayHours : IEquatable<DayHours>
         return new DayHours(isAllDay: false, inOrder);
     }
 
+    public static DayHours FromStorage(IReadOnlyList<Shift> shifts) => new(isAllDay: false, shifts);
+
     /// <summary>What the stops of a day make of it. Whether two of them overlap was looked at when each was loaded.</summary>
     public static DayHours OfStops(IEnumerable<Stop> stops) =>
         new(isAllDay: false, [.. stops.Select(stop => stop.Shift).OrderBy(shift => shift.StartMinute)]);

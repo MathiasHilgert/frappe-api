@@ -1,6 +1,8 @@
 using Frappe.Branches.Domain.Branches;
+using Frappe.Branches.Domain.Schedules.Events;
 using Frappe.Branches.Domain.Timetables;
 using Frappe.Platform.Domain;
+using Frappe.Platform.Primitives;
 
 namespace Frappe.Branches.Domain.Schedules;
 
@@ -19,8 +21,14 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     /// <summary>In which zone it is and when its day of work ends, each from a day on.</summary>
     public IReadOnlyList<DayRule> Rules => _rules;
 
+    /// <summary>The normal week. None until somebody loads it, and for a food truck.</summary>
+    [Auditable]
+    public Hours? Hours { get; private set; }
+
     /// <summary>The one of its city, from the last rule on.</summary>
-    public LocalZone Zone => _rules.MaxBy(rule => rule.From)!.Zone;
+    public LocalZone Zone => LastRule.Zone;
+
+    private DayRule LastRule => _rules.MaxBy(rule => rule.From)!;
 
     /// <summary>The one of a new branch: no hours yet, in the zone of its city and with the usual end of the day.</summary>
     public static Schedule Of(BranchId branch, LocalZone zone, DateTimeOffset now)
@@ -53,22 +61,72 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         if (Zone == zone)
             return;
 
-        var next = DayOf(now).AddDays(1);
-        var endsAt = _rules.MaxBy(rule => rule.From)!.EndsAt;
-        _rules.RemoveAll(rule => rule.From >= next);
-        _rules.Add(new(next, zone, endsAt));
+        Follow(AsTimetable(hasStops: false).DayOf(now).AddDays(1), zone, LastRule.EndsAt);
     }
 
-    /// <summary>The day of work an instant is of.</summary>
-    private DateOnly DayOf(DateTimeOffset instant) =>
-        new Timetable(
-            OpensOnlyAtStops: false,
-            _rules,
-            Hours: null,
-            Next: null,
-            new Dictionary<DateOnly, DayPlan>(),
-            [],
-            [],
-            []
-        ).DayOf(instant);
+    /// <summary>Everything that says when it is open.</summary>
+    /// <param name="hasStops">Whether it is a food truck, which its type says.</param>
+    public Timetable AsTimetable(bool hasStops) =>
+        new(hasStops, _rules, Hours, Next: null, new Dictionary<DateOnly, DayPlan>(), [], [], []);
+
+    /// <summary>Whether it opens on some day for one of these ways of serving, which a branch needs to be in service.</summary>
+    public bool OpensFor(IReadOnlyCollection<Service> offers) => Hours?.OpensFor(offers) is true;
+
+    /// <summary>The normal week from now on, whole.</summary>
+    /// <param name="hours">The week.</param>
+    /// <param name="hasStops">Whether it is of a food truck, which has none.</param>
+    /// <param name="isInService">Whether its branch works, so it keeps hours on some day.</param>
+    /// <param name="offers">The ways its branch serves.</param>
+    /// <param name="now">The instant.</param>
+    public Result Plan(
+        Hours hours,
+        bool hasStops,
+        bool isInService,
+        IReadOnlyCollection<Service> offers,
+        DateTimeOffset now
+    )
+    {
+        ArgumentNullException.ThrowIfNull(hours);
+        var accepted = AsTimetable(hasStops).Accepts(hours);
+        if (accepted.IsFailure)
+            return accepted;
+
+        if (isInService && !hours.OpensFor(offers))
+            return BranchErrors.RequiredInService;
+
+        if (hours.Equals(Hours))
+            return Result.Success;
+
+        Hours = hours;
+        Raise(new ScheduleChanged(Id, now));
+        return Result.Success;
+    }
+
+    /// <summary>The hour its day of work ends, from the next one on: what is sold tonight is of the day it was going to be of.</summary>
+    public Result EndDayAt(TimeOnly end, bool hasStops, DateTimeOffset now)
+    {
+        if (end > DayRule.LatestEnd)
+            return TimetableErrors.DayEndTooLate;
+
+        if (end == LastRule.EndsAt)
+            return Result.Success;
+
+        var timetable = AsTimetable(hasStops);
+        DayRule rule = new(timetable.DayOf(now).AddDays(1), Zone, end);
+        var accepted = timetable.Accepts(rule);
+        if (accepted.IsFailure)
+            return accepted;
+
+        Follow(rule.From, rule.Zone, rule.EndsAt);
+        Raise(new ScheduleChanged(Id, now));
+        return Result.Success;
+    }
+
+    /// <summary>One rule for each day: a second change of the same day takes the place of the first, or undoes it.</summary>
+    private void Follow(DateOnly from, LocalZone zone, TimeOnly endsAt)
+    {
+        _rules.RemoveAll(rule => rule.From >= from);
+        if (_rules.Count == 0 || LastRule.Zone != zone || LastRule.EndsAt != endsAt)
+            _rules.Add(new(from, zone, endsAt));
+    }
 }

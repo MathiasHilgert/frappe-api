@@ -13,6 +13,7 @@ internal static class BranchErrors
     public const string NeedsConversionCode = "branches.type.needs_conversion";
     public const string WasInServiceCode = "branches.branch.was_in_service";
     public const string RequiredInServiceCode = "branches.branch.required_in_service";
+    public const string ClosedForGoodCode = "branches.branch.closed_for_good";
     public const string InServiceCode = "branches.branch.in_service";
     public const string NotInServiceCode = "branches.branch.not_in_service";
     public const string OtherCountryCode = "branches.branch.other_country";
@@ -34,6 +35,12 @@ internal static class BranchErrors
     public static readonly Error WasInService = Error.BusinessRule(
         WasInServiceCode,
         "The branch worked once, so it is closed for good and not deleted."
+    );
+
+    /// <summary>What it was stays as it was.</summary>
+    public static readonly Error ClosedForGood = Error.BusinessRule(
+        ClosedForGoodCode,
+        "The branch is closed for good, so it is only looked at. Open it again to change it."
     );
 
     public static readonly Error InService = Error.BusinessRule(

@@ -41,7 +41,8 @@ internal sealed class RelocateBranchHandler(
         if (moved.IsFailure)
             return moved;
 
-        (await schedules.HoldAsync(branch.Id, cancellationToken)).MoveTo(place.Value.Zone, now);
+        // It goes with its branch, whose row is held.
+        (await schedules.HoldAsync(branch.Id, cancellationToken))!.MoveTo(place.Value.Zone, now);
         return Result.Success;
     }
 }

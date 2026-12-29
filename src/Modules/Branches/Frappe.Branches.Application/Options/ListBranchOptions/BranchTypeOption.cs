@@ -9,11 +9,13 @@ namespace Frappe.Branches.Application.Options.ListBranchOptions;
 /// <param name="Proposes">The ways of serving a new branch starts with. Its owner changes them.</param>
 /// <param name="ShowsAddress">Whether the address starts public. Its owner changes it.</param>
 /// <param name="HasStops">Whether it goes from place to place: it has stops, and no address nor hours.</param>
+/// <param name="IsRetired">Whether it is there only to name what somebody chose before: nobody chooses it now.</param>
 internal sealed record BranchTypeOption(
     string Code,
     string Name,
     string Description,
     IReadOnlyList<Service> Proposes,
     bool ShowsAddress,
-    bool HasStops
+    bool HasStops,
+    bool IsRetired
 );

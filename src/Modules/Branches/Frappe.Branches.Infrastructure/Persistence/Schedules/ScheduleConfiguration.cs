@@ -11,6 +11,7 @@ internal sealed class ScheduleConfiguration : IEntityTypeConfiguration<Schedule>
     public void Configure(EntityTypeBuilder<Schedule> builder)
     {
         builder.ToTable("schedules");
+        builder.Property(schedule => schedule.Hours).HasColumnName("week");
         builder.HasKey(schedule => schedule.Id);
         builder
             .HasOne<Branch>()

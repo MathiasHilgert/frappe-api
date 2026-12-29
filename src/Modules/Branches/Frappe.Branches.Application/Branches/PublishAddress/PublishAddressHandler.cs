@@ -13,7 +13,6 @@ internal sealed class PublishAddressHandler(IBranchRepository branches, TimeProv
         if (await branches.GetAsync(command.BranchId, cancellationToken) is not { } branch)
             return BranchErrors.NotFound(command.BranchId);
 
-        branch.PublishAddress(time.GetUtcNow());
-        return Result.Success;
+        return branch.PublishAddress(time.GetUtcNow());
     }
 }

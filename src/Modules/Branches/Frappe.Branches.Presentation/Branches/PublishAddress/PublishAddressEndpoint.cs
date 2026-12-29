@@ -3,6 +3,7 @@ using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Http;
 using Frappe.Platform.Primitives;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using Command = Frappe.Branches.Application.Branches.PublishAddress.PublishAddress;
@@ -24,5 +25,6 @@ internal sealed class PublishAddressEndpoint : IEndpoint
                     return result.ToNoContent();
                 }
             )
-            .RequireIfMatch();
+            .RequireIfMatch()
+            .WithMetadata(ProblemBody.Response(StatusCodes.Status422UnprocessableEntity));
 }

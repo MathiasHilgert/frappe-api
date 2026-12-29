@@ -71,7 +71,9 @@ internal static class Opening
         if (!isOpen)
             return ClosedBy(layer) with { OpensAt = change?.At };
 
-        var ordersUntil = change?.At.AddMinutes(-timetable.LastOrderOf(change.Value.LastDay, service).Value);
+        DateTimeOffset? ordersUntil = change is { } closing
+            ? LastOrderOf(timetable, service, closing.At, closing.LastDay)
+            : null;
         return new(
             IsOpen: true,
             AcceptsOrders: !(instant >= ordersUntil),
@@ -80,6 +82,30 @@ internal static class Opening
             ordersUntil,
             OpensAt: null
         );
+    }
+
+    /// <summary>
+    /// When the last order of an opening is taken. One that is no longer than that margin takes them until it closes: whoever
+    /// opens for so little wants to sell.
+    /// </summary>
+    private static DateTimeOffset LastOrderOf(Timetable timetable, Service? service, DateTimeOffset end, DateOnly day)
+    {
+        var margin = TimeSpan.FromMinutes(timetable.LastOrderOf(day, service).Value);
+        var open = OpenDay.Of(timetable, day, service);
+        var start = open.StartOfWhatEndsAt(end);
+
+        // What starts with the day of work may go on from the one before.
+        while (start == open.Start && end - start <= margin)
+        {
+            day = day.AddDays(-1);
+            open = OpenDay.Of(timetable, day, service);
+            if (open.StartOfWhatEndsAt(start.Value) is not { } before)
+                break;
+
+            start = before;
+        }
+
+        return end - start <= margin ? end : end - margin;
     }
 
     /// <summary>The first instant after this one that it is not as it is now, and the day of work that ended there.</summary>

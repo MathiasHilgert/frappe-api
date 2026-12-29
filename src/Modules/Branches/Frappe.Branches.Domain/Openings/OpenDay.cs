@@ -42,13 +42,15 @@ internal sealed class OpenDay
             ? [(start, end)]
             : [.. hours.Shifts.Select(Clip).Where(shift => shift.From < shift.To)];
 
-        // The one of its own way of serving goes before the one of the whole branch.
+        // The last thing somebody did wins: whoever pauses everything stops also what was opened on its own before. Of two that
+        // were done at once, the one of its own way of serving.
         LiveChange[] live =
         [
             .. timetable
                 .Live.Where(change => change.Service == service || change.Service is null)
                 .Where(change => change.From < end && change.End > start)
-                .OrderBy(change => change.Service is null),
+                .OrderByDescending(change => change.From)
+                .ThenBy(change => change.Service is null),
         ];
         if (timetable.OpensOnlyAtStops)
             live = [.. live.Except(AwayFrom(shifts, live))];
@@ -79,6 +81,24 @@ internal sealed class OpenDay
         _live.FirstOrDefault(change => change.IsInForceAt(instant)) is { } live
             ? (live.IsOpen, OpeningLayer.Live)
             : (_shifts.Any(shift => shift.From <= instant && instant < shift.To), _layer);
+
+    /// <summary>
+    /// Since when it was going to be open until an instant of this day, or until its end: as it was loaded, so what a pause leaves
+    /// of a shift is still that shift. None when what closes it then is no end of anything.
+    /// </summary>
+    public DateTimeOffset? StartOfWhatEndsAt(DateTimeOffset end)
+    {
+        var last = end.AddTicks(-1);
+        if (_live.FirstOrDefault(change => change.IsInForceAt(last)) is { } live)
+            return live.IsOpen && live.End == end ? live.From : null;
+
+        // Two that touch are one.
+        DateTimeOffset? start = null;
+        for (var to = end; _shifts.Any(shift => shift.To == to); to = start.Value)
+            start = _shifts.First(shift => shift.To == to).From;
+
+        return start;
+    }
 
     /// <summary>
     /// The openings of a food truck that make no stop longer: they touch none, nor another opening that does. There is no

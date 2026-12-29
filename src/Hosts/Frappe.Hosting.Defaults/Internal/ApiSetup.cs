@@ -115,7 +115,9 @@ internal static class ApiSetup
         services.ConfigureHttpJsonOptions(json =>
         {
             // camelCase properties come with the web defaults; a state is one camelCase string, never a number.
-            json.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
+            json.SerializerOptions.Converters.Add(
+                new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false)
+            );
             json.SerializerOptions.Converters.Add(new TypedIdJsonConverterFactory());
 
             // A number is a number: the web defaults would also read "4", and the document would say so.

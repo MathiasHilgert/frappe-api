@@ -7,6 +7,9 @@ namespace Frappe.Branches.Domain.Timetables;
 internal static class TimetableErrors
 {
     public const string NotWholeMinutesCode = "branches.schedule.not_whole_minutes";
+    public const string HourInvalidCode = "branches.schedule.hour_invalid";
+    public const string DayInvalidCode = "branches.schedule.day_invalid";
+    public const string ShiftsNotSaidCode = "branches.schedule.shifts_not_expected";
     public const string NoLengthCode = "branches.schedule.shift_has_no_length";
     public const string NoShiftsCode = "branches.schedule.no_shifts";
     public const string TooManyShiftsCode = "branches.schedule.too_many_shifts";
@@ -15,6 +18,7 @@ internal static class TimetableErrors
     public const string LastOrderCode = "branches.schedule.last_order_invalid";
     public const string PastDayEndCode = "branches.schedule.past_day_end";
     public const string DayEndCrossesCode = "branches.schedule.day_end_crosses";
+    public const string DayEndTooLateCode = "branches.schedule.day_end_too_late";
     public const string ServicesMissingCode = "branches.schedule.services_missing";
     public const string PeriodOrderCode = "branches.schedule.period_ends_before_it_starts";
     public const string PeriodWithNoEndCode = "branches.schedule.period_needs_an_end";
@@ -24,6 +28,21 @@ internal static class TimetableErrors
     public static readonly Error NotWholeMinutes = Error.Validation(
         NotWholeMinutesCode,
         "An hour has minutes, and no seconds."
+    );
+
+    public static readonly Error HourInvalid = Error.Validation(
+        HourInvalidCode,
+        "An hour is written as 09:30, from 00:00 to 23:59."
+    );
+
+    public static readonly Error DayInvalid = Error.Validation(
+        DayInvalidCode,
+        "A day is closed, allDay or shifts, and only one of them."
+    );
+
+    public static readonly Error ShiftsNotSaid = Error.Validation(
+        ShiftsNotSaidCode,
+        "Only a day that opens by shifts has them."
     );
 
     public static readonly Error NoLength = Error.Validation(
@@ -69,6 +88,11 @@ internal static class TimetableErrors
     public static readonly Error UnknownZone = Error.Validation(
         UnknownZoneCode,
         "A time zone is said by its IANA name, such as America/Argentina/Buenos_Aires."
+    );
+
+    public static readonly Error DayEndTooLate = Error.Validation(
+        DayEndTooLateCode,
+        $"A day of work ends at {Text(DayRule.LatestEnd)} of the next one at the latest."
     );
 
     public static Error Overlap(Shift before, Shift after) =>

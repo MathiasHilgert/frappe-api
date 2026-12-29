@@ -1,4 +1,5 @@
 using Frappe.Branches.Application.Branches.GetBranch;
+using Frappe.Branches.Application.Schedules;
 using Frappe.Branches.Domain.Branches;
 using Frappe.Businesses.Contracts;
 using Frappe.Platform.Application.Abstractions.Authorization;
@@ -6,7 +7,7 @@ using Frappe.Platform.Application.Abstractions.Authorization;
 namespace Frappe.Branches.Application.Branches;
 
 /// <summary>Turns a branch into what one of its owners is shown.</summary>
-internal sealed class BranchPresenter(ICallerPermissions caller)
+internal sealed class BranchPresenter(ICallerPermissions caller, TimeProvider time)
 {
     /// <summary>What the platform numbers a row with when it saves it for the first time.</summary>
     public const long FirstVersion = 1;
@@ -20,7 +21,7 @@ internal sealed class BranchPresenter(ICallerPermissions caller)
         return new Readiness(
             stored.HasStops,
             stored.Branch.Address is not null,
-            OpensSometime: false,
+            stored.Schedule.OpensFor(stored.Branch.Offers),
             IsReached(stored.Branch, business),
             stored.Branch.Offers.Count > 0
         ).Missing;
@@ -31,9 +32,20 @@ internal sealed class BranchPresenter(ICallerPermissions caller)
         branch is not { Phone: null, Whatsapp: null, Email: null }
         || business.Contact is not { Phone: null, Whatsapp: null, Email: null };
 
-    public BranchResponse Present(StoredBranch stored, BusinessFacts business, NamedLocality locality, long version)
+    /// <summary>All of it as it is now.</summary>
+    /// <param name="stored">The branch.</param>
+    /// <param name="business">What its business says.</param>
+    /// <param name="locality">Its city.</param>
+    /// <param name="versions">The ones it has, or is about to be saved with.</param>
+    public BranchResponse Present(
+        StoredBranch stored,
+        BusinessFacts business,
+        NamedLocality locality,
+        (long Branch, long Schedule) versions
+    )
     {
         var branch = stored.Branch;
+        var now = time.GetUtcNow();
         return new(
             branch.Id.Value,
             branch.Life.State,
@@ -46,14 +58,15 @@ internal sealed class BranchPresenter(ICallerPermissions caller)
             branch.Neighbourhood?.Value,
             ShownAddress.Of(branch.Address),
             branch.IsAddressPublic,
-            stored.Schedule.Zone.Value,
             branch.Currency.Value,
             branch.Language.Value,
             [.. branch.Tags.Select(tag => tag.Value)],
             ContactOf(branch, business.Contact),
             MissingOf(stored, business),
-            [.. BranchPermissions.All.Where(permission => MayUse(permission, business))],
-            version
+            ShownOpening.At(stored, business.IsActive, now),
+            ShownSchedule.Of(stored.Schedule, now, versions.Schedule),
+            [.. BranchPermissions.All.Where(permission => MayUse(permission, branch, business))],
+            versions.Branch
         );
     }
 
@@ -74,7 +87,11 @@ internal sealed class BranchPresenter(ICallerPermissions caller)
             (own ?? inherited) is { } value ? new(value, IsInherited: own is null) : null;
     }
 
-    /// <summary>While its business does not work, a branch is only looked at.</summary>
-    private bool MayUse(string permission, BusinessFacts business) =>
-        caller.Hold(permission) && (business.IsActive || permission is BranchPermissions.View);
+    /// <summary>One that is closed for good is only looked at, and so is any while its business does not work.</summary>
+    private bool MayUse(string permission, Branch branch, BusinessFacts business) =>
+        caller.Hold(permission)
+        && (
+            permission is BranchPermissions.View
+            || (business.IsActive && branch.Life.State is not BranchState.ClosedForGood)
+        );
 }

@@ -9,6 +9,13 @@ internal sealed record Hours(Week Week, LastOrder LastOrder, IReadOnlyDictionary
     public IEnumerable<Service> WithTheirOwn =>
         Services.Where(service => service.Value.Week is not null).Select(service => service.Key).Order();
 
+    /// <summary>
+    /// Whether there is any day that it opens for one of these ways of serving. The hours of one that is not offered open
+    /// nothing. While none is said, any will do.
+    /// </summary>
+    public bool OpensFor(IReadOnlyCollection<Service> offers) =>
+        (offers is { Count: > 0 } ? offers : Enum.GetValues<Service>()).Any(service => !WeekOf(service).IsClosed);
+
     /// <summary>The week of a way of serving, or of the branch when none is said.</summary>
     public Week WeekOf(Service? service) => OwnOf(service)?.Week ?? Week;
 

@@ -135,4 +135,16 @@
   <data name="field.branch.x" xml:space="preserve">
     <value>X</value>
   </data>
+  <data name="action.set_hours" xml:space="preserve">
+    <value>Set the hours of a branch</value>
+  </data>
+  <data name="action.set_day_end" xml:space="preserve">
+    <value>Change when the day of a branch ends</value>
+  </data>
+  <data name="action.get_opening" xml:space="preserve">
+    <value>See whether a branch is open</value>
+  </data>
+  <data name="field.schedule.hours" xml:space="preserve">
+    <value>Hours</value>
+  </data>
 </root>

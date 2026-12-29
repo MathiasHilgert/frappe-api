@@ -8,8 +8,8 @@ internal interface IScheduleRepository
     void Add(Schedule schedule);
 
     /// <summary>
-    /// The schedule of a branch that is there, with its row held until the work ends. What holds the row of the branch too
+    /// The schedule of a branch, with its row held until the work ends; none when there is no such branch. What holds the row of the branch too
     /// holds that one first.
     /// </summary>
-    Task<Schedule> HoldAsync(BranchId branch, CancellationToken cancellationToken);
+    Task<Schedule?> HoldAsync(BranchId branch, CancellationToken cancellationToken);
 }

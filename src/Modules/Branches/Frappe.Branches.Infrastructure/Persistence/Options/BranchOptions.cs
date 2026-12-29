@@ -9,10 +9,10 @@ internal sealed class BranchOptions(BranchesDbContext context) : IBranchOptions
 {
     public async Task<StoredOptions> ReadAsync(CancellationToken cancellationToken)
     {
-        var types = await OnOffer<BranchType, BranchTypeCode>().ToListAsync(cancellationToken);
-        var tags = await OnOffer<Tag, TagCode>().ToListAsync(cancellationToken);
-        var moments = await OnOffer<DayMoment, MomentCode>().ToListAsync(cancellationToken);
-        var reasons = await OnOffer<ClosingReason, ClosingReasonCode>().ToListAsync(cancellationToken);
+        var types = await InOrder<BranchType, BranchTypeCode>().ToListAsync(cancellationToken);
+        var tags = await InOrder<Tag, TagCode>().ToListAsync(cancellationToken);
+        var moments = await InOrder<DayMoment, MomentCode>().ToListAsync(cancellationToken);
+        var reasons = await InOrder<ClosingReason, ClosingReasonCode>().ToListAsync(cancellationToken);
         return new(types, tags, moments, reasons);
     }
 
@@ -29,8 +29,8 @@ internal sealed class BranchOptions(BranchesDbContext context) : IBranchOptions
             .Select(tag => tag.Id)
             .ToHashSetAsync(cancellationToken);
 
-    private IQueryable<TOption> OnOffer<TOption, TCode>()
+    private IQueryable<TOption> InOrder<TOption, TCode>()
         where TOption : Option<TCode>
         where TCode : struct, IEquatable<TCode> =>
-        context.Set<TOption>().AsNoTracking().Where(option => !option.IsRetired).OrderBy(option => option.Position);
+        context.Set<TOption>().AsNoTracking().OrderBy(option => option.Position);
 }

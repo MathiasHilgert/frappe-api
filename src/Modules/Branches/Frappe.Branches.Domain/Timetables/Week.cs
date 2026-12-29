@@ -34,6 +34,8 @@ internal sealed class Week : IEquatable<Week>
             : TimetableErrors.DaysMissing;
     }
 
+    public static Week FromStorage(IReadOnlyDictionary<DayOfWeek, DayHours> days) => new(days);
+
     public bool Equals(Week? other) => other is not null && Days.All(day => this[day].Equals(other[day]));
 
     public override bool Equals(object? obj) => Equals(obj as Week);

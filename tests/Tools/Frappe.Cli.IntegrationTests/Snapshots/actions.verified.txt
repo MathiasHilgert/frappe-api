@@ -14,12 +14,15 @@ branches.create_branch: change
 branches.delete_branch: change
 branches.edit_branch: change
 branches.get_branch: only when it is refused
+branches.get_opening: only when it is refused
 branches.hide_address: change
 branches.list_branch_options: only when it is refused
 branches.list_branches: only when it is refused
 branches.publish_address: change
 branches.relocate_branch: change
 branches.set_address: change
+branches.set_day_end: change
+branches.set_hours: change
 businesses.accept_invitation: change
 businesses.accept_ownership_transfer: change
 businesses.cancel_invitation: change

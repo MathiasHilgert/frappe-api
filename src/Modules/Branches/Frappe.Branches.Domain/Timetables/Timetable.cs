@@ -53,6 +53,19 @@ internal sealed record Timetable(
     /// <summary>The time zone a day of work is in.</summary>
     public LocalZone ZoneOf(DateOnly day) => RuleOf(day).Zone;
 
+    /// <summary>An instant with the offset that the clocks of the branch have then.</summary>
+    public DateTimeOffset ThereAt(DateTimeOffset instant) => ZoneOf(DayOf(instant)).There(instant);
+
+    /// <summary>The instant that a clock on the wall of the branch shows this.</summary>
+    public DateTimeOffset InstantOf(DateTime clock)
+    {
+        var (day, minute) = (DateOnly.FromDateTime(clock), (clock.Hour * 60) + clock.Minute);
+
+        // The small hours are of the day before, and that one may be in another zone.
+        var night = ZoneOf(day.AddDays(-1)).InstantOf(day, minute);
+        return DayOf(night) < day ? night : ZoneOf(day).InstantOf(day, minute);
+    }
+
     /// <summary>The day of work an instant is of.</summary>
     public DateOnly DayOf(DateTimeOffset instant)
     {
@@ -187,6 +200,10 @@ internal sealed record Timetable(
         }
     }
 
+    /// <summary>What a day of work follows. One before every rule follows the first.</summary>
+    public DayRule RuleOf(DateOnly day) =>
+        Rules.Where(rule => rule.From <= day).MaxBy(rule => rule.From) ?? Rules.MinBy(rule => rule.From)!;
+
     private static string Text(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     private static Result Fits(IEnumerable<LoadedShift> cut, DayLimits limits) =>
@@ -205,8 +222,4 @@ internal sealed record Timetable(
     }
 
     private Hours? UsualOf(DateOnly day) => Next is not null && Next.From <= day ? Next.Hours : Hours;
-
-    /// <summary>A day before every rule follows the first one.</summary>
-    private DayRule RuleOf(DateOnly day) =>
-        Rules.Where(rule => rule.From <= day).MaxBy(rule => rule.From) ?? Rules.MinBy(rule => rule.From)!;
 }
