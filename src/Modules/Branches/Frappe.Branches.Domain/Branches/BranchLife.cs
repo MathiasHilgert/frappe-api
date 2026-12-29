@@ -14,6 +14,12 @@ internal sealed record BranchLife(DateTimeOffset? LaunchedAt, DateOnly? LastDay,
             _ => BranchState.InPreparation,
         };
 
+    /// <summary>
+    /// What it is on a day of work. Once its last day ended it is closed for good, whether somebody wrote it down already or not.
+    /// </summary>
+    public BranchState StateOn(DateOnly day) =>
+        State is BranchState.InService && day > LastDay ? BranchState.ClosedForGood : State;
+
     /// <summary>Whether it serves on a day of work. The last one counts whole, with its small hours.</summary>
-    public bool ServesOn(DateOnly day) => State is BranchState.InService && !(day > LastDay);
+    public bool ServesOn(DateOnly day) => StateOn(day) is BranchState.InService;
 }

@@ -10,6 +10,7 @@ internal sealed class SetAddressHandler(
     IScheduleRepository schedules,
     IBranchOptions options,
     BranchPlaces places,
+    BranchDays days,
     TimeProvider time
 ) : ICommandHandler<SetAddress, Result>
 {
@@ -19,7 +20,9 @@ internal sealed class SetAddressHandler(
             return BranchErrors.NotFound(command.BranchId);
 
         // Before anything is asked of the place: nobody confirms a distance that does not matter.
-        var may = branch.MayBePut();
+        var now = time.GetUtcNow();
+        var today = await days.TodayOfAsync(branch, now, cancellationToken);
+        var may = branch.MayBePut(today);
         if (may.IsFailure)
             return may;
 
@@ -36,8 +39,7 @@ internal sealed class SetAddressHandler(
         if (place.IsFailure)
             return place.Error;
 
-        var now = time.GetUtcNow();
-        var set = branch.SetAddress(command.Address, new(place.Value.Locality.Code), now);
+        var set = branch.SetAddress(command.Address, new(place.Value.Locality.Code), today, now);
         if (set.IsFailure)
             return set;
 
@@ -46,7 +48,7 @@ internal sealed class SetAddressHandler(
         if (branch.FirstLaunchedAt is null)
             schedule.StartIn(place.Value.Zone);
         else
-            schedule.MoveTo(place.Value.Zone, now);
+            schedule.MoveTo(place.Value.Zone, isInService: false, now);
 
         return Result.Success;
     }

@@ -1,0 +1,180 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Frappe.Platform.Application.Abstractions.Tenancy;
+
+namespace Frappe.Branches.IntegrationTests.Branches;
+
+/// <summary>What the review of the life of a branch found, over HTTP and against what others hear.</summary>
+[ClassDataSource<BranchesApp>(Shared = SharedType.PerTestSession)]
+public sealed class LastDayPassedTests(BranchesApp app)
+{
+    private static readonly object Sold = new { reason = "sold" };
+
+    /// <summary>It answers the same whether somebody wrote the closure down or not, and others hear nothing.</summary>
+    [Test]
+    [Arguments("PATCH", "")]
+    [Arguments("PUT", "hours")]
+    [Arguments("PUT", "day-end")]
+    [Arguments("POST", "relocation")]
+    [Arguments("POST", "address-publication")]
+    [Arguments("POST", "launch")]
+    [Arguments("PUT", "address")]
+    [Arguments("POST", "closure")]
+    [Arguments("PUT", "last-day")]
+    [Arguments("DELETE", "last-day")]
+    [Arguments("DELETE", "")]
+    public async Task BranchWhoseLastDayPassed_AnswersAsOneClosedForGood_AndTellsNothing(string method, string path)
+    {
+        var written = await app.NewTenantAsync();
+        var unwritten = await app.NewTenantAsync();
+
+        var expected = await ActOnAsync(written, "closed_for_good_at = now(), closing_reason = 'sold'", method, path);
+        var actual = await ActOnAsync(unwritten, "last_day = current_date - 3, closing_reason = 'sold'", method, path);
+
+        await Assert.That(actual).IsEqualTo(expected);
+    }
+
+    /// <summary>It is always allowed, and what others hear with it is not of one that works.</summary>
+    [Test]
+    public async Task AddressOfABranchWhoseLastDayPassed_MayBeHidden()
+    {
+        var business = await app.NewTenantAsync();
+
+        var hidden = await ActOnAsync(
+            business,
+            "last_day = current_date - 3, closing_reason = 'sold', is_address_public = true",
+            "DELETE",
+            "address-publication"
+        );
+
+        await Assert.That(hidden).StartsWith("closedForGood | 204");
+        await Assert.That(hidden).DoesNotContain("in_service");
+    }
+
+    [Test]
+    public async Task BranchReopened_BeforeItsClosureWasWritten_WasHeardToClose()
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        var branch = await WorkingAsync(client);
+        await SetAsync(branch, "last_day = current_date - 3, closing_reason = 'sold'");
+
+        await DoAsync(client, branch, "reopening", new { });
+        await DoAsync(client, branch, "launch");
+
+        await Assert.That(await LifeToldAsync(business)).IsEqualTo("launched closed launched");
+    }
+
+    [Test]
+    public async Task BranchReopened_AndClosedWithoutStartingAgain_IsHeardToCloseOnce()
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        using var proven = app.ProvenOwner(business);
+        var branch = await WorkingAsync(client);
+
+        await DoAsync(proven, branch, "closure", Sold);
+        await DoAsync(client, branch, "reopening", new { });
+        using var edited = await client.EditAsync(await ReadAsync(client, branch), new { name = "Plan secreto" });
+        edited.EnsureSuccessStatusCode();
+        await DoAsync(proven, branch, "closure", Sold);
+
+        await Assert.That(await LifeToldAsync(business)).IsEqualTo("launched closed");
+        await Assert.That(await ToldSinceAsync(business, 0)).DoesNotContain("Plan secreto");
+    }
+
+    private static object? BodyOf(string method, string path, JsonElement branch)
+    {
+        var today = DateOnly.Parse(branch.GetProperty("opening").Text("businessDay"), null);
+        return (method, path) switch
+        {
+            ("PATCH", _) => new { name = "Otro nombre" },
+            (_, "hours") => OtherHours(),
+            (_, "day-end") => new { endsAt = "04:00" },
+            (_, "relocation" or "address") => new
+            {
+                locality = BranchSteps.BuenosAires,
+                street = "Gorriti",
+                number = "4800",
+                foundBy = "byHand",
+            },
+            (_, "closure") => Sold,
+            ("PUT", "last-day") => new { date = today.AddDays(30), reason = "sold" },
+            _ => null,
+        };
+    }
+
+    private static JsonObject OtherHours()
+    {
+        var hours = BranchSteps.Palermo();
+        hours["lastOrderMinutes"] = 45;
+        return hours;
+    }
+
+    private static async Task DoAsync(HttpClient client, JsonElement branch, string path, object? body = null)
+    {
+        using var done = await client.ActAsync(HttpMethod.Post, await ReadAsync(client, branch), path, body);
+        done.EnsureSuccessStatusCode();
+    }
+
+    private static Task<JsonElement> ReadAsync(HttpClient client, JsonElement branch) =>
+        client.JsonAsync($"branches/{branch.Id()}");
+
+    private static async Task<JsonElement> WorkingAsync(HttpClient client)
+    {
+        var ready = await client.ReadyAsync(await client.NewAsync());
+        await DoAsync(client, ready, "launch");
+        return await ReadAsync(client, ready);
+    }
+
+    /// <summary>What a branch reads as, what the act answers, and what others hear of it.</summary>
+    private async Task<string> ActOnAsync(TenantId business, string facts, string method, string path)
+    {
+        using var client = app.ProvenOwner(business);
+        var working = await WorkingAsync(client);
+        await SetAsync(working, "is_address_public = false");
+        await SetAsync(working, facts);
+        var read = await ReadAsync(client, working);
+        var before = await CountAsync(business);
+
+        var version = (path is "hours" or "day-end" ? read.GetProperty("schedule") : read)
+            .GetProperty("version")
+            .GetInt64();
+        using var answer = await client.ActAsync(
+            new HttpMethod(method),
+            read,
+            path.Length == 0 ? null : path,
+            BodyOf(method, path, read),
+            version
+        );
+
+        var code = answer.IsSuccessStatusCode
+            ? string.Empty
+            : JsonSerializer.Deserialize<JsonElement>(await answer.ProblemAsync()).Text("code");
+        return $"{read.Text("state")} | {(int)answer.StatusCode} {code} | {await ToldSinceAsync(business, before)}";
+    }
+
+    private Task SetAsync(JsonElement branch, string facts) =>
+        app.ExecuteAsOwnerAsync($"UPDATE branches.branches SET {facts} WHERE id = '{branch.Id()}'");
+
+    private Task<long> CountAsync(TenantId business) =>
+        app.ScalarAsOwnerAsync<long>($"SELECT count(*) FROM branches.outbox_messages WHERE tenant_id = '{business}'");
+
+    private async Task<string> ToldSinceAsync(TenantId business, long skipped) =>
+        await app.ScalarAsOwnerAsync<string>(
+            $"""
+            SELECT string_agg(subject || ' ' || payload::text, ' ' ORDER BY id)
+            FROM (SELECT * FROM branches.outbox_messages WHERE tenant_id = '{business}' ORDER BY id OFFSET {skipped}) AS told
+            """
+        ) ?? string.Empty;
+
+    /// <summary>When it was put in service and when it closed, in the order others hear it.</summary>
+    private async Task<string> LifeToldAsync(TenantId business) =>
+        await app.ScalarAsOwnerAsync<string>(
+            $"""
+            SELECT string_agg(split_part(subject, '.', 4), ' ' ORDER BY id)
+            FROM branches.outbox_messages
+            WHERE tenant_id = '{business}' AND subject ~ '^frappe\.branches\.branch\.(launched|closed)\.'
+            """
+        ) ?? string.Empty;
+}

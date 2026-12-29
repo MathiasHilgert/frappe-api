@@ -19,6 +19,9 @@ internal sealed class BranchOptions(BranchesDbContext context) : IBranchOptions
     public Task<BranchType?> FindTypeAsync(BranchTypeCode code, CancellationToken cancellationToken) =>
         context.Types.AsNoTracking().SingleOrDefaultAsync(type => type.Id == code, cancellationToken);
 
+    public Task<ClosingReason?> FindReasonAsync(ClosingReasonCode code, CancellationToken cancellationToken) =>
+        context.Reasons.AsNoTracking().SingleOrDefaultAsync(reason => reason.Id == code, cancellationToken);
+
     public async Task<IReadOnlySet<TagCode>> OfferedAsync(
         IReadOnlyCollection<TagCode> tags,
         CancellationToken cancellationToken

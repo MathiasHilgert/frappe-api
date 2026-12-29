@@ -14,6 +14,9 @@ namespace Frappe.Branches.Domain.Branches;
 [AuditReadBy(BranchPermissions.View)]
 internal sealed class Branch : AggregateRoot<BranchId>
 {
+    /// <summary>How far ahead a last day may be. Nothing is loaded further.</summary>
+    public const int MonthsAhead = 24;
+
     private readonly List<Service> _offers = [];
     private readonly List<TagCode> _tags = [];
 
@@ -103,6 +106,22 @@ internal sealed class Branch : AggregateRoot<BranchId>
 
     public BranchLife Life => new(LaunchedAt, LastDay, ClosedForGoodAt);
 
+    private BranchFacts Facts =>
+        new(
+            Life.State,
+            LastDay,
+            Name,
+            Type,
+            [.. Offers],
+            Country,
+            Locality,
+            Neighbourhood,
+            IsAddressPublic,
+            Currency,
+            Language,
+            [.. Tags]
+        );
+
     /// <summary>In preparation: only its owners see it, until they put it in service.</summary>
     public static Branch Create(BranchId id, BranchDraft draft, DateTimeOffset now)
     {
@@ -125,13 +144,13 @@ internal sealed class Branch : AggregateRoot<BranchId>
     /// <summary>
     /// Changes what is said and leaves the rest. Saying the same again changes nothing, and nobody hears of it.
     /// </summary>
-    public Result Edit(BranchChanges changes, DateTimeOffset now)
+    public Result Edit(BranchChanges changes, DateOnly today, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(changes);
         if (changes.TouchTheAddress && Address is null)
             return BranchErrors.NoAddress;
 
-        if (Life.State is BranchState.ClosedForGood)
+        if (Life.StateOn(today) is BranchState.ClosedForGood)
             return BranchErrors.ClosedForGood;
 
         if (Life.State is BranchState.InService && changes.Offers is { Count: 0 })
@@ -156,7 +175,7 @@ internal sealed class Branch : AggregateRoot<BranchId>
         isChanged |= Fill(_offers, changes.Offers?.Distinct().Order());
         isChanged |= Fill(_tags, changes.Tags?.Distinct());
         if (isChanged)
-            Raise(new BranchChanged(Id, now));
+            Tell(now);
 
         return Result.Success;
 
@@ -168,16 +187,22 @@ internal sealed class Branch : AggregateRoot<BranchId>
     }
 
     /// <summary>Whether it is in preparation, which is when its address is said and corrected.</summary>
-    public Result MayBePut() => Life.State is BranchState.InPreparation ? Result.Success : BranchErrors.InService;
+    public Result MayBePut(DateOnly today) =>
+        Life.StateOn(today) switch
+        {
+            BranchState.InPreparation => Result.Success,
+            BranchState.ClosedForGood => BranchErrors.ClosedForGood,
+            _ => BranchErrors.InService,
+        };
 
     /// <summary>Whether it works, so another address is a move.</summary>
-    public Result MayMove() => Life.State is BranchState.InService ? Result.Success : BranchErrors.NotInService;
+    public Result MayMove(DateOnly today) => WorksOn(today);
 
     /// <summary>Puts one in preparation somewhere. Whether others see it does not change.</summary>
-    public Result SetAddress(Address address, LocalityCode locality, DateTimeOffset now)
+    public Result SetAddress(Address address, LocalityCode locality, DateOnly today, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(address);
-        var may = MayBePut();
+        var may = MayBePut(today);
         if (may.IsFailure)
             return may;
 
@@ -193,10 +218,10 @@ internal sealed class Branch : AggregateRoot<BranchId>
     /// Takes one that works to another place. It is the same branch, with its history and its hours, and one that hid where it
     /// was goes on hiding it.
     /// </summary>
-    public Result Relocate(Address address, LocalityCode locality, DateTimeOffset now)
+    public Result Relocate(Address address, LocalityCode locality, DateOnly today, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(address);
-        var may = MayMove();
+        var may = MayMove(today);
         if (may.IsFailure)
             return may;
 
@@ -205,13 +230,14 @@ internal sealed class Branch : AggregateRoot<BranchId>
 
         (Address, Locality) = (address, locality);
         Raise(new BranchMoved(Id, address.FoundBy, now));
+        Tell(now);
         return Result.Success;
     }
 
     /// <summary>The only way from hidden to public. It says nothing when it is public already.</summary>
-    public Result PublishAddress(DateTimeOffset now)
+    public Result PublishAddress(DateOnly today, DateTimeOffset now)
     {
-        if (Life.State is BranchState.ClosedForGood)
+        if (Life.StateOn(today) is BranchState.ClosedForGood)
             return BranchErrors.ClosedForGood;
 
         if (IsAddressPublic)
@@ -219,6 +245,7 @@ internal sealed class Branch : AggregateRoot<BranchId>
 
         IsAddressPublic = true;
         Raise(new AddressPublished(Id, now));
+        Tell(now);
         return Result.Success;
     }
 
@@ -230,7 +257,133 @@ internal sealed class Branch : AggregateRoot<BranchId>
 
         IsAddressPublic = false;
         Raise(new AddressHidden(Id, now));
+        Tell(now);
     }
+
+    /// <summary>Puts it in service, once it lacks nothing. It says all that is lacking at once.</summary>
+    public Result Launch(Readiness readiness, DateOnly today, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(readiness);
+        var may = MayBeLaunched(today);
+        if (may.IsFailure)
+            return may;
+
+        if (readiness.Missing is { Count: > 0 } missing)
+            return BranchErrors.NotReady(missing);
+
+        LaunchedAt = now;
+        FirstLaunchedAt ??= now;
+        Raise(new BranchLaunched(Id, now, Facts));
+        return Result.Success;
+    }
+
+    /// <summary>
+    /// Closes it for good, now. One that worked once and is in preparation again may be closed too, since it is never deleted.
+    /// </summary>
+    public Result Close(ClosingReasonCode reason, DateOnly today, DateTimeOffset now)
+    {
+        if (Life.StateOn(today) is BranchState.ClosedForGood)
+            return BranchErrors.ClosedForGood;
+
+        if (FirstLaunchedAt is null)
+            return BranchErrors.NotInService;
+
+        // A last day that was going to come does not come any more.
+        (ClosedForGoodAt, ClosingReason, LastDay) = (now, reason, null);
+
+        // Of one that did not start again nobody heard since it was closed the last time.
+        if (LaunchedAt is not null)
+            Raise(new BranchClosed(Id, now, Facts));
+
+        return Result.Success;
+    }
+
+    /// <summary>
+    /// Writes down that its last day ended, which makes it closed for good since then. It says whether there was anything to
+    /// write.
+    /// </summary>
+    /// <param name="today">The day of work it is.</param>
+    /// <param name="endedAt">When its last day ended.</param>
+    public bool Settle(DateOnly today, DateTimeOffset endedAt)
+    {
+        if (Life.State is not BranchState.InService || Life.StateOn(today) is not BranchState.ClosedForGood)
+            return false;
+
+        ClosedForGoodAt = endedAt;
+        Raise(new BranchClosed(Id, endedAt, Facts));
+        return true;
+    }
+
+    /// <summary>Says the last day of work it serves, whole. After it, it is closed for good.</summary>
+    /// <param name="day">The day.</param>
+    /// <param name="reason">Why it closes.</param>
+    /// <param name="today">The day of work it is.</param>
+    /// <param name="now">The instant.</param>
+    public Result SetLastDay(DateOnly day, ClosingReasonCode reason, DateOnly today, DateTimeOffset now)
+    {
+        var works = WorksOn(today);
+        if (works.IsFailure)
+            return works;
+
+        if (day < today)
+            return BranchErrors.LastDayPassed;
+
+        if (day > today.AddMonths(MonthsAhead))
+            return BranchErrors.LastDayTooFar;
+
+        if (LastDay == day && ClosingReason == reason)
+            return Result.Success;
+
+        var isAnother = LastDay != day;
+        (LastDay, ClosingReason) = (day, reason);
+
+        // The reason is for its owner, and leaves with nobody.
+        if (isAnother)
+            Raise(new BranchLastDayChanged(Id, now, Facts));
+
+        return Result.Success;
+    }
+
+    /// <summary>It goes on. Once its last day ended, that is not taken back: it is opened again.</summary>
+    public Result TakeBackLastDay(DateOnly today, DateTimeOffset now)
+    {
+        var works = WorksOn(today);
+        if (works.IsFailure)
+            return works;
+
+        if (LastDay is null)
+            return Result.Success;
+
+        (LastDay, ClosingReason) = (null, null);
+        Raise(new BranchLastDayChanged(Id, now, Facts));
+        return Result.Success;
+    }
+
+    /// <summary>
+    /// Takes one that is closed for good back to preparation, with everything it had. Another branch may have its name by now,
+    /// so it may come back with another one.
+    /// </summary>
+    public Result Reopen(BranchName? name, DateTimeOffset now)
+    {
+        if (Life.State is not BranchState.ClosedForGood)
+            return BranchErrors.NotClosed;
+
+        (LaunchedAt, LastDay, ClosingReason, ClosedForGoodAt) = (null, null, null, null);
+        if (name is not null)
+            (Name, FoldedName) = (name, name.Folded);
+
+        Raise(new BranchReopened(Id, now));
+        return Result.Success;
+    }
+
+    /// <summary>Whether it is in preparation, which is the only thing that is put in service.</summary>
+    public Result MayBeLaunched(DateOnly today) =>
+        Life.StateOn(today) switch
+        {
+            BranchState.InPreparation => Result.Success,
+            BranchState.ClosedForGood => BranchErrors.ClosedForGood,
+            _ => BranchErrors.InService,
+        };
 
     /// <summary>Only one that never worked goes away: nothing is lost with it.</summary>
     public Result Delete(DateTimeOffset now)
@@ -255,5 +408,20 @@ internal sealed class Branch : AggregateRoot<BranchId>
         kept.Clear();
         kept.AddRange(next);
         return true;
+    }
+
+    private Result WorksOn(DateOnly today) =>
+        Life.StateOn(today) switch
+        {
+            BranchState.InService => Result.Success,
+            BranchState.ClosedForGood => BranchErrors.ClosedForGood,
+            _ => BranchErrors.NotInService,
+        };
+
+    /// <summary>Other modules hear of it from the day it works on, and never of one in preparation.</summary>
+    private void Tell(DateTimeOffset now)
+    {
+        if (Life.State is not BranchState.InPreparation)
+            Raise(new BranchChanged(Id, now, Facts));
     }
 }

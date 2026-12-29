@@ -29,12 +29,12 @@ public sealed class BranchTests
     {
         var branch = Palermo();
 
-        Must(branch.Edit(new() { Name = Name("Córdoba"), Offers = [Service.Delivery] }, Now));
+        Must(branch.Edit(new() { Name = Name("Córdoba"), Offers = [Service.Delivery] }, Today, Now));
 
         await Assert.That((branch.Name.Value, branch.FoldedName)).IsEqualTo(("Córdoba", "cordoba"));
         await Assert.That(branch.Offers.Single()).IsEqualTo(Service.Delivery);
         await Assert.That((branch.Type.Value, branch.Currency.Value)).IsEqualTo(("dining_room", "ARS"));
-        await Assert.That(branch.Events().Single()).IsEqualTo(new BranchChanged(branch.Id, Now));
+        await Assert.That(branch.Events()).IsEmpty();
     }
 
     /// <summary>What it offers, and whether its address is shown, are of the owner: the type only proposed them.</summary>
@@ -43,7 +43,7 @@ public sealed class BranchTests
     {
         var branch = Palermo();
 
-        Must(branch.Edit(new() { Type = Type("delivery_kitchen") }, Now));
+        Must(branch.Edit(new() { Type = Type("delivery_kitchen") }, Today, Now));
 
         await Assert.That(branch.Type.Value).IsEqualTo("delivery_kitchen");
         await Assert.That(branch.Offers.SequenceEqual([Service.EatIn, Service.Pickup])).IsTrue();
@@ -54,7 +54,7 @@ public sealed class BranchTests
     public async Task SayingTheSameAgain_ChangesNothing_AndIsToldToNobody()
     {
         var branch = Palermo();
-        Must(branch.Edit(new() { Tags = [Tag("wifi"), Tag("patio"), Tag("wifi")] }, Now));
+        Must(branch.Edit(new() { Tags = [Tag("wifi"), Tag("patio"), Tag("wifi")] }, Today, Now));
         ((Platform.Domain.IAggregateRoot)branch).ClearDomainEvents();
 
         Must(
@@ -68,10 +68,11 @@ public sealed class BranchTests
                     Language = Spanish,
                     Tags = [Tag("wifi"), Tag("patio")],
                 },
+                Today,
                 Now
             )
         );
-        Must(branch.Edit(new(), Now));
+        Must(branch.Edit(new(), Today, Now));
 
         await Assert.That(branch.Events()).IsEmpty();
         await Assert.That(string.Join(' ', branch.Tags.Select(tag => tag.Value))).IsEqualTo("wifi patio");
@@ -84,7 +85,7 @@ public sealed class BranchTests
         [
             new() { Name = Name("Belgrano") },
             new() { Type = Type("stand") },
-            new() { Offers = [] },
+            new() { Offers = [Service.Delivery] },
             new() { Currency = new CurrencyCode("USD") },
             new() { Language = Platform.Domain.Locale.Create("en").Value },
             new() { Tags = [Tag("wifi")] },
@@ -92,8 +93,8 @@ public sealed class BranchTests
 
         foreach (var change in changes)
         {
-            var branch = Palermo();
-            Must(branch.Edit(change, Now));
+            var branch = InService();
+            Must(branch.Edit(change, Today, Now));
             await Assert.That(branch.Events()).Count().IsEqualTo(1).Because(change.ToString());
         }
     }
@@ -124,10 +125,12 @@ public sealed class BranchTests
         var branch = InService();
         typeof(Branch).GetProperty(nameof(Branch.ClosedForGoodAt))!.SetValue(branch, Now);
 
-        await Assert.That(branch.Edit(new() { Name = Name("Otra") }, Now).Error).IsEqualTo(BranchErrors.ClosedForGood);
+        await Assert
+            .That(branch.Edit(new() { Name = Name("Otra") }, Today, Now).Error)
+            .IsEqualTo(BranchErrors.ClosedForGood);
         branch.HideAddress(Now);
         await Assert.That(branch.IsAddressPublic).IsFalse();
-        await Assert.That(branch.PublishAddress(Now).Error).IsEqualTo(BranchErrors.ClosedForGood);
+        await Assert.That(branch.PublishAddress(Today, Now).Error).IsEqualTo(BranchErrors.ClosedForGood);
     }
 
     [Test]
@@ -135,8 +138,10 @@ public sealed class BranchTests
     {
         var branch = InService();
 
-        await Assert.That(branch.Edit(new() { Offers = [] }, Now).Error).IsEqualTo(BranchErrors.RequiredInService);
-        await Assert.That(branch.Edit(new() { Offers = [Service.Delivery] }, Now).IsSuccess).IsTrue();
+        await Assert
+            .That(branch.Edit(new() { Offers = [] }, Today, Now).Error)
+            .IsEqualTo(BranchErrors.RequiredInService);
+        await Assert.That(branch.Edit(new() { Offers = [Service.Delivery] }, Today, Now).IsSuccess).IsTrue();
         await Assert.That(branch.Offers.Single()).IsEqualTo(Service.Delivery);
     }
 

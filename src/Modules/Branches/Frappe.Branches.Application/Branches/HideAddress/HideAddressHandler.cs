@@ -5,7 +5,7 @@ using Frappe.Platform.Primitives;
 
 namespace Frappe.Branches.Application.Branches.HideAddress;
 
-internal sealed class HideAddressHandler(IBranchRepository branches, TimeProvider time)
+internal sealed class HideAddressHandler(IBranchRepository branches, BranchDays days, TimeProvider time)
     : ICommandHandler<HideAddress, Result>
 {
     public async ValueTask<Result> Handle(HideAddress command, CancellationToken cancellationToken)
@@ -14,7 +14,9 @@ internal sealed class HideAddressHandler(IBranchRepository branches, TimeProvide
         if (await branches.HoldAsync(command.BranchId, cancellationToken) is not { } branch)
             return BranchErrors.NotFound(command.BranchId);
 
-        branch.HideAddress(time.GetUtcNow());
+        var now = time.GetUtcNow();
+        await days.SettleAsync(branch, now, cancellationToken);
+        branch.HideAddress(now);
         return Result.Success;
     }
 }

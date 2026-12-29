@@ -8,8 +8,10 @@ internal sealed class SetDayEndHandler(HeldSchedules schedules, TimeProvider tim
     public async ValueTask<Result> Handle(SetDayEnd command, CancellationToken cancellationToken)
     {
         var held = await schedules.HoldAsync(command.BranchId, cancellationToken);
-        return held.IsFailure
-            ? held.Error
-            : held.Value.Schedule.EndDayAt(command.EndsAt, held.Value.HasStops, time.GetUtcNow());
+        if (held.IsFailure)
+            return held.Error;
+
+        var (schedule, hasStops, _) = held.Value;
+        return schedule.EndDayAt(command.EndsAt, hasStops, held.Value.IsInService, time.GetUtcNow());
     }
 }

@@ -27,5 +27,6 @@ public sealed class BranchesModule : IModule
         module.Services.TryAddScoped<BranchPresenter>();
         module.Services.TryAddScoped<BranchPlaces>();
         module.Services.TryAddScoped<HeldSchedules>();
+        module.Services.TryAddScoped<BranchDays>();
     }
 }

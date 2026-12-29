@@ -147,4 +147,19 @@
   <data name="field.schedule.hours" xml:space="preserve">
     <value>Horario</value>
   </data>
+  <data name="action.launch_branch" xml:space="preserve">
+    <value>Poner en servicio una sucursal</value>
+  </data>
+  <data name="action.close_branch" xml:space="preserve">
+    <value>Cerrar definitivamente una sucursal</value>
+  </data>
+  <data name="action.reopen_branch" xml:space="preserve">
+    <value>Reabrir una sucursal cerrada definitivamente</value>
+  </data>
+  <data name="action.set_last_day" xml:space="preserve">
+    <value>Fijar el último día de una sucursal</value>
+  </data>
+  <data name="action.take_back_last_day" xml:space="preserve">
+    <value>Quitar el último día de una sucursal</value>
+  </data>
 </root>

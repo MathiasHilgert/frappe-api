@@ -94,12 +94,13 @@ internal static class Opening
         var open = OpenDay.Of(timetable, day, service);
         var start = open.StartOfWhatEndsAt(end);
 
-        // What starts with the day of work may go on from the one before.
-        while (start == open.Start && end - start <= margin)
+        // A shift that starts with the day of work may go on from one of the day before.
+        var isShift = start == open.StartOfShiftsThatEndAt(end);
+        while (isShift && start == open.Start && end - start <= margin)
         {
             day = day.AddDays(-1);
             open = OpenDay.Of(timetable, day, service);
-            if (open.StartOfWhatEndsAt(start.Value) is not { } before)
+            if (open.StartOfShiftsThatEndAt(start.Value) is not { } before)
                 break;
 
             start = before;

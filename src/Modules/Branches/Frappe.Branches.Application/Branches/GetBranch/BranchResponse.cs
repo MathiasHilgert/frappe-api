@@ -21,6 +21,8 @@ namespace Frappe.Branches.Application.Branches.GetBranch;
 /// <param name="Tags">What it says it has. What is not here was not said, and is not told as missing.</param>
 /// <param name="Contact">How the public reaches it.</param>
 /// <param name="Missing">What it lacks to be put in service, all of it.</param>
+/// <param name="LastDay">The last day of work it serves, when somebody chose one.</param>
+/// <param name="ClosingReason">Why it closed, or is about to. No customer sees it.</param>
 /// <param name="Opening">Whether it is open now.</param>
 /// <param name="Schedule">Everything loaded about its time.</param>
 /// <param name="Permissions">What the caller may do with it now. Whoever may edit branches may always hide the address of one, also closed for good.</param>
@@ -42,6 +44,8 @@ internal sealed record BranchResponse(
     IReadOnlyList<string> Tags,
     BranchContact Contact,
     IReadOnlyList<Missing> Missing,
+    DateOnly? LastDay,
+    string? ClosingReason,
     ShownOpening Opening,
     ShownSchedule Schedule,
     IReadOnlyList<string> Permissions,
@@ -50,5 +54,5 @@ internal sealed record BranchResponse(
 {
     // What its business, its hours and Geo say changes apart from it: none of that makes an edit of the branch stale.
     string IRevised.Revision =>
-        $"{IsBusinessActive}:{Locality.Name}:{Schedule.Version}:{Schedule.TimeZone}:{Opening}:{string.Join(',', Missing)}:{string.Join(',', Permissions)}\n{Contact.Inherited}";
+        $"{State}:{IsBusinessActive}:{Locality.Name}:{Schedule.Version}:{Schedule.TimeZone}:{Opening}:{string.Join(',', Missing)}:{string.Join(',', Permissions)}\n{Contact.Inherited}";
 }

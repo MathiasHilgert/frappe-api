@@ -1,0 +1,55 @@
+using Frappe.Branches.Application.Ports;
+using Frappe.Branches.Domain.Branches;
+using Frappe.Businesses.Contracts;
+using Frappe.Platform.Application.Abstractions;
+using Frappe.Platform.Primitives;
+
+namespace Frappe.Branches.Application.Branches.LaunchBranch;
+
+internal sealed class LaunchBranchHandler(
+    IBranchRepository branches,
+    IScheduleRepository schedules,
+    IBranchOptions options,
+    IBusinessesFacade businesses,
+    BranchDays days,
+    IAfterCommit afterCommit,
+    TimeProvider time
+) : ICommandHandler<LaunchBranch, Result>
+{
+    public async ValueTask<Result> Handle(LaunchBranch command, CancellationToken cancellationToken)
+    {
+        if (await branches.HoldAsync(command.BranchId, cancellationToken) is not { } branch)
+            return BranchErrors.NotFound(command.BranchId);
+
+        var now = time.GetUtcNow();
+        var today = await days.TodayOfAsync(branch, now, cancellationToken);
+        var may = branch.MayBeLaunched(today);
+        if (may.IsFailure)
+            return may;
+
+        var business = await businesses.GetAsync(cancellationToken);
+        if (business.IsFailure)
+            return business.Error;
+
+        // It goes with its branch, whose row is held. Held too, nobody takes its hours away in between.
+        var schedule = (await schedules.HoldAsync(branch.Id, cancellationToken))!;
+        var type = (await options.FindTypeAsync(branch.Type, cancellationToken))!;
+        var isFirst = branch.FirstLaunchedAt is null;
+        var launched = branch.Launch(
+            BranchPresenter.ReadinessOf(new(branch, schedule, type.HasStops), business.Value),
+            today,
+            now
+        );
+        if (launched.IsFailure)
+            return launched;
+
+        schedule.Launch(now);
+        if (isFirst)
+        {
+            var preparation = now - branches.CreatedAt(branch);
+            afterCommit.Run(() => BranchesTelemetry.Prepared(preparation));
+        }
+
+        return Result.Success;
+    }
+}

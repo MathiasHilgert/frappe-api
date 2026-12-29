@@ -147,4 +147,19 @@
   <data name="field.schedule.hours" xml:space="preserve">
     <value>Hours</value>
   </data>
+  <data name="action.launch_branch" xml:space="preserve">
+    <value>Put a branch in service</value>
+  </data>
+  <data name="action.close_branch" xml:space="preserve">
+    <value>Close a branch for good</value>
+  </data>
+  <data name="action.reopen_branch" xml:space="preserve">
+    <value>Open again a branch that was closed for good</value>
+  </data>
+  <data name="action.set_last_day" xml:space="preserve">
+    <value>Set the last day of a branch</value>
+  </data>
+  <data name="action.take_back_last_day" xml:space="preserve">
+    <value>Take back the last day of a branch</value>
+  </data>
 </root>

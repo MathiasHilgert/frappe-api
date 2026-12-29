@@ -10,6 +10,8 @@ internal static class BranchBuilder
 {
     public static readonly DateTimeOffset Now = new(2027, 1, 4, 15, 0, 0, TimeSpan.Zero);
 
+    public static readonly DateOnly Today = new(2027, 1, 4);
+
     public static readonly Locale Spanish = Locale.Create("es").Value;
 
     public static BranchName Name(string value) => BranchName.Create(value).Value;
