@@ -32,7 +32,7 @@ public sealed partial class SchemaTests(HostsApp app)
     /// </summary>
     private const string KeysWithoutTheirTenant = """
         WITH keys AS (
-          SELECT key.*, EXISTS (
+          SELECT key.*, key.convalidated AND key.conenforced AND EXISTS (
             SELECT 1
             FROM unnest(key.conkey, key.confkey) AS pair (child, parent)
             WHERE pair.child = child.attnum AND pair.parent = parent.attnum
@@ -48,7 +48,8 @@ public sealed partial class SchemaTests(HostsApp app)
           SELECT 1
           FROM keys AS other
           WHERE other.carries AND other.conrelid = one.conrelid AND other.confrelid = one.confrelid
-            AND other.conkey @> one.conkey
+            AND other.conkey @> one.conkey AND other.confkey @> one.confkey
+            AND cardinality(other.conkey) = cardinality(one.conkey) + 1
         )
         """;
 
@@ -81,27 +82,39 @@ public sealed partial class SchemaTests(HostsApp app)
         await Assert.That(await app.ScalarAsOwnerAsync<string>(KeysWithoutTheirTenant)).IsEmpty();
 
     [Test]
-    public async Task ForeignKeyThatDoesNot_IsFound()
+    public async Task ForeignKeyThatDoesNot_IsFound_AlsoWhenAnotherOneOnlyLooksLikeIt()
     {
         await using var connection = new NpgsqlConnection(app.OwnerConnectionString);
         await connection.OpenAsync();
         await using var transaction = await connection.BeginTransactionAsync();
         await using var key = new NpgsqlCommand(
             $"""
-            CREATE TABLE widgets.parents (id uuid PRIMARY KEY, tenant_id uuid, UNIQUE (tenant_id, id));
+            CREATE TABLE widgets.parents (
+              id uuid PRIMARY KEY, tenant_id uuid, kind int, UNIQUE (tenant_id, id), UNIQUE (tenant_id, id, kind)
+            );
             CREATE TABLE widgets.children (
               tenant_id uuid,
-              one_id uuid CONSTRAINT fk_alone REFERENCES widgets.parents (id),
-              other_id uuid CONSTRAINT fk_replaced REFERENCES widgets.parents (id),
-              CONSTRAINT fk_with_tenant FOREIGN KEY (tenant_id, other_id) REFERENCES widgets.parents (tenant_id, id)
+              kind int,
+              alone_id uuid CONSTRAINT fk_1_alone REFERENCES widgets.parents (id),
+              replaced_id uuid CONSTRAINT fk_replaced REFERENCES widgets.parents (id),
+              unread_id uuid,
+              wider_id uuid CONSTRAINT fk_3_by_id_next_to_a_wider_one REFERENCES widgets.parents (id),
+              CONSTRAINT fk_with_tenant FOREIGN KEY (tenant_id, replaced_id) REFERENCES widgets.parents (tenant_id, id),
+              CONSTRAINT fk_wider FOREIGN KEY (tenant_id, wider_id, kind) REFERENCES widgets.parents (tenant_id, id, kind)
             );
+            ALTER TABLE widgets.children ADD CONSTRAINT fk_2_nobody_read_its_rows
+              FOREIGN KEY (tenant_id, unread_id) REFERENCES widgets.parents (tenant_id, id) NOT VALID;
             {KeysWithoutTheirTenant};
             """,
             connection,
             transaction
         );
 
-        await Assert.That(await key.ExecuteScalarAsync()).IsEqualTo("widgets.children.fk_alone");
+        await Assert
+            .That(await key.ExecuteScalarAsync())
+            .IsEqualTo(
+                "widgets.children.fk_1_alone, widgets.children.fk_2_nobody_read_its_rows, widgets.children.fk_3_by_id_next_to_a_wider_one"
+            );
     }
 
     [Test]

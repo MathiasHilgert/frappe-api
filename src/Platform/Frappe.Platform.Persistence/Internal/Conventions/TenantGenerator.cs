@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.ValueGeneration;
 namespace Frappe.Platform.Persistence.Internal.Conventions;
 
 /// <summary>
-/// The tenant of the unit of work, for a row whose parts point to it with its tenant. With no tenant it is empty, and saving
+/// The tenant of the unit of work, for a row that points to another, or that another points to, with its tenant. With no tenant it is empty, and saving
 /// it is refused as for any other row.
 /// </summary>
 internal sealed class TenantGenerator : ValueGenerator<Guid>

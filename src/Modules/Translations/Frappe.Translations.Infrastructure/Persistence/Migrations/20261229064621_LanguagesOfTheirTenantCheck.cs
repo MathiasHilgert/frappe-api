@@ -3,15 +3,15 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Frappe.Widgets.Infrastructure.Persistence.Migrations;
+namespace Frappe.Translations.Infrastructure.Persistence.Migrations;
 
 /// <inheritdoc />
-internal sealed partial class _20261229060249_PartsOfTheirTenantCheck : Migration
+internal sealed partial class _20261229064621_LanguagesOfTheirTenantCheck : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.Sql("ALTER TABLE widgets.widget_parts VALIDATE CONSTRAINT fk_widget_parts_widgets_tenant_id_widget_id;");
+        migrationBuilder.Sql("ALTER TABLE translations.request_languages VALIDATE CONSTRAINT fk_request_languages_requests_tenant_id_request_id;");
     }
 
     /// <inheritdoc />

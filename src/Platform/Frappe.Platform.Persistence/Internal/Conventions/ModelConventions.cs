@@ -117,6 +117,12 @@ internal static class ModelConventions
     /// </summary>
     private static void CarryTheTenantInItsKeys(IMutableEntityType entity)
     {
+        // What is kept in a column of its owner has no key of its own.
+        if (entity.IsMappedToJson() || entity.FindPrimaryKey() is not { } own)
+            return;
+
+        // EF Core works out the key of a part again when what it points to changes, unless somebody said it.
+        entity.SetPrimaryKey(own.Properties);
         var tenant = entity.FindProperty(ShadowProperties.TenantId)!;
         foreach (var key in entity.GetForeignKeys().ToList())
         {
@@ -124,13 +130,44 @@ internal static class ModelConventions
             if (principal.GetGlobalAccess() is not null || key.Properties.Contains(tenant) || IsTheSameRow(key))
                 continue;
 
+            EnsureTheTenantGoesWith(key);
+            var before = key.PrincipalKey;
             var ofPrincipal = principal.FindProperty(ShadowProperties.TenantId)!;
-            IReadOnlyList<IMutableProperty> pointedTo = [ofPrincipal, .. key.PrincipalKey.Properties];
+            IReadOnlyList<IMutableProperty> pointedTo = [ofPrincipal, .. before.Properties];
             key.SetProperties([tenant, .. key.Properties], principal.FindKey(pointedTo) ?? principal.AddKey(pointedTo));
 
-            // It is part of a key, which has its value from the moment the row is added.
-            ofPrincipal.ValueGenerated = ValueGenerated.OnAdd;
-            ofPrincipal.SetValueGeneratorFactory((_, _) => new TenantGenerator());
+            // Unique in the whole table, it would tell a tenant that another one has that value.
+            if (!before.IsPrimaryKey() && !before.GetReferencingForeignKeys().Any())
+                principal.RemoveKey(before);
+
+            // Both are part of a key, which has its value from the moment the row is added.
+            GiveFromTheStart(ofPrincipal);
+            GiveFromTheStart(tenant);
+        }
+    }
+
+    private static void GiveFromTheStart(IMutableProperty tenant)
+    {
+        tenant.ValueGenerated = ValueGenerated.OnAdd;
+        tenant.SetValueGeneratorFactory((_, _) => new TenantGenerator());
+    }
+
+    /// <summary>What cannot be written with the tenant in the key is told while the model is built, and not when a row is deleted.</summary>
+    private static void EnsureTheTenantGoesWith(IMutableForeignKey key)
+    {
+        var (part, whole) = (key.DeclaringEntityType.ClrType.Name, key.PrincipalEntityType.ClrType.Name);
+        if (key.DeleteBehavior == DeleteBehavior.SetNull)
+        {
+            throw new InvalidOperationException(
+                $"{part} points to {whole} with {nameof(DeleteBehavior.SetNull)}, which would empty its tenant too: use {nameof(DeleteBehavior.ClientSetNull)}."
+            );
+        }
+
+        if (key.PrincipalEntityType.GetForeignKeys().Any(IsTheSameRow))
+        {
+            throw new InvalidOperationException(
+                $"{part} points to {whole}, which is kept in the row of its owner and has no tenant of its own there: give {whole} a table, or make {part} a part of its owner."
+            );
         }
     }
 

@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Frappe.Translations.Infrastructure.Persistence.Migrations;
 
 [DbContext(typeof(TranslationsDbContext))]
-[Migration("20261229060243_LanguagesOfTheirTenantCheck")]
-partial class _20261229060243_LanguagesOfTheirTenantCheck
+[Migration("20261229064605_LanguagesOfTheirTenant")]
+partial class _20261229064605_LanguagesOfTheirTenant
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -339,6 +339,7 @@ partial class _20261229060243_LanguagesOfTheirTenantCheck
                             .HasColumnName("taken_until");
 
                         b1.Property<Guid>("TenantId")
+                            .ValueGeneratedOnAdd()
                             .HasColumnType("uuid")
                             .HasColumnName("tenant_id");
 

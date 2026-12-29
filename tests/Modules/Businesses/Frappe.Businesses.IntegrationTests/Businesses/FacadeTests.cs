@@ -53,7 +53,7 @@ public sealed class FacadeTests(BusinessesApp app)
         BusinessText description = new("Cocina de barrio.", "es-AR");
         BusinessFacts expected = new(true, "La Esquina", "es-AR", ["restaurant", "bar"], description, contact);
         await Assert.That(JsonSerializer.Serialize(facts)).IsEqualTo(JsonSerializer.Serialize(expected));
-        await Assert.That(facts.ToString()).DoesNotContain("5555").And.DoesNotContain("@");
+        await Assert.That(facts.ToString()).DoesNotContain("5555").And.DoesNotContain("@").And.DoesNotContain("Cocina");
     }
 
     [Test]
@@ -95,6 +95,9 @@ public sealed class FacadeTests(BusinessesApp app)
         var facts = await app.AskAsync(business, (facade, token) => facade.GetAsync(token));
 
         await Assert.That(facts.Error.Code).IsEqualTo("businesses.business.not_found");
+        // What happened before is still told to the owners, and what was erased has none.
+        var owners = await app.AskAsync(business, (facade, token) => facade.ListOwnersAsync(token));
+        await Assert.That(owners.Value).Count().IsEqualTo(state is "archived" ? 1 : 0);
     }
 
     [Test]
@@ -123,6 +126,6 @@ public sealed class FacadeTests(BusinessesApp app)
 
         var logo = await app.AskAsync(business, (facade, token) => facade.GetMailLogoAsync(token));
 
-        await Assert.That(Convert.ToHexString(logo.Value!)).IsEqualTo("89504E47");
+        await Assert.That(Convert.ToHexString(logo.Value!.Value.Span)).IsEqualTo("89504E47");
     }
 }

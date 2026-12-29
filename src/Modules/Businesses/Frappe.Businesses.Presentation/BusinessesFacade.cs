@@ -25,9 +25,9 @@ internal sealed class BusinessesFacade(
             : known.Error;
     }
 
-    public async ValueTask<Result<byte[]?>> GetMailLogoAsync(CancellationToken cancellationToken)
+    public async ValueTask<Result<ReadOnlyMemory<byte>?>> GetMailLogoAsync(CancellationToken cancellationToken)
     {
         var kept = await logos.Handle(new(), cancellationToken);
-        return kept.IsSuccess ? Result.Of(kept.Value.Png) : kept.Error;
+        return kept.IsSuccess ? Result.Of<ReadOnlyMemory<byte>?>(kept.Value.Png?.AsMemory()) : kept.Error;
     }
 }

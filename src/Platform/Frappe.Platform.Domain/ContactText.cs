@@ -96,7 +96,23 @@ public static partial class ContactText
         && uri.Scheme is "https" or "http"
         && uri.UserInfo.Length == 0
         && uri.HostNameType == UriHostNameType.Dns
-        && HasADot(uri.IdnHost);
+        && NameOf(uri) is { } host
+        && HasADot(host);
+
+    /// <summary>
+    /// The name of the site as it is asked for, or nothing when it is none: the framework takes some that it cannot write.
+    /// </summary>
+    private static string? NameOf(Uri uri)
+    {
+        try
+        {
+            return uri.IdnHost;
+        }
+        catch (UriFormatException)
+        {
+            return null;
+        }
+    }
 
     private static bool HasADot(string host) =>
         host.Split('.') is { Length: > 1 } labels && labels.All(label => label.Length > 0);

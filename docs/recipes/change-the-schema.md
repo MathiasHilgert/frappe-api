@@ -23,7 +23,7 @@ are the format, so none changes. Copy `StoredBatch`, in Translations.
 
 A key between two tables of a tenant carries the tenant: PostgreSQL looks at a foreign key without row-level security, so by its
 id alone a row could hang from the row of another business. The platform does it for each relationship of the model, and a test
-finds the key that does not.
+finds the key that does not. `OnDelete(DeleteBehavior.SetNull)` would empty the tenant too, so it is refused: use `ClientSetNull`.
 
 ## Data that belongs to no business
 
@@ -151,8 +151,9 @@ An entry also has the address and the device of the request, encrypted. A tenant
 - A check on a table that already exists is added `NOT VALID`, and a later migration validates it: only that one reads the
   rows, and nobody waits for it. EF Core does not write it like that, so change the generated `AddCheckConstraint` to
   SQL. Copy `OwnershipTransfer` and `OwnershipTransferExpiry`, in Businesses.
-- A foreign key on a table that already exists goes in three migrations: its indexes, created concurrently; the key, `NOT VALID`;
-  and its validation. Copy `LanguagesTenantIndex` and the two after it, in Translations.
+- A foreign key on a table that already exists goes in several migrations: each index in its own, created concurrently; the key,
+  `NOT VALID`; and its validation. Take out what EF Core writes to drop the key that was there: the model does not know it any
+  more, so drop it by hand in a later release. Copy `LanguagesTenantIndex` and the three after it, in Translations.
 - A migration that cannot get its lock in ten seconds fails, and its transaction changes nothing. Run the Migrator
   again.
 - The streams of NATS are the same case: one that lets a message say when it expires never stops, so a release from before

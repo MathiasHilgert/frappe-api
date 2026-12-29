@@ -145,7 +145,8 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | What is stored of a translated text keeps its format, and its fingerprint never changes | `TranslatedTextConverterTests`, `TranslatedTextTests.Fingerprint_NeverChanges_BecauseItIsStored` |
 | A context maps only its own schema | `PersistenceModelTests.EveryTable_LivesInTheModuleSchema` |
 | No foreign key goes from one schema to another | `SchemaTests.NoForeignKey_GoesFromOneSchemaToAnother`, `SchemaTests.ForeignKeyThatDoes_IsFound` |
-| A row never hangs from the row of another tenant: a key between two tables of a tenant carries the tenant | `SchemaTests.EveryForeignKey_BetweenTwoTablesOfATenant_CarriesTheTenant`, `GlobalTableConventionTests.TenantEntity_PointsToAnotherOfItsTenant_WithTheTenantInTheKey`, `TenantIsolationTests.PartOfOneTenant_NeverHangsFromTheWidgetOfAnother` |
+| A row never hangs from the row of another tenant: a key between two tables of a tenant carries the tenant | `SchemaTests.EveryForeignKey_BetweenTwoTablesOfATenant_CarriesTheTenant`, `GlobalTableConventionTests.TenantEntity_PointsToAnotherOfItsTenant_WithTheTenantInTheKey`, `TenantIsolationTests.PartOfOneTenant_NeverHangsFromTheWidgetOfAnother`, `TenantKeyShapesTests` |
+| The key of a table that already has rows is changed without a lock, and that is undone and done again | `MigrationsUndoneTests.KeyThatCarriesTheTenant_IsUndone_AndDoneAgain` |
 | No module queries the schema of another | `SchemaTests.NoModule_CarriesSqlOfAnotherSchema`, `SchemaTests.SchemaOfAnother_IsFound_WhereverSqlNamesIt`, `StatementTests.ModuleThatQueriesTheSchemaOfAnother_FailsWhateverTestRunsIt` |
 | What a route asks the database is counted, without what others do at once, and a table read whole is seen | `StatementTests` |
 | Query services never track, and query handlers use no repository | `FRAPPE1017`, `BuildingBlockReferenceTests.QueryHandlers_Never_UseRepositories` |

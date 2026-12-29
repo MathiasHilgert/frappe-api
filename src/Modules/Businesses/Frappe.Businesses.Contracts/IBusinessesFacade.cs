@@ -14,11 +14,16 @@ public interface IBusinessesFacade
     /// <param name="cancellationToken">Cancels the read.</param>
     ValueTask<Result<BusinessFacts>> GetAsync(CancellationToken cancellationToken);
 
-    /// <summary>The ids of its owners, the primary one first. Who they are is asked to the module Identity.</summary>
+    /// <summary>
+    /// The ids of its owners, the primary one first. Who they are is asked to the module Identity. It answers of an archived
+    /// business too: what happened before is still told to them. One that was erased has none.
+    /// </summary>
     /// <param name="cancellationToken">Cancels the read.</param>
     ValueTask<Result<IReadOnlyList<Guid>>> ListOwnersAsync(CancellationToken cancellationToken);
 
-    /// <summary>The logo that its mails carry, in PNG; <see langword="null"/> when it has none.</summary>
+    /// <summary>
+    /// The logo that its mails carry, in PNG; <see langword="null"/> when it has none. Also of an archived business, as its owners.
+    /// </summary>
     /// <param name="cancellationToken">Cancels the read.</param>
-    ValueTask<Result<byte[]?>> GetMailLogoAsync(CancellationToken cancellationToken);
+    ValueTask<Result<ReadOnlyMemory<byte>?>> GetMailLogoAsync(CancellationToken cancellationToken);
 }

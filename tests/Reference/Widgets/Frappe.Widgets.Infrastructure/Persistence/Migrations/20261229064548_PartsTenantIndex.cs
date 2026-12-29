@@ -6,19 +6,11 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Frappe.Widgets.Infrastructure.Persistence.Migrations;
 
 /// <inheritdoc />
-internal sealed partial class _20261229060208_PartsTenantIndex : Migration
+internal sealed partial class _20261229064548_PartsTenantIndex : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.CreateIndex(
-            name: "ak_widgets_tenant_id_id",
-            schema: "widgets",
-            table: "widgets",
-            columns: new[] { "tenant_id", "id" },
-            unique: true)
-            .Annotation("Npgsql:CreatedConcurrently", true);
-
         migrationBuilder.CreateIndex(
             name: "ix_widget_parts_tenant_id_widget_id",
             schema: "widgets",
@@ -34,12 +26,6 @@ internal sealed partial class _20261229060208_PartsTenantIndex : Migration
             name: "ix_widget_parts_tenant_id_widget_id",
             schema: "widgets",
             table: "widget_parts")
-            .Annotation("Npgsql:CreatedConcurrently", true);
-
-        migrationBuilder.DropIndex(
-            name: "ak_widgets_tenant_id_id",
-            schema: "widgets",
-            table: "widgets")
             .Annotation("Npgsql:CreatedConcurrently", true);
     }
 }

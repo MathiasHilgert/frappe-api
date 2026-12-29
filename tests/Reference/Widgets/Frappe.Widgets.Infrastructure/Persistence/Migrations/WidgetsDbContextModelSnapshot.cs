@@ -16,7 +16,7 @@ partial class WidgetsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229060249_PartsOfTheirTenantCheck";
+    public override string LastMigrationId => "20261229064637_PartsOfTheirTenantCheck";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -695,6 +695,7 @@ partial class WidgetsDbContextModelSnapshot : ModelSnapshot
                             .HasColumnName("quantity");
 
                         b1.Property<Guid>("TenantId")
+                            .ValueGeneratedOnAdd()
                             .HasColumnType("uuid")
                             .HasColumnName("tenant_id");
 

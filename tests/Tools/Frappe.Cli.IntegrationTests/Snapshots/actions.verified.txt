@@ -24,6 +24,8 @@ businesses.edit_profile: change
 businesses.erase_business: change
 businesses.find_businesses_to_settle: change
 businesses.get_business: only when it is refused
+businesses.get_business_facts: only when it is refused
+businesses.get_mail_logo: only when it is refused
 businesses.get_profile_text: only when it is refused
 businesses.invite_owner: change
 businesses.keep_profile_translations: change
@@ -31,6 +33,7 @@ businesses.leave_business: change
 businesses.list_business_types: only when it is refused
 businesses.list_businesses: only when it is refused
 businesses.list_my_invitations: only when it is refused
+businesses.list_owner_ids: only when it is refused
 businesses.list_owner_invitations: only when it is refused
 businesses.list_owners: only when it is refused
 businesses.look_up_invitation: only when it is refused

@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Frappe.Translations.Infrastructure.Persistence.Migrations;
 
 /// <inheritdoc />
-internal sealed partial class _20261229060202_LanguagesTenantIndex : Migration
+internal sealed partial class _20261229064554_RequestsTenantIndex : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -18,24 +18,11 @@ internal sealed partial class _20261229060202_LanguagesTenantIndex : Migration
             columns: new[] { "tenant_id", "id" },
             unique: true)
             .Annotation("Npgsql:CreatedConcurrently", true);
-
-        migrationBuilder.CreateIndex(
-            name: "ix_request_languages_tenant_id_request_id",
-            schema: "translations",
-            table: "request_languages",
-            columns: new[] { "tenant_id", "request_id" })
-            .Annotation("Npgsql:CreatedConcurrently", true);
     }
 
     /// <inheritdoc />
     protected override void Down(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.DropIndex(
-            name: "ix_request_languages_tenant_id_request_id",
-            schema: "translations",
-            table: "request_languages")
-            .Annotation("Npgsql:CreatedConcurrently", true);
-
         migrationBuilder.DropIndex(
             name: "ak_requests_tenant_id_id",
             schema: "translations",

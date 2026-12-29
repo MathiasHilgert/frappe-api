@@ -53,10 +53,11 @@ internal sealed partial class SchemaMigrator(
         using var activity = PersistenceTelemetry.Source.StartActivity("migrate");
         var settings = options.Value;
         // DDL that cannot get its lock gives up instead of holding the whole table's traffic behind it. It is part of
-        // the address, so the connections EF Core opens to run the migrations have it too.
+        // the address, so the connections EF Core opens to run the migrations have it too. An owner that is no superuser
+        // sees no row of a tenant: what checks the rows there are would pass over none of them, so it stops instead.
         var address = new NpgsqlConnectionStringBuilder(settings.ConnectionString)
         {
-            Options = $"-c lock_timeout={(long)settings.LockTimeout.TotalMilliseconds}",
+            Options = $"-c lock_timeout={(long)settings.LockTimeout.TotalMilliseconds} -c row_security=off",
         }.ConnectionString;
         await using var dataSource = NpgsqlDataSource.Create(address);
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);

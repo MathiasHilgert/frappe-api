@@ -6,13 +6,13 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Frappe.Translations.Infrastructure.Persistence.Migrations;
 
 /// <inheritdoc />
-internal sealed partial class _20261229060232_LanguagesOfTheirTenant : Migration
+internal sealed partial class _20261229064605_LanguagesOfTheirTenant : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
     {
         // Not valid at first, so nobody waits while the rows are read: the next migration does that. The key by id alone stays
-        // next to it: what a release may lose, it loses in the next one.
+        // next to it: what a release may lose, it loses in a later one.
         migrationBuilder.Sql(
             """
             ALTER TABLE translations.requests ADD CONSTRAINT ak_requests_tenant_id_id UNIQUE USING INDEX ak_requests_tenant_id_id;
@@ -24,14 +24,12 @@ internal sealed partial class _20261229060232_LanguagesOfTheirTenant : Migration
     /// <inheritdoc />
     protected override void Down(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.DropForeignKey(
-            name: "fk_request_languages_requests_tenant_id_request_id",
-            schema: "translations",
-            table: "request_languages");
-
-        migrationBuilder.DropUniqueConstraint(
-            name: "ak_requests_tenant_id_id",
-            schema: "translations",
-            table: "requests");
+        // The constraint took the index of the migration before for itself, and goes away with it: it is left as it was.
+        migrationBuilder.Sql(
+            """
+            ALTER TABLE translations.request_languages DROP CONSTRAINT fk_request_languages_requests_tenant_id_request_id;
+            ALTER TABLE translations.requests DROP CONSTRAINT ak_requests_tenant_id_id;
+            CREATE UNIQUE INDEX ak_requests_tenant_id_id ON translations.requests (tenant_id, id);
+            """);
     }
 }

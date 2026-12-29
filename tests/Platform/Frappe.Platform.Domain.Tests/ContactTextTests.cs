@@ -52,6 +52,8 @@ public sealed class ContactTextTests
     [Arguments("https://laesquina.com/<script", null)]
     [Arguments("https://laesquina.com/>", null)]
     [Arguments("https://la\u202Eesquina.com", null)]
+    [Arguments("xn--ñ.com", null)]
+    [Arguments("\u0301.com", null)]
     public async Task Website_IsKeptAsAnAddressToOpen(string? written, string? kept) =>
         await Assert.That(ContactText.Website(written)).IsEqualTo(kept);
 

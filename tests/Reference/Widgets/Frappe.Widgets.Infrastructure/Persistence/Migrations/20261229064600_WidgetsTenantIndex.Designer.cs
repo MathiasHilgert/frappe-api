@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Frappe.Widgets.Infrastructure.Persistence.Migrations;
 
 [DbContext(typeof(WidgetsDbContext))]
-[Migration("20261229060249_PartsOfTheirTenantCheck")]
-partial class _20261229060249_PartsOfTheirTenantCheck
+[Migration("20261229064600_WidgetsTenantIndex")]
+partial class _20261229064600_WidgetsTenantIndex
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -693,6 +693,7 @@ partial class _20261229060249_PartsOfTheirTenantCheck
                             .HasColumnName("quantity");
 
                         b1.Property<Guid>("TenantId")
+                            .ValueGeneratedOnAdd()
                             .HasColumnType("uuid")
                             .HasColumnName("tenant_id");
 

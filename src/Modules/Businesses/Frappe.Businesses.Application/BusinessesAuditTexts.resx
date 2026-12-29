@@ -264,4 +264,13 @@
   <data name="field.creation_limit.raised_to" xml:space="preserve">
     <value>Raised to</value>
   </data>
+  <data name="action.get_business_facts" xml:space="preserve">
+    <value>Read what a business says of itself</value>
+  </data>
+  <data name="action.list_owner_ids" xml:space="preserve">
+    <value>Read who owns a business</value>
+  </data>
+  <data name="action.get_mail_logo" xml:space="preserve">
+    <value>Read the logo of the mails</value>
+  </data>
 </root>

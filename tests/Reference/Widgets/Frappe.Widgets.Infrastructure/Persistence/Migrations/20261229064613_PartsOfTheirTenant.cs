@@ -6,13 +6,13 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Frappe.Widgets.Infrastructure.Persistence.Migrations;
 
 /// <inheritdoc />
-internal sealed partial class _20261229060238_PartsOfTheirTenant : Migration
+internal sealed partial class _20261229064613_PartsOfTheirTenant : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
     {
         // Not valid at first, so nobody waits while the rows are read: the next migration does that. The key by id alone stays
-        // next to it: what a release may lose, it loses in the next one.
+        // next to it: what a release may lose, it loses in a later one.
         migrationBuilder.Sql(
             """
             ALTER TABLE widgets.widgets ADD CONSTRAINT ak_widgets_tenant_id_id UNIQUE USING INDEX ak_widgets_tenant_id_id;
@@ -24,14 +24,12 @@ internal sealed partial class _20261229060238_PartsOfTheirTenant : Migration
     /// <inheritdoc />
     protected override void Down(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.DropForeignKey(
-            name: "fk_widget_parts_widgets_tenant_id_widget_id",
-            schema: "widgets",
-            table: "widget_parts");
-
-        migrationBuilder.DropUniqueConstraint(
-            name: "ak_widgets_tenant_id_id",
-            schema: "widgets",
-            table: "widgets");
+        // The constraint took the index of the migration before for itself, and goes away with it: it is left as it was.
+        migrationBuilder.Sql(
+            """
+            ALTER TABLE widgets.widget_parts DROP CONSTRAINT fk_widget_parts_widgets_tenant_id_widget_id;
+            ALTER TABLE widgets.widgets DROP CONSTRAINT ak_widgets_tenant_id_id;
+            CREATE UNIQUE INDEX ak_widgets_tenant_id_id ON widgets.widgets (tenant_id, id);
+            """);
     }
 }
