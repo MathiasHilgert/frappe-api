@@ -35,9 +35,12 @@ internal sealed record Shift
         return from == to ? TimetableErrors.NoLength : new Shift(from, to);
     }
 
-    /// <summary>Whether it fits in a day of work that goes from this hour to the same one of the next day.</summary>
-    public bool FitsIn(TimeOnly dayEnd) =>
-        StartMinute >= MinuteOf(dayEnd) && EndMinute <= MinuteOf(dayEnd) + MinutesOfADay;
+    /// <summary>Whether it is inside a day of work.</summary>
+    public bool FitsIn(DayLimits limits) =>
+        StartMinute >= MinuteOf(limits.StartsAt) && EndMinute <= MinuteOf(limits.EndsAt) + MinutesOfADay;
+
+    /// <summary>Whether it is over before that hour of its own day: then it is, whole, of the night before.</summary>
+    public bool IsOverBy(TimeOnly hour) => EndMinute <= MinuteOf(hour);
 
     public override string ToString() => string.Create(CultureInfo.InvariantCulture, $"{From:HH:mm}-{To:HH:mm}");
 

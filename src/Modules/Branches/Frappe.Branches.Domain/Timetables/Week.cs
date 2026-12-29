@@ -3,7 +3,7 @@ using Frappe.Platform.Primitives;
 namespace Frappe.Branches.Domain.Timetables;
 
 /// <summary>What is open on each day of a week. Every day is said, also the ones it is closed.</summary>
-internal sealed class Week
+internal sealed class Week : IEquatable<Week>
 {
     private readonly IReadOnlyDictionary<DayOfWeek, DayHours> _days;
 
@@ -33,4 +33,10 @@ internal sealed class Week
             ? new Week(Days.ToDictionary(day => day, day => days[day]))
             : TimetableErrors.DaysMissing;
     }
+
+    public bool Equals(Week? other) => other is not null && Days.All(day => this[day].Equals(other[day]));
+
+    public override bool Equals(object? obj) => Equals(obj as Week);
+
+    public override int GetHashCode() => Days.Aggregate(default(int), (hash, day) => HashCode.Combine(hash, this[day]));
 }

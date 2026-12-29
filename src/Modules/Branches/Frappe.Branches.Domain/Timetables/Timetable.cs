@@ -5,6 +5,10 @@ using Frappe.Platform.Primitives;
 namespace Frappe.Branches.Domain.Timetables;
 
 /// <summary>Everything that was loaded about the time of a branch, and what each day of work gets from it.</summary>
+/// <param name="OpensOnlyAtStops">
+/// Whether it is a food truck, which its type says. It is never open without a place, so nothing but a stop opens it: a date
+/// and a period only close it.
+/// </param>
 /// <param name="Rules">Which day of work each instant is of. There is always one, and the first counts since ever.</param>
 /// <param name="Hours">The normal week. None while nobody loaded it, and for a food truck.</param>
 /// <param name="Next">The hours that count from a day to come.</param>
@@ -13,6 +17,7 @@ namespace Frappe.Branches.Domain.Timetables;
 /// <param name="Stops">Where a food truck is, and when.</param>
 /// <param name="Live">What was changed at the moment.</param>
 internal sealed record Timetable(
+    bool OpensOnlyAtStops,
     IReadOnlyList<DayRule> Rules,
     Hours? Hours,
     NextHours? Next,
@@ -22,11 +27,7 @@ internal sealed record Timetable(
     IReadOnlyList<LiveChange> Live
 )
 {
-    /// <summary>
-    /// Whether it opens only where it stops. It is never open without a place, so nothing but a stop opens it: a date and a
-    /// period only close it.
-    /// </summary>
-    public bool OpensOnlyAtStops => Hours is null && Next is null;
+    private static readonly DaySpan EveryDay = new(DateOnly.MinValue, Last: null);
 
     /// <summary>The rule that whatever is loaded now has to follow: the one that is about to count, if there is one.</summary>
     public DayRule LastRule => Rules.MaxBy(rule => rule.From)!;
@@ -88,68 +89,120 @@ internal sealed record Timetable(
         (Periods.FirstOrDefault(period => period.Holds(day))?.Hours ?? UsualOf(day))?.LastOrderOf(service)
         ?? LastOrder.AtClosing;
 
-    /// <summary>Whether a week may be loaded: no shift passes the end of the day of work.</summary>
+    /// <summary>
+    /// Whether a week may be loaded: no shift passes the end of the day of work. One loaded today for a rule that counts from
+    /// tomorrow is served whole from then on, and tonight is cut where its day still ends.
+    /// </summary>
     public Result Accepts(Hours hours)
     {
         ArgumentNullException.ThrowIfNull(hours);
-        return FitsInADay(hours.CutBy(LastRule.EndsAt));
+        return OpensOnlyAtStops
+            ? TimetableErrors.OnlyStops
+            : Fits(hours.CutBy(DayLimits.Of(LastRule), EveryDay), DayLimits.Of(LastRule));
     }
 
-    /// <summary>Whether a date may be loaded. One with hours says the ones of every way of serving that has its own.</summary>
+    /// <summary>
+    /// Whether a date may be loaded. One with hours says the ones of every way of serving that has its own, and follows the
+    /// rule of its own day: it is served once.
+    /// </summary>
     public Result Accepts(SpecialDate date)
     {
         ArgumentNullException.ThrowIfNull(date);
-        if (!date.Plan.IsClosed && MissingFrom(date.Day, date.Plan.Services.Keys) is { Count: > 0 } missing)
+        if (date.Plan.IsClosed)
+            return Result.Success;
+
+        if (OpensOnlyAtStops)
+            return TimetableErrors.OnlyStops;
+
+        if (MissingFrom(new(date.Day, date.Day), date.Plan.Services.Keys) is { Count: > 0 } missing)
             return TimetableErrors.ServicesMissing(missing);
 
-        return FitsInADay(date.Plan.CutBy(LastRule.EndsAt, Text(date.Day)));
+        var limits = LimitsOf(date.Day);
+        return Fits(date.Plan.CutBy(limits, Text(date.Day)), limits);
     }
 
-    /// <summary>Whether a period may be loaded, next to the ones there are.</summary>
+    /// <summary>Whether what a period says may be loaded. Whether it has the days of another one is not looked at here.</summary>
     public Result Accepts(Period period)
     {
         ArgumentNullException.ThrowIfNull(period);
         if (period.Hours is not { } hours)
             return Result.Success;
 
-        return MissingFrom(period.FirstDay, hours.WithTheirOwn) is { Count: > 0 } missing
+        if (OpensOnlyAtStops)
+            return TimetableErrors.OnlyStops;
+
+        return MissingFrom(period.Days, hours.WithTheirOwn) is { Count: > 0 } missing
             ? TimetableErrors.ServicesMissing(missing)
-            : FitsInADay(hours.CutBy(LastRule.EndsAt));
+            : Fits(hours.CutBy(DayLimits.Of(LastRule), period.Days), DayLimits.Of(LastRule));
     }
 
-    /// <summary>Whether the day of work may follow another rule. One that would cut what is loaded names it.</summary>
+    /// <summary>
+    /// Whether the day of work may follow another rule from a day on. One that would cut something that is still to come names
+    /// it, and says where it was loaded.
+    /// </summary>
     public Result Accepts(DayRule rule)
     {
         ArgumentNullException.ThrowIfNull(rule);
+        var limits = DayLimits.Of(rule);
         LoadedShift[] cut =
         [
-            .. Hours is null || Next?.From <= rule.From ? [] : Hours.CutBy(rule.EndsAt),
-            .. Next?.Hours.CutBy(rule.EndsAt) ?? [],
+            .. Hours is null || Next?.From <= rule.From
+                ? []
+                : Hours.CutBy(limits, new(rule.From, Next?.From.AddDays(-1))),
+            .. Next?.Hours.CutBy(limits, new(Later(Next.From), Last: null), $"from {Text(Next.From)} on") ?? [],
             .. Dates
                 .Where(date => date.Key >= rule.From)
                 .OrderBy(date => date.Key)
-                .SelectMany(date => date.Value.CutBy(rule.EndsAt, Text(date.Key))),
+                .SelectMany(date => date.Value.CutBy(LimitsOn(date.Key), Text(date.Key))),
             .. Periods
                 .Where(period => !(period.LastDay < rule.From))
-                .SelectMany(period => period.Hours?.CutBy(rule.EndsAt) ?? []),
+                .SelectMany(period =>
+                    period.Hours?.CutBy(
+                        limits,
+                        new(Later(period.FirstDay), period.LastDay),
+                        $"from {Text(period.FirstDay)} to {Text(period.LastDay!.Value)}"
+                    )
+                    ?? []
+                ),
             .. Stops
-                .Where(stop => !(stop.LastDay < rule.From) && !stop.Shift.FitsIn(rule.EndsAt))
+                .Where(stop => IsStillToCome(stop) && !stop.Shift.FitsIn(limits))
                 .Select(stop => new LoadedShift(
                     stop.Shift,
-                    stop.Weekday?.ToString() ?? Text(stop.FirstDay),
+                    $"stop of {stop.Weekday?.ToString() ?? Text(stop.FirstDay)}",
                     Service: null
                 )),
         ];
         return cut.Length == 0 ? Result.Success : TimetableErrors.DayEndCrosses(rule.EndsAt, cut);
+
+        DateOnly Later(DateOnly day) => day > rule.From ? day : rule.From;
+
+        // The day it changes starts when the one before ends, which is still at the hour of before.
+        DayLimits LimitsOn(DateOnly day) =>
+            day == rule.From ? new(RuleOf(day.AddDays(-1)).EndsAt, rule.EndsAt) : limits;
+
+        bool IsStillToCome(Stop stop)
+        {
+            DaySpan left = new(Later(stop.FirstDay), stop.LastDay);
+            return !(stop.LastDay < rule.From) && (stop.Weekday is not { } weekday || left.Has(weekday));
+        }
     }
 
     private static string Text(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-    private Result FitsInADay(IEnumerable<LoadedShift> cut) =>
-        cut.FirstOrDefault() is { } first ? TimetableErrors.PastDayEnd(first, LastRule.EndsAt) : Result.Success;
+    private static Result Fits(IEnumerable<LoadedShift> cut, DayLimits limits) =>
+        cut.FirstOrDefault() is { } first ? TimetableErrors.PastDayEnd(first, limits) : Result.Success;
 
-    private List<Service> MissingFrom(DateOnly day, IEnumerable<Service> said) =>
-        [.. (UsualOf(day)?.WithTheirOwn ?? []).Except(said)];
+    private DayLimits LimitsOf(DateOnly day) => new(RuleOf(day.AddDays(-1)).EndsAt, RuleOf(day).EndsAt);
+
+    /// <summary>The ways of serving with hours of their own on some of these days that were not said.</summary>
+    private List<Service> MissingFrom(DaySpan days, IEnumerable<Service> said)
+    {
+        var usual = UsualOf(days.First)?.WithTheirOwn ?? [];
+        if (Next is not null && days.First < Next.From && !(Next.From > days.Last))
+            usual = usual.Union(Next.Hours.WithTheirOwn).Order();
+
+        return [.. usual.Except(said)];
+    }
 
     private Hours? UsualOf(DateOnly day) => Next is not null && Next.From <= day ? Next.Hours : Hours;
 

@@ -28,11 +28,21 @@ internal static class TimetableBuilder
     public static Timetable FoodTruck { get; } =
         Of(hours: null) with
         {
+            OpensOnlyAtStops = true,
             Stops = [Weekly(DayOfWeek.Tuesday, "12:00-15:00")],
         };
 
     public static Timetable Of(Hours? hours, LocalZone? zone = null, string dayEnd = "05:00") =>
-        new([new(DateOnly.MinValue, zone ?? BuenosAires, Time(dayEnd))], hours, Next: null, Dates(), [], [], []);
+        new(
+            OpensOnlyAtStops: false,
+            [new(DateOnly.MinValue, zone ?? BuenosAires, Time(dayEnd))],
+            hours,
+            Next: null,
+            Dates(),
+            [],
+            [],
+            []
+        );
 
     /// <summary>The same hours every day.</summary>
     public static Hours HoursOf(
@@ -65,6 +75,9 @@ internal static class TimetableBuilder
         );
 
     public static DayHours Day(params string[] shifts) => DayHours.Create([.. shifts.Select(Shift)]).Value;
+
+    /// <summary>A day of work that ends at the same hour as the one before it.</summary>
+    public static DayLimits EndsAt(string text) => new(Time(text), Time(text));
 
     public static Shift Shift(string text) => Domain.Timetables.Shift.Create(Time(text[..5]), Time(text[6..])).Value;
 

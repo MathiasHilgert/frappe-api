@@ -3,7 +3,7 @@ using Frappe.Platform.Primitives;
 namespace Frappe.Branches.Domain.Timetables;
 
 /// <summary>When it is open on one day. Closed and all day are said as such, and never as a pair of hours.</summary>
-internal sealed class DayHours
+internal sealed class DayHours : IEquatable<DayHours>
 {
     public const int MaxShifts = 6;
 
@@ -47,8 +47,16 @@ internal sealed class DayHours
 
     /// <summary>What the stops of a day make of it. Whether two of them overlap was looked at when each was loaded.</summary>
     public static DayHours OfStops(IEnumerable<Stop> stops) =>
-        new(isAllDay: false, [.. stops.Select(stop => stop.Shift)]);
+        new(isAllDay: false, [.. stops.Select(stop => stop.Shift).OrderBy(shift => shift.StartMinute)]);
 
-    /// <summary>The shifts that a day of work with this end would cut.</summary>
-    public IEnumerable<Shift> CutBy(TimeOnly dayEnd) => Shifts.Where(shift => !shift.FitsIn(dayEnd));
+    /// <summary>The shifts that a day of work with these limits would cut.</summary>
+    public IEnumerable<Shift> CutBy(DayLimits limits) => Shifts.Where(shift => !shift.FitsIn(limits));
+
+    public bool Equals(DayHours? other) =>
+        other is not null && IsAllDay == other.IsAllDay && Shifts.SequenceEqual(other.Shifts);
+
+    public override bool Equals(object? obj) => Equals(obj as DayHours);
+
+    public override int GetHashCode() =>
+        HashCode.Combine(IsAllDay, Shifts.Count, IsClosed || IsAllDay ? null : Shifts[0]);
 }

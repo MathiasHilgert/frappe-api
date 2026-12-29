@@ -45,5 +45,5 @@ public sealed class ShiftTests
     [Arguments("20:00-06:30", "06:29", false)]
     [Arguments("06:29-10:00", "06:30", false)]
     public async Task Shift_FitsInADayOfWork_ThatGoesFromItsEndToTheNext(string text, string dayEnd, bool fits) =>
-        await Assert.That(Shift(text).FitsIn(Time(dayEnd))).IsEqualTo(fits);
+        await Assert.That(Shift(text).FitsIn(EndsAt(dayEnd))).IsEqualTo(fits);
 }

@@ -4,8 +4,8 @@ using Frappe.Branches.Domain.Timetables;
 namespace Frappe.Branches.Domain.Openings;
 
 /// <summary>
-/// Whether a branch is open. It is never kept: it follows from what is loaded and from the instant that is asked, whatever
-/// instant it is.
+/// Whether a branch is open. It is never kept: it follows from what is loaded now and from the instant that is asked. It does
+/// not remember: of an instant long ago it says what would be of it with the hours and the life the branch has today.
 /// </summary>
 internal static class Opening
 {

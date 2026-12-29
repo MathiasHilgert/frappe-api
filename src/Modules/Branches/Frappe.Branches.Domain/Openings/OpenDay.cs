@@ -9,7 +9,6 @@ internal sealed class OpenDay
     private readonly OpeningLayer _layer;
     private readonly IReadOnlyList<(DateTimeOffset From, DateTimeOffset To)> _shifts;
     private readonly IReadOnlyList<LiveChange> _live;
-    private readonly bool _opensOnlyAtStops;
 
     private OpenDay(
         DateOnly day,
@@ -17,8 +16,7 @@ internal sealed class OpenDay
         OpeningLayer layer,
         IReadOnlyList<(DateTimeOffset From, DateTimeOffset To)> shifts,
         IReadOnlyList<LiveChange> live,
-        IReadOnlyList<DateTimeOffset> moments,
-        bool opensOnlyAtStops
+        IReadOnlyList<DateTimeOffset> moments
     )
     {
         Day = day;
@@ -27,7 +25,6 @@ internal sealed class OpenDay
         _layer = layer;
         _shifts = shifts;
         _live = live;
-        _opensOnlyAtStops = opensOnlyAtStops;
     }
 
     public DateOnly Day { get; }
@@ -53,6 +50,8 @@ internal sealed class OpenDay
                 .Where(change => change.From < end && change.End > start)
                 .OrderBy(change => change.Service is null),
         ];
+        if (timetable.OpensOnlyAtStops)
+            live = [.. live.Except(AwayFrom(shifts, live))];
 
         DateTimeOffset[] moments =
         [
@@ -64,7 +63,7 @@ internal sealed class OpenDay
                 .Distinct()
                 .Order(),
         ];
-        return new(day, start, layer, shifts, live, moments, timetable.OpensOnlyAtStops);
+        return new(day, start, layer, shifts, live, moments);
 
         // An instant is of one day of work only, so what is out of it does not count.
         (DateTimeOffset From, DateTimeOffset To) Clip(Shift shift)
@@ -76,16 +75,31 @@ internal sealed class OpenDay
     }
 
     /// <summary>Whether it is open at an instant of this day, and which layer says so.</summary>
-    public (bool IsOpen, OpeningLayer Layer) At(DateTimeOffset instant)
+    public (bool IsOpen, OpeningLayer Layer) At(DateTimeOffset instant) =>
+        _live.FirstOrDefault(change => change.IsInForceAt(instant)) is { } live
+            ? (live.IsOpen, OpeningLayer.Live)
+            : (_shifts.Any(shift => shift.From <= instant && instant < shift.To), _layer);
+
+    /// <summary>
+    /// The openings of a food truck that make no stop longer: they touch none, nor another opening that does. There is no
+    /// place to be open at.
+    /// </summary>
+    private static List<LiveChange> AwayFrom(
+        IEnumerable<(DateTimeOffset From, DateTimeOffset To)> stops,
+        IEnumerable<LiveChange> live
+    )
     {
-        if (_live.FirstOrDefault(change => change.IsInForceAt(instant)) is { } live)
+        List<(DateTimeOffset From, DateTimeOffset To)> places = [.. stops];
+        var away = live.Where(change => change.IsOpen).ToList();
+        while (away.FindIndex(Touches) is >= 0 and var next)
         {
-            // Without a stop that day there is no place to be open at.
-            return live.IsOpen && _opensOnlyAtStops && _shifts.Count == 0
-                ? (false, _layer)
-                : (live.IsOpen, OpeningLayer.Live);
+            places.Add((away[next].From, away[next].End));
+            away.RemoveAt(next);
         }
 
-        return (_shifts.Any(shift => shift.From <= instant && instant < shift.To), _layer);
+        return away;
+
+        bool Touches(LiveChange opening) =>
+            places.Exists(place => opening.From <= place.To && place.From <= opening.End);
     }
 }

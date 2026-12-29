@@ -16,15 +16,17 @@ internal sealed record DayPlan(DayHours Branch, IReadOnlyDictionary<Service, Day
     public DayHours HoursOf(Service? service) =>
         service is { } one && Services.TryGetValue(one, out var own) ? own : Branch;
 
-    public IEnumerable<LoadedShift> CutBy(TimeOnly dayEnd, string where) =>
-        Branch
-            .CutBy(dayEnd)
-            .Select(shift => new LoadedShift(shift, where, Service: null))
-            .Concat(
-                Services
-                    .OrderBy(service => service.Key)
-                    .SelectMany(service =>
-                        service.Value.CutBy(dayEnd).Select(shift => new LoadedShift(shift, where, service.Key))
-                    )
-            );
+    /// <summary>The shifts that a day of work with these limits would cut.</summary>
+    public IEnumerable<LoadedShift> CutBy(DayLimits limits, string day) =>
+        from service in Services.Keys.Order().Select(service => (Service?)service).Prepend(null)
+        from shift in HoursOf(service).CutBy(limits)
+        select new LoadedShift(shift, day, service);
+
+    public bool Equals(DayPlan? other) =>
+        other is not null
+        && Branch.Equals(other.Branch)
+        && Services.Count == other.Services.Count
+        && Services.All(own => other.Services.TryGetValue(own.Key, out var others) && own.Value.Equals(others));
+
+    public override int GetHashCode() => HashCode.Combine(Branch, Services.Count);
 }

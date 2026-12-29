@@ -16,8 +16,8 @@ public sealed class TimetableTests
         await Assert
             .That(refused.Error.Message)
             .IsEqualTo(
-                "Saturday 00:00-03:00: the day of work ends at 05:00, what is open before then is still of the day before. "
-                    + "Write it there, at the end of a shift: 20:00-03:00."
+                "Saturday 00:00-03:00: the day of work ends at 05:00, so all of it is still of the day before. Write it "
+                    + "there, at the end of its last shift, such as 20:00-03:00, or change when the day ends."
             );
         await Assert.That(Palermo.Accepts(Only(DayOfWeek.Friday, "20:00-03:00")).IsSuccess).IsTrue();
     }
@@ -129,8 +129,8 @@ public sealed class TimetableTests
         await Assert
             .That(refused.Error.Message)
             .IsEqualTo(
-                "With a day of work that ends at 03:00, these would be cut: Friday 20:00-04:00; Monday 20:00-04:30; "
-                    + "2027-01-05 20:00-04:10; Sunday 20:00-04:20."
+                "With a day of work that ends at 03:00, these would be cut: Friday 20:00-04:00; Monday from "
+                    + "2027-03-01 on 20:00-04:30; 2027-01-05 20:00-04:10; Sunday from 2027-01-10 to 2027-01-20 20:00-04:20."
             );
     }
 
@@ -153,7 +153,7 @@ public sealed class TimetableTests
     [Test]
     public async Task DayEndThatCutsAStop_NamesIt()
     {
-        var timetable = Of(hours: null) with
+        var timetable = FoodTruck with
         {
             Stops =
             [
@@ -166,7 +166,9 @@ public sealed class TimetableTests
 
         var refused = timetable.Accepts(new DayRule(Date("2027-01-05"), BuenosAires, Time("03:00")));
 
-        await Assert.That(refused.Error.Message).EndsWith("cut: 2027-01-05 20:00-04:00; Tuesday 21:00-04:00.");
+        await Assert
+            .That(refused.Error.Message)
+            .EndsWith("cut: stop of 2027-01-05 20:00-04:00; stop of Tuesday 21:00-04:00.");
     }
 
     [Test]

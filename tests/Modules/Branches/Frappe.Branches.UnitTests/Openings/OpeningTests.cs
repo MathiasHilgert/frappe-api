@@ -362,6 +362,40 @@ public sealed class OpeningTests
     }
 
     [Test]
+    [Arguments("2026-12-29 23:00", "2026-12-30 00:00", "2026-12-29 23:30", true)]
+    [Arguments("2026-12-29 09:00", "2026-12-29 10:00", "2026-12-29 09:30", false)]
+    public async Task ExtraOpeningOfAFoodTruck_OnlyMakesAStopLonger(string from, string to, string at, bool open)
+    {
+        var timetable = FoodTruck with
+        {
+            Stops = [Weekly(DayOfWeek.Tuesday, "20:00-23:00")],
+            Live = [Opened(from, to)],
+        };
+
+        await Assert.That(timetable.Ask(at).Branch.IsOpen).IsEqualTo(open);
+    }
+
+    [Test]
+    public async Task ExtraOpeningsOfAFoodTruck_ThatTouchEachOther_MakeAStopLonger()
+    {
+        var timetable = FoodTruck with
+        {
+            Live =
+            [
+                Opened("2026-12-29 16:00", "2026-12-29 17:00", Service.EatIn),
+                Opened("2026-12-29 15:00", "2026-12-29 16:00"),
+                Opened("2026-12-29 17:30", "2026-12-29 18:00"),
+            ],
+        };
+
+        await Assert
+            .That(timetable.Ask("2026-12-29 14:00").Services[Service.EatIn].OpenUntil)
+            .IsEqualTo(At("2026-12-29 17:00"));
+        await Assert.That(timetable.Ask("2026-12-29 14:00").Branch.OpenUntil).IsEqualTo(At("2026-12-29 16:00"));
+        await Assert.That(timetable.Ask("2026-12-29 17:45").Branch.IsOpen).IsFalse();
+    }
+
+    [Test]
     public async Task FoodTruck_IsOnlyClosedByADateOrAPeriod()
     {
         var ofADate = FoodTruck with { Dates = Dates(On("2026-12-29", Day("12:00-18:00")), ClosedOn("2027-01-05")) };
@@ -380,7 +414,7 @@ public sealed class OpeningTests
     public async Task WeekWithNoHours_IsClosed_AndSaysNoDay()
     {
         await Assert.That(Of(HoursOf(DayHours.Closed)).Ask("2026-12-29 12:00").Branch.Say()).IsEqualTo("closed (Week)");
-        await Assert.That(Of(hours: null).Ask("2026-12-29 12:00").Branch.Say()).IsEqualTo("closed (Stop)");
+        await Assert.That(Of(hours: null).Ask("2026-12-29 12:00").Branch.Say()).IsEqualTo("closed (Week)");
     }
 
     [Test]

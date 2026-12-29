@@ -46,4 +46,14 @@ internal sealed record Stop
         && !(day > LastDay)
         && (Weekday is null || Weekday == day.DayOfWeek)
         && !Cancelled.Contains(day);
+
+    public bool Equals(Stop? other) =>
+        other is not null
+        && Weekday == other.Weekday
+        && FirstDay == other.FirstDay
+        && LastDay == other.LastDay
+        && Shift == other.Shift
+        && Cancelled.SetEquals(other.Cancelled);
+
+    public override int GetHashCode() => HashCode.Combine(Weekday, FirstDay, LastDay, Shift);
 }

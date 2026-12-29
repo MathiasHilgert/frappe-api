@@ -385,8 +385,8 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | --- | --- |
 | Whether a branch is open follows from what was loaded and from the instant, and the most precise layer decides: the business, its life, what was changed now, a date, a period, the week | `OpeningTests` |
 | Every instant is of one day of work and of one only, also when the clocks change or the day ends at another hour, and the change that is said is the first one | `OpeningPropertyTests`, `OpeningClockTests` |
-| What passes the end of the day of work is refused with the way to write it, and an end that would cut something names it | `TimetableTests.SaturdayFromMidnightToThree_IsRefused_AndSaysToWriteItOnFriday`, `TimetableTests.DayEndThatCutsWhatIsLoaded_IsRefused_AndNamesEachOne` |
-| A food truck is never open without a stop | `OpeningTests.FoodTruck_StaysLongerAtItsStop_AndOpensNowhereWithoutOne`, `OpeningTests.FoodTruck_IsOnlyClosedByADateOrAPeriod` |
+| What passes the end of the day of work is refused with a way to write it that would be taken, and an end that would cut something still to come names it | `TimetableTests.SaturdayFromMidnightToThree_IsRefused_AndSaysToWriteItOnFriday`, `TimetableTests.DayEndThatCutsWhatIsLoaded_IsRefused_AndNamesEachOne`, `TimetableRefusalTests` |
+| A food truck is never open without a stop | `OpeningTests.FoodTruck_StaysLongerAtItsStop_AndOpensNowhereWithoutOne`, `OpeningTests.ExtraOpeningOfAFoodTruck_OnlyMakesAStopLonger`, `OpeningTests.FoodTruck_IsOnlyClosedByADateOrAPeriod` |
 
 ## Conventions of the code
 

@@ -112,4 +112,48 @@ public sealed class HoursTests
         await Assert.That(new BranchLife(now, null, null).State).IsEqualTo(BranchState.InService);
         await Assert.That(new BranchLife(now, null, now).State).IsEqualTo(BranchState.ClosedForGood);
     }
+
+    /// <summary>Whoever sends the same again changes nothing, and what is compared is what it says.</summary>
+    [Test]
+    public async Task HoursThatSayTheSame_AreEqual()
+    {
+        await Assert.That(Usual()).IsEqualTo(Usual());
+        await Assert.That(Usual().GetHashCode()).IsEqualTo(Usual().GetHashCode());
+        await Assert.That(Usual() with { LastOrder = LastOrder.AtClosing }).IsNotEqualTo(Usual());
+        await Assert.That(HoursOf(Day("09:00-13:00"), delivery: Day("19:00-23:30"))).IsNotEqualTo(Usual());
+        await Assert.That(HoursOf(Day("09:00-13:01"), delivery: Day("19:00-23:00"))).IsNotEqualTo(Usual());
+        await Assert.That(HoursOf(Day("09:00-13:00"))).IsNotEqualTo(Usual());
+        await Assert.That(DayHours.AllDay).IsNotEqualTo(DayHours.Closed);
+
+        static Hours Usual() => HoursOf(Day("09:00-13:00"), delivery: Day("19:00-23:00"));
+    }
+
+    [Test]
+    public async Task DateAndStopThatSayTheSame_AreEqual()
+    {
+        await Assert
+            .That(On("2027-01-05", Day("09:00-13:00"), DayHours.Closed))
+            .IsEqualTo(On("2027-01-05", Day("09:00-13:00"), DayHours.Closed));
+        await Assert
+            .That(On("2027-01-05", Day("09:00-13:00")))
+            .IsNotEqualTo(On("2027-01-05", Day("09:00-13:00"), DayHours.Closed));
+        await Assert
+            .That(Weekly(DayOfWeek.Tuesday, "12:00-15:00", "2027-01-05"))
+            .IsEqualTo(Weekly(DayOfWeek.Tuesday, "12:00-15:00", "2027-01-05"));
+        await Assert
+            .That(Weekly(DayOfWeek.Tuesday, "12:00-15:00", "2027-01-05"))
+            .IsNotEqualTo(Weekly(DayOfWeek.Tuesday, "12:00-15:00"));
+    }
+
+    [Test]
+    [Arguments("2027-01-05", null, "Tuesday", true)]
+    [Arguments("2027-01-05", "2027-01-05", "Tuesday", true)]
+    [Arguments("2027-01-05", "2027-01-05", "Wednesday", false)]
+    [Arguments("2027-01-05", "2027-01-10", "Monday", false)]
+    [Arguments("2027-01-05", "2027-01-11", "Monday", true)]
+    [Arguments("2027-01-05", "2027-01-04", "Tuesday", false)]
+    public async Task Span_HasTheDaysThatAreInIt(string first, string? last, string weekday, bool has) =>
+        await Assert
+            .That(new DaySpan(Date(first), last is null ? null : Date(last)).Has(Enum.Parse<DayOfWeek>(weekday)))
+            .IsEqualTo(has);
 }

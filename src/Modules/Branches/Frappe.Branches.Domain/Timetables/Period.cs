@@ -20,6 +20,8 @@ internal sealed record Period
     /// <summary>None when it is closed.</summary>
     public Hours? Hours { get; }
 
+    public DaySpan Days => new(FirstDay, LastDay);
+
     public static Result<Period> Create(DateOnly firstDay, DateOnly? lastDay, Hours? hours)
     {
         if (lastDay < firstDay)
