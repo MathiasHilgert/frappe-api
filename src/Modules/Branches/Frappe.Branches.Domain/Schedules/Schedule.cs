@@ -13,13 +13,31 @@ namespace Frappe.Branches.Domain.Schedules;
 [AuditReadBy(BranchPermissions.View)]
 internal sealed class Schedule : AggregateRoot<BranchId>
 {
+    /// <summary>How many dates it may have from today on.</summary>
+    public const int MaxDates = 100;
+
+    /// <summary>
+    /// How long a date that passed is kept, and what was changed at the moment. Nothing asks for them later, and the audit says
+    /// what there was.
+    /// </summary>
+    private const int DaysOfAPassedDate = 60;
+    private const int DaysOfAnEndedChange = 2;
+
     private readonly List<DayRule> _rules = [];
+    private readonly List<SpecialDate> _dates = [];
+    private readonly List<LiveChange> _live = [];
 
     private Schedule(BranchId id)
         : base(id) { }
 
     /// <summary>In which zone it is and when its day of work ends, each from a day on.</summary>
     public IReadOnlyList<DayRule> Rules => _rules;
+
+    /// <summary>The days that are not like the others.</summary>
+    public IReadOnlyList<SpecialDate> Dates => _dates;
+
+    /// <summary>What somebody changed at the moment, and what ended a little while ago.</summary>
+    public IReadOnlyList<LiveChange> Live => _live;
 
     /// <summary>The normal week. None until somebody loads it, and for a food truck.</summary>
     [Auditable]
@@ -68,7 +86,7 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     /// <summary>Everything that says when it is open.</summary>
     /// <param name="hasStops">Whether it is a food truck, which its type says.</param>
     public Timetable AsTimetable(bool hasStops) =>
-        new(hasStops, _rules, Hours, Next: null, new Dictionary<DateOnly, DayPlan>(), [], [], []);
+        new(hasStops, _rules, Hours, Next: null, _dates.ToDictionary(date => date.Day), [], [], _live);
 
     /// <summary>Whether it opens on some day for one of these ways of serving, which a branch needs to be in service.</summary>
     public bool OpensFor(IReadOnlyCollection<Service> offers) => Hours?.OpensFor(offers) is true;
@@ -123,6 +141,94 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         return Result.Success;
     }
 
+    /// <summary>Says what a day is like, whole, in place of what was said of it before.</summary>
+    public Result Load(SpecialDate date, bool hasStops, bool isInService, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(date);
+        var timetable = AsTimetable(hasStops);
+        var today = timetable.DayOf(now);
+        if (date.Day < today)
+            return TimetableErrors.DatePassed;
+
+        if (date.Day > today.AddMonths(Branch.MonthsAhead))
+            return TimetableErrors.DateTooFar;
+
+        var before = _dates.Find(one => one.Day == date.Day);
+        if (date.Equals(before))
+            return Result.Success;
+
+        if (before is null && _dates.Count(one => one.Day >= today) >= MaxDates)
+            return TimetableErrors.TooManyDates;
+
+        var accepted = timetable.Accepts(date);
+        if (accepted.IsFailure)
+            return accepted;
+
+        _dates.RemoveAll(one => one.Day == date.Day || one.Day < today.AddDays(-DaysOfAPassedDate));
+        _dates.Add(date);
+        Tell(isInService, now);
+        return Result.Success;
+    }
+
+    /// <summary>That day is as any other again.</summary>
+    public Result Unload(DateOnly day, bool isInService, DateTimeOffset now)
+    {
+        if (day < AsTimetable(hasStops: false).DayOf(now))
+            return TimetableErrors.DatePassed;
+
+        if (_dates.RemoveAll(date => date.Day == day) > 0)
+            Tell(isInService, now);
+
+        return Result.Success;
+    }
+
+    /// <summary>
+    /// Pauses the branch, or one way it serves, or opens it outside its hours. It ends by itself with the day of work at the
+    /// latest, and takes the place of the one of the same scope that was in force.
+    /// </summary>
+    /// <param name="change">What is changed, since now.</param>
+    /// <param name="hasStops">Whether it is of a food truck, which is never open without a place.</param>
+    /// <param name="now">The instant.</param>
+    /// <returns>The change as it was kept.</returns>
+    public Result<LiveChange> Change(LiveChange change, bool hasStops, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        var timetable = AsTimetable(hasStops);
+        if (change.Until <= now || change.Until > timetable.BoundsOf(timetable.DayOf(now)).End)
+            return TimetableErrors.LiveTooLate;
+
+        if (hasStops && change.IsOpen)
+            return TimetableErrors.NeedsAPlace;
+
+        // The last thing that was done wins, and the clock of another server may be a little ahead: it begins after all there is.
+        if (_live.Count > 0 && _live.Max(before => before.From) is var last && last >= change.From)
+            change = change with { From = last.AddMicroseconds(1) };
+
+        EndWhere(before => before.Service == change.Service, now);
+        _live.RemoveAll(before => before.End < now.AddDays(-DaysOfAnEndedChange));
+        _live.Add(change);
+        if (!change.IsOpen)
+            Raise(new SchedulePaused(Id, LiveScopes.ScopeOf(change.Service), now));
+
+        Raise(new ScheduleLiveChanged(Id, now, FactsAt(change.From)));
+        return change;
+    }
+
+    /// <summary>Ends a pause, or an extra opening, before its time. One that is over already stays as it was.</summary>
+    public Result End(LiveChangeId id, bool isOpen, DateTimeOffset now)
+    {
+        if (!_live.Exists(change => change.Id == id && change.IsOpen == isOpen))
+            return TimetableErrors.LiveNotFound;
+
+        if (EndWhere(change => change.Id == id, now))
+            Raise(new ScheduleLiveChanged(Id, now, FactsAt(now)));
+
+        return Result.Success;
+    }
+
+    /// <summary>Its branch is closed for good: nothing that was changed at the moment waits for it to come back.</summary>
+    public void EndAll(DateTimeOffset now) => EndWhere(_ => true, now);
+
     /// <summary>Its branch begins to work: other modules hear when it is open, with what they hear of the branch.</summary>
     public void Launch(DateTimeOffset now) => Tell(isInService: true, now);
 
@@ -137,6 +243,37 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     private void Tell(bool isInService, DateTimeOffset now)
     {
         if (isInService)
-            Raise(new ScheduleChanged(Id, now, new([.. _rules.OrderBy(rule => rule.From)], Hours)));
+            Raise(new ScheduleChanged(Id, now, FactsAt(now)));
+    }
+
+    private ScheduleFacts FactsAt(DateTimeOffset now)
+    {
+        var today = AsTimetable(hasStops: false).DayOf(now);
+        return new(
+            [.. _rules.OrderBy(rule => rule.From)],
+            Hours,
+            [.. _dates.Where(date => date.Day >= today).OrderBy(date => date.Day)],
+            [.. _live.Where(change => change.IsInForceAt(now)).OrderBy(change => change.From)]
+        );
+    }
+
+    /// <summary>
+    /// Ends the ones of these that go on. It says whether there was any. One that somebody began while this one waited for its turn
+    /// may begin after now: it ends where it begins.
+    /// </summary>
+    private bool EndWhere(Predicate<LiveChange> isIt, DateTimeOffset now)
+    {
+        var ended = 0;
+        for (var index = 0; index < _live.Count; index++)
+        {
+            var change = _live[index];
+            if (change.End <= now || change.End <= change.From || !isIt(change))
+                continue;
+
+            _live[index] = change with { EndedAt = change.From > now ? change.From : now };
+            ended++;
+        }
+
+        return ended > 0;
     }
 }

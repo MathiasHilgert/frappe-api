@@ -8,8 +8,8 @@ namespace Frappe.Branches.Application.Branches.CloseBranch;
 
 internal sealed class CloseBranchHandler(
     IBranchRepository branches,
+    IScheduleRepository schedules,
     IBranchOptions options,
-    BranchDays days,
     TimeProvider time
 ) : ICommandHandler<CloseBranch, Result>
 {
@@ -24,8 +24,14 @@ internal sealed class CloseBranchHandler(
         )
             return BranchErrors.Together(("reason", ClosingReasonCode.Unknown))!;
 
-        var now = time.GetUtcNow();
-        var today = (await days.OfAsync(branch.Id, cancellationToken)).DayOf(now);
-        return branch.Close(command.Reason, today, now);
+        // It goes with its branch, whose row is held. Now is when both are: whoever was pausing it is done.
+        var schedule = (await schedules.HoldAsync(branch.Id, cancellationToken))!;
+        var now = time.GetKeptNow();
+        var closed = branch.Close(command.Reason, schedule.AsTimetable(hasStops: false).DayOf(now), now);
+        if (closed.IsFailure)
+            return closed;
+
+        schedule.EndAll(now);
+        return Result.Success;
     }
 }

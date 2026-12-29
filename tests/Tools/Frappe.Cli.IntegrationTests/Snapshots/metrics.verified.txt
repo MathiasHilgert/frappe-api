@@ -14,6 +14,7 @@ frappe.branches.branch.launched
 frappe.branches.branch.moved [found_by]
 frappe.branches.branch.preparation (histogram, s)
 frappe.branches.branch.reopened
+frappe.branches.schedule.paused [scope]
 frappe.businesses.business.closed
 frappe.businesses.business.created
 frappe.businesses.business.ownership_transferred

@@ -162,4 +162,49 @@
   <data name="action.take_back_last_day" xml:space="preserve">
     <value>Quitar el último día de una sucursal</value>
   </data>
+  <data name="action.set_special_date" xml:space="preserve">
+    <value>Cargar una fecha especial de una sucursal</value>
+  </data>
+  <data name="action.clear_special_date" xml:space="preserve">
+    <value>Quitar una fecha especial de una sucursal</value>
+  </data>
+  <data name="action.pause_branch" xml:space="preserve">
+    <value>Pausar una sucursal</value>
+  </data>
+  <data name="action.open_branch_now" xml:space="preserve">
+    <value>Abrir una sucursal fuera de su horario</value>
+  </data>
+  <data name="action.end_live_change" xml:space="preserve">
+    <value>Terminar una pausa o una apertura extra</value>
+  </data>
+  <data name="field.schedule.dates.day" xml:space="preserve">
+    <value>Fecha</value>
+  </data>
+  <data name="field.schedule.dates.plan" xml:space="preserve">
+    <value>Horario de la fecha</value>
+  </data>
+  <data name="field.schedule.dates.reason" xml:space="preserve">
+    <value>Motivo de la fecha</value>
+  </data>
+  <data name="field.schedule.live.id" xml:space="preserve">
+    <value>Cambio del momento</value>
+  </data>
+  <data name="field.schedule.live.service" xml:space="preserve">
+    <value>Forma de servicio</value>
+  </data>
+  <data name="field.schedule.live.is_open" xml:space="preserve">
+    <value>Abre</value>
+  </data>
+  <data name="field.schedule.live.from" xml:space="preserve">
+    <value>Desde</value>
+  </data>
+  <data name="field.schedule.live.until" xml:space="preserve">
+    <value>Hasta</value>
+  </data>
+  <data name="field.schedule.live.reason" xml:space="preserve">
+    <value>Motivo</value>
+  </data>
+  <data name="field.schedule.live.ended_at" xml:space="preserve">
+    <value>Terminó</value>
+  </data>
 </root>

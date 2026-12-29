@@ -125,7 +125,14 @@ public sealed class OpeningPropertyTests
                 new(random.GetItems(choices, 1)[0], new Dictionary<Service, DayHours>())
             ));
         var from = start.AddMinutes(random.Next(5 * 24 * 60));
-        var live = new LiveChange(null, random.Next(2) == 0, from, from.AddMinutes(random.Next(1, 300)), EndedAt: null);
+        var live = new LiveChange(
+            LiveChangeId.New(),
+            Service: null,
+            random.Next(2) == 0,
+            from,
+            from.AddMinutes(random.Next(1, 300)),
+            Reason: null
+        );
         var closed = Period.Create(monday.AddDays(2), monday.AddDays(3), hours: null).Value;
         DayRule[] rules =
         [

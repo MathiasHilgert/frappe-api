@@ -1,3 +1,4 @@
+using Frappe.Branches.Domain.Options;
 using Frappe.Branches.Domain.Timetables;
 
 namespace Frappe.Branches.Domain.Openings;
@@ -9,11 +10,13 @@ namespace Frappe.Branches.Domain.Openings;
 /// <param name="OpenUntil">When it closes. None while it is closed, and for what never closes.</param>
 /// <param name="OrdersUntil">When the last order of this opening is taken, also once that passed.</param>
 /// <param name="OpensAt">When it opens. None while it is open, and when nothing that is loaded says it.</param>
+/// <param name="Reason">Why it is closed, when whoever closed that date or paused it said it.</param>
 internal sealed record Openness(
     bool IsOpen,
     bool AcceptsOrders,
     OpeningLayer DecidedBy,
     DateTimeOffset? OpenUntil,
     DateTimeOffset? OrdersUntil,
-    DateTimeOffset? OpensAt
+    DateTimeOffset? OpensAt,
+    ClosingReasonCode? Reason = null
 );

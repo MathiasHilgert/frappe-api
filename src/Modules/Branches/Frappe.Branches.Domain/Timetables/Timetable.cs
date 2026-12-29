@@ -12,7 +12,7 @@ namespace Frappe.Branches.Domain.Timetables;
 /// <param name="Rules">Which day of work each instant is of. There is always one, and the first counts since ever.</param>
 /// <param name="Hours">The normal week. None while nobody loaded it, and for a food truck.</param>
 /// <param name="Next">The hours that count from a day to come.</param>
-/// <param name="Dates">The days that are not like the others, and the plan of each.</param>
+/// <param name="Dates">The days that are not like the others.</param>
 /// <param name="Periods">Days in a row that are closed or have hours of their own. No two hold the same day.</param>
 /// <param name="Stops">Where a food truck is, and when.</param>
 /// <param name="Live">What was changed at the moment.</param>
@@ -21,7 +21,7 @@ internal sealed record Timetable(
     IReadOnlyList<DayRule> Rules,
     Hours? Hours,
     NextHours? Next,
-    IReadOnlyDictionary<DateOnly, DayPlan> Dates,
+    IReadOnlyDictionary<DateOnly, SpecialDate> Dates,
     IReadOnlyList<Period> Periods,
     IReadOnlyList<Stop> Stops,
     IReadOnlyList<LiveChange> Live
@@ -82,8 +82,8 @@ internal sealed record Timetable(
     /// </summary>
     public (OpeningLayer Layer, DayHours Hours) HoursOf(DateOnly day, Service? service)
     {
-        if (Dates.TryGetValue(day, out var plan))
-            return (OpeningLayer.Date, OpensOnlyAtStops ? DayHours.Closed : plan.HoursOf(service));
+        if (Dates.TryGetValue(day, out var date))
+            return (OpeningLayer.Date, OpensOnlyAtStops ? DayHours.Closed : date.Plan.HoursOf(service));
 
         if (Periods.FirstOrDefault(period => period.Holds(day)) is { } period)
         {
@@ -166,7 +166,7 @@ internal sealed record Timetable(
             .. Dates
                 .Where(date => date.Key >= rule.From)
                 .OrderBy(date => date.Key)
-                .SelectMany(date => date.Value.CutBy(LimitsOn(date.Key), Text(date.Key))),
+                .SelectMany(date => date.Value.Plan.CutBy(LimitsOn(date.Key), Text(date.Key))),
             .. Periods
                 .Where(period => !(period.LastDay < rule.From))
                 .SelectMany(period =>

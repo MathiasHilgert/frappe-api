@@ -66,10 +66,11 @@ internal static class Opening
         DateTimeOffset instant
     )
     {
-        var (isOpen, layer) = OpenDay.Of(timetable, day, service).At(instant);
+        var today = OpenDay.Of(timetable, day, service);
+        var (isOpen, layer) = today.At(instant);
         var change = NextChange(life, timetable, service, day, instant, isOpen);
         if (!isOpen)
-            return ClosedBy(layer) with { OpensAt = change?.At };
+            return ClosedBy(layer) with { OpensAt = change?.At, Reason = today.ReasonAt(instant) };
 
         DateTimeOffset? ordersUntil = change is { } closing
             ? LastOrderOf(timetable, service, closing.At, closing.LastDay)

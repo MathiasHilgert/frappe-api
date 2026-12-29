@@ -84,8 +84,8 @@ internal static class TimetableBuilder
     public static Stop Weekly(DayOfWeek weekday, string shift, params string[] cancelled) =>
         Stop.Weekly(weekday, new(2026, 1, 1), lastDay: null, Shift(shift), cancelled.Select(Date).ToHashSet());
 
-    public static IReadOnlyDictionary<DateOnly, DayPlan> Dates(params SpecialDate[] dates) =>
-        dates.ToDictionary(date => date.Day, date => date.Plan);
+    public static IReadOnlyDictionary<DateOnly, SpecialDate> Dates(params SpecialDate[] dates) =>
+        dates.ToDictionary(date => date.Day);
 
     public static SpecialDate ClosedOn(string day) => new(Date(day), DayPlan.Closed);
 
@@ -102,10 +102,10 @@ internal static class TimetableBuilder
         Period.Create(Date(first), last is null ? null : Date(last), hours: null).Value;
 
     public static LiveChange Paused(string from, string until, Service? service = null) =>
-        new(service, IsOpen: false, At(from), At(until), EndedAt: null);
+        new(LiveChangeId.New(), service, IsOpen: false, At(from), At(until), Reason: null);
 
     public static LiveChange Opened(string from, string until, Service? service = null) =>
-        new(service, IsOpen: true, At(from), At(until), EndedAt: null);
+        new(LiveChangeId.New(), service, IsOpen: true, At(from), At(until), Reason: null);
 
     public static DateOnly Date(string text) => DateOnly.ParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture);
 

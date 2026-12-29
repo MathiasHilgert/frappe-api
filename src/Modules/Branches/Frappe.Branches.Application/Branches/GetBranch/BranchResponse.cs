@@ -54,5 +54,5 @@ internal sealed record BranchResponse(
 {
     // What its business, its hours and Geo say changes apart from it: none of that makes an edit of the branch stale.
     string IRevised.Revision =>
-        $"{State}:{IsBusinessActive}:{Locality.Name}:{Schedule.Version}:{Schedule.TimeZone}:{Opening}:{string.Join(',', Missing)}:{string.Join(',', Permissions)}\n{Contact.Inherited}";
+        $"{State}:{IsBusinessActive}:{Locality.Name}:{Schedule.Version}:{Schedule.TimeZone}:{Schedule.Live.Count}:{Opening}:{string.Join(',', Missing)}:{string.Join(',', Permissions)}\n{Contact.Inherited}";
 }

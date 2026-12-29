@@ -7,6 +7,7 @@ branches.branch.edit
 branches.branch.relocate
 branches.branch.view
 branches.schedule.edit
+branches.schedule.pause
 businesses.business.close
 businesses.business.edit
 businesses.business.reopen

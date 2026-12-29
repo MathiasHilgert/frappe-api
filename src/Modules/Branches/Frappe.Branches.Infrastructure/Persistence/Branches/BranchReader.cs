@@ -6,8 +6,9 @@ using Microsoft.EntityFrameworkCore;
 namespace Frappe.Branches.Infrastructure.Persistence.Branches;
 
 /// <summary>
-/// One statement, so a branch, its schedule and what its type is are of the same moment: somebody may be deleting it. Row-level
-/// security scopes it to the business of the work.
+/// A branch, its schedule and what its type is are of one statement, so of the same moment: somebody may be deleting it. The lists
+/// of the schedule are one more each, for one branch or for fifty: joined, they would multiply each other. Row-level security scopes
+/// all of it to the business of the work.
 /// </summary>
 internal sealed class BranchReader(BranchesDbContext context) : IBranchReader
 {
@@ -18,7 +19,19 @@ internal sealed class BranchReader(BranchesDbContext context) : IBranchReader
     private const string ByName = "und-x-icu";
 
     public Task<StoredBranch?> FindAsync(BranchId id, CancellationToken cancellationToken) =>
-        Whole(context.Branches.Where(branch => branch.Id == id)).SingleOrDefaultAsync(cancellationToken);
+        Whole(context.Branches.Where(branch => branch.Id == id)).AsSplitQuery().SingleOrDefaultAsync(cancellationToken);
+
+    public Task<TypedBranch?> FindBranchAsync(BranchId id, CancellationToken cancellationToken) =>
+        context
+            .Branches.AsNoTracking()
+            .Where(branch => branch.Id == id)
+            .Join(
+                context.Types.AsNoTracking(),
+                branch => branch.Type,
+                type => type.Id,
+                (branch, type) => new TypedBranch(branch, type.HasStops)
+            )
+            .SingleOrDefaultAsync(cancellationToken);
 
     public async Task<IReadOnlyList<StoredBranch>> ListAsync(
         bool areClosedForGood,
@@ -38,7 +51,7 @@ internal sealed class BranchReader(BranchesDbContext context) : IBranchReader
             LIMIT {take}
             """
         );
-        return await Whole(page).ToListAsync(cancellationToken);
+        return await Whole(page).AsSplitQuery().ToListAsync(cancellationToken);
     }
 
     /// <summary>In their order, which a page does not keep once it is joined.</summary>

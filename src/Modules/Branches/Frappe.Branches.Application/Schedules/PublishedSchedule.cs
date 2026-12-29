@@ -13,9 +13,39 @@ internal static class PublishedSchedule
         ArgumentNullException.ThrowIfNull(schedule);
         return new(
             [.. schedule.Rules.Select(rule => new DayRuleData(rule.From, rule.Zone.Value, rule.EndsAt))],
-            schedule.Hours is null ? null : Of(schedule.Hours)
+            schedule.Hours is null ? null : Of(schedule.Hours),
+            [.. schedule.Dates.Select(Of)],
+            [.. schedule.InForce.Select(Of)]
         );
     }
+
+    private static SpecialDateData Of(SpecialDate date) =>
+        new(
+            date.Day,
+            date.Plan.Branch.IsAllDay,
+            Of(date.Plan.Branch.Shifts),
+            [
+                .. date
+                    .Plan.Services.OrderBy(own => own.Key)
+                    .Select(own => new ServiceDateData(
+                        PublishedBranch.CodeOf(own.Key),
+                        own.Value.IsAllDay,
+                        Of(own.Value.Shifts)
+                    )),
+            ]
+        );
+
+    private static LiveData Of(LiveChange change) =>
+        new(
+            change.Id.Value,
+            change.Service is { } service ? PublishedBranch.CodeOf(service) : null,
+            change.IsOpen,
+            change.From,
+            change.Until
+        );
+
+    private static IReadOnlyList<ShiftData> Of(IEnumerable<Shift> shifts) =>
+        [.. shifts.Select(shift => new ShiftData(shift.From, shift.To))];
 
     private static HoursData Of(Hours hours) =>
         new(
@@ -33,13 +63,7 @@ internal static class PublishedSchedule
         );
 
     private static IReadOnlyList<DayData> Of(Week week) =>
-        [
-            .. Week.Days.Select(day => new DayData(
-                CodeOf(day),
-                week[day].IsAllDay,
-                [.. week[day].Shifts.Select(shift => new ShiftData(shift.From, shift.To))]
-            )),
-        ];
+        [.. Week.Days.Select(day => new DayData(CodeOf(day), week[day].IsAllDay, Of(week[day].Shifts)))];
 
     private static string CodeOf(DayOfWeek day) =>
         day switch

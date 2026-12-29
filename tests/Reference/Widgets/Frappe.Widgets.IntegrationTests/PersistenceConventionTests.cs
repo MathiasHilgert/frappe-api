@@ -246,6 +246,29 @@ public sealed class PersistenceConventionTests(WidgetsApp app)
             .IsEqualTo(0);
     }
 
+    /// <summary>What it reads in several statements fits together, whatever others do in between.</summary>
+    [Test]
+    public async Task Query_SeesOneMoment_HoweverManyStatementsItTakes()
+    {
+        var tenant = await app.NewTenantAsync();
+        var client = app.WidgetsClientFor(tenant);
+        var id = await client.AssembleAsync("Bolt");
+
+        List<int> seen = [];
+        await client.ReadAsync(
+            async (services, cancellationToken) =>
+            {
+                var widgets = services.GetRequiredService<WidgetsDbContext>().Widgets.AsNoTracking();
+                seen.Add(await widgets.CountAsync(cancellationToken));
+                await app.ExecuteAsOwnerAsync($"DELETE FROM widgets.widgets WHERE id = '{id.Value}'");
+                seen.Add(await widgets.CountAsync(cancellationToken));
+                return Result.Success;
+            }
+        );
+
+        await Assert.That((seen[0], seen[1])).IsEqualTo((1, 1));
+    }
+
     [Test]
     public async Task TransientDatabaseFailure_RerunsTheTriggerInAFreshUnitOfWork()
     {

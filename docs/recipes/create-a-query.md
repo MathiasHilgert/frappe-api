@@ -31,6 +31,8 @@ Both hold 25 items by default and 100 at most. A list whose ids are not UUIDs us
 ## Rules
 
 - A query reads through its query service. It never loads an aggregate and never changes anything.
+- What it reads is of one moment, however many statements it takes. A list with several lists in it takes one more for each, with
+  `AsSplitQuery`: joined, they would multiply each other.
 - A numbered list filters in one place, for its page and its total, and breaks ties by id.
 - The response is plain values. `Version` is what the caller sends back as `If-Match`.
 - A response that also says something its version does not tell is `IRevised`: its `ETag` changes with that too.
