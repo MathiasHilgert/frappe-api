@@ -21,6 +21,10 @@ the rights, and loads the data.
 A type that is kept whole in one JSON column has a converter to text marked `[JsonColumn]`, in Infrastructure. Its names
 are the format, so none changes. Copy `StoredBatch`, in Translations.
 
+A key between two tables of a tenant carries the tenant: PostgreSQL looks at a foreign key without row-level security, so by its
+id alone a row could hang from the row of another business. The platform does it for each relationship of the model, and a test
+finds the key that does not.
+
 ## Data that belongs to no business
 
 A catalogue everyone reads, such as countries, is declared global in its configuration. Every other table belongs to
@@ -147,6 +151,8 @@ An entry also has the address and the device of the request, encrypted. A tenant
 - A check on a table that already exists is added `NOT VALID`, and a later migration validates it: only that one reads the
   rows, and nobody waits for it. EF Core does not write it like that, so change the generated `AddCheckConstraint` to
   SQL. Copy `OwnershipTransfer` and `OwnershipTransferExpiry`, in Businesses.
+- A foreign key on a table that already exists goes in three migrations: its indexes, created concurrently; the key, `NOT VALID`;
+  and its validation. Copy `LanguagesTenantIndex` and the two after it, in Translations.
 - A migration that cannot get its lock in ten seconds fails, and its transaction changes nothing. Run the Migrator
   again.
 - The streams of NATS are the same case: one that lets a message say when it expires never stops, so a release from before

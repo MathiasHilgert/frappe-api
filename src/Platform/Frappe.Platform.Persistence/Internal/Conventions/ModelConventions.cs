@@ -46,6 +46,9 @@ internal static class ModelConventions
                 MapSagaState(entity);
         }
 
+        foreach (var entity in modelBuilder.Model.GetEntityTypes().Where(entity => entity.GetGlobalAccess() is null))
+            CarryTheTenantInItsKeys(entity);
+
         EnsureNoTableIsBothGlobalAndOfATenant(modelBuilder);
         EnsureNoTwoPersonalValuesShareAColumn(modelBuilder);
     }
@@ -107,6 +110,38 @@ internal static class ModelConventions
         foreach (var key in entity.GetForeignKeys().Where(key => key.PrincipalEntityType.GetGlobalAccess() is not null))
             key.DeleteBehavior = DeleteBehavior.Restrict;
     }
+
+    /// <summary>
+    /// PostgreSQL looks at a foreign key without row-level security: by its id alone, a row of a tenant could hang from the
+    /// row of another. So a key between two tables of a tenant is of the tenant and the id together.
+    /// </summary>
+    private static void CarryTheTenantInItsKeys(IMutableEntityType entity)
+    {
+        var tenant = entity.FindProperty(ShadowProperties.TenantId)!;
+        foreach (var key in entity.GetForeignKeys().ToList())
+        {
+            var principal = key.PrincipalEntityType;
+            if (principal.GetGlobalAccess() is not null || key.Properties.Contains(tenant) || IsTheSameRow(key))
+                continue;
+
+            var ofPrincipal = principal.FindProperty(ShadowProperties.TenantId)!;
+            IReadOnlyList<IMutableProperty> pointedTo = [ofPrincipal, .. key.PrincipalKey.Properties];
+            key.SetProperties([tenant, .. key.Properties], principal.FindKey(pointedTo) ?? principal.AddKey(pointedTo));
+
+            // It is part of a key, which has its value from the moment the row is added.
+            ofPrincipal.ValueGenerated = ValueGenerated.OnAdd;
+            ofPrincipal.SetValueGeneratorFactory((_, _) => new TenantGenerator());
+        }
+    }
+
+    /// <summary>A part kept in the row of what owns it: nothing in the database points from one to the other.</summary>
+    private static bool IsTheSameRow(IMutableForeignKey key) =>
+        key.DeclaringEntityType.FindPrimaryKey()?.Properties.SequenceEqual(key.Properties) == true
+        && string.Equals(
+            key.DeclaringEntityType.GetSchemaQualifiedTableName(),
+            key.PrincipalEntityType.GetSchemaQualifiedTableName(),
+            StringComparison.Ordinal
+        );
 
     /// <summary>
     /// A referential action writes without asking for the right to: deleting a row the application may write would

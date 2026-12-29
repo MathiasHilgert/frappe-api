@@ -16,7 +16,7 @@ partial class WidgetsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228090353_PhotoFromMedia";
+    public override string LastMigrationId => "20261229060249_PartsOfTheirTenantCheck";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -608,6 +608,7 @@ partial class WidgetsDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("status");
 
                 b.Property<Guid>("TenantId")
+                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("tenant_id");
 
@@ -618,6 +619,9 @@ partial class WidgetsDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id")
                     .HasName("pk_widgets");
+
+                b.HasAlternateKey("TenantId", "Id")
+                    .HasName("ak_widgets_tenant_id_id");
 
                 b.HasIndex("TenantId", "ContactLookup")
                     .HasDatabaseName("ix_widgets_tenant_id_contact_lookup");
@@ -701,14 +705,15 @@ partial class WidgetsDbContextModelSnapshot : ModelSnapshot
                         b1.HasKey("Id")
                             .HasName("pk_widget_parts");
 
-                        b1.HasIndex("widget_id")
-                            .HasDatabaseName("ix_widget_parts_widget_id");
+                        b1.HasIndex("TenantId", "widget_id")
+                            .HasDatabaseName("ix_widget_parts_tenant_id_widget_id");
 
                         b1.ToTable("widget_parts", "widgets");
 
                         b1.WithOwner()
-                            .HasForeignKey("widget_id")
-                            .HasConstraintName("fk_widget_parts_widgets_widget_id");
+                            .HasForeignKey("TenantId", "widget_id")
+                            .HasPrincipalKey("TenantId", "Id")
+                            .HasConstraintName("fk_widget_parts_widgets_tenant_id_widget_id");
                     });
 
                 b.Navigation("Parts");

@@ -60,6 +60,25 @@ public sealed class TenantIsolationTests(WidgetsApp app)
         await Assert.That(foreignRows).IsEqualTo(0);
     }
 
+    /// <summary>Row-level security lets the row in, since it is of whoever writes it: only the key knows whose the widget is.</summary>
+    [Test]
+    public async Task PartOfOneTenant_NeverHangsFromTheWidgetOfAnother()
+    {
+        var tenant = await app.NewTenantAsync();
+        var other = await app.NewTenantAsync();
+        var widget = await app.WidgetsClientFor(tenant).AssembleAsync();
+        var insert = $"""
+            INSERT INTO widgets.widget_parts (id, tenant_id, widget_id, name, quantity)
+            VALUES (gen_random_uuid(), current_setting('app.tenant_id')::uuid, '{widget.Value}', 'Bolt', 1)
+            RETURNING 1
+            """;
+
+        await Assert.That(await app.ScalarAsRuntimeAsync<int>(tenant, insert)).IsEqualTo(1);
+
+        var refused = await Assert.That(() => app.ScalarAsRuntimeAsync<int>(other, insert)).Throws<PostgresException>();
+        await Assert.That(refused!.ConstraintName).IsEqualTo("fk_widget_parts_widgets_tenant_id_widget_id");
+    }
+
     [Test]
     public async Task RawSql_AsAnotherTenant_ReturnsNoRowsFromRootOrChildTables()
     {
