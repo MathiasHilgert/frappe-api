@@ -40,6 +40,20 @@
           "Frappe.Platform.Primitives": "[1.0.0, )"
         }
       },
+      "frappe.businesses.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Frappe.Platform.Contracts": "[1.0.0, )",
+          "Frappe.Platform.Primitives": "[1.0.0, )"
+        }
+      },
+      "frappe.geo.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Frappe.Platform.Contracts": "[1.0.0, )",
+          "Frappe.Platform.Primitives": "[1.0.0, )"
+        }
+      },
       "frappe.platform.application.abstractions": {
         "type": "Project",
         "dependencies": {

@@ -382,6 +382,19 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | Every metric an alert reads is one the code makes | `AlertMetricTests.EveryMetricAnAlertReads_IsOneTheCodeMakes` |
 | A trace crosses from the sender to the consumer | `HostRoleTests.Worker_ConsumesAMessage_InTheTraceOfWhateverSentIt` |
 
+## Branches
+
+| Guarantee | Proof |
+| --- | --- |
+| A business never has more branches than it may, however many people create at once | `BranchTests.ManyCreationsAtOnce_NeverPassTheMaximum` |
+| Two branches that are not closed for good never share a name, whatever its case and accents, and one that is leaves it free | `BranchTests.NameOfAnother_IsTaken_WhateverItsCaseAndAccents`, `BranchTests.ClosedForGood_FreesItsName_AndDoesNotCount` |
+| A double click makes one branch | `BranchTests.SameRequestAgain_IsAnsweredTheSame_AndMakesOne` |
+| Nobody reads, changes nor deletes a branch of another business, and it is answered as one that never was | `BranchAccessTests` |
+| Reading a list of branches asks the database the same as reading one, and never fails because somebody is deleting one of them | `BranchStatementTests.Reading_AsksTheSame_ForOneAndForAList`, `BranchTests.ListWhileBranchesComeAndGo_NeverFails` |
+| The database refuses a branch in service that serves in no way, a closing without a reason and a limit out of its range | `BranchConstraintTests` |
+| A branch that worked once is never deleted | `BranchTests.BranchThatWorkedOnce_IsNotDeleted` |
+| Every type, tag, moment and reason is written in the languages of the platform, and loading them again changes nothing | `BranchOptionsTests` |
+
 ## Hours of a branch
 
 | Guarantee | Proof |

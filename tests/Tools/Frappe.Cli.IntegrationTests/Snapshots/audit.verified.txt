@@ -19,6 +19,28 @@ audit.verification seals: kept
 audit.verification still_broken: kept
 audit.verification verified_at: kept
 audit.verification: shown to nobody in a tenant: it belongs to none
+branches.branch closed_for_good_at: kept
+branches.branch closing_reason: kept
+branches.branch country: kept
+branches.branch currency: kept
+branches.branch first_launched_at: kept
+branches.branch folded_name: excluded. It repeats the name, which is audited.
+branches.branch is_address_public: kept
+branches.branch language: kept
+branches.branch last_day: kept
+branches.branch launched_at: kept
+branches.branch locality: kept
+branches.branch name: kept
+branches.branch offers: kept
+branches.branch tags: kept
+branches.branch type: kept
+branches.branch: shown to branches.branch.view
+branches.roster raised_to: kept
+branches.roster: shown to branches.branch.view
+branches.schedule rules.ends_at: kept
+branches.schedule rules.from: kept
+branches.schedule rules.zone: kept
+branches.schedule: shown to branches.branch.view
 businesses.business archived_at: kept
 businesses.business closed_at: kept
 businesses.business closes_on: kept

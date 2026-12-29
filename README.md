@@ -34,7 +34,7 @@ The third is Audit: who did what, when and to what in a business, for whoever ma
 The fourth is Translations: it gives the other modules their texts in every language of the catalogue, and keeps none.
 The fifth is Businesses: the tenants of the platform, who owns each one, and what it says of itself.
 The sixth is Media: the pictures of every business, from whoever uploads one to where everybody sees it.
-The seventh is Branches: the places of a business. For now it knows one thing, whether a branch is open at an instant.
+The seventh is Branches: the places where a business serves, what each one is and when it is open.
 `tests/Reference/Widgets` is a complete sample module.
 
 ## Architecture

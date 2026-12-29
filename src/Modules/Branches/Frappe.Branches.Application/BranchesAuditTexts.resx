@@ -12,4 +12,85 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="resource.branch" xml:space="preserve">
+    <value>Branch</value>
+  </data>
+  <data name="resource.schedule" xml:space="preserve">
+    <value>Hours of a branch</value>
+  </data>
+  <data name="resource.roster" xml:space="preserve">
+    <value>Branches of the business</value>
+  </data>
+  <data name="action.create_branch" xml:space="preserve">
+    <value>Create a branch</value>
+  </data>
+  <data name="action.edit_branch" xml:space="preserve">
+    <value>Edit a branch</value>
+  </data>
+  <data name="action.delete_branch" xml:space="preserve">
+    <value>Delete a branch</value>
+  </data>
+  <data name="action.get_branch" xml:space="preserve">
+    <value>See a branch</value>
+  </data>
+  <data name="action.list_branches" xml:space="preserve">
+    <value>See the branches</value>
+  </data>
+  <data name="field.branch.name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="field.branch.type" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="field.branch.offers" xml:space="preserve">
+    <value>How it serves</value>
+  </data>
+  <data name="field.branch.country" xml:space="preserve">
+    <value>Country</value>
+  </data>
+  <data name="field.branch.locality" xml:space="preserve">
+    <value>City</value>
+  </data>
+  <data name="field.branch.is_address_public" xml:space="preserve">
+    <value>Its address is public</value>
+  </data>
+  <data name="field.branch.currency" xml:space="preserve">
+    <value>Currency</value>
+  </data>
+  <data name="field.branch.language" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="field.branch.tags" xml:space="preserve">
+    <value>Tags</value>
+  </data>
+  <data name="field.branch.launched_at" xml:space="preserve">
+    <value>In service since</value>
+  </data>
+  <data name="field.branch.first_launched_at" xml:space="preserve">
+    <value>First put in service</value>
+  </data>
+  <data name="field.branch.last_day" xml:space="preserve">
+    <value>Last day</value>
+  </data>
+  <data name="field.branch.closing_reason" xml:space="preserve">
+    <value>Reason to close</value>
+  </data>
+  <data name="field.branch.closed_for_good_at" xml:space="preserve">
+    <value>Closed for good</value>
+  </data>
+  <data name="field.schedule.rules.from" xml:space="preserve">
+    <value>Counts from</value>
+  </data>
+  <data name="field.schedule.rules.zone" xml:space="preserve">
+    <value>Time zone</value>
+  </data>
+  <data name="field.schedule.rules.ends_at" xml:space="preserve">
+    <value>The day ends at</value>
+  </data>
+  <data name="field.roster.raised_to" xml:space="preserve">
+    <value>Most branches</value>
+  </data>
+  <data name="action.list_branch_options" xml:space="preserve">
+    <value>See what a branch may choose</value>
+  </data>
 </root>

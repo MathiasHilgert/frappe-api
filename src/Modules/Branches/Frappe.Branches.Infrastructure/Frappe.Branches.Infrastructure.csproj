@@ -5,4 +5,10 @@
     <ProjectReference Include="..\Frappe.Branches.Application\Frappe.Branches.Application.csproj" />
     <ProjectReference Include="..\Frappe.Branches.Domain\Frappe.Branches.Domain.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource
+      Include="Persistence\Options\branch-options.json"
+      LogicalName="branch-options.json"
+    />
+  </ItemGroup>
 </Project>

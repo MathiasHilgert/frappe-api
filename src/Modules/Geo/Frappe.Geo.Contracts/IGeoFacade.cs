@@ -8,6 +8,9 @@ namespace Frappe.Geo.Contracts;
 /// </summary>
 public interface IGeoFacade
 {
+    /// <summary>The most places one call names.</summary>
+    const int MaxLocalities = 101;
+
     ValueTask<Result<GeoCountry>> GetCountryAsync(string code, CancellationToken cancellationToken);
 
     /// <summary>The currencies the platform accepts in a country, the default first.</summary>
@@ -21,6 +24,17 @@ public interface IGeoFacade
 
     /// <summary>A city or a town by its code, with the division and the time zone it is in.</summary>
     ValueTask<Result<GeoLocality>> GetLocalityAsync(string code, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The names of some cities and towns, in no order: for whoever keeps their codes and shows a list. A code that never was
+    /// is not in the answer.
+    /// </summary>
+    /// <param name="codes">At most <see cref="MaxLocalities"/>, which is a page and the one after it.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    ValueTask<Result<IReadOnlyList<GeoLocalityReference>>> ListLocalityNamesAsync(
+        IReadOnlyList<string> codes,
+        CancellationToken cancellationToken
+    );
 
     /// <summary>Every language content can be written in.</summary>
     ValueTask<Result<IReadOnlyList<GeoLanguage>>> ListLanguagesAsync(CancellationToken cancellationToken);

@@ -62,6 +62,26 @@ public sealed class FacadeTests(GeoApp app)
         await Assert.That(piece.Value.PartOf).IsEqualTo(new GeoLocalityReference("AR-14014010", "Córdoba"));
     }
 
+    /// <summary>For whoever keeps the codes of some places and shows a list of them.</summary>
+    [Test]
+    public async Task SomePlaces_AreNamedInOneCall_AndACodeThatNeverWasIsLeftOut()
+    {
+        var named = await AskAsync(
+            (geo, token) => geo.ListLocalityNamesAsync(["ar-14014010", "AR-99999999", "AR-02000010"], token)
+        );
+        var none = await AskAsync((geo, token) => geo.ListLocalityNamesAsync([], token));
+        var many = await AskAsync(
+            (geo, token) => geo.ListLocalityNamesAsync([.. Enumerable.Repeat("AR-14014010", 102)], token)
+        );
+
+        await Assert
+            .That(string.Join(' ', named.Value.Select(place => place.Code).Order(StringComparer.Ordinal)))
+            .IsEqualTo("AR-02000010 AR-14014010");
+        await Assert.That(named.Value.Single(place => place.Code is "AR-14014010").Name).IsEqualTo("Córdoba");
+        await Assert.That(none.Value).IsEmpty();
+        await Assert.That(many.Error.Code).IsEqualTo("geo.locality.too_many");
+    }
+
     [Test]
     public async Task Facade_ListsEveryLanguage()
     {

@@ -10,6 +10,12 @@ audit.seal_audit: change
 audit.start_audit_again: change
 audit.start_erasure: change
 audit.verify_audit: change
+branches.create_branch: change
+branches.delete_branch: change
+branches.edit_branch: change
+branches.get_branch: only when it is refused
+branches.list_branch_options: only when it is refused
+branches.list_branches: only when it is refused
 businesses.accept_invitation: change
 businesses.accept_ownership_transfer: change
 businesses.cancel_invitation: change
@@ -63,6 +69,7 @@ geo.list_divisions: only when it is refused
 geo.list_holidays: only when it is refused
 geo.list_languages: only when it is refused
 geo.list_localities: only when it is refused
+geo.list_locality_names: only when it is refused
 geo.refresh_holidays: change
 geo.resolve_address: change
 geo.suggest_addresses: change
