@@ -10,6 +10,12 @@ internal interface IRosterRepository
     /// </summary>
     Task<int> HoldAsync(RosterId business, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The same, for work that runs by itself in every business. It says whether there is a row: one that never had a branch has none, and
+    /// is left as it is.
+    /// </summary>
+    Task<bool> HoldIfThereAsync(RosterId business, CancellationToken cancellationToken);
+
     /// <summary>The same, to change it.</summary>
     Task<Roster> GetHeldAsync(RosterId business, CancellationToken cancellationToken);
 

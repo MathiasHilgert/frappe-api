@@ -1,20 +1,17 @@
 using Frappe.Branches.Application.Ports;
 using Frappe.Branches.Application.Schedules;
 using Frappe.Branches.Domain.Holidays;
-using Frappe.Branches.Domain.Rosters;
 using Frappe.Platform.Application.Abstractions;
-using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Primitives;
 
 namespace Frappe.Branches.Application.Holidays.AnswerHoliday;
 
 internal sealed class AnswerHolidayHandler(
     IBranchReader branches,
-    IRosterRepository rosters,
     IHolidayQuestions questions,
+    AnswersOfADay answers,
     HolidaysOfPlaces places,
-    ScheduleGroups groups,
-    ICurrentPrincipal caller
+    ScheduleGroups groups
 ) : ICommandHandler<AnswerHoliday, Result<GroupResponse>>
 {
     public async ValueTask<Result<GroupResponse>> Handle(AnswerHoliday command, CancellationToken cancellationToken)
@@ -32,8 +29,8 @@ internal sealed class AnswerHolidayHandler(
         HolidayQuestion? question = null;
         if (named.Count > 0)
         {
-            await rosters.HoldAsync(new RosterId(caller.TenantId!.Value.Value), cancellationToken);
-            question = await questions.FindAsync(holiday, cancellationToken);
+            await answers.HoldAsync(holiday.Day, cancellationToken);
+            question = answers.Of(holiday);
         }
 
         return await groups.EachAsync(
@@ -49,9 +46,13 @@ internal sealed class AnswerHolidayHandler(
                     question.Forget(held.Branch.Id);
 
                 var loaded = held.Schedule.Answer(holiday, command.Plan, held.HasStops, held.IsInService, now);
-                if (loaded.IsSuccess)
-                    (question ??= Begin(holiday)).Answer(held.Branch.Id, command.Answer, held.IsInService, now);
+                if (loaded.IsFailure)
+                    return loaded;
 
+                if (command.Answer is not HolidayAnswer.AsUsual)
+                    answers.ForgetAsUsual(held.Branch.Id, holiday);
+
+                (question ??= Begin(holiday)).Answer(held.Branch.Id, command.Answer, held.IsInService, now);
                 return loaded;
             },
             cancellationToken

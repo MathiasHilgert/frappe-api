@@ -18,17 +18,11 @@ internal sealed class HolidayQuestions(BranchesDbContext context) : IHolidayQues
             .Where(question => question.Day >= day)
             .ToListAsync(cancellationToken);
 
-    public Task<HolidayQuestion?> FindAsync(Holiday holiday, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(holiday);
-        return context
+    public async Task<IReadOnlyList<HolidayQuestion>> ListOfAsync(DateOnly day, CancellationToken cancellationToken) =>
+        await context
             .HolidayQuestions.AsSplitQuery()
-            .SingleOrDefaultAsync(
-                question =>
-                    question.Day == holiday.Day && question.Calendar == holiday.Calendar && question.Key == holiday.Key,
-                cancellationToken
-            );
-    }
+            .Where(question => question.Day == day)
+            .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<HolidayQuestion>> ListAsync(
         DateOnly first,

@@ -58,6 +58,12 @@ public sealed class ConversionTests(BranchesApp app)
             new { hours = BranchSteps.Day("10:00-11:00"), services = new { delivery = new { kind = "closed" } } }
         );
         dated.EnsureSuccessStatusCode();
+        using var next = await client.PutAsync(
+            await client.AgainAsync(branch),
+            "next-hours",
+            new { from = day.AddDays(10).Text(), hours = BranchSteps.Palermo() }
+        );
+        next.EnsureSuccessStatusCode();
         branch = await client.AgainAsync(branch);
         var stop = StopSteps.Once(day);
 
@@ -78,10 +84,39 @@ public sealed class ConversionTests(BranchesApp app)
         await Assert
             .That(await asked.ProblemAsync())
             .Contains("branches.branch.place_is_lost")
-            .And.Contains("its address, its hours, 1 special date");
+            .And.Contains("its address, its hours, its next hours, 1 special date");
         await Assert.That(after.GetRawText()).IsEqualTo(branch.GetRawText());
         await Assert.That(confirmed.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
         await Assert.That(nothing.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+    }
+
+    /// <summary>Once their day came they are its hours, though nobody touched them, and nothing else is ahead.</summary>
+    [Test]
+    public async Task NextHoursThatBegan_AreNotToldAsMoreThatIsLost()
+    {
+        using var client = app.ProvenOwner(await app.NewTenantAsync());
+        var branch = await client.WorkingAsync();
+        var day = branch.Today().AddDays(3);
+        using var next = await client.PutAsync(
+            branch,
+            "next-hours",
+            new { from = day.Text(), hours = BranchSteps.Palermo() }
+        );
+        next.EnsureSuccessStatusCode();
+        await app.ExecuteAsOwnerAsync(
+            $"UPDATE branches.schedules SET next_week_from = '{branch.Today().AddDays(-1).Text()}' WHERE id = '{branch.Id()}'"
+        );
+
+        using var asked = await ConvertAsync(
+            client,
+            await client.AgainAsync(branch),
+            new { type = "food_truck", stop = StopSteps.Once(day) }
+        );
+
+        await Assert
+            .That(await asked.ProblemAsync())
+            .Contains("its address, its hours")
+            .And.DoesNotContain("its next hours");
     }
 
     /// <summary>It may put a branch somewhere else, so it asks for what a move asks: whoever has the session is not enough.</summary>

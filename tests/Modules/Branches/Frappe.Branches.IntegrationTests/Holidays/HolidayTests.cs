@@ -209,6 +209,62 @@ public sealed class HolidayTests(HolidaysApp app)
         }
     }
 
+    /// <summary>"As usual" loads nothing, so there is no trace of it in the day: loading that day and deleting it does not bring it back.</summary>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task AsUsual_DoesNotComeBack_WhenTheDayIsLoadedAndDeleted(bool isInAGroup)
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        var (branch, other) = (await client.WorkingAsync("Uno"), await client.WorkingAsync("Dos"));
+        await AskAsync(business, LabourDay.AddDays(-15));
+        using var answered = await AnswerAsync(client, "asUsual", branch, other);
+        answered.EnsureSuccessStatusCode();
+        using var loaded = await CloseByHandAsync(client, branch, isInAGroup);
+        loaded.EnsureSuccessStatusCode();
+        using var deleted = await client.ClearAsync(
+            await client.JsonAsync($"branches/{branch.Id()}"),
+            $"special-dates/{LabourDay:yyyy-MM-dd}"
+        );
+        deleted.EnsureSuccessStatusCode();
+
+        var listed = await client.JsonAsync($"branch-holidays?until={LabourDay.AddDays(5):yyyy-MM-dd}");
+        await AskAsync(business, LabourDay.AddDays(-10));
+
+        var labourDay = listed.GetProperty("holidays").EnumerateArray().Single(one => one.Text("key") is "labour-day");
+        await Assert.That((Said(labourDay, branch).Now, Said(labourDay, other).Now)).IsEqualTo((null, "asUsual"));
+        await Assert.That(Ids((await ToldAsync(business, "asked"))[^1])).IsEquivalentTo([branch.Id()]);
+    }
+
+    /// <summary>A group loads what each branch takes, and the one that refuses the hours keeps what it said.</summary>
+    [Test]
+    public async Task AsUsual_Stays_WhenTheHoursOfThatDayAreRefused()
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        var branch = await client.WorkingAsync();
+        await AskAsync(business, LabourDay.AddDays(-15));
+        using var answered = await AnswerAsync(client, "asUsual", branch);
+        answered.EnsureSuccessStatusCode();
+
+        using var loaded = await client.LoadAsync(
+            "branch-special-dates",
+            new
+            {
+                branchIds = new[] { branch.Id() },
+                date = LabourDay,
+                hours = BranchSteps.Day("10:00-11:00"),
+                services = new { pickup = new { kind = "closed" } },
+            }
+        );
+
+        await Assert.That(await loaded.Content.ReadAsStringAsync()).Contains("branches.schedule.services_missing");
+        var listed = await client.JsonAsync($"branch-holidays?until={LabourDay.AddDays(5):yyyy-MM-dd}");
+        var labourDay = listed.GetProperty("holidays").EnumerateArray().Single(one => one.Text("key") is "labour-day");
+        await Assert.That(Said(labourDay, branch).Now).IsEqualTo("asUsual");
+    }
+
     [Test]
     public async Task Answer_LoadsTheDay_AndOthersHearIt()
     {
@@ -481,6 +537,28 @@ public sealed class HolidayTests(HolidaysApp app)
             .IsEqualTo(1);
         foreach (var answer in answers)
             answer.Dispose();
+    }
+
+    private static async Task<HttpResponseMessage> CloseByHandAsync(
+        HttpClient client,
+        JsonElement branch,
+        bool isInAGroup
+    )
+    {
+        var hours = new { kind = "closed" };
+        if (isInAGroup)
+            return await client.LoadAsync(
+                "branch-special-dates",
+                new
+                {
+                    branchIds = new[] { branch.Id() },
+                    date = LabourDay,
+                    hours,
+                }
+            );
+
+        var read = await client.JsonAsync($"branches/{branch.Id()}");
+        return await client.PutAsync(read, $"special-dates/{LabourDay:yyyy-MM-dd}", new { hours });
     }
 
     private static (string? Now, string? LastYear) Said(JsonElement holiday, JsonElement branch)

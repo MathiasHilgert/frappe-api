@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 
 namespace Frappe.Branches.IntegrationTests.Stops;
 
@@ -13,6 +14,9 @@ public sealed class StopOverTodayTests(BranchesApp app)
         using var client = app.ProvenOwner(await app.NewTenantAsync());
         var truck = await client.TruckAsync();
         await client.StopAsync(truck, StopSteps.Weekly(truck.Today(), from: "05:00", to: "05:01"));
+        await client.StopAsync(truck, StopSteps.Once(truck.Today().AddDays(3)));
+        using var launched = await client.ActAsync(HttpMethod.Post, await client.AgainAsync(truck), "launch");
+        launched.EnsureSuccessStatusCode();
         var read = await client.AgainAsync(truck);
 
         using var converted = await client.ActAsync(
@@ -29,7 +33,14 @@ public sealed class StopOverTodayTests(BranchesApp app)
                     number = "5500",
                     foundBy = "byHand",
                 },
-                hours = BranchSteps.Palermo(),
+                hours = new
+                {
+                    week = BranchSteps.Days.ToDictionary(
+                        day => day,
+                        _ => new { kind = "allDay" },
+                        StringComparer.Ordinal
+                    ),
+                },
                 confirms = true,
                 expectedScheduleVersion = read.GetProperty("schedule").GetProperty("version").GetInt64(),
             }
@@ -39,5 +50,10 @@ public sealed class StopOverTodayTests(BranchesApp app)
             .That(converted.StatusCode)
             .IsEqualTo(HttpStatusCode.NoContent)
             .Because(await converted.ProblemAsync());
+
+        // The stop stays written, and it is not at it any more nor goes there.
+        var after = await client.AgainAsync(truck);
+        await Assert.That(after.StopsOf()).IsEmpty();
+        await Assert.That(after.GetProperty("opening").GetProperty("stopId").ValueKind).IsEqualTo(JsonValueKind.Null);
     }
 }

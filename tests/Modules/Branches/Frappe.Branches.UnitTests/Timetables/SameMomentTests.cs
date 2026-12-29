@@ -17,6 +17,7 @@ using Frappe.Branches.Domain.Places;
 using Frappe.Branches.Domain.Schedules;
 using Frappe.Branches.Domain.Schedules.Events;
 using Frappe.Branches.Domain.Timetables;
+using Frappe.Branches.UnitTests.Holidays;
 using Frappe.Businesses.Contracts;
 using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Application.Abstractions.Tenancy;
@@ -256,14 +257,14 @@ public sealed class SameMomentTests
         {
             case "date of one":
                 Must(
-                    await new SetSpecialDateHandler(held, reasons, clock).Handle(
+                    await new SetSpecialDateHandler(held, reasons, NoQuestions.Answers(), clock).Handle(
                         new(id, ClosedOn("2027-02-20")),
                         CancellationToken.None
                     )
                 );
                 break;
             case "date of a group":
-                var date = await new LoadDateHandler(new(held, clock), reasons).Handle(
+                var date = await new LoadDateHandler(new(held, clock), reasons, NoQuestions.Answers()).Handle(
                     new([id], ClosedOn("2027-02-20"), Loading.LeavesWhatThereIs),
                     CancellationToken.None
                 );

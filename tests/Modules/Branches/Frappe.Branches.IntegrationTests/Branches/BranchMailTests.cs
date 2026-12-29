@@ -119,11 +119,11 @@ public sealed class BranchMailTests(BranchesApp app)
 
         var own = await MailAsync(
             martin.Email,
-            $"Palermo ya no cierra el {last.ToString("M", new CultureInfo("es-AR"))}"
+            $"Palermo ya no cierra el {last.ToString("M", new CultureInfo("es-AR"))} de {last.Year}"
         );
         var told = await MailAsync(
             juana.Email,
-            $"Palermo no longer closes on {last.ToString("M", new CultureInfo("en"))}"
+            $"Palermo no longer closes on {last.ToString("M", new CultureInfo("en"))}, {last.Year}"
         );
         await Assert.That(own.Text).Contains("Sacaste ese día como el último.");
         await Assert.That(told.Text).Contains("Martín Gómez took that day back.");

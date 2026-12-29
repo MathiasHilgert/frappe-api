@@ -14,8 +14,8 @@ internal interface IHolidayQuestions
     /// <summary>The ones of a day or later, to change them.</summary>
     Task<IReadOnlyList<HolidayQuestion>> ListFromAsync(DateOnly day, CancellationToken cancellationToken);
 
-    /// <summary>The one of a holiday, to change it. None when nobody asked nor answered it yet.</summary>
-    Task<HolidayQuestion?> FindAsync(Holiday holiday, CancellationToken cancellationToken);
+    /// <summary>The ones of a day, to change them.</summary>
+    Task<IReadOnlyList<HolidayQuestion>> ListOfAsync(DateOnly day, CancellationToken cancellationToken);
 
     /// <summary>To look at: the ones between two days, both included.</summary>
     Task<IReadOnlyList<HolidayQuestion>> ListAsync(DateOnly first, DateOnly last, CancellationToken cancellationToken);

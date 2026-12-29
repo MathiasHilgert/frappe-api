@@ -16,7 +16,7 @@
     <value>{0} se cerró para siempre</value>
   </data>
   <data name="TitleOfLastDay" xml:space="preserve">
-    <value>{0} cierra el {1:M}</value>
+    <value>{0} cierra el {1:M} de {1:yyyy}</value>
   </data>
   <data name="Body" xml:space="preserve">
     <value>{0} cerró esta sucursal de {1}. Ya no figura abierta, y conservas toda su historia.</value>

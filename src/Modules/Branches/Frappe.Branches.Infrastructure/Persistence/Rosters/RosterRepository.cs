@@ -23,6 +23,16 @@ internal sealed class RosterRepository(BranchesDbContext context, TimeProvider t
         return limits.Single();
     }
 
+    public async Task<bool> HoldIfThereAsync(RosterId business, CancellationToken cancellationToken)
+    {
+        var held = await context
+            .Database.SqlQuery<Guid>(
+                $"""SELECT id AS "Value" FROM branches.rosters WHERE id = {business.Value} FOR NO KEY UPDATE"""
+            )
+            .ToListAsync(cancellationToken);
+        return held.Count > 0;
+    }
+
     public async Task<Roster> GetHeldAsync(RosterId business, CancellationToken cancellationToken)
     {
         await HoldAsync(business, cancellationToken);

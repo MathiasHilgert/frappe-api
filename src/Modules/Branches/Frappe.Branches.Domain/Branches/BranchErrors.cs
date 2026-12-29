@@ -232,6 +232,7 @@ internal static class BranchErrors
         [
             .. hasAddress ? ["its address"] : Array.Empty<string>(),
             .. hours.Week ? ["its hours"] : Array.Empty<string>(),
+            .. hours.NextWeek ? ["its next hours"] : Array.Empty<string>(),
             .. Counted(hours.Dates, "special date"),
             .. Counted(hours.Periods, "period"),
         ];

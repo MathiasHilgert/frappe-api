@@ -9,9 +9,10 @@ internal sealed class BranchRepository(BranchesDbContext context) : IBranchRepos
     public Task<Branch?> GetAsync(BranchId id, CancellationToken cancellationToken) =>
         context.Branches.FirstOrDefaultAsync(branch => branch.Id == id, cancellationToken);
 
+    // Its id never changes, so whoever only names it, as the answer to a holiday does, does not wait for it.
     public Task<Branch?> HoldAsync(BranchId id, CancellationToken cancellationToken) =>
         context
-            .Branches.FromSql($"SELECT * FROM branches.branches WHERE id = {id.Value} FOR UPDATE")
+            .Branches.FromSql($"SELECT * FROM branches.branches WHERE id = {id.Value} FOR NO KEY UPDATE")
             .SingleOrDefaultAsync(cancellationToken);
 
     public async Task<IReadOnlyList<Branch>> HoldEndingAsync(
@@ -24,7 +25,7 @@ internal sealed class BranchRepository(BranchesDbContext context) : IBranchRepos
                 $"""
                 SELECT * FROM branches.branches
                 WHERE last_day <= {day} AND closed_for_good_at IS NULL
-                ORDER BY last_day, id LIMIT {take} FOR UPDATE SKIP LOCKED
+                ORDER BY last_day, id LIMIT {take} FOR NO KEY UPDATE SKIP LOCKED
                 """
             )
             .ToListAsync(cancellationToken);

@@ -28,7 +28,7 @@ public sealed class BranchClosedComposerTests
     {
         Must(_branch.SetLastDay(January, new("sold"), Today, Now));
 
-        await Assert.That((await ComposeAsync(January))!.Subject).IsEqualTo("Palermo cierra el 18 de enero");
+        await Assert.That((await ComposeAsync(January))!.Subject).IsEqualTo("Palermo cierra el 18 de enero de 2027");
     }
 
     [Test]
@@ -51,7 +51,7 @@ public sealed class BranchClosedComposerTests
         Must(_branch.SetLastDay(January, new("sold"), Today, Now));
         _branch.Settle(January.AddDays(1), Now.AddDays(15));
 
-        await Assert.That((await ComposeAsync(January))!.Subject).IsEqualTo("Palermo cierra el 18 de enero");
+        await Assert.That((await ComposeAsync(January))!.Subject).IsEqualTo("Palermo cierra el 18 de enero de 2027");
     }
 
     [Test]
@@ -67,7 +67,9 @@ public sealed class BranchClosedComposerTests
     [Test]
     public async Task LastDayTakenBack_IsTold_WhileTheBranchGoesOn()
     {
-        await Assert.That((await ComposeTakenBackAsync())!.Subject).IsEqualTo("Palermo ya no cierra el 18 de enero");
+        await Assert
+            .That((await ComposeTakenBackAsync())!.Subject)
+            .IsEqualTo("Palermo ya no cierra el 18 de enero de 2027");
 
         Must(_branch.SetLastDay(February, new("sold"), Today, Now));
         await Assert.That(await ComposeTakenBackAsync()).IsNull();

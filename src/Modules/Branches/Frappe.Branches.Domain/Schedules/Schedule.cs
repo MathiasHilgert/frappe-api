@@ -195,11 +195,14 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         ];
     }
 
-    /// <summary>The stops of a day of work or later, the next one first.</summary>
+    /// <summary>
+    /// The stops of a day of work or later, the next one first. A branch with hours of its own goes nowhere, though the stops of when it was a
+    /// food truck stay written.
+    /// </summary>
     public IReadOnlyList<Stop> StopsFrom(DateOnly today) =>
         [
             .. _stops
-                .Where(stop => stop.NextOn(today) is not null)
+                .Where(stop => HoursOn(today) is (null, null) && stop.NextOn(today) is not null)
                 .OrderBy(stop => stop.NextOn(today))
                 .ThenBy(stop => stop.Shift.StartMinute),
         ];
@@ -401,8 +404,10 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     public LostHours LostOnTheRoad(DateTimeOffset now)
     {
         var today = AsTimetable(hasStops: false).DayOf(now);
+        var (hours, next) = HoursOn(today);
         return new(
-            Hours is not null || NextHours is not null,
+            hours is not null,
+            next is not null,
             _dates.Count(date => date.Day >= today && !date.Plan.IsClosed),
             _periods.Count(period => period.Hours is not null && !(period.LastDay < today))
         );

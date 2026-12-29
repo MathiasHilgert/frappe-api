@@ -1,5 +1,7 @@
 using System.Net;
 using System.Text.Json;
+using Frappe.Branches.Application.Attention.LookAtBranches;
+using Frappe.Branches.Application.Branches.SettleBranches;
 using Frappe.Branches.Application.Holidays.AskHolidays;
 using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Primitives;
@@ -80,6 +82,19 @@ public sealed class HolidayEdgeTests(HolidaysApp app)
         var business = await app.NewTenantAsync();
 
         await AskAsync(business, LabourDay.AddDays(-15));
+        await app.SystemFor(business).SendAsync<SettleBranches, Result>(new(TimeProvider.System.GetUtcNow()));
+        await app.SystemFor(business).SendAsync<LookAtBranches, Result>(new());
+        using var client = app.Owner(business);
+        using var loaded = await client.LoadAsync(
+            "branch-special-dates",
+            new
+            {
+                branchIds = new[] { Guid.CreateVersion7() },
+                date = LabourDay,
+                hours = new { kind = "closed" },
+            }
+        );
+        await Assert.That((await loaded.JsonAsync()).Line("results", "outcome")).IsEqualTo("notFound");
 
         await Assert
             .That(
@@ -134,7 +149,7 @@ public sealed class HolidayEdgeTests(HolidaysApp app)
             """
             SELECT 1 FROM branches.rosters AS roster JOIN branches.branches AS branch USING (tenant_id)
                 WHERE branch.id = current_setting('test.branch')::uuid FOR UPDATE OF roster;
-            UPDATE branches.holiday_answers SET answer = 'Closed' WHERE branch_id = current_setting('test.branch')::uuid;
+            UPDATE branches.holiday_answers SET answer = 'closed' WHERE branch_id = current_setting('test.branch')::uuid;
             INSERT INTO branches.special_dates (schedule_id, tenant_id, day, hours, calendar, holiday_key, needs_review)
                 SELECT id, tenant_id, current_setting('test.day')::date,
                     jsonb_build_object('day', 'closed', 'services', jsonb_build_object()), 'AR', 'labour-day', false
@@ -161,7 +176,83 @@ public sealed class HolidayEdgeTests(HolidaysApp app)
                     $"SELECT answer FROM branches.holiday_answers WHERE branch_id = '{branch.Id()}'"
                 )
             )
-            .IsEqualTo("Closed");
+            .IsEqualTo("closed");
+    }
+
+    /// <summary>
+    /// Two holidays of one day: the hours that answer one of them take the place of the "as usual" of the other, which does not come back
+    /// when they are deleted. Two that are "as usual" load nothing, and both stay.
+    /// </summary>
+    [Test]
+    [Arguments("closed", "labour-day closed")]
+    [Arguments("asUsual", "day-of-the-town as_usual, labour-day as_usual")]
+    public async Task AsUsual_DoesNotComeBack_WhenAnotherHolidayOfThatDayWasAnswered(string answer, string left)
+    {
+        using var client = app.Owner(await app.NewTenantAsync());
+        var branch = await client.WorkingAsync();
+        using var usual = await AnswerAsync(client, "AR", "labour-day", LabourDay, "asUsual", branch);
+        usual.EnsureSuccessStatusCode();
+        await app.ExecuteAsOwnerAsync(
+            $"""
+            UPDATE branches.holiday_questions SET holiday_key = 'day-of-the-town' WHERE id IN
+                (SELECT question_id FROM branches.holiday_answers WHERE branch_id = '{branch.Id()}')
+            """
+        );
+
+        using var answered = await AnswerAsync(client, "AR", "labour-day", LabourDay, answer, branch);
+        answered.EnsureSuccessStatusCode();
+
+        await Assert.That(await AnswersAsync(branch)).IsEqualTo(left);
+    }
+
+    /// <summary>Whoever loads the day waits for the answer that is being given, and hears it.</summary>
+    [Test]
+    public async Task AsUsual_ThatIsBeingSaid_IsHeardByWhoLoadsTheDay()
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        var branch = await client.WorkingAsync();
+        await AskAsync(business, LabourDay.AddDays(-15));
+
+        await using var connection = new NpgsqlConnection(app.OwnerConnectionString);
+        await connection.OpenAsync();
+        await using var transaction = await connection.BeginTransactionAsync();
+        await using var hold = new NpgsqlCommand(
+            "SELECT 1 FROM branches.rosters WHERE tenant_id = $1 FOR UPDATE",
+            connection,
+            transaction
+        );
+        hold.Parameters.Add(new() { Value = business.Value });
+        await hold.ExecuteNonQueryAsync();
+        await using var answer = new NpgsqlCommand(
+            "UPDATE branches.holiday_answers SET answer = 'as_usual' WHERE branch_id = $1",
+            connection,
+            transaction
+        );
+        answer.Parameters.Add(new() { Value = branch.Id() });
+        await answer.ExecuteNonQueryAsync();
+        var saying = CommitAsync();
+        using var loaded = await client.PutAsync(
+            branch,
+            $"special-dates/{LabourDay:yyyy-MM-dd}",
+            new { hours = new { kind = "closed" } }
+        );
+        await saying;
+
+        loaded.EnsureSuccessStatusCode();
+        await Assert.That(await AnswersAsync(branch)).IsEqualTo(string.Empty);
+
+        async Task CommitAsync()
+        {
+            await FrappeApp.WaitUntilAsync(
+                async () =>
+                    await app.ScalarAsOwnerAsync<long>(
+                        "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query LIKE '%branches.rosters%'"
+                    ) > 0,
+                "whoever loads the day"
+            );
+            await transaction.CommitAsync();
+        }
     }
 
     /// <summary>The job reads a year. That day is beyond it, and the first of January of the same year is not.</summary>
@@ -326,4 +417,13 @@ public sealed class HolidayEdgeTests(HolidaysApp app)
             .SendAsync<AskHolidays, Result>(new(new DateTimeOffset(day, new(15, 0), TimeSpan.Zero)));
         await Assert.That(asked.Value!.IsFailure ? asked.Value.Error.Code : null).IsNull();
     }
+
+    private Task<string?> AnswersAsync(JsonElement branch) =>
+        app.ScalarAsOwnerAsync<string>(
+            $"""
+            SELECT coalesce(string_agg(question.holiday_key || ' ' || reply.answer, ', ' ORDER BY question.holiday_key), '')
+            FROM branches.holiday_answers AS reply JOIN branches.holiday_questions AS question ON question.id = reply.question_id
+            WHERE reply.branch_id = '{branch.Id()}'
+            """
+        );
 }
