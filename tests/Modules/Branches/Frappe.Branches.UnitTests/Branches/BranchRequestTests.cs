@@ -12,16 +12,18 @@ public sealed class BranchRequestTests
     [Test]
     public async Task Creation_BecomesTheCommand()
     {
-        var command = new CreateBranchRequest(" Palermo ", "dining_room", "AR-02000010").ToCommand().Value;
+        var command = new CreateBranchRequest(" Palermo ", "AR-02000010", "dining_room").ToCommand().Value;
 
         await Assert.That(command.Name).IsEqualTo(Name("Palermo"));
-        await Assert.That((command.Type.Value, command.Locality.Value)).IsEqualTo(("dining_room", "AR-02000010"));
+        await Assert
+            .That((command.Type!.Value.Value, command.Locality.Value))
+            .IsEqualTo(("dining_room", "AR-02000010"));
     }
 
     [Test]
     public async Task Creation_TellsEveryMistakeAtOnce()
     {
-        var refused = new CreateBranchRequest(string.Empty, "Dining", "?").ToCommand();
+        var refused = new CreateBranchRequest(string.Empty, "?", "Dining").ToCommand();
 
         await Assert
             .That(refused.Error.FieldErrors.Select(error => (error.Field, error.Code)))
@@ -30,6 +32,25 @@ public sealed class BranchRequestTests
                 ("type", BranchTypeCode.UnknownCode),
                 ("locality", LocalityCode.UnknownCode),
             ]);
+    }
+
+    /// <summary>Exactly one of them says how it is set up.</summary>
+    [Test]
+    public async Task Creation_TakesItsTypeOrAnotherBranch()
+    {
+        var other = Guid.CreateVersion7();
+
+        var copy = new CreateBranchRequest("Palermo", "AR-02000010", CopyFrom: other).ToCommand().Value;
+        var both = new CreateBranchRequest("Palermo", "AR-02000010", "dining_room", other).ToCommand();
+        var none = new CreateBranchRequest("Palermo", "AR-02000010").ToCommand();
+
+        await Assert.That((copy.Type, copy.CopyFrom)).IsEqualTo((null, new BranchId(other)));
+        foreach (var refused in new[] { both, none })
+        {
+            await Assert
+                .That(refused.Error.FieldErrors.Select(error => (error.Field, error.Code)))
+                .IsEquivalentTo([("type", BranchErrors.TypeOrCopyCode)]);
+        }
     }
 
     [Test]

@@ -605,7 +605,9 @@
           "Frappe.Branches.Domain": "[1.0.0, )",
           "Frappe.Businesses.Contracts": "[1.0.0, )",
           "Frappe.Geo.Contracts": "[1.0.0, )",
-          "Frappe.Platform.Application.Abstractions": "[1.0.0, )"
+          "Frappe.Identity.Contracts": "[1.0.0, )",
+          "Frappe.Platform.Application.Abstractions": "[1.0.0, )",
+          "Frappe.Translations.Contracts": "[1.0.0, )"
         }
       },
       "frappe.branches.contracts": {
@@ -639,7 +641,8 @@
           "Frappe.Branches.Domain": "[1.0.0, )",
           "Frappe.Platform.Http": "[1.0.0, )",
           "Frappe.Platform.Messaging": "[1.0.0, )",
-          "Frappe.Platform.Scheduling": "[1.0.0, )"
+          "Frappe.Platform.Scheduling": "[1.0.0, )",
+          "Frappe.Translations.Contracts": "[1.0.0, )"
         }
       },
       "frappe.businesses.application": {

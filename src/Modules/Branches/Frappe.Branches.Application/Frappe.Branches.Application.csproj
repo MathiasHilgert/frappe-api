@@ -4,6 +4,11 @@
     <ProjectReference Include="..\Frappe.Branches.Contracts\Frappe.Branches.Contracts.csproj" />
     <ProjectReference Include="..\..\Businesses\Frappe.Businesses.Contracts\Frappe.Businesses.Contracts.csproj" />
     <ProjectReference Include="..\..\Geo\Frappe.Geo.Contracts\Frappe.Geo.Contracts.csproj" />
+    <ProjectReference Include="..\..\Identity\Frappe.Identity.Contracts\Frappe.Identity.Contracts.csproj" />
+    <ProjectReference Include="..\..\Translations\Frappe.Translations.Contracts\Frappe.Translations.Contracts.csproj" />
     <ProjectReference Include="..\..\..\Platform\Frappe.Platform.Application.Abstractions\Frappe.Platform.Application.Abstractions.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Mails\logo.png" />
   </ItemGroup>
 </Project>

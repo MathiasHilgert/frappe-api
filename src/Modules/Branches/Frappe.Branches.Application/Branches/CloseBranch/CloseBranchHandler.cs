@@ -1,3 +1,5 @@
+using Frappe.Branches.Application.Branches.MailBranchClosed;
+using Frappe.Branches.Application.Mails;
 using Frappe.Branches.Application.Ports;
 using Frappe.Branches.Domain.Branches;
 using Frappe.Branches.Domain.Options;
@@ -10,6 +12,7 @@ internal sealed class CloseBranchHandler(
     IBranchRepository branches,
     IScheduleRepository schedules,
     IBranchOptions options,
+    BranchMails mails,
     TimeProvider time
 ) : ICommandHandler<CloseBranch, Result>
 {
@@ -32,6 +35,9 @@ internal sealed class CloseBranchHandler(
             return closed;
 
         schedule.EndAll(now);
-        return Result.Success;
+        return await mails.SendToOwnersAsync(
+            (owner, who) => new BranchClosedNotification(branch.Id.Value, owner, who, LastDay: null, now),
+            cancellationToken
+        );
     }
 }

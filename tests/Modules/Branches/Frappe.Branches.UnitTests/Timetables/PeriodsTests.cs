@@ -288,6 +288,32 @@ public sealed class PeriodsTests
         await Assert.That(schedule.Events().OfType<ScheduleClosedWithoutEnd>()).Count().IsEqualTo(1);
     }
 
+    /// <summary>A new branch like another one works in the same weeks, and nothing that was said of a day is of it.</summary>
+    [Test]
+    [Arguments("2027-02-10 12:00", false)]
+    [Arguments("2027-03-02 12:00", true)]
+    public async Task ScheduleLikeAnother_TakesItsWeeksAndTheEndOfItsDay_AndNothingElse(
+        string at,
+        bool haveTheNextOnesBegun
+    )
+    {
+        var other = Working();
+        var next = HoursOf(Day("20:00-02:00"));
+        Must(PlanNext(other, new(next, Date("2027-03-01"))));
+        Must(other.EndDayAt(Time("06:00"), hasStops: false, isInService: true, Noon));
+        Must(Put(other, ClosedFrom("2027-02-20", "2027-02-25")));
+        Must(other.Load(ClosedOn("2027-02-27"), Loading.Replaces, hasStops: false, isInService: true, Noon));
+        Must(other.Change(Paused("2027-02-10 12:00", "2027-02-10 13:00"), hasStops: false, Noon));
+
+        var like = Schedule.Like(other, BranchId.New(), BuenosAires, At(at));
+
+        await Assert.That(like.Hours).IsEqualTo(haveTheNextOnesBegun ? next : other.Hours);
+        await Assert.That(like.NextHours).IsEqualTo(haveTheNextOnesBegun ? null : next);
+        await Assert.That(like.AsTimetable(hasStops: false).Rules.Single().EndsAt).IsEqualTo(Time("06:00"));
+        await Assert.That((like.Dates.Count, like.Periods.Count, like.Live.Count)).IsEqualTo((0, 0, 0));
+        await Assert.That(like.Events()).IsEmpty();
+    }
+
     private static Schedule Working()
     {
         var schedule = Schedule.Of(BranchId.New(), BuenosAires, At("2027-01-04 12:00"));

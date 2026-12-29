@@ -73,6 +73,9 @@ internal sealed class Branch : AggregateRoot<BranchId>
     /// <summary>The one it writes in, born as the one of its business.</summary>
     public Locale Language { get; private set; }
 
+    /// <summary>What it tells of itself, with its translations. None when it tells what its business does.</summary>
+    public TranslatedText? Description { get; private set; }
+
     /// <summary>What it says it has. What is not here was not said, and is not told as missing.</summary>
     public IReadOnlyList<TagCode> Tags => _tags;
 
@@ -137,6 +140,7 @@ internal sealed class Branch : AggregateRoot<BranchId>
             draft.IsAddressPublic
         );
         branch._offers.AddRange(draft.Offers.Distinct().Order());
+        branch._tags.AddRange(draft.Tags.Distinct());
         branch.Raise(new BranchCreated(id, now));
         return branch;
     }
@@ -162,6 +166,10 @@ internal sealed class Branch : AggregateRoot<BranchId>
         Type = Take(Type, changes.Type ?? Type);
         Currency = Take(Currency, changes.Currency ?? Currency);
         Language = Take(Language, changes.Language ?? Language);
+        Description = Take(
+            Description,
+            changes.Description.IsMade ? changes.Description.Value?.In(Language).Keeping(Description) : Description
+        );
         Neighbourhood = Take(Neighbourhood, changes.Neighbourhood.Over(Neighbourhood));
         Address = Take(Address, Address?.With(changes.Unit, changes.Floor, changes.InsideOf));
         Phone = Take(Phone, changes.Contact.Phone.Over(Phone));
@@ -184,6 +192,30 @@ internal sealed class Branch : AggregateRoot<BranchId>
             isChanged |= !EqualityComparer<T>.Default.Equals(before, after);
             return after;
         }
+    }
+
+    /// <summary>Writes its description in another language. No machine replaces it.</summary>
+    public Result WriteTranslation(Locale language, TranslatableText translation, DateOnly today, DateTimeOffset now) =>
+        Translate(written => written.TranslateByHand(language, translation), today, now);
+
+    /// <summary>Forgets a translation, so a machine writes that language again.</summary>
+    public Result DeleteTranslation(Locale language, DateOnly today, DateTimeOffset now) =>
+        Translate(written => written.Without(language), today, now);
+
+    /// <summary>Chooses the languages its description is not translated to, in place of the ones before.</summary>
+    public Result TurnOff(IReadOnlyCollection<Locale> languages, DateOnly today, DateTimeOffset now) =>
+        Translate(written => written.TurningOff(languages), today, now);
+
+    /// <summary>Keeps what a machine made on its own. What no longer applies is left out, and nobody is told.</summary>
+    public Result KeepTranslations(IReadOnlyList<MachineTranslation> translations)
+    {
+        if (Description is null)
+            return BranchErrors.NoDescription;
+
+        Description = translations.Aggregate(Description, (kept, made) =>
+            kept.Accept(made.Language, made.Text, made.Of)
+        );
+        return Result.Success;
     }
 
     /// <summary>Whether it is in preparation, which is when its address is said and corrected.</summary>
@@ -408,6 +440,26 @@ internal sealed class Branch : AggregateRoot<BranchId>
         kept.Clear();
         kept.AddRange(next);
         return true;
+    }
+
+    private Result Translate(Func<TranslatedText, Result<TranslatedText>> change, DateOnly today, DateTimeOffset now)
+    {
+        if (Life.StateOn(today) is BranchState.ClosedForGood)
+            return BranchErrors.ClosedForGood;
+
+        if (Description is null)
+            return BranchErrors.NoDescription;
+
+        var after = change(Description);
+        if (after.IsFailure)
+            return after.Error;
+
+        if (after.Value == Description)
+            return Result.Success;
+
+        Description = after.Value;
+        Tell(now);
+        return Result.Success;
     }
 
     private Result WorksOn(DateOnly today) =>

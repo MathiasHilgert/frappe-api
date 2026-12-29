@@ -1,3 +1,5 @@
+using Frappe.Branches.Application.Branches.MailBranchMoved;
+using Frappe.Branches.Application.Mails;
 using Frappe.Branches.Application.Ports;
 using Frappe.Branches.Domain.Branches;
 using Frappe.Platform.Application.Abstractions;
@@ -10,6 +12,7 @@ internal sealed class RelocateBranchHandler(
     IScheduleRepository schedules,
     IBranchOptions options,
     BranchPlaces places,
+    BranchMails mails,
     BranchDays days,
     TimeProvider time
 ) : ICommandHandler<RelocateBranch, Result>
@@ -39,6 +42,7 @@ internal sealed class RelocateBranchHandler(
         if (place.IsFailure)
             return place.Error;
 
+        var before = (branch.Address, branch.Locality);
         var moved = branch.Relocate(command.Address, new(place.Value.Locality.Code), today, now);
         if (moved.IsFailure)
             return moved;
@@ -46,6 +50,12 @@ internal sealed class RelocateBranchHandler(
         // It goes with its branch, whose row is held. Somebody may have been pausing it: what is told is from now on.
         var schedule = (await schedules.HoldAsync(branch.Id, cancellationToken))!;
         schedule.MoveTo(place.Value.Zone, isInService: true, time.GetKeptNow());
-        return Result.Success;
+        if (before == (branch.Address, branch.Locality))
+            return Result.Success;
+
+        return await mails.SendToOwnersAsync(
+            (owner, who) => new BranchMovedNotification(branch.Id.Value, owner, who, now),
+            cancellationToken
+        );
     }
 }

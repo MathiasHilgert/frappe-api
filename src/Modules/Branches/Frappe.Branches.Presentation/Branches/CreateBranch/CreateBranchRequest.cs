@@ -9,20 +9,30 @@ namespace Frappe.Branches.Presentation.Branches.CreateBranch;
 
 /// <summary>A branch to start.</summary>
 /// <param name="Name">What it is called, next to the name of its business. No other one that is not closed for good has it.</param>
-/// <param name="Type">How it is set up: a code of <c>/v1/branch-options</c>.</param>
 /// <param name="Locality">Its city or its town, by its code. Its country, its time zone and its currency come from it.</param>
+/// <param name="Type">How it is set up: a code of <c>/v1/branch-options</c>. This or <c>copyFrom</c>, and only one.</param>
+/// <param name="CopyFrom">
+/// Another branch of the business, to take its type, what it offers, its tags, its week with the one that comes next, and when its day
+/// ends. If its address is hidden, so is the one of the new branch. Never its name, its address, its contact, its description, its
+/// dates nor its history.
+/// </param>
 internal sealed record CreateBranchRequest(
     [property: MapsTo<BranchName>] string Name,
-    [property: MapsTo<BranchTypeCode>] string Type,
-    [property: MapsTo<LocalityCode>] string Locality
+    [property: MapsTo<LocalityCode>] string Locality,
+    [property: MapsTo<BranchTypeCode>] string? Type = null,
+    Guid? CopyFrom = null
 )
 {
     public Result<Command> ToCommand()
     {
         var v = new RequestValidator();
         var name = v.Field("name", BranchName.Create(Name));
-        var type = v.Field("type", BranchTypeCode.Create(Type));
         var locality = v.Field("locality", LocalityCode.Create(Locality));
-        return v.Build(() => new Command(name, type, locality));
+        BranchTypeCode? type = Type is null && CopyFrom is not null ? null : v.Field("type", ReadType());
+        BranchId? copied = CopyFrom is { } other ? new BranchId(other) : null;
+        return v.Build(() => new Command(name, type, locality, copied));
     }
+
+    private Result<BranchTypeCode> ReadType() =>
+        Type is null || CopyFrom is not null ? BranchErrors.TypeOrCopy : BranchTypeCode.Create(Type);
 }

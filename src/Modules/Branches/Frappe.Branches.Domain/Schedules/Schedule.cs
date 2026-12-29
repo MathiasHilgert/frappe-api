@@ -73,6 +73,24 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         return schedule;
     }
 
+    /// <summary>
+    /// The one of a new branch that is like another one: its normal week, the one that is about to count and when its day ends,
+    /// in the zone of the new city. Its dates, its periods and what was paused are of that other one.
+    /// </summary>
+    public static Schedule Like(Schedule other, BranchId branch, LocalZone zone, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        var schedule = Of(branch, zone, now);
+        schedule._rules[0] = schedule._rules[0] with { EndsAt = other.LastRule.EndsAt };
+        (schedule.Hours, schedule.NextHours, schedule.NextHoursFrom) = (
+            other.Hours,
+            other.NextHours,
+            other.NextHoursFrom
+        );
+        schedule.TakeNextHours(schedule._rules[0].From);
+        return schedule;
+    }
+
     /// <summary>The city of a branch that never worked is in this zone: there is no day of work behind to respect.</summary>
     public void StartIn(LocalZone zone)
     {

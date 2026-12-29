@@ -142,7 +142,9 @@
           "Frappe.Branches.Domain": "[1.0.0, )",
           "Frappe.Businesses.Contracts": "[1.0.0, )",
           "Frappe.Geo.Contracts": "[1.0.0, )",
-          "Frappe.Platform.Application.Abstractions": "[1.0.0, )"
+          "Frappe.Identity.Contracts": "[1.0.0, )",
+          "Frappe.Platform.Application.Abstractions": "[1.0.0, )",
+          "Frappe.Translations.Contracts": "[1.0.0, )"
         }
       },
       "frappe.branches.contracts": {
@@ -167,6 +169,13 @@
         }
       },
       "frappe.geo.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Frappe.Platform.Contracts": "[1.0.0, )",
+          "Frappe.Platform.Primitives": "[1.0.0, )"
+        }
+      },
+      "frappe.identity.contracts": {
         "type": "Project",
         "dependencies": {
           "Frappe.Platform.Contracts": "[1.0.0, )",
@@ -263,6 +272,13 @@
         "type": "Project",
         "dependencies": {
           "Frappe.Platform.Application.Abstractions": "[1.0.0, )",
+          "Frappe.Platform.Primitives": "[1.0.0, )"
+        }
+      },
+      "frappe.translations.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Frappe.Platform.Contracts": "[1.0.0, )",
           "Frappe.Platform.Primitives": "[1.0.0, )"
         }
       },

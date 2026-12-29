@@ -249,4 +249,22 @@
   <data name="field.schedule.periods.reason" xml:space="preserve">
     <value>Motivo del período</value>
   </data>
+  <data name="action.write_translation" xml:space="preserve">
+    <value>Escribir una traducción de la descripción de una sucursal</value>
+  </data>
+  <data name="action.delete_translation" xml:space="preserve">
+    <value>Borrar una traducción de la descripción de una sucursal</value>
+  </data>
+  <data name="action.turn_off_languages" xml:space="preserve">
+    <value>Elegir los idiomas de la descripción de una sucursal</value>
+  </data>
+  <data name="action.keep_translations" xml:space="preserve">
+    <value>Guardar lo que una máquina tradujo de una sucursal</value>
+  </data>
+  <data name="action.get_description" xml:space="preserve">
+    <value>Ver la descripción de una sucursal</value>
+  </data>
+  <data name="field.branch.description" xml:space="preserve">
+    <value>Descripción</value>
+  </data>
 </root>

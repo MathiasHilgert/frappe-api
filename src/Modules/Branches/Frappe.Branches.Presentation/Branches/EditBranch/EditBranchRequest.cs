@@ -61,6 +61,14 @@ internal sealed class EditBranchRequest : PartialRequest
         init => field = Sent(value);
     }
 
+    /// <summary>What it tells of itself, in its language. Nothing to tell what its business tells.</summary>
+    [MapsTo<Description>]
+    public string? Description
+    {
+        get;
+        init => field = Sent(value);
+    }
+
     /// <summary>The area it is in. With its city, it is all that others see while its address is hidden.</summary>
     [MapsTo<Neighbourhood>]
     public string? Neighbourhood
@@ -112,10 +120,16 @@ internal sealed class EditBranchRequest : PartialRequest
             Unit = ReadLine(v, nameof(Unit), "unit", Unit, AddressLine.MaxUnit),
             Floor = ReadLine(v, nameof(Floor), "floor", Floor, AddressLine.MaxFloor),
             InsideOf = ReadLine(v, nameof(InsideOf), "insideOf", InsideOf, AddressLine.MaxInsideOf),
+            Description = IsSent(nameof(Description)) ? ReadDescription(v) : default,
             Contact = IsSent(nameof(Contact)) ? Contact?.Read(v) ?? ContactChanges.InheritAll : new(),
         };
         return v.Build(() => new Command(id, changes));
     }
+
+    private Change<Description> ReadDescription(RequestValidator v) =>
+        Change<Description>.To(
+            Description is null ? null : v.Field("description", Domain.Branches.Description.Create(Description))
+        );
 
     private Change<Neighbourhood> ReadNeighbourhood(RequestValidator v) =>
         Change<Neighbourhood>.To(

@@ -1,3 +1,4 @@
+using Frappe.Branches.Application.Descriptions;
 using Frappe.Branches.Application.Ports;
 using Frappe.Branches.Domain.Branches;
 using Frappe.Branches.Domain.Options;
@@ -16,6 +17,7 @@ internal sealed class EditBranchHandler(
     IBusinessesFacade businesses,
     BranchPlaces places,
     BranchDays days,
+    DescriptionTranslator translator,
     IKnownLanguages languages,
     TimeProvider time
 ) : ICommandHandler<EditBranch, Result>
@@ -35,6 +37,7 @@ internal sealed class EditBranchHandler(
             return refused;
 
         var now = time.GetUtcNow();
+        var before = branch.Description;
         var isWatched = branch.Life.State is BranchState.InService && command.Changes.Contact.TouchHowItIsReached;
         var business = isWatched ? await businesses.GetAsync(cancellationToken) : null;
         var wasReached = IsReached();
@@ -53,6 +56,7 @@ internal sealed class EditBranchHandler(
                 return BranchErrors.RequiredInService;
         }
 
+        await translator.AskAsync(branch, before, cancellationToken);
         return Result.Success;
 
         bool IsReached() => business is { IsSuccess: true } && BranchPresenter.IsReached(branch, business.Value);

@@ -18,6 +18,7 @@ namespace Frappe.Branches.Application.Branches.GetBranch;
 /// <param name="IsAddressPublic">Whether others see more of its address than its city.</param>
 /// <param name="Currency">The money it works in, by its ISO 4217 code.</param>
 /// <param name="Language">The language it writes in.</param>
+/// <param name="Description">What it tells of itself; none when neither it nor its business tells anything.</param>
 /// <param name="Tags">What it says it has. What is not here was not said, and is not told as missing.</param>
 /// <param name="Contact">How the public reaches it.</param>
 /// <param name="Missing">What it lacks to be put in service, all of it.</param>
@@ -41,6 +42,7 @@ internal sealed record BranchResponse(
     bool IsAddressPublic,
     string Currency,
     string Language,
+    ShownDescription? Description,
     IReadOnlyList<string> Tags,
     BranchContact Contact,
     IReadOnlyList<Missing> Missing,
@@ -54,5 +56,5 @@ internal sealed record BranchResponse(
 {
     // What its business, its hours and Geo say changes apart from it: none of that makes an edit of the branch stale.
     string IRevised.Revision =>
-        $"{State}:{IsBusinessActive}:{Locality.Name}:{Schedule.Version}:{Schedule.TimeZone}:{Schedule.Live.Count}:{Opening}:{string.Join(',', Missing)}:{string.Join(',', Permissions)}\n{Contact.Inherited}";
+        $"{State}:{IsBusinessActive}:{Locality.Name}:{Schedule.Version}:{Schedule.TimeZone}:{Schedule.Live.Count}:{Opening}:{string.Join(',', Missing)}:{string.Join(',', Permissions)}\n{Contact.Inherited}\n{Description?.Language}\n{Description?.Text}";
 }

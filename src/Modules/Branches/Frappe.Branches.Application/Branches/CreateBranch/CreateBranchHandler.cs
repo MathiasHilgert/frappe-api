@@ -34,11 +34,12 @@ internal sealed class CreateBranchHandler(
         if (business.IsFailure)
             return business.Error;
 
-        var type = await options.FindTypeAsync(command.Type, cancellationToken);
+        var type = await FindTypeAsync(command.Type, cancellationToken);
+        var isUnknown = command.Type is not null && type is null or { IsRetired: true };
         var place = await places.ChooseAsync(command.Locality, cancellationToken);
         if (
             BranchErrors.Together(
-                ("type", type is null or { IsRetired: true } ? BranchTypeCode.Unknown : null),
+                ("type", isUnknown ? BranchTypeCode.Unknown : null),
                 ("locality", place.IsFailure ? place.Error : null)
             ) is
             { } wrong
@@ -49,22 +50,31 @@ internal sealed class CreateBranchHandler(
         if (await rosters.CountAsync(cancellationToken) >= limit)
             return BranchErrors.LimitReached(limit);
 
+        var copied = await HoldCopiedAsync(command.CopyFrom, cancellationToken);
+        if (copied.IsFailure)
+            return copied.Error;
+
+        var (other, itsSchedule) = copied.Value;
+        type ??= await FindTypeAsync(other!.Type, cancellationToken);
         var now = time.GetUtcNow();
         var branch = Branch.Create(
             BranchId.New(),
             new(
                 command.Name,
-                command.Type,
-                type!.Proposes,
-                type.ShowsAddress,
+                type!.Id,
+                other?.Offers ?? type.Proposes,
+                type.ShowsAddress && other?.IsAddressPublic is not false,
                 place.Value.Country,
                 new(place.Value.Locality.Code),
                 place.Value.Currency,
-                Locale.Create(business.Value.Language).Value
+                Locale.Create(business.Value.Language).Value,
+                other?.Tags ?? []
             ),
             now
         );
-        var schedule = Schedule.Of(branch.Id, place.Value.Zone, now);
+        var schedule = itsSchedule is null
+            ? Schedule.Of(branch.Id, place.Value.Zone, now)
+            : Schedule.Like(itsSchedule, branch.Id, place.Value.Zone, now);
         branches.Add(branch);
         schedules.Add(schedule);
         return presenter.Present(
@@ -74,4 +84,24 @@ internal sealed class CreateBranchHandler(
             (BranchPresenter.FirstVersion, BranchPresenter.FirstVersion)
         );
     }
+
+    /// <summary>
+    /// The one it is copied from, with its schedule, both of one moment: somebody may be changing it, or deleting it. It keeps its
+    /// type, also when nobody chooses it any more.
+    /// </summary>
+    private async ValueTask<Result<(Branch? Branch, Schedule? Schedule)>> HoldCopiedAsync(
+        BranchId? id,
+        CancellationToken cancellationToken
+    )
+    {
+        if (id is not { } copied)
+            return (null, null);
+
+        return await branches.HoldAsync(copied, cancellationToken) is { } branch
+            ? (branch, await schedules.HoldAsync(copied, cancellationToken))
+            : BranchErrors.Together(("copyFrom", BranchErrors.CopiedNotFound))!;
+    }
+
+    private async ValueTask<BranchType?> FindTypeAsync(BranchTypeCode? code, CancellationToken cancellationToken) =>
+        code is { } one ? await options.FindTypeAsync(one, cancellationToken) : null;
 }

@@ -10,5 +10,6 @@
       Include="Persistence\Options\branch-options.json"
       LogicalName="branch-options.json"
     />
+    <EmbeddedResource Include="Translations\text-context.json" LogicalName="text-context.json" />
   </ItemGroup>
 </Project>
