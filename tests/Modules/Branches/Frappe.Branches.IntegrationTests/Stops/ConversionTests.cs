@@ -210,6 +210,33 @@ public sealed class ConversionTests(BranchesApp app)
         await Assert.That((await client.AgainAsync(truck)).Text("type")).IsEqualTo("food_truck");
     }
 
+    /// <summary>The hours it brings are looked at as any others.</summary>
+    [Test]
+    public async Task FoodTruck_DoesNotBringAMomentThatNobodyOffers()
+    {
+        using var client = app.Owner(await app.NewTenantAsync());
+        var truck = await TruckInServiceAsync(client);
+        var hours = JsonSerializer.SerializeToNode(BranchSteps.Palermo(), JsonSerializerOptions.Web)!.AsObject();
+        hours["moments"] = System.Text.Json.Nodes.JsonNode.Parse(
+            """[{"moment":"siesta","days":["monday"],"hours":{"from":"10:00","to":"11:00"}}]"""
+        );
+
+        using var refused = await ConvertAsync(
+            client,
+            truck,
+            new
+            {
+                type = "dining_room",
+                address = Honduras,
+                hours,
+                confirms = true,
+            }
+        );
+
+        await Assert.That(await refused.ProblemAsync()).Contains("moments");
+        await Assert.That((await client.AgainAsync(truck)).Text("type")).IsEqualTo("food_truck");
+    }
+
     private static object Dining(bool confirms) =>
         new
         {

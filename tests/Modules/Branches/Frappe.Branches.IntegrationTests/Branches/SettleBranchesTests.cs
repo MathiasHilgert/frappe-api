@@ -5,9 +5,12 @@ using Npgsql;
 
 namespace Frappe.Branches.IntegrationTests.Branches;
 
-/// <summary>The job that writes down the branches whose last day ended.</summary>
+/// <summary>
+/// The job that writes down the branches whose last day ended. It runs in every business there is, so it has a platform of its own: in the
+/// one of the others it would close branches in the middle of their tests.
+/// </summary>
 [NotInParallel(nameof(SettleBranchesTests))]
-[ClassDataSource<BranchesApp>(Shared = SharedType.PerTestSession)]
+[ClassDataSource<BranchesApp>(Shared = SharedType.PerClass)]
 public sealed class SettleBranchesTests(BranchesApp app)
 {
     private static readonly DateTimeOffset Start = TimeProvider.System.GetUtcNow();

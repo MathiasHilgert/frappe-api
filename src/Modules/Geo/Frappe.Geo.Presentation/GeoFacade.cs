@@ -1,6 +1,9 @@
 using Frappe.Geo.Application.Countries.GetCountry;
 using Frappe.Geo.Application.Divisions.GetDivision;
+using Frappe.Geo.Application.Holidays;
 using Frappe.Geo.Application.Holidays.ListHolidays;
+using Frappe.Geo.Application.Holidays.ListHolidaysOfCalendars;
+using Frappe.Geo.Application.Holidays.ListHolidaysOfLocalities;
 using Frappe.Geo.Application.Languages.ListLanguages;
 using Frappe.Geo.Application.Localities.GetLocality;
 using Frappe.Geo.Application.Localities.ListLocalityNames;
@@ -22,7 +25,9 @@ internal sealed class GeoFacade(
     IQueryHandler<GetLocality, Result<LocalityDetails>> localities,
     IQueryHandler<ListLocalityNames, Result<LocalityNames>> names,
     IQueryHandler<ListLanguages, Result<OffsetPage<LanguageSummary>>> languages,
-    IQueryHandler<ListHolidays, Result<HolidayList>> holidays
+    IQueryHandler<ListHolidays, Result<HolidayList>> holidays,
+    IQueryHandler<ListHolidaysOfLocalities, Result<GeoHolidaysOfLocalities>> ofLocalities,
+    IQueryHandler<ListHolidaysOfCalendars, Result<HolidaysOfCalendars>> ofCalendars
 ) : IGeoFacade
 {
     public async ValueTask<Result<GeoCountry>> GetCountryAsync(string code, CancellationToken cancellationToken)
@@ -176,12 +181,45 @@ internal sealed class GeoFacade(
                     one.Name,
                     one.Category.Code,
                     one.IsDayOff,
+                    one.IsCommercial,
                     one.Community?.Code,
                     one.IsProvisional
                 )),
             ],
             [.. list.Missing.Select(gap => $"{gap.Place.Code}/{gap.Year}")]
         );
+    }
+
+    public async ValueTask<Result<GeoHolidaysOfLocalities>> ListHolidaysOfLocalitiesAsync(
+        IReadOnlyList<string> localityCodes,
+        DateOnly first,
+        DateOnly last,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(localityCodes);
+        var span = HolidaySpan.Create(first, last);
+        if (span.IsFailure)
+            return span.Error;
+
+        LocalityCode[] codes = [.. localityCodes.Select(LocalityCode.From)];
+        return await ofLocalities.Handle(new(codes, span.Value), cancellationToken);
+    }
+
+    public async ValueTask<Result<IReadOnlyList<GeoKeptHoliday>>> ListHolidaysOfCalendarsAsync(
+        IReadOnlyList<string> places,
+        DateOnly first,
+        DateOnly last,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(places);
+        var span = HolidaySpan.Create(first, last);
+        if (span.IsFailure)
+            return span.Error;
+
+        var found = await ofCalendars.Handle(new(places, span.Value), cancellationToken);
+        return found.IsSuccess ? Result.Of(found.Value.Holidays) : found.Error;
     }
 
     private static GeoDivisionReference Seen(PlaceReference division) =>

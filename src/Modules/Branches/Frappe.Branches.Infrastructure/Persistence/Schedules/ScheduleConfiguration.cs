@@ -1,4 +1,5 @@
 using Frappe.Branches.Domain.Branches;
+using Frappe.Branches.Domain.Holidays;
 using Frappe.Branches.Domain.Options;
 using Frappe.Branches.Domain.Places;
 using Frappe.Branches.Domain.Schedules;
@@ -51,6 +52,9 @@ internal sealed class ScheduleConfiguration : IEntityTypeConfiguration<Schedule>
         dates.WithOwner().HasForeignKey("schedule_id");
         dates.HasKey("schedule_id", nameof(SpecialDate.Day));
         dates.Property(date => date.Plan).HasColumnName("hours");
+        dates.Property(date => date.Calendar).HasMaxLength(HolidayName.MaxCalendar);
+        dates.Property(date => date.HolidayKey).HasMaxLength(HolidayName.MaxKey);
+        dates.Ignore(date => date.Answers);
         dates.HasOne<ClosingReason>().WithMany().HasForeignKey(date => date.Reason);
     }
 

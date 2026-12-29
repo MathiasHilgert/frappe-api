@@ -1,10 +1,11 @@
+using Frappe.Branches.Application.Attention;
 using Frappe.Branches.Application.Ports;
 using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Primitives;
 
 namespace Frappe.Branches.Application.Branches.SettleBranches;
 
-internal sealed class SettleBranchesHandler(IBranchRepository branches, BranchDays days)
+internal sealed class SettleBranchesHandler(IBranchRepository branches, BranchDays days, BranchWatch watch)
     : ICommandHandler<SettleBranches, Result>
 {
     // One transaction, so a bounded batch: what is left waits for the next tick.
@@ -16,6 +17,6 @@ internal sealed class SettleBranchesHandler(IBranchRepository branches, BranchDa
         var today = DateOnly.FromDateTime(command.AsOf.UtcDateTime);
         var ending = await branches.HoldEndingAsync(today, BatchSize, cancellationToken);
         await days.SettleAsync(ending, command.AsOf, cancellationToken);
-        return Result.Success;
+        return await watch.LookAsync(command.AsOf, cancellationToken);
     }
 }

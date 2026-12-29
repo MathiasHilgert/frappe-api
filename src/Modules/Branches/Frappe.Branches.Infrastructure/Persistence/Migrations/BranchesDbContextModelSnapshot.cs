@@ -16,7 +16,7 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229135704_Stops";
+    public override string LastMigrationId => "20261229153641_HolidaysAndAttention";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,6 +27,66 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("Frappe.Branches.Domain.Attention.BranchAttention", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset?>("ClosedWithoutEndAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("closed_without_end_at");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("CreatedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("created_by");
+
+                b.Property<DateTimeOffset?>("LongInPreparationAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("long_in_preparation_at");
+
+                b.Property<DateTimeOffset>("ModifiedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("modified_at");
+
+                b.Property<string>("ModifiedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("modified_by");
+
+                b.Property<DateTimeOffset?>("NoContactAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("no_contact_at");
+
+                b.Property<DateTimeOffset?>("NoStopsAheadAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("no_stops_ahead_at");
+
+                b.Property<Guid>("TenantId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_branch_attention");
+
+                b.HasIndex("TenantId", "Id")
+                    .IsUnique()
+                    .HasDatabaseName("ix_branch_attention_tenant_id_id");
+
+                b.ToTable("branch_attention", "branches");
+            });
 
         modelBuilder.Entity("Frappe.Branches.Domain.Branches.Branch", b =>
             {
@@ -217,6 +277,84 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("ck_branches_offers", "launched_at IS NULL OR cardinality(offers) > 0");
 
                         t.HasCheckConstraint("ck_branches_reason", "(closing_reason IS NULL) = (closed_for_good_at IS NULL AND last_day IS NULL)");
+                    });
+            });
+
+        modelBuilder.Entity("Frappe.Branches.Domain.Holidays.HolidayQuestion", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Calendar")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("calendar");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("CreatedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("created_by");
+
+                b.Property<DateOnly>("Day")
+                    .HasColumnType("date")
+                    .HasColumnName("day");
+
+                b.Property<bool>("IsGone")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_gone");
+
+                b.Property<string>("Key")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("character varying(80)")
+                    .HasColumnName("holiday_key");
+
+                b.Property<DateTimeOffset>("ModifiedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("modified_at");
+
+                b.Property<string>("ModifiedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("modified_by");
+
+                b.Property<DateOnly?>("MovedTo")
+                    .HasColumnType("date")
+                    .HasColumnName("moved_to");
+
+                b.Property<DateOnly?>("RemindedOn")
+                    .HasColumnType("date")
+                    .HasColumnName("reminded_on");
+
+                b.Property<Guid>("TenantId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_holiday_questions");
+
+                b.HasAlternateKey("TenantId", "Id")
+                    .HasName("ak_holiday_questions_tenant_id_id");
+
+                b.HasIndex("TenantId", "Day", "Calendar", "Key")
+                    .IsUnique()
+                    .HasDatabaseName("ix_holiday_questions_day");
+
+                b.ToTable("holiday_questions", "branches", t =>
+                    {
+                        t.HasCheckConstraint("ck_holiday_questions_moved", "moved_to IS NULL OR is_gone");
                     });
             });
 
@@ -677,6 +815,17 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("webhook_inbox", "branches");
             });
 
+        modelBuilder.Entity("Frappe.Branches.Domain.Attention.BranchAttention", b =>
+            {
+                b.HasOne("Frappe.Branches.Domain.Branches.Branch", null)
+                    .WithOne()
+                    .HasForeignKey("Frappe.Branches.Domain.Attention.BranchAttention", "TenantId", "Id")
+                    .HasPrincipalKey("Frappe.Branches.Domain.Branches.Branch", "TenantId", "Id")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_branch_attention_branches_tenant_id_id");
+            });
+
         modelBuilder.Entity("Frappe.Branches.Domain.Branches.Branch", b =>
             {
                 b.HasOne("Frappe.Branches.Domain.Options.ClosingReason", null)
@@ -691,6 +840,62 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_branches_branch_types_type");
+            });
+
+        modelBuilder.Entity("Frappe.Branches.Domain.Holidays.HolidayQuestion", b =>
+            {
+                b.OwnsMany("Frappe.Branches.Domain.Holidays.HolidayReply", "Replies", b1 =>
+                    {
+                        b1.Property<Guid>("question_id")
+                            .HasColumnType("uuid")
+                            .HasColumnName("question_id");
+
+                        b1.Property<Guid>("BranchId")
+                            .HasColumnType("uuid")
+                            .HasColumnName("branch_id");
+
+                        b1.Property<string>("Answer")
+                            .HasMaxLength(20)
+                            .HasColumnType("character varying(20)")
+                            .HasColumnName("answer");
+
+                        b1.Property<DateOnly?>("AskedOn")
+                            .HasColumnType("date")
+                            .HasColumnName("asked_on");
+
+                        b1.Property<Guid>("TenantId")
+                            .HasColumnType("uuid")
+                            .HasColumnName("tenant_id");
+
+                        b1.HasKey("question_id", "BranchId")
+                            .HasName("pk_holiday_answers");
+
+                        b1.HasIndex("TenantId", "BranchId")
+                            .HasDatabaseName("ix_holiday_answers_tenant_id_branch_id");
+
+                        b1.HasIndex("TenantId", "question_id")
+                            .HasDatabaseName("ix_holiday_answers_tenant_id_question_id");
+
+                        b1.ToTable("holiday_answers", "branches", t =>
+                            {
+                                t.HasCheckConstraint("ck_holiday_answers_said", "answer IS NOT NULL OR asked_on IS NOT NULL");
+                            });
+
+                        b1.HasOne("Frappe.Branches.Domain.Branches.Branch", null)
+                            .WithMany()
+                            .HasForeignKey("TenantId", "BranchId")
+                            .HasPrincipalKey("TenantId", "Id")
+                            .OnDelete(DeleteBehavior.Cascade)
+                            .IsRequired()
+                            .HasConstraintName("fk_holiday_answers_branches_tenant_id_branch_id");
+
+                        b1.WithOwner()
+                            .HasForeignKey("TenantId", "question_id")
+                            .HasPrincipalKey("TenantId", "Id")
+                            .HasConstraintName("fk_holiday_answers_holiday_questions_tenant_id_question_id");
+                    });
+
+                b.Navigation("Replies");
             });
 
         modelBuilder.Entity("Frappe.Branches.Domain.Schedules.Schedule", b =>
@@ -873,6 +1078,20 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
                         b1.Property<DateOnly>("Day")
                             .HasColumnType("date")
                             .HasColumnName("day");
+
+                        b1.Property<string>("Calendar")
+                            .HasMaxLength(40)
+                            .HasColumnType("character varying(40)")
+                            .HasColumnName("calendar");
+
+                        b1.Property<string>("HolidayKey")
+                            .HasMaxLength(80)
+                            .HasColumnType("character varying(80)")
+                            .HasColumnName("holiday_key");
+
+                        b1.Property<bool>("NeedsReview")
+                            .HasColumnType("boolean")
+                            .HasColumnName("needs_review");
 
                         b1.Property<string>("Plan")
                             .IsRequired()

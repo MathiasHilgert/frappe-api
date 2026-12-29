@@ -31,6 +31,8 @@ public sealed class ZedlandHolidayTests(ZedlandApp app)
             .That(HolidayJobTests.Holiday(first, "pi-day").GetProperty("date").GetString())
             .IsEqualTo("2029-03-14");
         await Assert.That(HolidayJobTests.Holiday(first, "pi-day").GetProperty("isDayOff").GetBoolean()).IsTrue();
+        await Assert.That(HolidayJobTests.Holiday(first, "pi-day").GetProperty("isCommercial").GetBoolean()).IsFalse();
+        await Assert.That(HolidayJobTests.Holiday(first, "sale").GetProperty("isCommercial").GetBoolean()).IsTrue();
         await Assert
             .That(HolidayJobTests.Holiday(first, "sale").GetProperty("date").GetString())
             .IsEqualTo("2029-11-30");

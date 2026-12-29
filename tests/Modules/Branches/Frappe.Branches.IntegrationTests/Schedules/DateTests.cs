@@ -29,7 +29,7 @@ public sealed class DateTests(BranchesApp app)
         await Assert
             .That(read.GetProperty("schedule").GetProperty("specialDates")[0].GetRawText())
             .IsEqualTo(
-                $$"""{"date":"{{Text(day)}}","hours":{"kind":"closed","shifts":[]},"services":{"eatIn":null,"pickup":null,"delivery":null},"reason":"vacation"}"""
+                $$"""{"date":"{{Text(day)}}","hours":{"kind":"closed","shifts":[]},"services":{"eatIn":null,"pickup":null,"delivery":null},"reason":"vacation","holiday":null,"needsReview":false}"""
             );
         await Assert.That((opening.Text("decidedBy"), opening.Text("reason"))).IsEqualTo(("date", "vacation"));
         await Assert.That(cleared.StatusCode).IsEqualTo(HttpStatusCode.NoContent);

@@ -1,4 +1,5 @@
 using Frappe.Branches.Application.Branches;
+using Frappe.Branches.Application.Holidays;
 using Frappe.Branches.Domain.Openings;
 using Frappe.Branches.Domain.Timetables;
 
@@ -11,17 +12,27 @@ namespace Frappe.Branches.Application.Schedules;
 /// <param name="StopId">
 /// The stop where a food truck is, or where it opens next: one of <c>schedule.stops</c>. None for the rest, and with none ahead.
 /// </param>
+/// <param name="Moments">Breakfast, lunch and the rest on that day of work, cut to its hours. They open nothing.</param>
+/// <param name="Holiday">A holiday of that day of work that nobody said anything of: its hours are not confirmed.</param>
 internal sealed record ShownOpening(
     DateOnly BusinessDay,
     ShownOpenness Branch,
     ShownServicesOpenness Services,
-    Guid? StopId
+    Guid? StopId,
+    IReadOnlyList<ShownMomentOfADay> Moments,
+    ShownPendingHoliday? Holiday
 )
 {
     /// <summary>It is never kept: it follows from what is loaded and from the instant.</summary>
-    public static ShownOpening At(StoredBranch stored, bool isBusinessActive, DateTimeOffset instant)
+    public static ShownOpening At(
+        StoredBranch stored,
+        bool isBusinessActive,
+        DateTimeOffset instant,
+        IReadOnlyList<ShownPendingHoliday> pending
+    )
     {
         ArgumentNullException.ThrowIfNull(stored);
+        ArgumentNullException.ThrowIfNull(pending);
         var timetable = stored.Schedule.AsTimetable(stored.HasStops);
         var status = Opening.At(
             isBusinessActive,
@@ -34,8 +45,19 @@ internal sealed record ShownOpening(
             status.BusinessDay,
             Show(status.Branch),
             ShownServicesOpenness.Of(one => Show(status.Services[one])),
-            WhereItIs()?.Id.Value
+            WhereItIs()?.Id.Value,
+            MomentsOfTheDay(),
+            pending.FirstOrDefault(holiday => holiday.Date == status.BusinessDay)
         );
+
+        IReadOnlyList<ShownMomentOfADay> MomentsOfTheDay() =>
+            [
+                .. timetable
+                    .MomentsOf(status.BusinessDay)
+                    .Select(one => new ShownMomentOfADay(one.Code.Value, There(one.From), There(one.To))),
+            ];
+
+        DateTimeOffset There(DateTimeOffset at) => timetable.ThereAt(at);
 
         // One way of serving may go on at a stop where the rest is over.
         Stop? WhereItIs()

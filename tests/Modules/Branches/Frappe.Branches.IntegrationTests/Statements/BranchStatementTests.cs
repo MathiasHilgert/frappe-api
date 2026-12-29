@@ -1,6 +1,7 @@
 using System.Net;
 using Frappe.Branches.Application.Branches.SettleBranches;
 using Frappe.Branches.Application.Descriptions.KeepTranslations;
+using Frappe.Branches.Application.Holidays.AskHolidays;
 using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Domain;
 using Frappe.Platform.Primitives;
@@ -13,6 +14,8 @@ namespace Frappe.Branches.IntegrationTests.Statements;
 [NotInParallel(nameof(BranchStatementTests))]
 public sealed class BranchStatementTests(CrowdedApp app)
 {
+    private static readonly DateOnly LabourDay = new(TimeProvider.System.GetUtcNow().Year + 1, 5, 1);
+
     [Test]
     public async Task Creating_AsksNoMoreThanItSays()
     {
@@ -118,8 +121,9 @@ public sealed class BranchStatementTests(CrowdedApp app)
         await client.JsonAsync("branches");
         var many = recorder.Statements.ToList();
 
-        // The branches with their schedules, the five lists of these, and the names of their cities to Geo.
-        await Assert.That(one).Count().IsEqualTo(7);
+        // The branches with their schedules, the five lists of these, and the names of their cities to Geo. One alone says the
+        // holidays that wait for it too.
+        await Assert.That(one).Count().IsEqualTo(8);
         await Assert.That(many).Count().IsEqualTo(7);
         await AssertIsIndexedAsync(business, [.. one, .. many]);
     }
@@ -190,7 +194,7 @@ public sealed class BranchStatementTests(CrowdedApp app)
         // The schedule is held, and read once it is, with one more for each of its lists: rules, dates, periods, stops and
         // what was changed at the moment. Then its branch, and the save. An opening is the branch with its schedule, and those five lists.
         await Assert.That(set.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
-        await Assert.That((setting.Count, asking.Count)).IsEqualTo((9, 6));
+        await Assert.That((setting.Count, asking.Count)).IsEqualTo((9, 7));
         await AssertIsIndexedAsync(
             business,
             [.. setting.Where(one => one.Text.StartsWith("SELECT", StringComparison.Ordinal)), .. asking]
@@ -244,7 +248,7 @@ public sealed class BranchStatementTests(CrowdedApp app)
         await Assert.That(OfBranches(recorder)).Count().IsEqualTo(9);
     }
 
-    /// <summary>The ones that end, held; all of them with their schedules at once; and one save.</summary>
+    /// <summary>The ones that end, held; all of them with their schedules at once; the ones that may need something; and one save.</summary>
     [Test]
     [Arguments(1)]
     [Arguments(5)]
@@ -266,9 +270,52 @@ public sealed class BranchStatementTests(CrowdedApp app)
             .SendAsync<SettleBranches, Result>(new(TimeProvider.System.GetUtcNow()));
 
         await Assert.That(settled.Value!.IsSuccess).IsTrue();
-        await Assert.That(OfBranches(recorder).Count(IsRead)).IsEqualTo(7);
+        await Assert.That(OfBranches(recorder).Count(IsRead)).IsEqualTo(8);
+        await AssertIsIndexedAsync(business, OfBranches(recorder).Where(IsRead));
+    }
 
-        static bool IsRead(Statement one) => one.Text.StartsWith("SELECT", StringComparison.Ordinal);
+    /// <summary>
+    /// The branches with their schedules and their five lists, what was answered, and three of Geo. The job asks the same,
+    /// besides holding the row of the business.
+    /// </summary>
+    [Test]
+    [Arguments(1)]
+    [Arguments(3)]
+    public async Task Holidays_AskTheSame_ForOneCityOrForMany(int cities)
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        await WorkInAsync(client, cities);
+        using var recorder = new StatementRecorder();
+
+        await client.JsonAsync("branch-holidays");
+        var listing = recorder.Statements.ToList();
+        recorder.Clear();
+        await AskAsync(business);
+        var asking = recorder.Statements.Where(one => IsOf(one, "branches.") || IsOf(one, "geo.")).ToList();
+
+        await Assert.That(listing).Count().IsEqualTo(10);
+        await Assert.That(asking.Count(IsRead)).IsEqualTo(10);
+        await AssertIsIndexedAsync(business, OfBranches(listing).Concat(OfBranches(asking)).Where(IsRead));
+    }
+
+    /// <summary>One more than with nothing that waits: what it is called.</summary>
+    [Test]
+    public async Task HolidayThatWaits_CostsOneMore()
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        var id = (await client.WorkingAsync()).Id();
+        await AskAsync(business);
+        using var recorder = new StatementRecorder();
+
+        var read = await client.JsonAsync($"branches/{id}");
+        var reading = recorder.Statements.Count;
+        recorder.Clear();
+        await client.JsonAsync($"branches/{id}/opening?at={LabourDay:yyyy-MM-dd}T10:00");
+
+        await Assert.That(read.GetProperty("pendingHolidays").GetArrayLength()).IsGreaterThan(0);
+        await Assert.That((reading, recorder.Statements.Count)).IsEqualTo((9, 8));
     }
 
     [Test]
@@ -284,8 +331,32 @@ public sealed class BranchStatementTests(CrowdedApp app)
         await Assert.That(recorder.Statements).IsEmpty();
     }
 
-    private static List<Statement> OfBranches(StatementRecorder recorder) =>
-        [.. recorder.Statements.Where(one => one.Text.Contains("branches.", StringComparison.Ordinal))];
+    private static List<Statement> OfBranches(StatementRecorder recorder) => OfBranches(recorder.Statements);
+
+    private static List<Statement> OfBranches(IEnumerable<Statement> statements) =>
+        [.. statements.Where(one => IsOf(one, "branches."))];
+
+    private static bool IsOf(Statement one, string schema) => one.Text.Contains(schema, StringComparison.Ordinal);
+
+    private static bool IsRead(Statement one) =>
+        one.Text.StartsWith("SELECT", StringComparison.Ordinal)
+        || one.Text.StartsWith("WITH", StringComparison.Ordinal);
+
+    /// <summary>A branch in service in each of some cities.</summary>
+    private static async Task WorkInAsync(HttpClient client, int cities)
+    {
+        string[] places = [BranchSteps.BuenosAires, "AR-66028050", "AR-14014010"];
+        foreach (var place in places[..cities])
+            await client.WorkingAsync($"En {place}", place);
+    }
+
+    /// <summary>The job, fifteen days before the first of May.</summary>
+    private async Task AskAsync(TenantId business)
+    {
+        var asked = await app.SystemFor(business)
+            .SendAsync<AskHolidays, Result>(new(new DateTimeOffset(LabourDay.AddDays(-15), new(15, 0), TimeSpan.Zero)));
+        await Assert.That(asked.Value!.IsSuccess).IsTrue();
+    }
 
     /// <summary>
     /// PostgreSQL reads a table with nothing in it whole, whatever its indexes are. So there is another branch with many dates and

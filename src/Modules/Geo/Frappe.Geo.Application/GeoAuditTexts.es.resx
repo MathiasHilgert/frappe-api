@@ -54,4 +54,10 @@
   <data name="action.list_locality_names" xml:space="preserve">
     <value>Leer los nombres de unas localidades</value>
   </data>
+  <data name="action.list_holidays_of_localities" xml:space="preserve">
+    <value>Leer los feriados de unas localidades</value>
+  </data>
+  <data name="action.list_holidays_of_calendars" xml:space="preserve">
+    <value>Leer lo que listan unos calendarios de feriados</value>
+  </data>
 </root>

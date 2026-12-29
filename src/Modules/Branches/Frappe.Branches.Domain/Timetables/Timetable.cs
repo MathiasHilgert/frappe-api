@@ -98,6 +98,29 @@ internal sealed record Timetable(
         return (OpeningLayer.Week, UsualOf(day)?.WeekOf(service)[day.DayOfWeek] ?? DayHours.Closed);
     }
 
+    /// <summary>
+    /// The moments of a day of work, cut to what is open on it: a holiday with shorter hours needs nobody to load them again. One
+    /// that a closing splits is told in its parts.
+    /// </summary>
+    public IReadOnlyList<MomentOfADay> MomentsOf(DateOnly day)
+    {
+        if (OpensOnlyAtStops || UsualOf(day) is not { Moments: { Count: > 0 } moments })
+            return [];
+
+        var zone = ZoneOf(day);
+        var open = HoursOf(day, service: null).Hours.OpenIn(LimitsOf(day)).ToList();
+        return
+        [
+            .. from moment in moments
+            where moment.Days.Contains(day.DayOfWeek)
+            from opening in open
+            let start = Math.Max(opening.Start, moment.Shift.StartMinute)
+            let end = Math.Min(opening.End, moment.Shift.EndMinute)
+            where start < end
+            select new MomentOfADay(moment.Code, zone.InstantOf(day, start), zone.InstantOf(day, end)),
+        ];
+    }
+
     /// <summary>Why a day of work is closed, when whoever closed that date or that period said it.</summary>
     public ClosingReasonCode? ReasonOf(DateOnly day) =>
         Dates.TryGetValue(day, out var date)
@@ -116,9 +139,12 @@ internal sealed record Timetable(
     public Result Accepts(Hours hours)
     {
         ArgumentNullException.ThrowIfNull(hours);
-        return OpensOnlyAtStops
-            ? TimetableErrors.OnlyStops
-            : Fits(hours.CutBy(DayLimits.Of(LastRule), EveryDay), DayLimits.Of(LastRule));
+        if (OpensOnlyAtStops)
+            return TimetableErrors.OnlyStops;
+
+        var limits = DayLimits.Of(LastRule);
+        var fits = Fits(hours.CutBy(limits, EveryDay), limits);
+        return fits.IsFailure ? fits : Holds(hours, limits);
     }
 
     /// <summary>
@@ -156,8 +182,27 @@ internal sealed record Timetable(
     public bool IsOver(Stop stop, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(stop);
+        return stop.IsOn(DayOf(now)) && HasLeft(stop, now);
+    }
+
+    /// <summary>Whether the hours of a stop ended on the day of work of an instant, also when it did not go.</summary>
+    public bool HasLeft(Stop stop, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(stop);
         var today = DayOf(now);
-        return stop.IsOn(today) && ZoneOf(today).InstantOf(today, stop.Shift.EndMinute) <= now;
+        return ZoneOf(today).InstantOf(today, stop.Shift.EndMinute) <= now;
+    }
+
+    /// <summary>What is left of a stop that is given up: the days that it was there. None when it was not there yet.</summary>
+    public Stop? PassedOf(Stop stop, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(stop);
+        var today = DayOf(now);
+        var next = IsOver(stop, now) ? today.AddDays(1) : today;
+        if (stop.LastDay < next)
+            return stop;
+
+        return stop.FirstDay < next ? stop.EndingBefore(next) : null;
     }
 
     /// <summary>
@@ -191,6 +236,9 @@ internal sealed record Timetable(
         if (OpensOnlyAtStops)
             return TimetableErrors.OnlyStops;
 
+        if (hours.Moments.Count > 0)
+            return TimetableErrors.MomentsOnlyInAWeek;
+
         return MissingFrom(period.Days, hours.WithTheirOwn) is { Count: > 0 } missing
             ? TimetableErrors.ServicesMissing(missing)
             : Fits(hours.CutBy(DayLimits.Of(LastRule), period.Days), DayLimits.Of(LastRule));
@@ -208,8 +256,8 @@ internal sealed record Timetable(
         [
             .. Hours is null || Next?.From <= rule.From
                 ? []
-                : Hours.CutBy(limits, new(rule.From, Next?.From.AddDays(-1))),
-            .. Next?.Hours.CutBy(limits, new(Later(Next.From), Last: null), $"from {Text(Next.From)} on") ?? [],
+                : CutOf(Hours, new(rule.From, Next?.From.AddDays(-1)), where: null),
+            .. Next is null ? [] : CutOf(Next.Hours, new(Later(Next.From), Last: null), $"from {Text(Next.From)} on"),
             .. Dates
                 .Where(date => date.Key >= rule.From)
                 .OrderBy(date => date.Key)
@@ -231,6 +279,18 @@ internal sealed record Timetable(
                 .Select(Loaded),
         ];
         return cut.Length == 0 ? Result.Success : TimetableErrors.DayEndCrosses(rule.EndsAt, cut);
+
+        IEnumerable<LoadedShift> CutOf(Hours hours, DaySpan days, string? where) =>
+            [
+                .. hours.CutBy(limits, days, where),
+                .. Outside(hours, limits)
+                    .Where(one => days.Has(one.Day))
+                    .Select(one => new LoadedShift(
+                        one.Moment.Shift,
+                        string.Join(' ', new[] { $"{one.Moment.Code.Value} of {one.Day}", where }.OfType<string>()),
+                        Service: null
+                    )),
+            ];
 
         DateOnly Later(DateOnly day) => day > rule.From ? day : rule.From;
 
@@ -256,6 +316,25 @@ internal sealed record Timetable(
 
     private static Result Fits(IEnumerable<LoadedShift> cut, DayLimits limits) =>
         cut.FirstOrDefault() is { } first ? TimetableErrors.PastDayEnd(first, limits) : Result.Success;
+
+    private static Result Holds(Hours hours, DayLimits limits)
+    {
+        foreach (var (moment, day) in Outside(hours, limits))
+            return TimetableErrors.MomentOutside(moment, day);
+
+        return Result.Success;
+    }
+
+    /// <summary>The moments that are not inside the hours of a day of theirs.</summary>
+    private static IEnumerable<(Moment Moment, DayOfWeek Day)> Outside(Hours hours, DayLimits limits) =>
+        from moment in hours.Moments
+        from day in moment.Days
+        where
+            !hours
+                .Week[day]
+                .OpenIn(limits)
+                .Any(open => open.Start <= moment.Shift.StartMinute && moment.Shift.EndMinute <= open.End)
+        select (moment, day);
 
     private DayLimits LimitsOf(DateOnly day) => new(RuleOf(day.AddDays(-1)).EndsAt, RuleOf(day).EndsAt);
 

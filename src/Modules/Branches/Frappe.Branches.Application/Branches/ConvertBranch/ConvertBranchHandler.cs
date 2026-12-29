@@ -1,4 +1,5 @@
 using Frappe.Branches.Application.Ports;
+using Frappe.Branches.Application.Schedules;
 using Frappe.Branches.Application.Stops;
 using Frappe.Branches.Domain.Branches;
 using Frappe.Branches.Domain.Options;
@@ -15,6 +16,7 @@ internal sealed class ConvertBranchHandler(
     IBranchOptions options,
     BranchPlaces places,
     StopPlaces stops,
+    DayMoments moments,
     TimeProvider time
 ) : ICommandHandler<ConvertBranch, Result>
 {
@@ -89,6 +91,9 @@ internal sealed class ConvertBranchHandler(
         var place = await places.PutAsync(branch, address.Point, locality, command.ConfirmsDistance, cancellationToken);
         if (place.IsFailure)
             return place.Error;
+
+        if (await moments.RefusalOfAsync(hours, schedule, cancellationToken) is { } refused)
+            return refused;
 
         var now = time.GetKeptNow();
         if (!command.Confirms && schedule.StopsAhead(now) is { Count: > 0 } lost)

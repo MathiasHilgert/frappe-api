@@ -51,6 +51,27 @@ internal sealed class DayHours : IEquatable<DayHours>
     public static DayHours OfStops(IEnumerable<Stop> stops) =>
         new(isAllDay: false, [.. stops.Select(stop => stop.Shift).OrderBy(shift => shift.StartMinute)]);
 
+    /// <summary>
+    /// When it is open in a day of work, in the minutes since the midnight it starts with. Two shifts that touch are one opening.
+    /// </summary>
+    public IEnumerable<(int Start, int End)> OpenIn(DayLimits limits)
+    {
+        ArgumentNullException.ThrowIfNull(limits);
+        if (IsAllDay)
+            return [limits.Minutes];
+
+        List<(int Start, int End)> open = [];
+        foreach (var shift in Shifts)
+        {
+            if (open.Count > 0 && open[^1].End == shift.StartMinute)
+                open[^1] = (open[^1].Start, shift.EndMinute);
+            else
+                open.Add((shift.StartMinute, shift.EndMinute));
+        }
+
+        return open;
+    }
+
     /// <summary>The shifts that a day of work with these limits would cut.</summary>
     public IEnumerable<Shift> CutBy(DayLimits limits) => Shifts.Where(shift => !shift.FitsIn(limits));
 

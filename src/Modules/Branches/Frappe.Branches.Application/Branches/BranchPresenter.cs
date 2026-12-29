@@ -1,4 +1,5 @@
 using Frappe.Branches.Application.Branches.GetBranch;
+using Frappe.Branches.Application.Holidays;
 using Frappe.Branches.Application.Schedules;
 using Frappe.Branches.Domain.Branches;
 using Frappe.Businesses.Contracts;
@@ -48,17 +49,19 @@ internal sealed class BranchPresenter(ICallerPermissions caller, ICurrentLocale 
     /// <param name="stored">The branch.</param>
     /// <param name="business">What its business says.</param>
     /// <param name="names">What its city is called, and the ones of its stops, by their codes.</param>
+    /// <param name="pending">The holidays that nobody said anything of.</param>
     /// <param name="versions">The ones it has, or is about to be saved with.</param>
     public BranchResponse Present(
         StoredBranch stored,
         BusinessFacts business,
         IReadOnlyDictionary<string, string> names,
+        IReadOnlyList<ShownPendingHoliday> pending,
         (long Branch, long Schedule) versions
     )
     {
         var branch = stored.Branch;
         var now = time.GetUtcNow();
-        var opening = ShownOpening.At(stored, business.IsActive, now);
+        var opening = ShownOpening.At(stored, business.IsActive, now, pending);
         var state = branch.Life.StateOn(opening.BusinessDay);
         return new(
             branch.Id.Value,
@@ -82,6 +85,7 @@ internal sealed class BranchPresenter(ICallerPermissions caller, ICurrentLocale 
             branch.ClosingReason?.Value,
             opening,
             ShownSchedule.Of(stored.Schedule, names, now, versions.Schedule),
+            pending,
             [.. BranchPermissions.All.Where(permission => MayUse(permission, state, business))],
             versions.Branch
         );

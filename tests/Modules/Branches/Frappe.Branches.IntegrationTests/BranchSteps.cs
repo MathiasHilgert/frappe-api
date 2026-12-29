@@ -1,7 +1,9 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Frappe.Businesses.Contracts.Events;
 using Frappe.Platform.Application.Abstractions.Tenancy;
+using Frappe.Platform.Messaging;
 using Frappe.Platform.Testing;
 
 namespace Frappe.Branches.IntegrationTests;
@@ -138,7 +140,11 @@ internal static class BranchSteps
     }
 
     /// <summary>Gives a branch all it lacks to be put in service, and reads it again. Its contact is the one of its business.</summary>
-    public static async Task<JsonElement> ReadyAsync(this HttpClient client, JsonElement branch)
+    public static async Task<JsonElement> ReadyAsync(
+        this HttpClient client,
+        JsonElement branch,
+        string locality = BuenosAires
+    )
     {
         using var hours = await client.PutAsync(branch, "hours", Palermo());
         hours.EnsureSuccessStatusCode();
@@ -148,7 +154,7 @@ internal static class BranchSteps
             "address",
             new
             {
-                locality = BuenosAires,
+                locality,
                 street = "Honduras",
                 number = "5500",
                 foundBy = "byHand",
@@ -201,9 +207,13 @@ internal static class BranchSteps
         );
 
     /// <summary>A branch in service, with the hours of the design.</summary>
-    public static async Task<JsonElement> WorkingAsync(this HttpClient client, string name = "Palermo")
+    public static async Task<JsonElement> WorkingAsync(
+        this HttpClient client,
+        string name = "Palermo",
+        string locality = BuenosAires
+    )
     {
-        var ready = await client.ReadyAsync(await client.NewAsync(name));
+        var ready = await client.ReadyAsync(await client.NewAsync(name), locality);
         using var launched = await client.ActAsync(HttpMethod.Post, ready, "launch");
         launched.EnsureSuccessStatusCode();
         return await client.JsonAsync($"branches/{ready.Id()}");
@@ -231,6 +241,22 @@ internal static class BranchSteps
         return await client.SendAsync(request);
     }
 
+    /// <summary>Businesses says that an owner changed what the business says of itself.</summary>
+    public static Task PublishProfileChangedAsync(this BranchesApp app, TenantId business)
+    {
+        var now = TimeProvider.System.GetUtcNow();
+        MessageEnvelope envelope = new()
+        {
+            Id = Guid.CreateVersion7().ToString("D"),
+            Source = "frappe.businesses",
+            Type = "frappe.businesses.business.profile_changed.v1",
+            Time = now,
+            TenantId = business,
+            CorrelationId = Guid.CreateVersion7().ToString("N"),
+        };
+        return app.Broker.PublishAsync(new ProfileChangedV1(business.Value, now), envelope);
+    }
+
     /// <summary>What a later act does: here it is brought there by hand.</summary>
     public static Task LaunchAsync(this BranchesApp app, Guid branch) =>
         app.ExecuteAsOwnerAsync(
@@ -254,6 +280,10 @@ internal static class BranchSteps
     /// <summary>The values of a list, in a line.</summary>
     public static string Line(this JsonElement element, string property) =>
         string.Join(' ', element.GetProperty(property).EnumerateArray().Select(value => value.GetString()));
+
+    /// <summary>The values of a property of each thing of a list, in a line.</summary>
+    public static string Line(this JsonElement element, string property, string ofEach) =>
+        string.Join(' ', element.GetProperty(property).EnumerateArray().Select(value => value.Text(ofEach)));
 
     public static async Task<JsonElement> JsonAsync(this HttpResponseMessage response) =>
         await response.Content.ReadFromJsonAsync<JsonElement>();

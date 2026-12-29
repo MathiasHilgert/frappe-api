@@ -139,6 +139,7 @@ internal sealed class ListHolidaysQueryService(GeoDbContext context, ICurrentLoc
                 holiday.Category,
                 category.Name,
                 category.IsDayOff,
+                category.IsCommercial,
                 holiday.Community,
                 holiday.CommunityName,
                 holiday.IsProvisional

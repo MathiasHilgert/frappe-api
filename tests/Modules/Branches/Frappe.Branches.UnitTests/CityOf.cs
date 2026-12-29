@@ -51,4 +51,18 @@ internal sealed class CityOf(string timeZone) : IGeoFacade
         DateOnly last,
         CancellationToken cancellationToken
     ) => throw new NotSupportedException();
+
+    public ValueTask<Result<GeoHolidaysOfLocalities>> ListHolidaysOfLocalitiesAsync(
+        IReadOnlyList<string> localityCodes,
+        DateOnly first,
+        DateOnly last,
+        CancellationToken cancellationToken
+    ) => throw new NotSupportedException();
+
+    public ValueTask<Result<IReadOnlyList<GeoKeptHoliday>>> ListHolidaysOfCalendarsAsync(
+        IReadOnlyList<string> places,
+        DateOnly first,
+        DateOnly last,
+        CancellationToken cancellationToken
+    ) => throw new NotSupportedException();
 }

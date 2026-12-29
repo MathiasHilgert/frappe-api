@@ -52,7 +52,8 @@ Tab-separated, with a header: `code`, `name`, `division`, `government`, `timeZon
 
 The job `geo.refresh_holidays` builds the calendar of this year and the next two from this file, every hour.
 
-- `categories` are the kinds of day the country has, with `dayOff` for the ones nobody works. A category that leaves
+- `categories` are the kinds of day the country has, with `dayOff` for the ones nobody works and
+  `commercial` for the ones people buy, which are false when they are left out. A category that leaves
   the file is retired.
 - `officialTypes` maps each type of the official file to a category. The country's official file is configured under
   `Geo:Holidays:Official:Paths:<code>`; a country with none has its holidays from its rules only.

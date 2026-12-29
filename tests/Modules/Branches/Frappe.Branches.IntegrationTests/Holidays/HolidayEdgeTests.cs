@@ -1,0 +1,239 @@
+using System.Net;
+using System.Text.Json;
+using Frappe.Branches.Application.Holidays.AskHolidays;
+using Frappe.Platform.Application.Abstractions.Tenancy;
+using Frappe.Platform.Primitives;
+using Frappe.Platform.Testing;
+using Npgsql;
+
+namespace Frappe.Branches.IntegrationTests.Holidays;
+
+/// <summary>
+/// Holidays that somebody answers while a branch moves, far ahead or in a place with only one, and what the audit says of them. It has calendars of its own, since a test takes a holiday away.
+/// </summary>
+[ClassDataSource<HolidaysApp>(Shared = SharedType.PerClass)]
+[NotInParallel(nameof(HolidayEdgeTests))]
+public sealed class HolidayEdgeTests(HolidaysApp app)
+{
+    private const string Salta = "AR-66028050";
+    private const string Mendoza = "AR-50007010";
+
+    private static readonly int Year = TimeProvider.System.GetUtcNow().Year + 1;
+    private static readonly DateOnly LabourDay = new(Year, 5, 1);
+
+    /// <summary>The one that moved may be told to try again; the other one has nothing to do with it.</summary>
+    [Test]
+    public async Task BranchThatMovesMeanwhile_DoesNotStopTheOthers()
+    {
+        using var client = app.Owner(await app.NewTenantAsync());
+        var (stays, moves) = (await client.WorkingAsync("Queda"), await client.WorkingAsync("Se muda"));
+
+        await using var connection = new NpgsqlConnection(app.OwnerConnectionString);
+        await connection.OpenAsync();
+        await using var transaction = await connection.BeginTransactionAsync();
+        await using var hold = new NpgsqlCommand(
+            "SELECT 1 FROM branches.schedules WHERE id = $1 FOR UPDATE",
+            connection,
+            transaction
+        );
+        hold.Parameters.Add(new() { Value = moves.Id() });
+        await hold.ExecuteNonQueryAsync();
+        var moving = MoveAsync();
+        using var answered = await AnswerAsync(client, "AR", "labour-day", LabourDay, "closed", stays, moves);
+        await moving;
+
+        await Assert.That(answered.StatusCode).IsEqualTo(HttpStatusCode.OK).Because(await answered.ProblemAsync());
+        var ofTheOther = (await answered.JsonAsync())
+            .GetProperty("results")
+            .EnumerateArray()
+            .Single(one => one.GetProperty("branchId").GetGuid() == stays.Id());
+        await Assert.That(ofTheOther.Text("outcome")).IsEqualTo("loaded");
+
+        // The answer read where the branches are, and waits for the schedule that whoever moves one of them holds.
+        async Task MoveAsync()
+        {
+            await FrappeApp.WaitUntilAsync(
+                async () =>
+                    await app.ScalarAsOwnerAsync<long>(
+                        """
+                        SELECT count(*) FROM pg_stat_activity
+                        WHERE wait_event_type = 'Lock' AND query LIKE '%branches.schedules%FOR UPDATE%'
+                        """
+                    ) > 0,
+                "the answer that waits"
+            );
+            await using var move = new NpgsqlCommand(
+                "UPDATE branches.branches SET locality_code = $1 WHERE id = $2",
+                connection,
+                transaction
+            );
+            move.Parameters.Add(new() { Value = Salta });
+            move.Parameters.Add(new() { Value = moves.Id() });
+            await move.ExecuteNonQueryAsync();
+            await transaction.CommitAsync();
+        }
+    }
+
+    /// <summary>The job reads a year. That day is beyond it, and the first of January of the same year is not.</summary>
+    [Test]
+    public async Task HolidayBeyondTheYearThatIsRead_DidNotMove()
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        var branch = await client.WorkingAsync();
+        using var answered = await AnswerAsync(client, "AR", "labour-day", LabourDay, "closed", branch);
+        answered.EnsureSuccessStatusCode();
+
+        await AskAsync(business, LabourDay.AddYears(-1).AddDays(-10));
+
+        await Assert.That(await IsMarkedAsync(client, branch)).IsFalse();
+        await Assert.That(await IsGoneAsync(business, LabourDay)).IsFalse();
+    }
+
+    /// <summary>Mendoza keeps one holiday of its own. Its calendar is still there without it, so it is known that it is no more.</summary>
+    [Test]
+    public async Task OnlyHolidayOfACalendar_ThatGoesAway_IsMarked()
+    {
+        var saintJames = new DateOnly(Year, 7, 25);
+        var business = await app.NewTenantAsync();
+        using var client = app.ProvenOwner(business);
+        var branch = await WorkingAtAsync(client, "Mendoza", Mendoza);
+        using var answered = await AnswerAsync(client, "AR-50", "saint-james-mendoza", saintJames, "closed", branch);
+        await Assert.That((await answered.JsonAsync()).Line("results", "outcome")).IsEqualTo("loaded");
+        await app.ExecuteAsOwnerAsync(
+            $"DELETE FROM geo.holidays WHERE key = 'saint-james-mendoza' AND date = '{saintJames:yyyy-MM-dd}'"
+        );
+        var listed = await client.JsonAsync("branch-holidays");
+        await Assert.That(listed.GetProperty("missingCalendars").GetRawText()).DoesNotContain($"\"AR-50/{Year}\"");
+
+        await AskAsync(business, saintJames.AddDays(-30));
+
+        await Assert.That(await IsGoneAsync(business, saintJames)).IsTrue();
+        await Assert.That(await IsMarkedAsync(client, branch)).IsTrue();
+    }
+
+    /// <summary>A food truck has no hours of its own on a holiday. It is told so, and it still has to answer.</summary>
+    [Test]
+    public async Task AnswerThatIsNotLoaded_IsNoAnswer()
+    {
+        using var client = app.Owner(await app.NewTenantAsync());
+        var truck = await client.NewAsync("Camión", "food_truck");
+        var branch = await client.WorkingAsync();
+
+        using var answered = await client.LoadAsync(
+            "branch-holiday-answers",
+            new
+            {
+                calendar = "AR",
+                key = "labour-day",
+                date = LabourDay,
+                branchIds = new[] { truck.Id(), branch.Id() },
+                answer = "otherHours",
+                hours = BranchSteps.Day("12:00-17:00"),
+                services = new { delivery = new { kind = "closed" } },
+            }
+        );
+        using var closed = await AnswerAsync(client, "AR", "labour-day", LabourDay, "closed", branch);
+        var given = await app.ScalarAsOwnerAsync<long>(
+            $"SELECT count(*) FROM branches.holiday_answers WHERE branch_id IN ('{truck.Id()}', '{branch.Id()}')"
+        );
+
+        await Assert.That((await answered.JsonAsync()).Line("results", "outcome")).IsEqualTo("refused loaded");
+        await Assert.That(closed.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(given).IsEqualTo(1);
+    }
+
+    /// <summary>A year later, whoever reads that somebody answered has to know what for.</summary>
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task AuditOfAnAnswer_SaysWhichHolidayItWas(bool isAskedBefore)
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        var branch = await client.WorkingAsync();
+        if (isAskedBefore)
+            await AskAsync(business, LabourDay.AddDays(-10));
+
+        using var answered = await AnswerAsync(client, "AR", "labour-day", LabourDay, "asUsual", branch);
+        answered.EnsureSuccessStatusCode();
+
+        var told = await app.ScalarAsOwnerAsync<string>(
+            $"""
+            SELECT concat_ws(' ', target.change, target.name, target.fields::text)
+            FROM platform.audit_targets AS target
+            WHERE target.tenant_id = '{business}' AND target.type = 'branches.holiday_question'
+            ORDER BY target.occurred_at DESC LIMIT 1
+            """
+        );
+        await Assert.That(told).Contains("labour-day");
+
+        // With nobody asked before, this is all there is of the question.
+        if (!isAskedBefore)
+            await Assert.That(told).Contains("\"AR\"").And.Contains($"{Year}");
+    }
+
+    private static async Task<JsonElement> WorkingAtAsync(HttpClient client, string name, string locality)
+    {
+        var branch = await client.WorkingAsync(name);
+        if (locality is BranchSteps.BuenosAires)
+            return branch;
+
+        using var moved = await client.ActAsync(
+            HttpMethod.Post,
+            branch,
+            "relocation",
+            new
+            {
+                locality,
+                street = "San Martín",
+                number = "100",
+                foundBy = "byHand",
+            }
+        );
+        moved.EnsureSuccessStatusCode();
+        return await client.JsonAsync($"branches/{branch.Id()}");
+    }
+
+    private static async Task<bool> IsMarkedAsync(HttpClient client, JsonElement branch) =>
+        (await client.JsonAsync($"branches/{branch.Id()}"))
+            .GetProperty("schedule")
+            .GetProperty("specialDates")
+            .EnumerateArray()
+            .Single()
+            .GetProperty("needsReview")
+            .GetBoolean();
+
+    private static Task<HttpResponseMessage> AnswerAsync(
+        HttpClient client,
+        string calendar,
+        string key,
+        DateOnly date,
+        string answer,
+        params JsonElement[] branches
+    ) =>
+        client.LoadAsync(
+            "branch-holiday-answers",
+            new
+            {
+                calendar,
+                key,
+                date,
+                branchIds = branches.Select(branch => branch.Id()),
+                answer,
+            }
+        );
+
+    private Task<bool> IsGoneAsync(TenantId business, DateOnly day) =>
+        app.ScalarAsOwnerAsync<bool>(
+            $"SELECT is_gone FROM branches.holiday_questions WHERE tenant_id = '{business}' AND day = '{day:yyyy-MM-dd}'"
+        );
+
+    /// <summary>The job of one business, on the noon of a day.</summary>
+    private async Task AskAsync(TenantId business, DateOnly day)
+    {
+        var asked = await app.SystemFor(business)
+            .SendAsync<AskHolidays, Result>(new(new DateTimeOffset(day, new(15, 0), TimeSpan.Zero)));
+        await Assert.That(asked.Value!.IsFailure ? asked.Value.Error.Code : null).IsNull();
+    }
+}

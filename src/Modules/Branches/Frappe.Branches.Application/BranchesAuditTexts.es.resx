@@ -315,4 +315,70 @@
   <data name="action.restore_stop" xml:space="preserve">
     <value>Recuperar un día cancelado de una parada</value>
   </data>
+  <data name="action.ask_holidays" xml:space="preserve">
+    <value>Preguntar qué hacen las sucursales en los próximos feriados</value>
+  </data>
+  <data name="action.answer_holiday" xml:space="preserve">
+    <value>Decir qué hacen algunas sucursales en un feriado</value>
+  </data>
+  <data name="action.list_branch_holidays" xml:space="preserve">
+    <value>Ver los próximos feriados de las sucursales</value>
+  </data>
+  <data name="field.schedule.dates.calendar" xml:space="preserve">
+    <value>Calendario del feriado</value>
+  </data>
+  <data name="field.schedule.dates.holiday_key" xml:space="preserve">
+    <value>Feriado del día</value>
+  </data>
+  <data name="field.schedule.dates.needs_review" xml:space="preserve">
+    <value>Hay que volver a mirar el día</value>
+  </data>
+  <data name="resource.holiday_question" xml:space="preserve">
+    <value>Feriado de las sucursales</value>
+  </data>
+  <data name="field.holiday_question.calendar" xml:space="preserve">
+    <value>Calendario</value>
+  </data>
+  <data name="field.holiday_question.key" xml:space="preserve">
+    <value>Feriado</value>
+  </data>
+  <data name="field.holiday_question.day" xml:space="preserve">
+    <value>Día</value>
+  </data>
+  <data name="field.holiday_question.replies.asked_on" xml:space="preserve">
+    <value>Preguntado el</value>
+  </data>
+  <data name="field.holiday_question.reminded_on" xml:space="preserve">
+    <value>Recordado el</value>
+  </data>
+  <data name="field.holiday_question.is_gone" xml:space="preserve">
+    <value>Ya no es ese día</value>
+  </data>
+  <data name="field.holiday_question.moved_to" xml:space="preserve">
+    <value>Se pasó al</value>
+  </data>
+  <data name="field.holiday_question.replies.branch_id" xml:space="preserve">
+    <value>Sucursal</value>
+  </data>
+  <data name="field.holiday_question.replies.answer" xml:space="preserve">
+    <value>Qué hace</value>
+  </data>
+  <data name="action.look_at_branches" xml:space="preserve">
+    <value>Mirar qué necesitan las sucursales</value>
+  </data>
+  <data name="resource.branch_attention" xml:space="preserve">
+    <value>Avisos de una sucursal</value>
+  </data>
+  <data name="field.branch_attention.no_contact_at" xml:space="preserve">
+    <value>Avisado que no tiene contacto</value>
+  </data>
+  <data name="field.branch_attention.no_stops_ahead_at" xml:space="preserve">
+    <value>Avisado que no tiene próximas paradas</value>
+  </data>
+  <data name="field.branch_attention.closed_without_end_at" xml:space="preserve">
+    <value>Avisado que está cerrada sin fecha de vuelta</value>
+  </data>
+  <data name="field.branch_attention.long_in_preparation_at" xml:space="preserve">
+    <value>Avisado que hace mucho está en preparación</value>
+  </data>
 </root>

@@ -37,6 +37,7 @@
     },
     "commercial": {
       "dayOff": false,
+      "commercial": true,
       "name": {
         "en": "Commercial date",
         "es": "Fecha comercial"

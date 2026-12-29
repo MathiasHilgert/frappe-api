@@ -26,21 +26,11 @@ internal sealed record ListHolidays(
     DateOnly To
 ) : IQuery<Result<HolidayList>>
 {
-    /// <summary>The longest span one question covers: a leap year.</summary>
-    public const int LongestSpan = 366;
-
-    public const string SpanInvalidCode = "geo.holidays.span_invalid";
-
     public const string PlaceInvalidCode = "geo.holidays.place_invalid";
 
     private static readonly Error PlaceInvalid = Error.Validation(
         PlaceInvalidCode,
         "Name a division or a locality, not both: a locality already says the divisions it is in."
-    );
-
-    private static readonly Error SpanInvalid = Error.Validation(
-        SpanInvalidCode,
-        $"to must be on or after from, and the two may span at most {LongestSpan} days."
     );
 
     public static Result<ListHolidays> Create(
@@ -54,9 +44,7 @@ internal sealed record ListHolidays(
         if (division is not null && locality is not null)
             return PlaceInvalid;
 
-        if (to < from || to.DayNumber - from.DayNumber >= LongestSpan)
-            return SpanInvalid;
-
-        return new ListHolidays(country, division, locality, from, to);
+        var span = HolidaySpan.Create(from, to);
+        return span.IsSuccess ? new ListHolidays(country, division, locality, from, to) : span.Error;
     }
 }

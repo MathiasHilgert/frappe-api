@@ -6,6 +6,10 @@ namespace Frappe.Branches.Domain.Timetables;
 /// </summary>
 internal sealed record DayLimits(TimeOnly StartsAt, TimeOnly EndsAt)
 {
+    /// <summary>From its start to its end, since the midnight it starts with.</summary>
+    public (int Start, int End) Minutes =>
+        ((int)StartsAt.ToTimeSpan().TotalMinutes, (int)EndsAt.ToTimeSpan().TotalMinutes + (24 * 60));
+
     /// <summary>The ones of any day under a rule.</summary>
     public static DayLimits Of(DayRule rule) => new(rule.EndsAt, rule.EndsAt);
 }

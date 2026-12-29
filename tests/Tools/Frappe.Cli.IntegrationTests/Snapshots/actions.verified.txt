@@ -11,6 +11,8 @@ audit.start_audit_again: change
 audit.start_erasure: change
 audit.verify_audit: change
 branches.add_stop: change
+branches.answer_holiday: change
+branches.ask_holidays: change
 branches.cancel_stop: change
 branches.clear_next_hours: change
 branches.clear_period: change
@@ -29,10 +31,12 @@ branches.get_opening: only when it is refused
 branches.hide_address: change
 branches.keep_translations: change
 branches.launch_branch: change
+branches.list_branch_holidays: only when it is refused
 branches.list_branch_options: only when it is refused
 branches.list_branches: only when it is refused
 branches.load_date: change
 branches.load_period: change
+branches.look_at_branches: change
 branches.open_branch_now: change
 branches.pause_branch: change
 branches.publish_address: change
@@ -102,6 +106,8 @@ geo.list_countries: only when it is refused
 geo.list_currencies: only when it is refused
 geo.list_divisions: only when it is refused
 geo.list_holidays: only when it is refused
+geo.list_holidays_of_calendars: only when it is refused
+geo.list_holidays_of_localities: only when it is refused
 geo.list_languages: only when it is refused
 geo.list_localities: only when it is refused
 geo.list_locality_names: only when it is refused

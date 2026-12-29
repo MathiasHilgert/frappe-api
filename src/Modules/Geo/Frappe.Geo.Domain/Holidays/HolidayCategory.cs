@@ -9,12 +9,13 @@ namespace Frappe.Geo.Domain.Holidays;
 /// </summary>
 internal sealed class HolidayCategory
 {
-    private HolidayCategory(CountryCode country, string code, LocalizedText name, bool isDayOff)
+    private HolidayCategory(CountryCode country, string code, LocalizedText name, bool isDayOff, bool isCommercial)
     {
         Country = country;
         Code = code;
         Name = name;
         IsDayOff = isDayOff;
+        IsCommercial = isCommercial;
     }
 
     public CountryCode Country { get; }
@@ -25,16 +26,25 @@ internal sealed class HolidayCategory
 
     public bool IsDayOff { get; private set; }
 
+    /// <summary>Whether it is a day that people buy, as Mother's Day: a business may want other hours, though nobody has it off.</summary>
+    public bool IsCommercial { get; private set; }
+
     /// <summary>No longer named by its country's file. It is never deleted: a holiday may still be of it.</summary>
     public bool IsRetired { get; private set; }
 
-    public static HolidayCategory List(CountryCode country, string code, LocalizedText name, bool isDayOff) =>
-        new(country, code, name, isDayOff);
+    public static HolidayCategory List(
+        CountryCode country,
+        string code,
+        LocalizedText name,
+        bool isDayOff,
+        bool isCommercial
+    ) => new(country, code, name, isDayOff, isCommercial);
 
-    public void Describe(LocalizedText name, bool isDayOff)
+    public void Describe(LocalizedText name, bool isDayOff, bool isCommercial)
     {
         Name = name;
         IsDayOff = isDayOff;
+        IsCommercial = isCommercial;
         IsRetired = false;
     }
 

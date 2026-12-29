@@ -57,7 +57,7 @@ internal sealed class ListBranchesHandler(
                 stored.Branch.Type.Value,
                 stored.Branch.Locality.Value
             );
-            var opening = ShownOpening.At(stored, business.Value.IsActive, now);
+            var opening = ShownOpening.At(stored, business.Value.IsActive, now, pending: []);
             return new(
                 id,
                 name,

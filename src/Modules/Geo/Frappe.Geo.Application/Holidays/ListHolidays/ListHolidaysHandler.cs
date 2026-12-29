@@ -52,6 +52,7 @@ internal sealed class ListHolidaysHandler(IListHolidaysQueryService holidays, IC
                 row.Name.For(locale),
                 new(row.Category, row.CategoryName.For(locale)),
                 row.IsDayOff,
+                row.IsCommercial,
                 row.Community is { } community ? new(community, row.CommunityName!.For(locale)) : null,
                 row.IsProvisional
             ));

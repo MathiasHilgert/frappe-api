@@ -8,6 +8,7 @@ frappe.audit.store.size (gauge, By)
 frappe.audit.trail.inspected
 frappe.audit.upkeep.behind (counter)
 frappe.branches.branch.address_set [found_by]
+frappe.branches.branch.attention_needed [what]
 frappe.branches.branch.closed
 frappe.branches.branch.converted [is_food_truck]
 frappe.branches.branch.created
@@ -15,6 +16,9 @@ frappe.branches.branch.launched
 frappe.branches.branch.moved [found_by]
 frappe.branches.branch.preparation (histogram, s)
 frappe.branches.branch.reopened
+frappe.branches.holiday.answered [answer]
+frappe.branches.holiday.asked
+frappe.branches.holiday.reminded
 frappe.branches.schedule.closed_without_end
 frappe.branches.schedule.paused [scope]
 frappe.businesses.business.closed

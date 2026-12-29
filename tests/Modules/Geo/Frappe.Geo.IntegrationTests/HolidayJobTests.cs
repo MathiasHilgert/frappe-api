@@ -58,7 +58,9 @@ public sealed class HolidayJobTests(GeoApp app)
         var guemes2026 = Holiday(year, "guemes");
         await Assert.That(guemes2026.GetProperty("date").GetString()).IsEqualTo("2026-06-15");
         await Assert.That(guemes2026.GetProperty("isDayOff").GetBoolean()).IsTrue();
+        await Assert.That(guemes2026.GetProperty("isCommercial").GetBoolean()).IsFalse();
         await Assert.That(Holiday(year, "mothers-day").GetProperty("isDayOff").GetBoolean()).IsFalse();
+        await Assert.That(Holiday(year, "mothers-day").GetProperty("isCommercial").GetBoolean()).IsTrue();
         await Assert
             .That(Holiday(year, "yom-kippur").GetProperty("community").GetProperty("code").GetString())
             .IsEqualTo("jewish");
@@ -66,6 +68,96 @@ public sealed class HolidayJobTests(GeoApp app)
         await Assert
             .That(await EventsAsync(Added, "2026") - await EventsAsync(Removed, "2026"))
             .IsEqualTo(year.GetProperty("holidays").GetArrayLength());
+    }
+
+    /// <summary>
+    /// Another module follows the holidays of all its places: what the country keeps is there once, and each place says which calendars
+    /// are its own. It costs three statements for one place or for many, and one when the calendars are known.
+    /// </summary>
+    [Test]
+    public async Task HolidaysOfManyPlaces_ComeAtOnce()
+    {
+        await RunAsync(new DateTimeOffset(2075, 1, 1, 3, 0, 0, TimeSpan.Zero));
+        var (first, last) = (new DateOnly(2075, 1, 1), new DateOnly(2075, 12, 31));
+        using var recorder = new StatementRecorder();
+
+        var one = await FacadeTests.AskAsync(app, (geo, token) =>
+            geo.ListHolidaysOfLocalitiesAsync(["ar-02000010"], first, last, token)
+        );
+        var ofOne = OfGeo(recorder);
+        var many = await FacadeTests.AskAsync(app, (geo, token) =>
+            geo.ListHolidaysOfLocalitiesAsync(
+                ["AR-02000010", "AR-14014010", "AR-66028050", "AR-66028050"],
+                first,
+                last,
+                token
+            )
+        );
+        var ofMany = OfGeo(recorder);
+        var known = await FacadeTests.AskAsync(app, (geo, token) =>
+            geo.ListHolidaysOfCalendarsAsync(["AR-66", "nowhere"], first, last, token)
+        );
+        var ofCalendars = OfGeo(recorder);
+
+        await Assert.That((ofOne, ofMany, ofCalendars)).IsEqualTo((3, 3, 1));
+        await Assert.That(many.Value.Holidays.Count(holiday => holiday.Key is "christmas")).IsEqualTo(1);
+        await Assert.That(many.Value.Holidays.Select(holiday => holiday.Date)).IsInOrder();
+        await Assert
+            .That(many.Value.Localities.Select(place => $"{place.Locality}: {string.Join(' ', place.Calendars)}"))
+            .IsEquivalentTo([
+                "AR-02000010: AR AR-02",
+                "AR-14014010: AR AR-14 AR-140077",
+                "AR-66028050: AR AR-66 AR-660063",
+            ]);
+        await Assert
+            .That(many.Value.Loaded)
+            .IsEquivalentTo([new GeoCalendar("AR", 2075), new GeoCalendar("AR-66", 2075)]);
+        await Assert.That(one.Value.Holidays.Any(holiday => holiday.Calendar is "AR-66")).IsFalse();
+        await Assert
+            .That(known.Value.Select(holiday => holiday.Calendar).Distinct(StringComparer.Ordinal).Single())
+            .IsEqualTo("AR-66");
+        var mothers = one.Value.Holidays.Single(holiday => holiday.Key is "mothers-day");
+        await Assert.That((mothers.IsDayOff, mothers.IsCommercial, mothers.Community)).IsEqualTo((false, true, null));
+
+        static int OfGeo(StatementRecorder recorder)
+        {
+            var asked = recorder.Statements.Count(one => one.Text.Contains("geo.", StringComparison.Ordinal));
+            recorder.Clear();
+            return asked;
+        }
+    }
+
+    [Test]
+    public async Task HolidaysOfPlaces_AreOfAYearAtMost_AndOfPlacesThatExist()
+    {
+        var (first, last) = (new DateOnly(2075, 1, 1), new DateOnly(2075, 12, 31));
+        string[] tooMany = [.. Enumerable.Range(0, IGeoFacade.MaxPlacesOfHolidays + 1).Select(n => $"AR-{n}")];
+
+        var nobody = await FacadeTests.AskAsync(app, (geo, token) =>
+            geo.ListHolidaysOfLocalitiesAsync(["AR-02000010", "AR-99999999"], first, last, token)
+        );
+        var none = await FacadeTests.AskAsync(app, (geo, token) =>
+            geo.ListHolidaysOfLocalitiesAsync([], first, last, token)
+        );
+        var many = await FacadeTests.AskAsync(app, (geo, token) =>
+            geo.ListHolidaysOfLocalitiesAsync(tooMany, first, last, token)
+        );
+        var manyCalendars = await FacadeTests.AskAsync(app, (geo, token) =>
+            geo.ListHolidaysOfCalendarsAsync(tooMany, first, last, token)
+        );
+        var longer = await FacadeTests.AskAsync(app, (geo, token) =>
+            geo.ListHolidaysOfLocalitiesAsync(["AR-02000010"], first, first.AddDays(366), token)
+        );
+        var backwards = await FacadeTests.AskAsync(app, (geo, token) =>
+            geo.ListHolidaysOfCalendarsAsync(["AR"], last, first, token)
+        );
+
+        await Assert.That(nobody.Error.Kind).IsEqualTo(ErrorKind.NotFound);
+        await Assert.That(none.Value.Holidays).IsEmpty();
+        await Assert.That(many.Error.Code).IsEqualTo("geo.holidays.too_many_places");
+        await Assert.That(manyCalendars.Error.Code).IsEqualTo("geo.holidays.too_many_places");
+        await Assert.That(longer.Error.Code).IsEqualTo("geo.holidays.span_invalid");
+        await Assert.That(backwards.Error.Code).IsEqualTo("geo.holidays.span_invalid");
     }
 
     [Test]
@@ -82,7 +174,15 @@ public sealed class HolidayJobTests(GeoApp app)
         );
         await Assert.That(christmas.Place).IsEqualTo(new GeoPlaceReference("AR", "Argentina", "country"));
         await Assert.That(christmas.Date).IsEqualTo(new DateOnly(2085, 12, 25));
-        await Assert.That(christmas.IsDayOff).IsTrue();
+        await Assert.That((christmas.IsDayOff, christmas.IsCommercial)).IsEqualTo((true, false));
+        await Assert
+            .That(
+                found
+                    .Value.Holidays.Where(holiday => holiday.IsCommercial)
+                    .Select(holiday => holiday.Category)
+                    .Distinct(StringComparer.Ordinal)
+            )
+            .IsEquivalentTo(["commercial"]);
         await Assert.That((christmas.Category, christmas.Community)).IsEqualTo(("holiday", (string?)null));
         await Assert.That(found.Value.Missing).IsEmpty();
 

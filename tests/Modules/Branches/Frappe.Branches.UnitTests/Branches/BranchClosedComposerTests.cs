@@ -134,6 +134,9 @@ public sealed class BranchClosedComposerTests
         public Task<TypedBranch?> FindBranchAsync(BranchId id, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
+        public Task<IReadOnlyList<StoredBranch>> ListWorkingAsync(CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public Task<IReadOnlyList<TypedBranch>> FindBranchesAsync(
             IReadOnlyCollection<BranchId> ids,
             CancellationToken cancellationToken

@@ -9,7 +9,13 @@ namespace Frappe.Branches.Presentation.Schedules;
 /// <param name="Week">The hours of the branch.</param>
 /// <param name="LastOrderMinutes">How many minutes before it closes it takes the last order.</param>
 /// <param name="Services">What each way of serving has of its own.</param>
-internal sealed record HoursRequest(WeekRequest Week, int LastOrderMinutes = 0, ServicesHoursRequest? Services = null)
+/// <param name="Moments">Breakfast, lunch and the rest, inside the hours of the branch. A period has none: they are cut to its hours.</param>
+internal sealed record HoursRequest(
+    WeekRequest Week,
+    int LastOrderMinutes = 0,
+    ServicesHoursRequest? Services = null,
+    IReadOnlyList<MomentRequest>? Moments = null
+)
 {
     public Result<Hours> Read()
     {
@@ -19,6 +25,16 @@ internal sealed record HoursRequest(WeekRequest Week, int LastOrderMinutes = 0, 
         var services = Services is null
             ? new Dictionary<Service, ServiceHours>()
             : v.Field("services", Services.Read());
-        return v.Build(() => new Hours(week, lastOrder, services));
+        // A list that is too long is one mistake, and is not looked into.
+        var moments =
+            Moments?.Count > Hours.MaxMoments
+                ? v.Field("moments", Result.Failure<IReadOnlyList<Moment>>(TimetableErrors.TooManyMoments))
+                : v.Values("moments", Moments ?? [], moment => moment?.Read() ?? TimetableErrors.MomentWithNoDays);
+        var read = v.Build(() => new Hours(week, lastOrder, services));
+        if (read.IsFailure)
+            return read;
+
+        var hours = v.Field("moments", Hours.With(read.Value, moments));
+        return v.Build(() => hours);
     }
 }

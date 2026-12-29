@@ -84,6 +84,7 @@ internal sealed class CreateBranchHandler(
             {
                 [place.Value.Locality.Code] = place.Value.Locality.Name,
             },
+            pending: [],
             (BranchPresenter.FirstVersion, BranchPresenter.FirstVersion)
         );
     }

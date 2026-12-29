@@ -77,6 +77,13 @@ internal static class PublishedSchedule
                         own.Value.Week is null ? null : Of(own.Value.Week),
                         own.Value.LastOrder?.Value
                     )),
+            ],
+            [
+                .. hours.Moments.Select(moment => new MomentData(
+                    moment.Code.Value,
+                    [.. moment.Days.Select(CodeOf)],
+                    new(moment.Shift.From, moment.Shift.To)
+                )),
             ]
         );
 

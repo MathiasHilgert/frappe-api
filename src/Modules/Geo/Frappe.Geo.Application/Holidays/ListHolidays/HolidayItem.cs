@@ -10,6 +10,7 @@ namespace Frappe.Geo.Application.Holidays.ListHolidays;
 /// <param name="Name">Its name.</param>
 /// <param name="Category">Its category.</param>
 /// <param name="IsDayOff">Whether the law gives the day off.</param>
+/// <param name="IsCommercial">Whether it is a day that people buy, as Mother's Day.</param>
 /// <param name="Community">The community it applies to, when it applies to one.</param>
 /// <param name="IsProvisional">
 /// Whether the official source of its category may still move it. A day no official source speaks of, such as a
@@ -23,6 +24,7 @@ internal sealed record HolidayItem(
     string Name,
     HolidayCategoryReference Category,
     bool IsDayOff,
+    bool IsCommercial,
     CommunityReference? Community,
     bool IsProvisional
 );
