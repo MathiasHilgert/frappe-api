@@ -365,7 +365,10 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     {
         ArgumentNullException.ThrowIfNull(change);
         var timetable = AsTimetable(hasStops);
-        if (change.Until <= now || change.Until > timetable.BoundsOf(timetable.DayOf(now)).End)
+        if (change.Until <= now)
+            return TimetableErrors.LiveEndPassed;
+
+        if (change.Until > timetable.BoundsOf(timetable.DayOf(now)).End)
             return TimetableErrors.LiveTooLate;
 
         if (hasStops && change.IsOpen)

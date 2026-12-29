@@ -99,17 +99,15 @@ public sealed class DatesAndPausesTests
     }
 
     [Test]
-    [Arguments("2027-02-10 12:00", false)]
-    [Arguments("2027-02-10 12:01", true)]
-    [Arguments("2027-02-11 05:00", true)]
-    [Arguments("2027-02-11 05:01", false)]
-    public async Task Change_EndsAfterNow_AndWithTheDayOfWorkAtTheLatest(string until, bool isTaken)
+    [Arguments("2027-02-10 12:00", TimetableErrors.LiveEndPassedCode)]
+    [Arguments("2027-02-10 12:01", null)]
+    [Arguments("2027-02-11 05:00", null)]
+    [Arguments("2027-02-11 05:01", TimetableErrors.LiveTooLateCode)]
+    public async Task Change_EndsAfterNow_AndWithTheDayOfWorkAtTheLatest(string until, string? refusal)
     {
         var result = Working().Change(Paused("2027-02-10 12:00", until), hasStops: false, Noon);
 
-        await Assert.That(result.IsSuccess).IsEqualTo(isTaken);
-        if (!isTaken)
-            await Assert.That(result.Error).IsEqualTo(TimetableErrors.LiveTooLate);
+        await Assert.That(result.IsSuccess ? null : result.Error.Code).IsEqualTo(refusal);
     }
 
     [Test]

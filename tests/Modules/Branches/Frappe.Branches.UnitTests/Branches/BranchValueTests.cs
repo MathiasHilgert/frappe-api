@@ -15,6 +15,13 @@ public sealed class BranchValueTests
         await Assert.That((name.Value, name.Folded)).IsEqualTo(("Villa Ángela", "villa angela"));
     }
 
+    /// <summary>Nobody sees how many spaces there are between two words.</summary>
+    [Test]
+    public async Task Names_ThatLookTheSame_AreTheSame() =>
+        await Assert
+            .That(BranchName.Create("Villa   Ángela").Value.Folded)
+            .IsEqualTo(BranchName.Create("Villa Ángela").Value.Folded);
+
     [Test]
     [Arguments(null, BranchName.BlankCode)]
     [Arguments("  ", BranchName.BlankCode)]

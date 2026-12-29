@@ -30,7 +30,7 @@ internal sealed class PauseBranchEndpoint : IEndpoint
 
                     var result = await handler.Handle(command.Value, cancellationToken);
                     return result.ToCreated(change =>
-                        $"/v1/businesses/{businessId}/branches/{branchId}/pauses/{change.Id}"
+                        $"/v1/businesses/{businessId}/branches/{branchId.Value}/pauses/{change.Id}"
                     );
                 }
             )

@@ -33,6 +33,8 @@ internal static class TimetableErrors
     public const string TooManyDatesCode = "branches.schedule.too_many_dates";
     public const string LiveEndInvalidCode = "branches.live.end_invalid";
     public const string LiveTooLateCode = "branches.live.too_late";
+    public const string LiveEndPassedCode = "branches.live.end_passed";
+    public const string InstantInvalidCode = "branches.live.instant_invalid";
     public const string LiveNotOfferedCode = "branches.live.not_offered";
     public const string LiveNotFoundCode = "branches.live.not_found";
     public const string NeedsAPlaceCode = "branches.stop.needs_a_place";
@@ -143,7 +145,14 @@ internal static class TimetableErrors
 
     public static readonly Error LiveTooLate = Error.BusinessRule(
         LiveTooLateCode,
-        "It ends after now, and with the day of work at the latest."
+        "It ends with the day of work at the latest."
+    );
+
+    public static readonly Error LiveEndPassed = Error.BusinessRule(LiveEndPassedCode, "It ends after now.");
+
+    public static readonly Error InstantInvalid = Error.Validation(
+        InstantInvalidCode,
+        "It is not an instant with its offset: write 2026-12-29T17:00:00-03:00."
     );
 
     public static readonly Error LiveNotOffered = Error.BusinessRule(
