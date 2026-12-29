@@ -35,6 +35,13 @@ internal static class PublishedBranch
             _ => throw new ArgumentOutOfRangeException(nameof(service), service, "It has no code."),
         };
 
+    /// <summary>The way of serving that a code is of; none when it is of no one.</summary>
+    public static Service? ServiceOf(string? code) =>
+        Enum.GetValues<Service>()
+            .Where(service => string.Equals(CodeOf(service), code, StringComparison.Ordinal))
+            .Select(service => (Service?)service)
+            .FirstOrDefault();
+
     private static string CodeOf(BranchState state) =>
         state switch
         {

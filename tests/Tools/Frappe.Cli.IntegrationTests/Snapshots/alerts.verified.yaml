@@ -775,6 +775,27 @@ groups:
           severity: ticket
         annotations:
           summary: "Nobody has found the audit whole for more than a day and a half."
+  - name: frappe-branches
+    rules:
+      - alert: FrappeBranchesJobsStopped
+        expr: |-
+          (label_replace(max(last_over_time(frappe_platform_job_ticks_total{frappe_job_name=~"branches.settle_branches|branches.ask_holidays"}[7d] offset 2h)), "frappe_job_name", "branches.settle_branches", "", "")
+              unless on(frappe_job_name) sum by (frappe_job_name) ((last_over_time(frappe_platform_job_ticks_total{frappe_job_name="branches.settle_branches",frappe_job_outcome="Completed"}[2h]) unless last_over_time(frappe_platform_job_ticks_total{frappe_job_name="branches.settle_branches",frappe_job_outcome="Completed"}[7d] offset 2h)) or increase(frappe_platform_job_ticks_total{frappe_job_name="branches.settle_branches",frappe_job_outcome="Completed"}[2h])) > 0)
+            or (label_replace(max(last_over_time(frappe_platform_job_ticks_total{frappe_job_name=~"branches.settle_branches|branches.ask_holidays"}[7d] offset 25h)), "frappe_job_name", "branches.ask_holidays", "", "")
+              unless on(frappe_job_name) sum by (frappe_job_name) ((last_over_time(frappe_platform_job_ticks_total{frappe_job_name="branches.ask_holidays",frappe_job_outcome="Completed"}[25h]) unless last_over_time(frappe_platform_job_ticks_total{frappe_job_name="branches.ask_holidays",frappe_job_outcome="Completed"}[7d] offset 25h)) or increase(frappe_platform_job_ticks_total{frappe_job_name="branches.ask_holidays",frappe_job_outcome="Completed"}[25h])) > 0)
+        for: 1h
+        labels:
+          severity: ticket
+        annotations:
+          summary: "{{ $labels.frappe_job_name }} has not ended well for hours: branches stay open after their last day, or nobody is asked about a holiday."
+      - alert: FrappeBranchesOddClosures
+        expr: |-
+          sum((last_over_time(frappe_branches_branch_closed_total[1h]) unless last_over_time(frappe_branches_branch_closed_total[7d] offset 1h)) or increase(frappe_branches_branch_closed_total[1h])) > 20 and sum((last_over_time(frappe_branches_branch_closed_total[1h]) unless last_over_time(frappe_branches_branch_closed_total[7d] offset 1h)) or increase(frappe_branches_branch_closed_total[1h])) > 5 * sum((last_over_time(frappe_branches_branch_closed_total[7d]) unless last_over_time(frappe_branches_branch_closed_total[7d] offset 7d)) or increase(frappe_branches_branch_closed_total[7d])) / 168
+        for: 0m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "{{ $value | humanize }} branches were closed for good in an hour, far above the usual of the week: an account may be stolen."
   - name: frappe-businesses
     rules:
       - alert: FrappeBusinessesInvitationsIgnored

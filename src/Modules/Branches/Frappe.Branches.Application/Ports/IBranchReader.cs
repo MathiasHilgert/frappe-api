@@ -14,6 +14,16 @@ internal interface IBranchReader
     /// <summary>Every one that is not closed for good, each with its schedule.</summary>
     Task<IReadOnlyList<StoredBranch>> ListWorkingAsync(CancellationToken cancellationToken);
 
+    /// <summary>At most <paramref name="take"/> of the ones in service after one, by their ids.</summary>
+    Task<IReadOnlyList<StoredBranch>> ListInServiceAsync(
+        BranchId? after,
+        int take,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>To look at. Whoever adds one holds the row of the business first, and counts them then.</summary>
+    Task<BranchRoom> RoomAsync(CancellationToken cancellationToken);
+
     /// <summary>A branch alone, for whoever has its schedule already.</summary>
     Task<TypedBranch?> FindBranchAsync(BranchId id, CancellationToken cancellationToken);
 

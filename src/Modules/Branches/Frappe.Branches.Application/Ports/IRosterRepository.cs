@@ -10,6 +10,9 @@ internal interface IRosterRepository
     /// </summary>
     Task<int> HoldAsync(RosterId business, CancellationToken cancellationToken);
 
+    /// <summary>The same, to change it.</summary>
+    Task<Roster> GetHeldAsync(RosterId business, CancellationToken cancellationToken);
+
     /// <summary>How many of its branches count. One closed for good does not.</summary>
     Task<int> CountAsync(CancellationToken cancellationToken);
 }

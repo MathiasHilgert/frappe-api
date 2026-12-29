@@ -23,6 +23,12 @@ internal sealed class RosterRepository(BranchesDbContext context, TimeProvider t
         return limits.Single();
     }
 
+    public async Task<Roster> GetHeldAsync(RosterId business, CancellationToken cancellationToken)
+    {
+        await HoldAsync(business, cancellationToken);
+        return await context.Rosters.SingleAsync(roster => roster.Id == business, cancellationToken);
+    }
+
     // It runs once the row is held, so it sees what whoever held it before left.
     public Task<int> CountAsync(CancellationToken cancellationToken) =>
         context.Branches.CountAsync(branch => branch.ClosedForGoodAt == null, cancellationToken);

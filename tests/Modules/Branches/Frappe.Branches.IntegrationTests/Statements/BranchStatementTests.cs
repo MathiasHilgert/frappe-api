@@ -318,6 +318,25 @@ public sealed class BranchStatementTests(CrowdedApp app)
         await Assert.That((reading, recorder.Statements.Count)).IsEqualTo((9, 8));
     }
 
+    /// <summary>The branches with their schedules, and the five lists of these, whatever the size of the page.</summary>
+    [Test]
+    [Arguments(1)]
+    [Arguments(3)]
+    public async Task ReaderThatStarts_AsksTheSame_ForOneOrForMany(int limit)
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        foreach (var name in new[] { "First", "Second", "Third", "Fourth" })
+            await client.WorkingAsync(name);
+
+        using var recorder = new StatementRecorder();
+        var page = await app.AskAsync(business, (branches, token) => branches.ListAsync(after: null, limit, token));
+
+        await Assert.That(page.Value.Branches).Count().IsEqualTo(limit);
+        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(6);
+        await AssertIsIndexedAsync(business, OfBranches(recorder));
+    }
+
     [Test]
     public async Task Options_AreAskedToTheDatabaseOnce()
     {

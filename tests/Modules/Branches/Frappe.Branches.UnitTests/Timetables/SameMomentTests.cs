@@ -393,6 +393,14 @@ public sealed class SameMomentTests
         Task<Branch?> IBranchRepository.HoldAsync(BranchId id, CancellationToken cancellationToken) =>
             Task.FromResult<Branch?>(Branch);
 
+        public Task<BranchRoom> RoomAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<StoredBranch>> ListInServiceAsync(
+            BranchId? after,
+            int take,
+            CancellationToken cancellationToken
+        ) => throw new NotSupportedException();
+
         public Task<StoredBranch?> FindAsync(BranchId id, CancellationToken cancellationToken) =>
             Task.FromResult<StoredBranch?>(new(Branch, Schedule, HasStops: false));
 

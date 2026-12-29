@@ -19,7 +19,7 @@ internal static class OpeningReach
         "A moment is written as 2026-12-24T18:00, in the hour of the branch."
     );
 
-    /// <summary>Both are what a clock on the wall of the branch shows.</summary>
+    /// <summary>Both are of the same clock: the one on the wall of the branch, or UTC.</summary>
     public static bool Has(DateTime now, DateTime moment) =>
         now.AddMonths(-Months) <= moment && moment <= now.AddMonths(Months);
 }
