@@ -2,6 +2,7 @@ using Frappe.Geo.Domain.Countries;
 using Frappe.Geo.Domain.Divisions;
 using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Application.Abstractions.Paging;
+using Frappe.Platform.Domain;
 using Frappe.Platform.Primitives;
 
 namespace Frappe.Geo.Application.Localities.ListLocalities;

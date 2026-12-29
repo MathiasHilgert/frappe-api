@@ -1,6 +1,4 @@
-using Frappe.Geo.Domain.Divisions;
-
-namespace Frappe.Geo.UnitTests.Divisions;
+namespace Frappe.Platform.Domain.Tests;
 
 public sealed class SearchTextTests
 {

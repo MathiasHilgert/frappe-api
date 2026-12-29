@@ -64,6 +64,44 @@ public sealed class ListBusinessTypesTests(BusinessesApp app)
         await Assert.That(CodesOf(first).Last()).IsNotEqualTo("other");
     }
 
+    /// <summary>A business says what is eaten. How it serves is of each of its branches.</summary>
+    [Test]
+    public async Task Types_SayWhatIsEaten_AndNotHowItIsServed()
+    {
+        using var client = app.Http();
+
+        var codes = CodesOf(await client.JsonAsync("v1/business-types?pageSize=100"));
+
+        await Assert
+            .That(string.Join(' ', codes))
+            .IsEqualTo("restaurant cafe bar brewery pizzeria grill_house burger_place ice_cream_shop bakery other");
+    }
+
+    /// <summary>What a business chose before stays, with its name; nobody chooses it again.</summary>
+    [Test]
+    public async Task RetiredType_IsKeptByWhoeverHasIt_AndOfferedToNobody()
+    {
+        var person = Guid.CreateVersion7();
+        var business = await app.NewBusinessAsync(person);
+        await app.ExecuteAsOwnerAsync(
+            $$"""
+            INSERT INTO businesses.business_types
+            SELECT (jsonb_populate_record(type, '{"id": "food_truck", "is_retired": true}')).*
+            FROM businesses.business_types AS type WHERE id = 'other';
+            UPDATE businesses.profiles SET main_type = 'food_truck' WHERE id = '{{business}}';
+            """
+        );
+
+        using var client = app.Person(person);
+        var read = await client.JsonAsync($"v1/businesses/{business}");
+        await Assert.That(read.GetProperty("profile").GetRawText()).Contains("food_truck");
+        await Assert
+            .That(CodesOf(await client.JsonAsync("v1/business-types?pageSize=100")))
+            .DoesNotContain("food_truck");
+        using var refused = await client.CreateAsync(BusinessSteps.Named("La Ruta", "food_truck"));
+        await Assert.That((int)refused.StatusCode).IsEqualTo(400);
+    }
+
     [Test]
     public async Task EveryType_SaysItsNameAndItsDescription_InTheLanguagesOfThePlatform()
     {
