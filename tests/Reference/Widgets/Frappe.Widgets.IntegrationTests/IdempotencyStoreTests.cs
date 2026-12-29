@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+
 namespace Frappe.Widgets.IntegrationTests;
 
 /// <summary>
@@ -48,6 +50,31 @@ public sealed class IdempotencyStoreTests(WidgetsApp app)
         await Assert.That(later.Response!.StatusCode).IsEqualTo(201);
         await Assert.That(later.Response.Headers["Location"]).IsEqualTo("/somewhere");
         await Assert.That(later.Response.Body.ToArray()).IsEquivalentTo(Created.Body.ToArray());
+    }
+
+    /// <summary>What was answered may say where to call somebody, and it is kept for a day.</summary>
+    [Test]
+    public async Task Answer_IsStoredOnlyAsCiphertext_ThatOpensInNoOtherKey()
+    {
+        var holder = Arrival(tenant: await app.NewTenantAsync());
+        var other = holder with { Key = "key-2", Holder = Guid.CreateVersion7() };
+        foreach (var request in new[] { holder, other })
+        {
+            await RunAsync(store => store.ReserveAsync(request, CancellationToken.None).AsTask());
+            await RunAsync(store => store.CompleteSeparatelyAsync(request, Created, CancellationToken.None).AsTask());
+        }
+
+        var stored = await app.ScalarAsOwnerAsync<string>(
+            $"SELECT encode(response_body, 'escape') FROM platform.idempotency_keys WHERE tenant_id = '{holder.Tenant}' AND key = 'key-1'"
+        );
+        await app.ExecuteAsOwnerAsync(
+            $"UPDATE platform.idempotency_keys SET response_body = convert_to('{stored}', 'UTF8') WHERE tenant_id = '{holder.Tenant}' AND key = 'key-2'"
+        );
+
+        await Assert.That(stored).DoesNotContain("body");
+        await Assert
+            .That(async () => await RunAsync(store => store.FindCompletedAsync(other, CancellationToken.None).AsTask()))
+            .Throws<CryptographicException>();
     }
 
     [Test]

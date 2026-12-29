@@ -34,7 +34,9 @@ again from the command as it is now: [add an endpoint](add-an-endpoint.md).
 
 ## Rules
 
-- One command changes one aggregate. A second one changes through an event.
+- One command changes one aggregate. A second one changes through an event. Two of one module may change together when they would
+  contradict each other in between, as a branch that moves and its hours: hold both rows, always in the same order, and say with
+  `[VersionOf<Branch>]` which one the `If-Match` is of.
 - A command carries value objects, typed ids, enums, booleans and dates. Any other value gets a value object with a
   `Create` that validates it.
 - The handler never saves and never opens a transaction.

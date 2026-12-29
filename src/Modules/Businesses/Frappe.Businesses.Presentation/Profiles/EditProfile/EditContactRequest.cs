@@ -1,4 +1,5 @@
 using Frappe.Businesses.Domain.Profiles;
+using Frappe.Platform.Domain;
 using Frappe.Platform.Http;
 using Frappe.Platform.Primitives;
 

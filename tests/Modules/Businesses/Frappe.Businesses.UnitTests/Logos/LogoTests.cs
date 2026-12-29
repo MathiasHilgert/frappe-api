@@ -8,6 +8,7 @@ using Frappe.Businesses.Domain.Profiles.Events;
 using Frappe.Businesses.UnitTests.Fakes;
 using Frappe.Media.Contracts.Commands;
 using Frappe.Platform.Application.Abstractions.Authorization;
+using Frappe.Platform.Domain;
 using Frappe.Platform.Testing;
 
 namespace Frappe.Businesses.UnitTests.Logos;

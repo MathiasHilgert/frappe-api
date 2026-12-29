@@ -141,13 +141,20 @@ internal static class ModelConventions
                 principal.RemoveKey(before);
 
             // Both are part of a key, which has its value from the moment the row is added.
-            GiveFromTheStart(ofPrincipal);
-            GiveFromTheStart(tenant);
+            GiveFromTheStart(principal, ofPrincipal);
+            GiveFromTheStart(entity, tenant);
         }
     }
 
-    private static void GiveFromTheStart(IMutableProperty tenant)
+    /// <summary>
+    /// A part takes it from what owns it. If it were given to the part, EF Core would not write it when the part takes the place
+    /// of another one with its key.
+    /// </summary>
+    private static void GiveFromTheStart(IMutableEntityType entity, IMutableProperty tenant)
     {
+        if (entity.IsOwned())
+            return;
+
         tenant.ValueGenerated = ValueGenerated.OnAdd;
         tenant.SetValueGeneratorFactory((_, _) => new TenantGenerator());
     }

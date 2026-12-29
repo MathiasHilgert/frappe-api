@@ -64,8 +64,20 @@ internal sealed class PersonalDataProtector
         return Protect(tenant, location, plaintext, nonce);
     }
 
+    /// <summary>The same, of what may be no text.</summary>
+    public string Protect(Guid tenant, PersonalLocation location, ReadOnlySpan<byte> plain)
+    {
+        Span<byte> nonce = stackalloc byte[NonceSize];
+        RandomNumberGenerator.Fill(nonce);
+        return Protect(tenant, location, plain, nonce);
+    }
+
     /// <summary>Decrypts a value. It throws when the value was moved, tampered with or encrypted with an unknown key.</summary>
-    public string Unprotect(Guid tenant, PersonalLocation location, string protectedValue)
+    public string Unprotect(Guid tenant, PersonalLocation location, string protectedValue) =>
+        Encoding.UTF8.GetString(UnprotectBytes(tenant, location, protectedValue));
+
+    /// <inheritdoc cref="Unprotect"/>
+    public byte[] UnprotectBytes(Guid tenant, PersonalLocation location, string protectedValue)
     {
         var separator = protectedValue.IndexOf(Separator, StringComparison.Ordinal);
         if (separator <= 0 || !_keys.TryGetValue(protectedValue[..separator], out var master))
@@ -86,7 +98,7 @@ internal sealed class PersonalDataProtector
             plain,
             location.AssociatedData(tenant)
         );
-        return Encoding.UTF8.GetString(plain);
+        return plain;
     }
 
     /// <summary>The HMAC-SHA256 of a value under the tenant's lookup key: equal values never correlate across tenants.</summary>
@@ -103,28 +115,8 @@ internal sealed class PersonalDataProtector
     }
 
     /// <summary>Encrypts with a given nonce. Only known-answer tests choose the nonce.</summary>
-    internal string Protect(Guid tenant, PersonalLocation location, string plaintext, ReadOnlySpan<byte> nonce)
-    {
-        if (!_keys.TryGetValue(_currentKeyId, out var master))
-        {
-            throw new InvalidOperationException(
-                $"Personal data cannot be stored: {PersonalDataOptions.Section}:Keys and CurrentKeyId are not configured."
-            );
-        }
-
-        var plain = Encoding.UTF8.GetBytes(plaintext);
-        var payload = new byte[NonceSize + plain.Length + TagSize];
-        nonce.CopyTo(payload);
-        using var aes = new AesGcm(Derive(master, tenant, EncryptionInfo), TagSize);
-        aes.Encrypt(
-            nonce,
-            plain,
-            payload.AsSpan(NonceSize, plain.Length),
-            payload.AsSpan(NonceSize + plain.Length),
-            location.AssociatedData(tenant)
-        );
-        return _currentKeyId + Separator + Convert.ToBase64String(payload);
-    }
+    internal string Protect(Guid tenant, PersonalLocation location, string plaintext, ReadOnlySpan<byte> nonce) =>
+        Protect(tenant, location, Encoding.UTF8.GetBytes(plaintext), nonce);
 
     private static byte[] Derive(byte[] master, Guid tenant, byte[] info) =>
         HKDF.DeriveKey(HashAlgorithmName.SHA256, master, KeySize, salt: tenant.ToByteArray(bigEndian: true), info);
@@ -136,5 +128,27 @@ internal sealed class PersonalDataProtector
             throw new InvalidOperationException($"{setting} must be a 256-bit key in Base64.");
 
         return key[..KeySize].ToArray();
+    }
+
+    private string Protect(Guid tenant, PersonalLocation location, ReadOnlySpan<byte> plain, ReadOnlySpan<byte> nonce)
+    {
+        if (!_keys.TryGetValue(_currentKeyId, out var master))
+        {
+            throw new InvalidOperationException(
+                $"Personal data cannot be stored: {PersonalDataOptions.Section}:Keys and CurrentKeyId are not configured."
+            );
+        }
+
+        var payload = new byte[NonceSize + plain.Length + TagSize];
+        nonce.CopyTo(payload);
+        using var aes = new AesGcm(Derive(master, tenant, EncryptionInfo), TagSize);
+        aes.Encrypt(
+            nonce,
+            plain,
+            payload.AsSpan(NonceSize, plain.Length),
+            payload.AsSpan(NonceSize + plain.Length),
+            location.AssociatedData(tenant)
+        );
+        return _currentKeyId + Separator + Convert.ToBase64String(payload);
     }
 }

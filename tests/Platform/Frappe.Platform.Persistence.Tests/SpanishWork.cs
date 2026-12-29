@@ -15,7 +15,7 @@ internal sealed class SpanishWork : ITriggerContext
 
     public TriggerKind? Trigger { get; init; } = TriggerKind.Endpoint;
 
-    public Type? Message => null;
+    public Type? Message { get; init; }
 
     public string? Reason => null;
 
@@ -27,7 +27,7 @@ internal sealed class SpanishWork : ITriggerContext
 
     public string? CorrelationId => "0193b3a000007000800000000000000b";
 
-    public long? ExpectedVersion => null;
+    public long? ExpectedVersion { get; init; }
 
     public Locale? Locale => Spanish;
 
