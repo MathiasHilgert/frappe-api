@@ -10,7 +10,7 @@ public sealed class StopOverTodayTests(BranchesApp app)
     [Test]
     public async Task WeeklyStopThatBeganToday_AndIsOver_LetsItsTruckStaySomewhere()
     {
-        using var client = app.Owner(await app.NewTenantAsync());
+        using var client = app.ProvenOwner(await app.NewTenantAsync());
         var truck = await client.TruckAsync();
         await client.StopAsync(truck, StopSteps.Weekly(truck.Today(), from: "05:00", to: "05:01"));
         var read = await client.AgainAsync(truck);

@@ -39,4 +39,10 @@
   <data name="FooterOfTheirs" xml:space="preserve">
     <value>You can open it again whenever you want.</value>
   </data>
+  <data name="FooterOfLastDay" xml:space="preserve">
+    <value>Did you not know? Talk to {0}: that day can be changed or taken back until it ends.</value>
+  </data>
+  <data name="FooterOfLastDayOfTheirs" xml:space="preserve">
+    <value>You can change that day, or take it back, until it ends.</value>
+  </data>
 </root>

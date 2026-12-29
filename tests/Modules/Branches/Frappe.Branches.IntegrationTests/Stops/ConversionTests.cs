@@ -18,7 +18,7 @@ public sealed class ConversionTests(BranchesApp app)
     [Test]
     public async Task BranchInService_BecomesAFoodTruck_AndIsTheSameBranch()
     {
-        using var client = app.Owner(await app.NewTenantAsync());
+        using var client = app.ProvenOwner(await app.NewTenantAsync());
         var branch = await client.WorkingAsync();
         var day = branch.Today().AddDays(3);
 
@@ -26,7 +26,12 @@ public sealed class ConversionTests(BranchesApp app)
         using var converted = await ConvertAsync(
             client,
             branch,
-            new { type = "food_truck", stop = StopSteps.Once(day) }
+            new
+            {
+                type = "food_truck",
+                stop = StopSteps.Once(day),
+                confirms = true,
+            }
         );
         var truck = await client.AgainAsync(branch);
 
@@ -39,11 +44,74 @@ public sealed class ConversionTests(BranchesApp app)
         await Assert.That(truck.Line("missing")).IsEqualTo(string.Empty);
     }
 
+    /// <summary>Its address, its hours and what it had loaded with hours of its own do not come back, so somebody confirms it.</summary>
+    [Test]
+    public async Task BranchWithAPlace_IsToldWhatItLoses_BeforeItGoesOnTheRoad()
+    {
+        using var client = app.ProvenOwner(await app.NewTenantAsync());
+        var branch = await client.WorkingAsync();
+        var empty = await client.NewAsync("Vacía");
+        var day = branch.Today().AddDays(3);
+        using var dated = await client.PutAsync(
+            branch,
+            $"special-dates/{day.Text()}",
+            new { hours = BranchSteps.Day("10:00-11:00"), services = new { delivery = new { kind = "closed" } } }
+        );
+        dated.EnsureSuccessStatusCode();
+        branch = await client.AgainAsync(branch);
+        var stop = StopSteps.Once(day);
+
+        using var asked = await ConvertAsync(client, branch, new { type = "food_truck", stop });
+        var after = await client.AgainAsync(branch);
+        using var confirmed = await ConvertAsync(
+            client,
+            branch,
+            new
+            {
+                type = "food_truck",
+                stop,
+                confirms = true,
+            }
+        );
+        using var nothing = await ConvertAsync(client, empty, new { type = "food_truck", stop });
+
+        await Assert
+            .That(await asked.ProblemAsync())
+            .Contains("branches.branch.place_is_lost")
+            .And.Contains("its address, its hours, 1 special date");
+        await Assert.That(after.GetRawText()).IsEqualTo(branch.GetRawText());
+        await Assert.That(confirmed.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await Assert.That(nothing.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+    }
+
+    /// <summary>It may put a branch somewhere else, so it asks for what a move asks: whoever has the session is not enough.</summary>
+    [Test]
+    public async Task Conversion_AsksForTheRecentProof()
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        var branch = await client.WorkingAsync();
+
+        using var refused = await ConvertAsync(
+            client,
+            branch,
+            new
+            {
+                type = "food_truck",
+                stop = StopSteps.Once(branch.Today().AddDays(3)),
+                confirms = true,
+            }
+        );
+
+        await Assert.That(refused.StatusCode).IsEqualTo(HttpStatusCode.Forbidden);
+        await Assert.That((await client.AgainAsync(branch)).Text("type")).IsEqualTo("dining_room");
+    }
+
     /// <summary>It is told how many stops are lost, and nobody else sees the new address.</summary>
     [Test]
     public async Task FoodTruckInService_StaysSomewhere_OnceItsStopsAreGivenUp()
     {
-        using var client = app.Owner(await app.NewTenantAsync());
+        using var client = app.ProvenOwner(await app.NewTenantAsync());
         var truck = await TruckInServiceAsync(client);
 
         using var asked = await ConvertAsync(client, truck, Dining(confirms: false));
@@ -69,7 +137,7 @@ public sealed class ConversionTests(BranchesApp app)
     [Test]
     public async Task StopLoadedMeanwhile_MakesTheConversionFail()
     {
-        using var client = app.Owner(await app.NewTenantAsync());
+        using var client = app.ProvenOwner(await app.NewTenantAsync());
         var truck = await TruckInServiceAsync(client);
         await client.StopAsync(truck, StopSteps.Once(truck.Today().AddDays(9)));
 
@@ -83,7 +151,7 @@ public sealed class ConversionTests(BranchesApp app)
     [Test]
     public async Task ConversionWithoutWhatItNeeds_IsRefused()
     {
-        using var client = app.Owner(await app.NewTenantAsync());
+        using var client = app.ProvenOwner(await app.NewTenantAsync());
         var branch = await client.NewAsync();
         var truck = await client.TruckAsync();
         var stop = StopSteps.Once(branch.Today().AddDays(1));
@@ -109,7 +177,7 @@ public sealed class ConversionTests(BranchesApp app)
     [Test]
     public async Task FirstStopFarFromItsCity_IsConfirmed()
     {
-        using var client = app.Owner(await app.NewTenantAsync());
+        using var client = app.ProvenOwner(await app.NewTenantAsync());
         var branch = await client.NewAsync();
         object Far(bool confirmsDistance) =>
             new
@@ -138,14 +206,19 @@ public sealed class ConversionTests(BranchesApp app)
     public async Task Conversion_IsToldToOthers()
     {
         var business = await app.NewTenantAsync();
-        using var client = app.Owner(business);
+        using var client = app.ProvenOwner(business);
         var branch = await client.WorkingAsync();
         var before = await ToldAsync();
 
         using var gone = await ConvertAsync(
             client,
             branch,
-            new { type = "food_truck", stop = StopSteps.Once(branch.Today().AddDays(3)) }
+            new
+            {
+                type = "food_truck",
+                stop = StopSteps.Once(branch.Today().AddDays(3)),
+                confirms = true,
+            }
         );
         gone.EnsureSuccessStatusCode();
         var goes = await ToldAsync();
@@ -171,7 +244,7 @@ public sealed class ConversionTests(BranchesApp app)
             FROM branches.branch_types AS type WHERE id = 'food_truck'
             """
         );
-        using var client = app.Owner(await app.NewTenantAsync());
+        using var client = app.ProvenOwner(await app.NewTenantAsync());
         var branch = await client.WorkingAsync();
         var truck = await TruckInServiceAsync(client);
         var stop = StopSteps.Once(branch.Today().AddDays(1));
@@ -179,7 +252,16 @@ public sealed class ConversionTests(BranchesApp app)
         using var retired = await ConvertAsync(client, branch, new { type = Retired, stop });
         await app.CloseForGoodAsync(branch.Id());
         await app.CloseForGoodAsync(truck.Id());
-        using var closed = await ConvertAsync(client, branch, new { type = "food_truck", stop });
+        using var closed = await ConvertAsync(
+            client,
+            branch,
+            new
+            {
+                type = "food_truck",
+                stop,
+                confirms = true,
+            }
+        );
         using var closedTruck = await ConvertAsync(client, truck, Dining(confirms: true));
 
         await Assert.That(await retired.ProblemAsync()).Contains("branches.type.unknown");
@@ -190,7 +272,7 @@ public sealed class ConversionTests(BranchesApp app)
     [Test]
     public async Task HoursThatOpenOnNoDay_DoNotConvertOneInService()
     {
-        using var client = app.Owner(await app.NewTenantAsync());
+        using var client = app.ProvenOwner(await app.NewTenantAsync());
         var truck = await TruckInServiceAsync(client);
         var closed = BranchSteps.Days.ToDictionary(day => day, _ => new { kind = "closed" }, StringComparer.Ordinal);
 
@@ -214,7 +296,7 @@ public sealed class ConversionTests(BranchesApp app)
     [Test]
     public async Task FoodTruck_DoesNotBringAMomentThatNobodyOffers()
     {
-        using var client = app.Owner(await app.NewTenantAsync());
+        using var client = app.ProvenOwner(await app.NewTenantAsync());
         var truck = await TruckInServiceAsync(client);
         var hours = JsonSerializer.SerializeToNode(BranchSteps.Palermo(), JsonSerializerOptions.Web)!.AsObject();
         hours["moments"] = System.Text.Json.Nodes.JsonNode.Parse(

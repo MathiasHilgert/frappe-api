@@ -404,6 +404,35 @@ public sealed class PlaceTests(BranchesApp app)
         async Task<JsonElement> ReadAsync() => await client.JsonAsync($"branches/{branch.Id()}");
     }
 
+    /// <summary>Its owner wrote it, and there is no Villa Crespo in Córdoba.</summary>
+    [Test]
+    [Arguments(BranchSteps.BuenosAires, "Villa Crespo")]
+    [Arguments("AR-14014010", null)]
+    public async Task NeighbourhoodOfABranch_IsOfItsCity(string locality, string? expected)
+    {
+        using var client = app.ProvenOwner(await app.NewTenantAsync());
+        var branch = await client.WorkingAsync();
+        using var edited = await client.EditAsync(branch, new { neighbourhood = "Villa Crespo" });
+        edited.EnsureSuccessStatusCode();
+
+        using var moved = await client.ActAsync(
+            HttpMethod.Post,
+            await client.JsonAsync($"branches/{branch.Id()}"),
+            "relocation",
+            new
+            {
+                locality,
+                street = "Colón",
+                number = "100",
+                foundBy = "byHand",
+            }
+        );
+        moved.EnsureSuccessStatusCode();
+
+        var read = await client.JsonAsync($"branches/{branch.Id()}");
+        await Assert.That(read.GetProperty("neighbourhood").GetString()).IsEqualTo(expected);
+    }
+
     private static object Honduras(
         string locality = BranchSteps.BuenosAires,
         double latitude = -34.5836,

@@ -110,6 +110,9 @@ internal sealed class HolidayQuestion : AggregateRoot<HolidayQuestionId>
             Raise(new HolidayAnswered(Holiday, branch, answer, now));
     }
 
+    /// <summary>What a branch said is not so any more: it is as if nobody had answered nor asked.</summary>
+    public void Forget(BranchId branch) => _replies.RemoveAll(reply => reply.BranchId == branch);
+
     /// <summary>The place keeps it that day after all. It says whether that is news.</summary>
     public bool IsBack()
     {

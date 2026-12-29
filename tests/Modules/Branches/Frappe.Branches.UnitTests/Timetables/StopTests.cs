@@ -114,22 +114,27 @@ public sealed class StopTests
             truck.Cancel(id, Date(which), isCancelled: true, isInService: true, Noon);
     }
 
-    /// <summary>What passed stays as it was, and so do the days that somebody cancelled.</summary>
+    /// <summary>It is said with the day it began. What passed stays as it was, and so do the days that somebody cancelled.</summary>
     [Test]
-    public async Task StopThatBegan_KeepsItsFirstDay_AndItsCancelledDays()
+    public async Task StopThatBegan_ChangesFromNowOn_AndKeepsItsCancelledDays()
     {
         var truck = Truck();
         var tuesdays = WeeklyFrom(DayOfWeek.Tuesday, "2027-02-10", last: null, "12:00-15:00");
         Must(Put(truck, tuesdays));
+        Must(truck.Cancel(tuesdays.Id, Date("2027-02-16"), isCancelled: true, isInService: true, Noon));
         Must(truck.Cancel(tuesdays.Id, Date("2027-03-02"), isCancelled: true, isInService: true, Noon));
-        var later = At("2027-02-20 12:00");
+        var later = At("2027-02-27 12:00");
 
-        var moved = Put(truck, Same("2027-02-24", "19:00-23:00"), later);
+        var moved = Put(truck, Same("2027-03-03", "19:00-23:00"), later);
         Must(Put(truck, Same("2027-02-10", "19:00-23:00"), later));
 
         await Assert.That(moved.Error).IsEqualTo(StopErrors.Passed);
-        await Assert.That(truck.Stops.Single().Shift).IsEqualTo(Shift("19:00-23:00"));
-        await Assert.That(truck.Stops.Single().Cancelled.Single()).IsEqualTo(Date("2027-03-02"));
+        var going = truck.Stops.Single(stop => stop.Id == tuesdays.Id);
+        var past = truck.Stops.Single(stop => stop.Id != tuesdays.Id);
+        await Assert.That((going.Shift, going.FirstDay)).IsEqualTo((Shift("19:00-23:00"), Date("2027-02-27")));
+        await Assert.That(going.Cancelled.Single()).IsEqualTo(Date("2027-03-02"));
+        await Assert.That((past.Shift, past.LastDay)).IsEqualTo((Shift("12:00-15:00"), Date("2027-02-26")));
+        await Assert.That(past.Cancelled.Single()).IsEqualTo(Date("2027-02-16"));
 
         Stop Same(string first, string shift) =>
             Stop.Weekly(tuesdays.Id, DayOfWeek.Tuesday, Date(first), lastDay: null, Shift(shift), Square).Value;

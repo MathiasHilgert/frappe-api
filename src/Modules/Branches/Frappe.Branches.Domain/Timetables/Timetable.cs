@@ -205,6 +205,51 @@ internal sealed record Timetable(
         return stop.FirstDay < next ? stop.EndingBefore(next) : null;
     }
 
+    /// <summary>Whether a stop has no day left. One whose days are cancelled has: they may come back.</summary>
+    public bool IsDone(Stop stop, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(stop);
+        return PassedOf(stop, now) is { } passed && passed.LastDay == stop.LastDay;
+    }
+
+    /// <summary>What is left of a stop when it was somewhere: until the last day that it went, today too once it left. None when it never went.</summary>
+    public Stop? VisitsOf(Stop stop, DateTimeOffset now) =>
+        PassedOf(stop, now) is { } passed && passed.NextOn(passed.FirstDay) is not null ? passed : null;
+
+    /// <summary>
+    /// A stop, said in another way: where it was stays written, and the new one goes from its next day on. One that began and never went is
+    /// not said to have gone either.
+    /// </summary>
+    /// <param name="before">What it was; none for a new one.</param>
+    /// <param name="said">What it is now.</param>
+    /// <param name="now">The instant.</param>
+    public Result<(Stop? Passed, Stop Going)> Change(Stop? before, Stop said, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(said);
+        var today = DayOf(now);
+        if (before is null || before.FirstDay > today || said.OnlyEndsAnotherDayThan(before))
+            return (null, said);
+
+        // It is not said to be today at an hour that passed: it was not there.
+        var next = HasLeft(said, now) ? today.AddDays(1) : today;
+        if (VisitsOf(before, now) is { } visits)
+        {
+            var (passed, going) = before.Becoming(said, visits, next);
+            if (visits.LastDay == before.LastDay || going is null)
+                return StopErrors.Passed;
+
+            return (passed, going);
+        }
+
+        if (said.Weekday is null)
+            return (null, said);
+
+        if (said.StartingOn(next) is not { } later)
+            return StopErrors.Never;
+
+        return (null, later.Keeping(before));
+    }
+
     /// <summary>
     /// The stop a food truck is at, at an instant that it is open: the one of that hour, or the one that somebody made longer. None
     /// when it is at none.

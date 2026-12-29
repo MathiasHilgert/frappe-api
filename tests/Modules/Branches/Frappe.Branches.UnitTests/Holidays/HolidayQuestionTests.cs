@@ -98,6 +98,22 @@ public sealed class HolidayQuestionTests
         await Assert.That(Told(alone)).IsEqualTo("asked 1, Closed, asked 1");
     }
 
+    /// <summary>Its day was changed by hand: it is as one that never answered.</summary>
+    [Test]
+    public async Task BranchWhoseAnswerIsForgotten_IsAskedAgain()
+    {
+        var question = HolidayQuestion.Of(LabourDay);
+        question.Ask([_palermo, _centro], Date("2027-04-16"), Now);
+        question.Answer(_palermo, HolidayAnswer.Closed, isInService: true, Now);
+
+        question.Forget(_palermo);
+        var after = question.AnswerOf(_palermo);
+        question.Ask([_palermo, _centro], Date("2027-04-17"), Now);
+
+        await Assert.That(after).IsNull();
+        await Assert.That(Told(question)).IsEqualTo("asked 2, Closed, asked 1");
+    }
+
     [Test]
     public async Task BranchThatAnsweredBefore_IsNotAsked()
     {

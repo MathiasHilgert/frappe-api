@@ -36,6 +36,9 @@ public sealed class OwnerAuthorizerTests
         await Assert.That(IsAllowed(owner, typeof(LeaveBusiness))).IsEqualTo(looks);
         await Assert.That(IsAllowed(owner, typeof(CloseBusiness))).IsEqualTo(looks);
         await Assert.That(IsAllowed(owner, typeof(ReopenBusiness))).IsEqualTo(looks);
+
+        // Nor is anybody left unable to take from the sight of others what may be their home.
+        await Assert.That(IsAllowed(owner, typeof(HideSomething))).IsEqualTo(looks);
     }
 
     [Test]
@@ -91,4 +94,7 @@ public sealed class OwnerAuthorizerTests
     }
 
     private sealed record SomebodyElse : Membership;
+
+    [Permission("businesses.something.edit"), EvenWhenStopped]
+    private sealed record HideSomething;
 }

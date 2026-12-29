@@ -242,7 +242,7 @@ internal sealed class Branch : AggregateRoot<BranchId>
         if (Address == address && Locality == locality)
             return Result.Success;
 
-        (Address, Locality) = (address, locality);
+        PutAt(address, locality);
         Raise(new AddressSet(Id, address.FoundBy, now));
         return Result.Success;
     }
@@ -261,7 +261,7 @@ internal sealed class Branch : AggregateRoot<BranchId>
         if (Address == address && Locality == locality)
             return Result.Success;
 
-        (Address, Locality) = (address, locality);
+        PutAt(address, locality);
         Raise(new BranchMoved(Id, address.FoundBy, now));
         Tell(now);
         return Result.Success;
@@ -295,7 +295,8 @@ internal sealed class Branch : AggregateRoot<BranchId>
         if (Life.StateOn(today) is BranchState.ClosedForGood)
             return BranchErrors.ClosedForGood;
 
-        (Type, Address, Locality, IsAddressPublic) = (type, address, locality, false);
+        PutAt(address, locality);
+        (Type, IsAddressPublic) = (type, false);
         Raise(new AddressSet(Id, address.FoundBy, now));
         Raise(new BranchConverted(Id, IsFoodTruck: false, now));
         Tell(now);
@@ -496,6 +497,15 @@ internal sealed class Branch : AggregateRoot<BranchId>
         Description = after.Value;
         Tell(now);
         return Result.Success;
+    }
+
+    /// <summary>Its owner wrote the neighbourhood, and it is of the city it was in.</summary>
+    private void PutAt(Address address, LocalityCode locality)
+    {
+        if (Locality != locality)
+            Neighbourhood = null;
+
+        (Address, Locality) = (address, locality);
     }
 
     private Result WorksOn(DateOnly today) =>

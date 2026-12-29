@@ -74,6 +74,96 @@ public sealed class HolidayEdgeTests(HolidaysApp app)
         }
     }
 
+    [Test]
+    public async Task BusinessWithNoBranch_IsLeftAsItIs()
+    {
+        var business = await app.NewTenantAsync();
+
+        await AskAsync(business, LabourDay.AddDays(-15));
+
+        await Assert
+            .That(
+                await app.ScalarAsOwnerAsync<long>(
+                    $"SELECT count(*) FROM branches.rosters WHERE tenant_id = '{business}'"
+                )
+            )
+            .IsEqualTo(0);
+    }
+
+    /// <summary>The hours that somebody loaded for that day are not lost: that branch says so, and the others answer.</summary>
+    [Test]
+    public async Task AsUsual_WhereSomebodyLoadedTheDay_IsToldApart()
+    {
+        using var client = app.Owner(await app.NewTenantAsync());
+        var (free, busy) = (await client.WorkingAsync("Libre"), await client.WorkingAsync("Ocupada"));
+        using var loaded = await client.PutAsync(
+            busy,
+            $"special-dates/{LabourDay:yyyy-MM-dd}",
+            new { hours = new { kind = "closed" }, reason = "works" }
+        );
+        loaded.EnsureSuccessStatusCode();
+
+        using var answered = await AnswerAsync(client, "AR", "labour-day", LabourDay, "asUsual", free, busy);
+
+        await Assert.That((await answered.JsonAsync()).Line("results", "outcome")).IsEqualTo("loaded alreadyHasOne");
+        var schedule = (await client.JsonAsync($"branches/{busy.Id()}")).GetProperty("schedule");
+        await Assert.That(schedule.GetProperty("specialDates")[0].Text("reason")).IsEqualTo("works");
+    }
+
+    /// <summary>The job had read the branches when somebody answered: their answer is not taken for one whose day was changed.</summary>
+    [Test]
+    public async Task AnswerThatComesWhileTheJobRuns_IsKept()
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        var branch = await client.WorkingAsync();
+        await AskAsync(business, LabourDay.AddDays(-15));
+
+        await using var connection = new NpgsqlConnection(app.OwnerConnectionString);
+        await connection.OpenAsync();
+        await using var transaction = await connection.BeginTransactionAsync();
+        await using var told = new NpgsqlCommand(
+            "SELECT set_config('test.branch', $1, true), set_config('test.day', $2, true)",
+            connection,
+            transaction
+        );
+        told.Parameters.Add(new() { Value = $"{branch.Id()}" });
+        told.Parameters.Add(new() { Value = $"{LabourDay:yyyy-MM-dd}" });
+        await told.ExecuteNonQueryAsync();
+        await using var answer = new NpgsqlCommand(
+            """
+            SELECT 1 FROM branches.rosters AS roster JOIN branches.branches AS branch USING (tenant_id)
+                WHERE branch.id = current_setting('test.branch')::uuid FOR UPDATE OF roster;
+            UPDATE branches.holiday_answers SET answer = 'Closed' WHERE branch_id = current_setting('test.branch')::uuid;
+            INSERT INTO branches.special_dates (schedule_id, tenant_id, day, hours, calendar, holiday_key, needs_review)
+                SELECT id, tenant_id, current_setting('test.day')::date,
+                    jsonb_build_object('day', 'closed', 'services', jsonb_build_object()), 'AR', 'labour-day', false
+                FROM branches.schedules WHERE id = current_setting('test.branch')::uuid;
+            """,
+            connection,
+            transaction
+        );
+        await answer.ExecuteNonQueryAsync();
+        var asking = AskAsync(business, LabourDay.AddDays(-10));
+        await FrappeApp.WaitUntilAsync(
+            async () =>
+                await app.ScalarAsOwnerAsync<long>(
+                    "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query LIKE '%branches.rosters%'"
+                ) > 0,
+            "the job that waits"
+        );
+        await transaction.CommitAsync();
+        await asking;
+
+        await Assert
+            .That(
+                await app.ScalarAsOwnerAsync<string>(
+                    $"SELECT answer FROM branches.holiday_answers WHERE branch_id = '{branch.Id()}'"
+                )
+            )
+            .IsEqualTo("Closed");
+    }
+
     /// <summary>The job reads a year. That day is beyond it, and the first of January of the same year is not.</summary>
     [Test]
     public async Task HolidayBeyondTheYearThatIsRead_DidNotMove()

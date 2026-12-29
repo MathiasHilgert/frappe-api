@@ -251,4 +251,73 @@ public sealed class ScheduleTests
         await Assert.That((told.BranchId, told.ChangedAt, told.Schedule.Hours)).IsEqualTo((schedule.Id, now, hours));
         await Assert.That(told.Schedule.Rules.SequenceEqual(schedule.Rules)).IsTrue();
     }
+
+    /// <summary>It was closed on Christmas, whatever it does from the 28th on.</summary>
+    [Test]
+    [Arguments("2026-12-31", true, "closed 2026-12-20 2026-12-27, open 2026-12-28 2026-12-31")]
+    [Arguments("2027-01-05", false, "closed 2026-12-20 2027-01-05")]
+    [Arguments("2026-12-31", true, "open 2026-12-20 2026-12-31", "2026-12-20 12:00")]
+    [Arguments("2026-12-31", true, "open 2026-12-20 2026-12-31", "2026-12-15 12:00")]
+    public async Task PeriodThatBegan_ChangesFromTodayOn(
+        string last,
+        bool opens,
+        string expected,
+        string now = "2026-12-28 12:00"
+    )
+    {
+        var schedule = Schedule.Of(BranchId.New(), BuenosAires, At("2026-12-01 12:00"));
+        Must(
+            schedule.Plan(
+                HoursOf(Day("09:00-23:00")),
+                hasStops: false,
+                isInService: true,
+                EveryService,
+                At("2026-12-01 12:00")
+            )
+        );
+        var closed = ClosedFrom("2026-12-20", "2026-12-31");
+        Must(
+            schedule.Load(closed, Loading.LeavesWhatThereIs, hasStops: false, isInService: true, At("2026-12-10 12:00"))
+        );
+        var said = Period
+            .Create(closed.Id, closed.FirstDay, Date(last), opens ? HoursOf(Day("10:00-14:00")) : null)
+            .Value;
+
+        Must(schedule.Load(said, Loading.LeavesWhatThereIs, hasStops: false, isInService: true, At(now)));
+
+        await Assert
+            .That(
+                string.Join(
+                    ", ",
+                    schedule.Periods.Select(one =>
+                        $"{(one.Hours is null ? "closed" : "open")} {one.FirstDay:yyyy-MM-dd} {one.LastDay:yyyy-MM-dd}"
+                    )
+                )
+            )
+            .IsEqualTo(expected);
+        await Assert.That(schedule.Periods[^1].Id).IsEqualTo(closed.Id);
+    }
+
+    /// <summary>What is loaded for several branches is a part of each: one that two of them shared would be kept by one alone.</summary>
+    [Test]
+    public async Task WhatIsLoadedForSeveral_IsOfEachOne()
+    {
+        var now = At("2027-01-04 12:00");
+        var date = ClosedOn("2027-02-01");
+        var period = ClosedFrom("2027-03-01", "2027-03-05");
+        var (one, other) = (
+            Schedule.Of(BranchId.New(), BuenosAires, now),
+            Schedule.Of(BranchId.New(), BuenosAires, now)
+        );
+
+        foreach (var schedule in new[] { one, other })
+        {
+            Must(schedule.Load(date, Loading.LeavesWhatThereIs, hasStops: false, isInService: true, now));
+            Must(schedule.Load(period, Loading.LeavesWhatThereIs, hasStops: false, isInService: true, now));
+        }
+
+        await Assert.That(one.Dates.Single()).IsEqualTo(other.Dates.Single());
+        await Assert.That(ReferenceEquals(one.Dates.Single(), other.Dates.Single())).IsFalse();
+        await Assert.That(ReferenceEquals(one.Periods.Single(), other.Periods.Single())).IsFalse();
+    }
 }

@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Text.Json;
+using Frappe.Branches.IntegrationTests.Stops;
 using Frappe.Identity.Contracts;
 using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Testing;
@@ -57,7 +59,15 @@ public sealed class BranchMailTests(BranchesApp app)
         );
         var told = (await app.Mailbox.ReadAsync(juana.Email)).Single();
         await Assert.That(told.Subject).StartsWith("Palermo closes on ");
-        await Assert.That(told.Text).Contains("Martín Gómez chose that day as the last one.");
+        var own = (await app.Mailbox.ReadAsync(martin.Email)).Single();
+        await Assert
+            .That(told.Text)
+            .Contains("Martín Gómez chose that day as the last one.")
+            .And.Contains("that day can be changed or taken back until it ends");
+        await Assert
+            .That(own.Text)
+            .Contains("Podés cambiar ese día, o sacarlo, hasta que termine.")
+            .And.DoesNotContain("reabrirla");
         await Assert.That(await SentAsync(branch, "branch_closed")).IsEqualTo(2);
     }
 
@@ -78,10 +88,136 @@ public sealed class BranchMailTests(BranchesApp app)
         );
         same.EnsureSuccessStatusCode();
 
-        await MailAsync(martin.Email, "Palermo cambió de dirección");
+        var own = await MailAsync(martin.Email, "Palermo cambió de dirección");
+        await Assert.That(own.Text).Contains("ahí van a ir tus clientes");
         var told = await MailAsync(juana.Email, "Palermo has another address");
         await Assert.That($"{told.Text}{told.Html}").DoesNotContain("Gorriti").And.DoesNotContain("4900");
         await Assert.That(await SentAsync(branch, "branch_moved")).IsEqualTo(2);
+    }
+
+    /// <summary>Whoever was told that it closes is told that it does not.</summary>
+    [Test]
+    public async Task LastDayThatIsTakenBack_IsToldToo()
+    {
+        var (_, client, branch, martin, juana) = await OpenAsync();
+        using var _ = client;
+        var last = branch.Today().AddDays(20);
+        using var set = await client.ActAsync(HttpMethod.Put, branch, "last-day", new { date = last, reason = "sold" });
+        set.EnsureSuccessStatusCode();
+        using var back = await client.ActAsync(
+            HttpMethod.Delete,
+            await client.JsonAsync($"branches/{branch.Id()}"),
+            "last-day"
+        );
+        back.EnsureSuccessStatusCode();
+        using var again = await client.ActAsync(
+            HttpMethod.Delete,
+            await client.JsonAsync($"branches/{branch.Id()}"),
+            "last-day"
+        );
+        again.EnsureSuccessStatusCode();
+
+        var own = await MailAsync(
+            martin.Email,
+            $"Palermo ya no cierra el {last.ToString("M", new CultureInfo("es-AR"))}"
+        );
+        var told = await MailAsync(
+            juana.Email,
+            $"Palermo no longer closes on {last.ToString("M", new CultureInfo("en"))}"
+        );
+        await Assert.That(own.Text).Contains("Sacaste ese día como el último.");
+        await Assert.That(told.Text).Contains("Martín Gómez took that day back.");
+        await Assert.That(await SentAsync(branch, "last_day_taken_back")).IsEqualTo(2);
+    }
+
+    /// <summary>Nobody was told where one in preparation is, so nobody is told that it is somewhere else.</summary>
+    [Test]
+    public async Task ConversionOfABranchInPreparation_IsToldToNobody()
+    {
+        var (_, client, branch, _, _) = await OpenAsync();
+        using var _ = client;
+        var truck = await client.NewAsync("Camión", "food_truck");
+        var body = JsonSerializer
+            .SerializeToNode(
+                new
+                {
+                    type = "dining_room",
+                    address = Place("Gorriti", "4900"),
+                    hours = BranchSteps.Palermo(),
+                },
+                JsonSerializerOptions.Web
+            )!
+            .AsObject();
+        body["expectedScheduleVersion"] = truck.GetProperty("schedule").GetProperty("version").GetInt64();
+
+        using var settled = await client.ActAsync(HttpMethod.Post, truck, "conversion", body);
+
+        await Assert.That(await settled.ProblemAsync()).IsEqualTo(string.Empty);
+        await Assert.That(await SentAsync(branch, "branch_moved")).IsEqualTo(0);
+    }
+
+    /// <summary>A food truck that settles somewhere has another address, as one that moves.</summary>
+    [Test]
+    public async Task ConversionThatEndsSomewhere_IsToldAsAMove()
+    {
+        var (_, client, branch, _, juana) = await OpenAsync();
+        using var _ = client;
+        using var gone = await ConvertAsync(
+            branch,
+            new
+            {
+                type = "food_truck",
+                stop = StopSteps.Once(branch.Today().AddDays(3)),
+                confirms = true,
+            }
+        );
+        gone.EnsureSuccessStatusCode();
+        var before = await SentAsync(branch, "branch_moved");
+        using var back = await ConvertAsync(
+            await client.JsonAsync($"branches/{branch.Id()}"),
+            new
+            {
+                type = "dining_room",
+                address = Place("Gorriti", "4900"),
+                hours = BranchSteps.Palermo(),
+                confirms = true,
+            }
+        );
+        back.EnsureSuccessStatusCode();
+
+        var told = await MailAsync(juana.Email, "Palermo has another address");
+        await Assert.That(before).IsEqualTo(0);
+        await Assert.That(told.Text).Contains("only its owners see it").And.DoesNotContain("Gorriti");
+
+        async Task<HttpResponseMessage> ConvertAsync(JsonElement of, object body)
+        {
+            var sent = JsonSerializer.SerializeToNode(body, JsonSerializerOptions.Web)!.AsObject();
+            sent["expectedScheduleVersion"] = of.GetProperty("schedule").GetProperty("version").GetInt64();
+            return await client.ActAsync(HttpMethod.Post, of, "conversion", sent);
+        }
+    }
+
+    /// <summary>Nobody goes to a place that is not shown: it may be the home of whoever cooks.</summary>
+    [Test]
+    public async Task MoveOfABranchWithAHiddenAddress_SendsNobodyThere()
+    {
+        var (_, client, branch, martin, juana) = await OpenAsync();
+        using var _ = client;
+        using var hidden = await client.ActAsync(HttpMethod.Delete, branch, "address-publication");
+        hidden.EnsureSuccessStatusCode();
+
+        using var moved = await client.ActAsync(
+            HttpMethod.Post,
+            await client.JsonAsync($"branches/{branch.Id()}"),
+            "relocation",
+            Place("Gorriti", "4900")
+        );
+        moved.EnsureSuccessStatusCode();
+
+        var own = await MailAsync(martin.Email, "Palermo cambió de dirección");
+        var told = await MailAsync(juana.Email, "Palermo has another address");
+        await Assert.That(own.Text).Contains("solo la ven los dueños").And.DoesNotContain("clientes");
+        await Assert.That(told.Text).Contains("only its owners see it").And.DoesNotContain("customers");
     }
 
     private static object Place(string street, string number) =>

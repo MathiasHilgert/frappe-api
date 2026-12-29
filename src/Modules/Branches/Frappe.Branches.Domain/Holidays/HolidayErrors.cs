@@ -20,7 +20,10 @@ internal static class HolidayErrors
         "A branch opens asUsual, is closed or has otherHours, and only one of them."
     );
 
-    public static readonly Error HoursNeeded = Error.Validation(HoursNeededCode, "Other hours are said.");
+    public static readonly Error HoursNeeded = Error.Validation(
+        HoursNeededCode,
+        "Other hours are said, and open on that day. A day with none is closed."
+    );
 
     public static readonly Error HoursNotExpected = Error.Validation(
         HoursNotExpectedCode,

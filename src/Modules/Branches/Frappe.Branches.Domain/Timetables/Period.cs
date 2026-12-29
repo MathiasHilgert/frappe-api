@@ -51,6 +51,18 @@ internal sealed record Period
     /// <summary>The same days for another branch, with an id of its own: changing one never changes the other.</summary>
     public Period ForAnother() => this with { Id = PeriodId.New() };
 
+    /// <summary>
+    /// This one, said in another way on a day after it began: what is left of it until the day before, and the new one from then on. One
+    /// that only ends another day is the same one.
+    /// </summary>
+    public IReadOnlyList<Period> Becoming(Period said, DateOnly today)
+    {
+        ArgumentNullException.ThrowIfNull(said);
+        return FirstDay >= today || (Reason == said.Reason && Equals(Hours, said.Hours))
+            ? [said]
+            : [this with { Id = PeriodId.New(), LastDay = today.AddDays(-1) }, said with { FirstDay = today }];
+    }
+
     public bool Holds(DateOnly day) => FirstDay <= day && !(day > LastDay);
 
     /// <summary>Whether some day is of both.</summary>

@@ -284,7 +284,7 @@ public sealed class SameMomentTests
                         _world,
                         new(new CityOf("America/Argentina/Cordoba")),
                         Mails(),
-                        new(_world),
+                        new(_world, _world),
                         clock
                     ).Handle(
                         new(id, World.Somewhere, new("AR-14014010"), ConfirmsDistance: true),
@@ -437,6 +437,7 @@ public sealed class SameMomentTests
 
         public Task<IReadOnlyList<StoredBranch>> ListAsync(
             bool areClosedForGood,
+            DateTimeOffset now,
             BranchId? after,
             int take,
             CancellationToken cancellationToken

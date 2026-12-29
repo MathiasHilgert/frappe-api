@@ -19,6 +19,8 @@ delete the old ones first.
 
 - A command that runs over HTTP needs a `[Permission]`, or is `[Public]` or `[Self]` on a route of no business. A
   `[System]` one is refused.
+- While a business is closing or suspended its owners only look. `[EvenWhenStopped]` lets a command through all the same:
+  only for what protects a person, as `HideAddress` does.
 - A delicate change adds `[StepUp]` to the message: the person must have proven who they are in the last five minutes. Otherwise the
   platform answers 403 with `platform.request.reauthentication_required`, and changes nothing.
 - What creates requires an `Idempotency-Key`; what changes one aggregate takes an `If-Match`. What replaces a text or a form that

@@ -344,7 +344,9 @@ internal sealed class Schedule : AggregateRoot<BranchId>
             return accepted;
 
         _dates.RemoveAll(one => one.Day == date.Day || one.Day < today.AddDays(-DaysOfWhatPassed));
-        _dates.Add(date);
+
+        // The same date is loaded for several branches, and each keeps its own.
+        _dates.Add(date with { });
         Tell(isInService, now);
         return Result.Success;
     }
@@ -362,8 +364,7 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     }
 
     /// <summary>
-    /// What it does on a holiday, in place of what the day had. "As usual" follows the hours of that day, so it takes away only what
-    /// another answer had loaded.
+    /// What it does on a holiday, in place of what the day had. "As usual" follows the hours of that day, so it leaves nothing loaded.
     /// </summary>
     /// <param name="holiday">The holiday.</param>
     /// <param name="plan">What is open on it; none for "as usual".</param>
@@ -374,12 +375,37 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     {
         ArgumentNullException.ThrowIfNull(holiday);
         if (plan is null)
-            return _dates.Exists(date => date.Day == holiday.Day && date.Answers == holiday.Name)
-                ? Unload(holiday.Day, isInService, now)
-                : MayStillChange(holiday.Day, now);
+        {
+            // What somebody loaded by hand, or for another holiday of that day, is not lost without being told.
+            return _dates.Exists(date => date.Day == holiday.Day && date.Answers != holiday.Name)
+                ? TimetableErrors.AlreadyLoaded
+                : Unload(holiday.Day, isInService, now);
+        }
 
         SpecialDate date = new(holiday.Day, plan) { Calendar = holiday.Calendar, HolidayKey = holiday.Key };
         return Load(date, Loading.Replaces, hasStops, isInService, now);
+    }
+
+    /// <summary>
+    /// Whether the day is still as an answer left it. The last thing that somebody did counts: one whose day was loaded or deleted by
+    /// hand is no answer any more.
+    /// </summary>
+    public bool Stands(Holiday holiday, HolidayAnswer answer)
+    {
+        ArgumentNullException.ThrowIfNull(holiday);
+        var loaded = _dates.Find(date => date.Day == holiday.Day);
+        return answer is HolidayAnswer.AsUsual ? loaded is null : loaded?.Answers == holiday.Name;
+    }
+
+    /// <summary>What does not come back when its branch goes on the road.</summary>
+    public LostHours LostOnTheRoad(DateTimeOffset now)
+    {
+        var today = AsTimetable(hasStops: false).DayOf(now);
+        return new(
+            Hours is not null || NextHours is not null,
+            _dates.Count(date => date.Day >= today && !date.Plan.IsClosed),
+            _periods.Count(period => period.Hours is not null && !(period.LastDay < today))
+        );
     }
 
     /// <summary>
@@ -426,7 +452,7 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         var today = timetable.DayOf(now);
         var before = _periods.Find(one => one.Id == period.Id);
 
-        // One that began keeps its first day, and may still change when it ends.
+        // One that began is said with the first day it had, and changes from today on.
         var isKept = period.FirstDay == before?.FirstDay;
         if (
             period.LastDay < today
@@ -446,11 +472,13 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         if (period.Equals(before) && !others.Exists(one => one.Overlaps(period.Days)))
             return Result.Success;
 
-        var accepted = timetable.Accepts(period);
+        // What it was on the days that passed stays as it was.
+        IReadOnlyList<Period> pieces = before?.Becoming(period, today) ?? [period with { }];
+        var accepted = timetable.Accepts(pieces[^1]);
         if (accepted.IsFailure)
             return accepted;
 
-        List<Period> left = [.. others.SelectMany(one => one.Without(period.Days)), period];
+        List<Period> left = [.. others.SelectMany(one => one.Without(period.Days)), .. pieces];
         if (left.Count(one => !(one.LastDay < today)) > MaxPeriods)
             return TimetableErrors.TooManyPeriods;
 
@@ -492,8 +520,8 @@ internal sealed class Schedule : AggregateRoot<BranchId>
             : Result.Success;
 
     /// <summary>
-    /// Loads a stop, or says whole what one with its id is now. Two are never at the same time of a day. One that began keeps its
-    /// first day, and the days that somebody cancelled stay so while it still goes on them.
+    /// Loads a stop, or says whole what one with its id is now. Two are never at the same time of a day. One that began is said with the
+    /// first day it had, and changes from its next day on. The days that somebody cancelled stay so while it still goes on them.
     /// </summary>
     /// <param name="stop">The stop.</param>
     /// <param name="hasStops">Whether it is of a food truck.</param>
@@ -508,6 +536,13 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         var timetable = AsTimetable(hasStops);
         var today = timetable.DayOf(now);
         var before = _stops.Find(one => one.Id == stop.Id);
+
+        if (before is not null && OnlyHides(stop, before, today, now))
+        {
+            Tell(isInService, now);
+            return Result.Success;
+        }
+
         var isKept = stop.FirstDay == before?.FirstDay;
         if (
             stop.LastDay < today
@@ -529,18 +564,26 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         if (loaded.Equals(before))
             return Result.Success;
 
-        if (before is { Weekday: null } && timetable.IsOver(before, now))
-            return StopErrors.Passed;
+        var changed = timetable.Change(before, loaded, now);
+        if (changed.IsFailure)
+            return changed.Error;
 
+        (var passed, loaded) = changed.Value;
         Stop[] others = [.. _stops.Where(one => one.Id != stop.Id)];
         if (others.Any(one => loaded.Meets(one, today)))
             return StopErrors.Overlaps;
 
-        var alike = others.Count(one => (one.Weekday is null) == (stop.Weekday is null) && !(one.LastDay < today));
+        var alike = others.Count(one => (one.Weekday is null) == (stop.Weekday is null) && !timetable.IsDone(one, now));
         if (alike >= (stop.Weekday is null ? MaxSingleStops : MaxWeeklyStops))
             return StopErrors.TooMany;
 
         Replace(before, loaded, today);
+        if (passed is not null)
+            _stops.Add(passed);
+
+        if (!loaded.IsPublic)
+            HideWhereItWas(loaded, before, now);
+
         Tell(isInService, now);
         return Result.Success;
     }
@@ -706,15 +749,39 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         return today.At(opening.From) is (true, OpeningLayer.Live);
     }
 
+    /// <summary>Whoever finds out that it was a home hides it, also once it is over. It says whether that is all there was to do.</summary>
+    private bool OnlyHides(Stop said, Stop before, DateOnly today, DateTimeOffset now)
+    {
+        var hidden = before.Hidden();
+        if (!before.IsPublic || before.LastDay < today || said.Keeping(before) != hidden)
+            return false;
+
+        Replace(before, hidden, today);
+        HideWhereItWas(hidden, before, now);
+        return true;
+    }
+
+    /// <summary>
+    /// What is written of before goes with it: it may be a home, and it was one then too. It is known by the place that was hidden, and
+    /// by the one it had when it was hidden and corrected at once.
+    /// </summary>
+    private void HideWhereItWas(Stop hidden, Stop? before, DateTimeOffset now)
+    {
+        var timetable = AsTimetable(hasStops: true);
+        for (var index = 0; index < _stops.Count; index++)
+        {
+            var isThere = _stops[index].Place == hidden.Place || _stops[index].Place == before?.Place;
+            if (isThere && timetable.IsDone(_stops[index], now))
+                _stops[index] = _stops[index].Hidden();
+        }
+    }
+
     private void Replace(Stop? before, Stop? after, DateOnly today)
     {
         _stops.RemoveAll(stop => stop.Id == before?.Id || stop.LastDay < today.AddDays(-DaysOfWhatPassed));
         if (after is not null)
             _stops.Add(after);
     }
-
-    private Result MayStillChange(DateOnly day, DateTimeOffset now) =>
-        day < AsTimetable(hasStops: false).DayOf(now) ? TimetableErrors.DatePassed : Result.Success;
 
     /// <summary>One rule for each day: a second change of the same day takes the place of the first, or undoes it.</summary>
     private void Follow(DateOnly from, LocalZone zone, TimeOnly endsAt)

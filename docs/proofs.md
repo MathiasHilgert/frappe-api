@@ -306,7 +306,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | The request a tenant is born in is answered in its language, as every later one, unless its caller asked for another | `LanguageTests.RunATenantIsBornIn_GoesOnInItsLanguage_ExceptWhatTheCallerAskedFor`, `CreateBusinessTests.BusinessOfAnotherLanguage_IsAnsweredTheSame_WhenItIsCreated_Repeated_AndRead` |
 | Whoever may not know a tenant is not answered in its language, with a session or without one | `LocaleTests.CallerOutsideTheTenant_IsNotAnsweredInItsLanguage`, `GetBusinessTests.WhoeverMayNotKnowIt_ReadsTheSameWords_WhetherItExistsOrNot` |
 | A tenant may write in a language the system does not speak: its texts are read in it, and an error says the one it is really in | `LocaleTests.TenantOfALanguageTheSystemDoesNotSpeak_IsToldItsErrorsInTheClosestOne`, `GetBusinessTests.WhoeverNamesNoLanguage_ReadsTheOneTheBusinessWritesIn` |
-| In a business that is closing or suspended its owners only look, but to leave, to close one that is suspended and to open again one that is closing; one that is archived or erased is entered by nobody | `OwnerAuthorizerTests`, `GetBusinessTests.BusinessThatIsNotOpen_IsLookedAt_WhileItCanComeBack`, `BusinessPresenterTests` |
+| In a business that is closing or suspended its owners only look, but to leave, to close one that is suspended, to open again one that is closing, and to hide the address of a branch; one that is archived or erased is entered by nobody | `OwnerAuthorizerTests`, `GetBusinessTests.BusinessThatIsNotOpen_IsLookedAt_WhileItCanComeBack`, `BusinessPresenterTests` |
 | A failing authorizer denies | `AuthorizationTests.FailingAuthorizer_DeniesInsteadOfAllowing` |
 | Development stand-ins refuse to start elsewhere | `HttpConventionsTests.DevelopmentStandIn_OutsideDevelopment_FailsTheStart` |
 | No identity provider package | `ForbiddenPackageTests.ForbiddenPackage_IsInNoLockFileOfWhatShips` |
@@ -407,6 +407,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | A branch that moves to another time zone keeps the one it had for the days it already worked | `PlaceTests.BranchInService_MovesWithThePassword_AndItsZoneChangesTheNextDay`, `PlaceTests.BranchThatIsBackInPreparation_KeepsTheZoneOfTheDaysItWorked` |
 | A branch in service is never left without a contact by whoever edits it | `PlaceTests.LastContactOfABranchInService_IsNotTakenAway_ButByItsBusiness` |
 | Hiding an address never fails because somebody is editing the branch | `PlaceTests.HidingAnAddress_NeverFails_BecauseSomebodyEditsTheBranch` |
+| An owner may hide an address also while the business is closing or suspended | `AlwaysAllowedTests`, `OwnerAuthorizerTests.Owner_DoesEverythingWhileItIsOpen_AndLooksWhileItCanComeBack` |
 | Every type, tag, moment and reason is written in the languages of the platform, and loading them again changes nothing | `BranchOptionsTests` |
 
 ## Hours of a branch
@@ -423,9 +424,11 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | The days of a period that passed stay as they were, whoever moves it or takes it away | `PeriodsTests.PeriodThatBegan_IsNotMovedAhead`, `PeriodsTests.PeriodThatBegan_KeepsItsFirstDay_AndMayEndAnotherDay` |
 | What is told of a schedule is of the moment its row is held, and not of when somebody asked for it | `SameMomentTests` |
 | What is loaded for several branches tells what happened in each, stops nobody else, and says the same of one that is not there and of one of somebody else | `PeriodTests.DateOfAGroup_IsLoadedWhereItCanBe_AndTellsWhatHappenedInEach`, `PeriodTests.PeriodOfAGroup_IsOfEachBranch_WithAnIdOfItsOwn` |
+| What is loaded for several branches is kept by each one, and what others hear of it is what it has | `PeriodTests.WhatIsLoadedForSeveral_IsKeptByEachOne`, `ScheduleTests.WhatIsLoadedForSeveral_IsOfEachOne` |
 | Two groups at once never wait for each other for ever | `PeriodTests.GroupsAtOnce_NeverBlockEachOther` |
 | The next hours count from their day on, though nobody touches the schedule then | `PeriodsTests.NextHours_AreTheNormalOnes_FromTheirDayOn`, `PeriodsTests.NextHours_AreTheNormalOnes_ForWhatIsToldAndForWhatABranchNeeds`, `NextHoursTests` |
 | A branch whose last day ended is written down as closed once, since the instant it ended, and leaves its name | `SettleBranchesTests` |
+| Until it is written down, it is listed as closed, and whoever creates a branch finds its name and its place free | `LastDayPassedTests` |
 | A branch in service never loses its last hours, and one closed for good is only looked at | `HoursTests.BranchInService_IsNotLeftWithNoHours_AndOneClosedForGoodIsNotTouched`, `PeriodsTests.OnlyHoursOfABranchInService_AreNotTakenBack`, `BranchTests.BranchClosedForGood_IsOnlyLookedAt_AndMayBeHidden` |
 | Whoever changes the hours never stops whoever changes the rest of a branch, and two who change the hours at once do not lose any | `HoursTests.HoursAndData_HaveVersionsApart`, `HoursTests.ManyWhoChangeTheSameHoursAtOnce_AreNotAllHeard` |
 | Another end of the day counts from the next day of work, and never cuts what is loaded | `ScheduleTests.AnotherEndOfTheDay_CountsFromTheNextOne_AndMayBeTakenBack`, `HoursTests.EndOfTheDay_CountsFromTheNextOne_AndIsRefusedWhenItCutsAShift` |
@@ -435,11 +438,14 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | A food truck is never in two places at once, however many people load its stops, and is never open without one | `StopTests` |
 | The place of a stop is kept encrypted, and neither the audit nor another module is told it | `StopTests.PlaceOfAStop_IsKeptEncrypted_AndNobodyElseHearsIt`, `StopTests.WhatOthersHear_OfAStop_IsItsHoursAndItsCity` |
 | A branch that becomes a food truck, or stops being one, is the same branch, loses no stop without being told, and never shows its new address by itself | `ConversionTests` |
+| What a branch loses when it is converted is told before, and a conversion asks for the recent proof and is told to the owners as a move | `ConversionTests.BranchWithAPlace_IsToldWhatItLoses_BeforeItGoesOnTheRoad`, `ConversionTests.Conversion_AsksForTheRecentProof`, `BranchMailTests.ConversionThatEndsSomewhere_IsToldAsAMove` |
+| A period or a weekly stop that began changes from now on, and the days that passed stay as they were | `ScheduleTests.PeriodThatBegan_ChangesFromTodayOn`, `StopOverTodayTests` |
 | Breakfast, lunch and the rest are inside the hours of the branch, are cut to the ones of a date, and never open nor close anything | `MomentTests` |
 | A business is asked once for each holiday, and reminded once of the branches that said nothing; however many answer at once, none is lost | `HolidayQuestionTests`, `HolidayTests.ManyWhoAnswerAtOnce_AreAllHeard` |
 | Nobody is told that a holiday moved when its day was not looked at or its calendar is not loaded, and one that came back takes the mark away | `KeptHolidaysTests.Holiday_IsJudged_OnlyWhereItsDayWasLookedAt`, `HolidayEdgeTests`, `UnknownCalendarTests` |
 | The holidays of a business cost the same for one city or for many | `BranchStatementTests.Holidays_AskTheSame_ForOneCityOrForMany`, `HolidayJobTests.HolidaysOfManyPlaces_ComeAtOnce` |
 | A holiday changes no hours by itself, also when it moves: somebody answers, and what was loaded for the old day is marked | `HolidayDatesTests`, `HolidayTests.HolidayThatMoves_ChangesNoHours_AndIsAskedAgain` |
+| The last thing that somebody did with the day of a holiday counts, whether it was an answer or the day itself | `HolidayDatesTests.Answer_Stands_UntilItsDayIsChangedByHand`, `HolidayTests.AnswerWhoseDayIsTakenAway_NoLongerCounts_AndItIsAskedAgain` |
 | What a branch needs is told once while it goes on, and telling it changes nothing of the branch | `BranchAttentionTests`, `AttentionTests` |
 | Whoever starts to follow the branches reads the ones in service by pages, with the versions that their events carry, and never one of another business | `FacadeTests.List_BringsTheOnesInService_ByPages_WithBothVersions`, `FacadeTests.BranchesOfAnotherBusiness_AreNotRead` |
 | Whether a branch is open is worked out in one place, with everything counted, for the owners and for other modules | `FacadeTests.Opening_CountsEverything` |

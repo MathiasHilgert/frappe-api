@@ -25,12 +25,17 @@ internal static class BranchClosedMail
             (false, true) => texts.Get(nameof(BranchClosedTexts.BodyOfTheirs), business),
             _ => texts.Get(nameof(BranchClosedTexts.Body), mail.Who, business),
         };
+        var footer = (isGoing, mail.IsTheirs) switch
+        {
+            (true, true) => texts.Get(nameof(BranchClosedTexts.FooterOfLastDayOfTheirs)),
+            (true, false) => texts.Get(nameof(BranchClosedTexts.FooterOfLastDay), mail.Who),
+            (false, true) => texts.Get(nameof(BranchClosedTexts.FooterOfTheirs)),
+            _ => texts.Get(nameof(BranchClosedTexts.Footer), mail.Who),
+        };
         return new BranchMail(mail, texts.Locale, title, body)
         {
             Button = new(texts.Get(nameof(BranchClosedTexts.Button)), page),
-            Footer = mail.IsTheirs
-                ? texts.Get(nameof(BranchClosedTexts.FooterOfTheirs))
-                : texts.Get(nameof(BranchClosedTexts.Footer), mail.Who),
+            Footer = footer,
         }.To(mail.To.Email);
     }
 }

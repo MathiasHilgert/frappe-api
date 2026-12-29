@@ -44,6 +44,10 @@ internal sealed class AnswerHolidayHandler(
                 if (!kept.Value.IsKept(holiday, held.Branch.Locality))
                     return HolidayErrors.Unknown;
 
+                // The same answer again is news when its day was changed by hand meanwhile.
+                if (question?.AnswerOf(held.Branch.Id) is { } said && !held.Schedule.Stands(holiday, said))
+                    question.Forget(held.Branch.Id);
+
                 var loaded = held.Schedule.Answer(holiday, command.Plan, held.HasStops, held.IsInService, now);
                 if (loaded.IsSuccess)
                     (question ??= Begin(holiday)).Answer(held.Branch.Id, command.Answer, held.IsInService, now);

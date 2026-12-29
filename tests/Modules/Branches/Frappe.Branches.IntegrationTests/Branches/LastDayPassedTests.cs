@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Frappe.Platform.Application.Abstractions.Tenancy;
@@ -86,6 +87,55 @@ public sealed class LastDayPassedTests(BranchesApp app)
         await Assert.That(await LifeToldAsync(business)).IsEqualTo("launched closed");
         await Assert.That(await ToldSinceAsync(business, 0)).DoesNotContain("Plan secreto");
     }
+
+    /// <summary>The job writes it down at some minute of the next hour. Until then it is listed as it is read.</summary>
+    [Test]
+    [Arguments(-3, "Otra", "Palermo")]
+    [Arguments(1, "Otra Palermo", "")]
+    public async Task BranchWhoseLastDayEnded_IsListedAsClosed(int days, string expectedOpen, string expectedClosed)
+    {
+        using var client = app.Owner(await app.NewTenantAsync());
+        var ended = await WorkingAsync(client);
+        await client.NewAsync("Otra");
+        await SetAsync(ended, $"last_day = current_date + ({days}), closing_reason = 'sold'");
+
+        var open = await NamesAsync(client, "branches");
+        var closed = await NamesAsync(client, "branches?closed=true");
+
+        await Assert.That((open, closed)).IsEqualTo((expectedOpen, expectedClosed));
+    }
+
+    /// <summary>Whoever creates one writes it down first.</summary>
+    [Test]
+    public async Task BranchWhoseLastDayEnded_LeavesItsNameAndItsPlace_ToANewOne()
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        var ended = await WorkingAsync(client);
+        await SetAsync(ended, "last_day = current_date - 3, closing_reason = 'sold'");
+        await app.ExecuteAsOwnerAsync(
+            $"""
+            INSERT INTO branches.branches (id, tenant_id, name, folded_name, type, offers, country, locality_code, is_address_public,
+                currency, language, tags, created_at, created_by, modified_at, modified_by, version)
+            SELECT gen_random_uuid(), tenant_id, 'B' || n, 'b' || n, type, offers, country, locality_code, is_address_public,
+                currency, language, tags, created_at, created_by, modified_at, modified_by, version
+            FROM branches.branches, generate_series(1, 49) AS n WHERE tenant_id = '{business}'
+            """
+        );
+
+        using var created = await client.CreateAsync("Palermo");
+        using var full = await client.CreateAsync("Una más");
+
+        await Assert.That(created.StatusCode).IsEqualTo(HttpStatusCode.Created);
+        await Assert.That(await full.ProblemAsync()).Contains("branches.branch.limit_reached");
+        await Assert.That(await LifeToldAsync(business)).IsEqualTo("launched closed");
+    }
+
+    private static async Task<string> NamesAsync(HttpClient client, string path) =>
+        string.Join(
+            ' ',
+            (await client.JsonAsync(path)).GetProperty("items").EnumerateArray().Select(item => item.Text("name"))
+        );
 
     private static object? BodyOf(string method, string path, JsonElement branch)
     {

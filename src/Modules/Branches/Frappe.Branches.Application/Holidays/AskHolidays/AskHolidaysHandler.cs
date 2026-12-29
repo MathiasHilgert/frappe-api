@@ -1,3 +1,4 @@
+using Frappe.Branches.Application.Branches;
 using Frappe.Branches.Application.Ports;
 using Frappe.Branches.Domain.Branches;
 using Frappe.Branches.Domain.Holidays;
@@ -40,6 +41,7 @@ internal sealed class AskHolidaysHandler(
         await rosters.HoldAsync(new RosterId(caller.TenantId!.Value.Value), cancellationToken);
         var asked = (await questions.ListFromAsync(today, cancellationToken)).ToList();
         await MarkMovedAsync(asked, kept.Value, cancellationToken);
+        await ForgetWhatNoLongerStandsAsync(asked, working, cancellationToken);
         foreach (var (holiday, waiting) in Near(working, kept.Value))
         {
             var question = asked.Find(one => one.Holiday == holiday);
@@ -66,6 +68,39 @@ internal sealed class AskHolidaysHandler(
         group one by holiday into waiting
         orderby waiting.Key.Day
         select (waiting.Key, waiting.ToList());
+
+    /// <summary>
+    /// Whoever changed by hand the day that an answer left is asked again. Somebody may have answered since the branches were read, and
+    /// nobody does now that the row of the business is held: the few that seem changed are read again.
+    /// </summary>
+    private async ValueTask ForgetWhatNoLongerStandsAsync(
+        List<HolidayQuestion> asked,
+        List<Candidate> working,
+        CancellationToken cancellationToken
+    )
+    {
+        var changed = (
+            from question in asked
+            where !question.IsGone
+            from one in working
+            where one.Today <= question.Day && !Stands(question, one.Stored)
+            select (Question: question, one.Stored.Branch.Id)
+        ).ToList();
+        if (changed.Count == 0)
+            return;
+
+        var now = (
+            await branches.FindAsync([.. changed.Select(one => one.Id).Distinct()], cancellationToken)
+        ).ToDictionary(stored => stored.Branch.Id);
+        foreach (var (question, id) in changed.Where(one => now.ContainsKey(one.Id)))
+        {
+            if (!Stands(question, now[id]))
+                question.Forget(id);
+        }
+
+        static bool Stands(HolidayQuestion question, StoredBranch stored) =>
+            question.AnswerOf(stored.Branch.Id) is not { } said || stored.Schedule.Stands(question.Holiday, said);
+    }
 
     private async ValueTask MarkMovedAsync(
         List<HolidayQuestion> asked,

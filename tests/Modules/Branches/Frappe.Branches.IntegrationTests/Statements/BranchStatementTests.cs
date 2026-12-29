@@ -26,10 +26,10 @@ public sealed class BranchStatementTests(CrowdedApp app)
 
         using var created = await client.CreateAsync("Second");
 
-        // Its type, its turn, how many there are and the save. Six more are of Geo: the city, what it is in and its country.
+        // Its type, its turn, the ones whose last day ended, how many there are and the save. Six more are of Geo: the city, what it is in and its country.
         await Assert.That(created.StatusCode).IsEqualTo(HttpStatusCode.Created);
-        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(4);
-        await Assert.That(recorder.Statements).Count().IsEqualTo(10);
+        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(5);
+        await Assert.That(recorder.Statements).Count().IsEqualTo(11);
         await AssertIsIndexedAsync(
             business,
             OfBranches(recorder).Where(statement => !statement.Text.Contains("INSERT", StringComparison.Ordinal))
@@ -59,7 +59,7 @@ public sealed class BranchStatementTests(CrowdedApp app)
         );
 
         await Assert.That(copied.StatusCode).IsEqualTo(HttpStatusCode.Created);
-        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(12);
+        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(13);
         await AssertIsIndexedAsync(
             business,
             OfBranches(recorder).Where(statement => !statement.Text.Contains("INSERT", StringComparison.Ordinal))

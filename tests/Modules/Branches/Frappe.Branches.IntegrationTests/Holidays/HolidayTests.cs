@@ -162,6 +162,53 @@ public sealed class HolidayTests(HolidaysApp app)
         await Assert.That(read.GetProperty("pendingHolidays").GetArrayLength()).IsEqualTo(0);
     }
 
+    /// <summary>The last thing somebody did counts: an answer whose day was changed by hand is no answer any more.</summary>
+    [Test]
+    public async Task AnswerWhoseDayIsTakenAway_NoLongerCounts_AndItIsAskedAgain()
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        var branch = await client.WorkingAsync();
+        await AskAsync(business, LabourDay.AddDays(-15));
+        using var answered = await AnswerAsync(client, "closed", branch);
+        answered.EnsureSuccessStatusCode();
+        var said = await ListedAsync();
+        using var deleted = await client.ClearAsync(
+            await client.JsonAsync($"branches/{branch.Id()}"),
+            $"special-dates/{LabourDay:yyyy-MM-dd}"
+        );
+        deleted.EnsureSuccessStatusCode();
+        var after = await ListedAsync();
+
+        await AskAsync(business, LabourDay.AddDays(-10));
+        using var again = await AnswerAsync(client, "closed", branch);
+        again.EnsureSuccessStatusCode();
+
+        var twice = await ListedAsync();
+        using var deletedAgain = await client.ClearAsync(
+            await client.JsonAsync($"branches/{branch.Id()}"),
+            $"special-dates/{LabourDay:yyyy-MM-dd}"
+        );
+        deletedAgain.EnsureSuccessStatusCode();
+        using var atOnce = await AnswerAsync(client, "closed", branch);
+        atOnce.EnsureSuccessStatusCode();
+
+        await Assert.That((said, after, twice, await ListedAsync())).IsEqualTo(("closed", null, "closed", "closed"));
+        await Assert.That(await ToldAsync(business, "asked")).Count().IsEqualTo(2);
+
+        // The same answer is news each time: its day was changed in between, with the job or without it.
+        await Assert.That(await ToldAsync(business, "answered")).Count().IsEqualTo(3);
+
+        async Task<string?> ListedAsync()
+        {
+            var listed = await client.JsonAsync($"branch-holidays?until={LabourDay.AddDays(5):yyyy-MM-dd}");
+            return Said(
+                listed.GetProperty("holidays").EnumerateArray().Single(one => one.Text("key") is "labour-day"),
+                branch
+            ).Now;
+        }
+    }
+
     [Test]
     public async Task Answer_LoadsTheDay_AndOthersHearIt()
     {
@@ -215,6 +262,11 @@ public sealed class HolidayTests(HolidaysApp app)
         """{"calendar":"AR","key":"labour-day","date":"DAY","answer":"asUsual, closed"}""",
         400,
         "branches.holiday.answer_unknown"
+    )]
+    [Arguments(
+        """{"calendar":"AR","key":"labour-day","date":"DAY","answer":"otherHours","hours":{"kind":"closed"},"services":{"delivery":{"kind":"closed"}}}""",
+        400,
+        "branches.holiday.hours_needed"
     )]
     [Arguments("""{"calendar":"AR","key":"labour-day","date":"DAY"}""", 400, "platform.request")]
     [Arguments(

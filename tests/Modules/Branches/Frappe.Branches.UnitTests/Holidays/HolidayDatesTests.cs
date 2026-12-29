@@ -65,9 +65,12 @@ public sealed class HolidayDatesTests
         await Assert.That(LabourDay.WaitsFor(FoodTruck, TimetableBuilder.InService)).IsFalse();
     }
 
-    /// <summary>"As usual" follows the hours of that day, also when they change later: it leaves nothing loaded.</summary>
+    /// <summary>
+    /// "As usual" follows the hours of that day, also when they change later: it leaves nothing loaded, and is refused where
+    /// somebody loaded the day by hand: nobody loses hours without being told.
+    /// </summary>
     [Test]
-    public async Task AsUsual_TakesAwayWhatAnotherAnswerLoaded_AndNothingElse()
+    public async Task AsUsual_TakesAwayWhatAnotherAnswerLoaded_AndNeverWhatSomebodyDid()
     {
         var schedule = Working();
         Must(schedule.Answer(LabourDay, DayPlan.Closed, hasStops: false, isInService: true, Noon));
@@ -84,10 +87,11 @@ public sealed class HolidayDatesTests
                 Noon
             )
         );
-        Must(schedule.Answer(LabourDay, plan: null, hasStops: false, isInService: true, Noon));
+        var refused = schedule.Answer(LabourDay, plan: null, hasStops: false, isInService: true, Noon);
 
         await Assert.That((closed.Plan.IsClosed, closed.Answers)).IsEqualTo((true, LabourDay.Name));
         await Assert.That(none).IsEqualTo(0);
+        await Assert.That(refused.Error).IsEqualTo(TimetableErrors.AlreadyLoaded);
         await Assert.That(schedule.Dates.Single().Plan.IsClosed).IsFalse();
     }
 
@@ -147,6 +151,50 @@ public sealed class HolidayDatesTests
 
         await Assert.That((before.NeedsReview, schedule.Dates.Single().NeedsReview)).IsEqualTo((true, false));
         await Assert.That(schedule.Dates.Single().Plan.IsClosed).IsTrue();
+    }
+
+    /// <summary>The last thing that somebody did counts, whether it was an answer or the day itself.</summary>
+    [Test]
+    [Arguments(nameof(HolidayAnswer.Closed), "nothing", true)]
+    [Arguments(nameof(HolidayAnswer.Closed), "deleted", false)]
+    [Arguments(nameof(HolidayAnswer.Closed), "loaded", false)]
+    [Arguments(nameof(HolidayAnswer.AsUsual), "nothing", true)]
+    [Arguments(nameof(HolidayAnswer.AsUsual), "loaded", false)]
+    public async Task Answer_Stands_UntilItsDayIsChangedByHand(string given, string later, bool stands)
+    {
+        var answer = Enum.Parse<HolidayAnswer>(given);
+        var schedule = Working();
+        var plan = answer is HolidayAnswer.AsUsual ? null : DayPlan.Closed;
+        Must(schedule.Answer(LabourDay, plan, hasStops: false, isInService: true, Noon));
+        if (later is "deleted")
+            Must(schedule.Unload(LabourDay.Day, isInService: true, Noon));
+        else if (later is "loaded")
+            Must(schedule.Load(ClosedOn("2027-05-01"), Loading.Replaces, hasStops: false, isInService: true, Noon));
+
+        await Assert.That(schedule.Stands(LabourDay, answer)).IsEqualTo(stands);
+        await Assert.That(schedule.Stands(LabourDay with { Calendar = "AR-66" }, HolidayAnswer.Closed)).IsFalse();
+    }
+
+    /// <summary>Two holidays fall on one day: "as usual" for the second one does not open what the first one closed.</summary>
+    [Test]
+    public async Task AsUsual_DoesNotTakeAwayTheAnswerOfAnotherHoliday()
+    {
+        var schedule = Working();
+        Must(schedule.Answer(LabourDay, DayPlan.Closed, hasStops: false, isInService: true, Noon));
+
+        var other = schedule.Answer(
+            LabourDay with
+            {
+                Key = "local-day",
+            },
+            plan: null,
+            hasStops: false,
+            isInService: true,
+            Noon
+        );
+
+        await Assert.That(other.Error).IsEqualTo(TimetableErrors.AlreadyLoaded);
+        await Assert.That(schedule.Stands(LabourDay, HolidayAnswer.Closed)).IsTrue();
     }
 
     [Test]

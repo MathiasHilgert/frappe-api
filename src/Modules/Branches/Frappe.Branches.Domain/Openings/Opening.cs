@@ -34,12 +34,13 @@ internal static class Opening
         ArgumentNullException.ThrowIfNull(timetable);
 
         var day = timetable.DayOf(instant);
-        return new(
-            instant,
-            day,
-            Of(service: null),
-            Enum.GetValues<Service>().ToDictionary(service => service, service => Of(service))
-        );
+        var services = Enum.GetValues<Service>().ToDictionary(service => service, service => Of(service));
+        var branch = Of(service: null);
+
+        if (offers.Count > 0)
+            branch = LimitedBy(branch, [.. offers.Select(service => services[service]).Where(one => one.IsOpen)]);
+
+        return new(instant, day, branch, services);
 
         Openness Of(Service? service)
         {
@@ -57,6 +58,27 @@ internal static class Opening
 
     private static Openness ClosedBy(OpeningLayer layer) =>
         new(IsOpen: false, AcceptsOrders: false, layer, OpenUntil: null, OrdersUntil: null, OpensAt: null);
+
+    /// <summary>
+    /// Its doors may be open while no way of serving takes orders, or while the last one that does is about to stop: a branch says
+    /// no more than the ways of serving that are open.
+    /// </summary>
+    private static Openness LimitedBy(Openness branch, IReadOnlyList<Openness> open)
+    {
+        if (!branch.IsOpen)
+            return branch;
+
+        if (open.Count == 0)
+            return branch with { AcceptsOrders = false, OrdersUntil = null };
+
+        // One that never closes takes them for ever.
+        var last = open.Any(one => one.OrdersUntil is null) ? null : open.Max(one => one.OrdersUntil);
+        return branch with
+        {
+            AcceptsOrders = branch.AcceptsOrders && open.Any(one => one.AcceptsOrders),
+            OrdersUntil = last is null || branch.OrdersUntil <= last ? branch.OrdersUntil : last,
+        };
+    }
 
     private static Openness Look(
         BranchLife life,
