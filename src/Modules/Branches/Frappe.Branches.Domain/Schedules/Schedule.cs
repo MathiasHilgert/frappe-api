@@ -290,6 +290,12 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         if (isInService && Hours?.OpensFor(offers) is not true)
             return BranchErrors.RequiredInService;
 
+        // The day may end at another hour since then, and nobody looked at a week that was going to end.
+        var usual = AsTimetable(hasStops: false) with { Next = null };
+        var accepted = (usual with { Rules = [usual.RuleOf(usual.DayOf(now))] }).Accepts(LastRule);
+        if (accepted.IsFailure)
+            return accepted;
+
         (NextHours, NextHoursFrom) = (null, null);
         Tell(isInService, now);
         return Result.Success;
@@ -526,7 +532,8 @@ internal sealed class Schedule : AggregateRoot<BranchId>
 
     /// <summary>
     /// Loads a stop, or says whole what one with its id is now. Two are never at the same time of a day. One that began is said with the
-    /// first day it had, and changes from its next day on. The days that somebody cancelled stay so while it still goes on them.
+    /// first day it had, and changes from today on, or from tomorrow when its new hours of today passed. The days that somebody cancelled
+    /// stay so while it still goes on them.
     /// </summary>
     /// <param name="stop">The stop.</param>
     /// <param name="hasStops">Whether it is of a food truck.</param>
@@ -578,8 +585,7 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         if (others.Any(one => loaded.Meets(one, today)))
             return StopErrors.Overlaps;
 
-        var alike = others.Count(one => (one.Weekday is null) == (stop.Weekday is null) && !timetable.IsDone(one, now));
-        if (alike >= (stop.Weekday is null ? MaxSingleStops : MaxWeeklyStops))
+        if (!HasRoomFor(stop, others, timetable, now))
             return StopErrors.TooMany;
 
         Replace(before, loaded, today);
@@ -739,6 +745,21 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     /// <summary>Its branch begins to work: other modules hear when it is open, with what they hear of the branch.</summary>
     public void Launch(DateTimeOffset now) => Tell(isInService: true, now);
 
+    /// <summary>
+    /// Whether another of its kind may be loaded. The weekly ones that end today are counted apart: one of them may be what is left for tonight
+    /// of one that goes on.
+    /// </summary>
+    private static bool HasRoomFor(Stop stop, Stop[] others, Timetable timetable, DateTimeOffset now)
+    {
+        var today = timetable.DayOf(now);
+        var alike = others.Count(one =>
+            (one.Weekday is null) == (stop.Weekday is null)
+            && (one.LastDay <= today) == (stop.LastDay <= today)
+            && !timetable.IsDone(one, now)
+        );
+        return alike < (stop.Weekday is null ? MaxSingleStops : MaxWeeklyStops);
+    }
+
     /// <summary>Once their day came, the next hours are the normal ones.</summary>
     private void TakeNextHours(DateOnly today)
     {
@@ -773,10 +794,12 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     private void HideWhereItWas(Stop hidden, Stop? before, DateTimeOffset now)
     {
         var timetable = AsTimetable(hasStops: true);
+        var today = timetable.DayOf(now);
         for (var index = 0; index < _stops.Count; index++)
         {
+            var isOfTonight = _stops[index].Weekday is not null && _stops[index].LastDay <= today;
             var isThere = _stops[index].Place == hidden.Place || _stops[index].Place == before?.Place;
-            if (isThere && timetable.IsDone(_stops[index], now))
+            if (isThere && (isOfTonight || timetable.IsDone(_stops[index], now)))
                 _stops[index] = _stops[index].Hidden();
         }
     }

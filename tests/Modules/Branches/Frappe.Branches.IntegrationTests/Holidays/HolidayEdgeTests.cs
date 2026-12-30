@@ -23,9 +23,9 @@ public sealed class HolidayEdgeTests(HolidaysApp app)
     private static readonly int Year = TimeProvider.System.GetUtcNow().Year + 1;
     private static readonly DateOnly LabourDay = new(Year, 5, 1);
 
-    /// <summary>The one that moved may be told to try again; the other one has nothing to do with it.</summary>
+    /// <summary>The day is kept in both cities, so whoever moves meanwhile is answered for where it is now.</summary>
     [Test]
-    public async Task BranchThatMovesMeanwhile_DoesNotStopTheOthers()
+    public async Task BranchThatMovesMeanwhile_IsAnsweredForItsNewCity()
     {
         using var client = app.Owner(await app.NewTenantAsync());
         var (stays, moves) = (await client.WorkingAsync("Queda"), await client.WorkingAsync("Se muda"));
@@ -45,11 +45,7 @@ public sealed class HolidayEdgeTests(HolidaysApp app)
         await moving;
 
         await Assert.That(answered.StatusCode).IsEqualTo(HttpStatusCode.OK).Because(await answered.ProblemAsync());
-        var ofTheOther = (await answered.JsonAsync())
-            .GetProperty("results")
-            .EnumerateArray()
-            .Single(one => one.GetProperty("branchId").GetGuid() == stays.Id());
-        await Assert.That(ofTheOther.Text("outcome")).IsEqualTo("loaded");
+        await Assert.That((await answered.JsonAsync()).Line("results", "outcome")).IsEqualTo("loaded loaded");
 
         // The answer read where the branches are, and waits for the schedule that whoever moves one of them holds.
         async Task MoveAsync()
@@ -74,6 +70,31 @@ public sealed class HolidayEdgeTests(HolidaysApp app)
             await move.ExecuteNonQueryAsync();
             await transaction.CommitAsync();
         }
+    }
+
+    /// <summary>One that is closed for good, in a province that keeps it, does not make the others fail whole: each is told its reason.</summary>
+    [Test]
+    public async Task BranchThatIsClosedForGood_IsToldApart_FromOneWithNoSuchHoliday()
+    {
+        using var client = app.ProvenOwner(await app.NewTenantAsync());
+        var (here, there) = (await client.WorkingAsync("Acá"), await client.WorkingAsync("Allá", Salta));
+        using var closed = await client.ActAsync(HttpMethod.Post, there, "closure", new { reason = "sold" });
+        closed.EnsureSuccessStatusCode();
+
+        using var answered = await AnswerAsync(
+            client,
+            "AR-66",
+            "battle-of-salta",
+            new(Year, 2, 20),
+            "closed",
+            here,
+            there
+        );
+
+        await Assert.That(answered.StatusCode).IsEqualTo(HttpStatusCode.OK).Because(await answered.ProblemAsync());
+        await Assert
+            .That((await answered.JsonAsync()).Line("results", "code"))
+            .IsEqualTo("branches.holiday.unknown branches.branch.closed_for_good");
     }
 
     [Test]

@@ -27,7 +27,9 @@ The id of a business is in the address of its page in the console, and so is the
 
 `show-branch` says it in `opening`. `decidedBy` is what closes it: `business`, `life`, `live`, `date`, `period`, `week` or
 `stop`; and `reason`, what its owner chose. `notOffered` is a way of serving that it does not have. Support changes nothing of
-it: an owner does. Its address, its contact and the places of its stops are not shown, since they may be of a person.
+it: an owner does. `specialDates`, `periods` and `live` say the reason of each closure, `needsReview` marks a day loaded for a
+holiday that moved, and `pendingHolidays` are the ones that nobody answered. Its address, its contact and the places of its
+stops are not shown, since they may be of a person.
 
 ## Suspending
 

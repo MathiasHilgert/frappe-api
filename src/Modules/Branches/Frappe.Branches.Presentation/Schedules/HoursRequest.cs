@@ -9,7 +9,10 @@ namespace Frappe.Branches.Presentation.Schedules;
 /// <param name="Week">The hours of the branch.</param>
 /// <param name="LastOrderMinutes">How many minutes before it closes it takes the last order.</param>
 /// <param name="Services">What each way of serving has of its own.</param>
-/// <param name="Moments">Breakfast, lunch and the rest, inside the hours of the branch. A period has none: they are cut to its hours.</param>
+/// <param name="Moments">
+/// Breakfast, lunch and the rest, inside the hours of the branch. What starts before the hour its day of work ends is of its
+/// night: 01:00 of a Friday is the one from Friday to Saturday. A period has none: they are cut to its hours.
+/// </param>
 internal sealed record HoursRequest(
     WeekRequest Week,
     int LastOrderMinutes = 0,

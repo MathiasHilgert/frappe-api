@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Frappe.Branches.Application.Holidays.AskHolidays;
+using Frappe.Branches.IntegrationTests.Support;
 using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Primitives;
 
@@ -119,9 +120,13 @@ public sealed class HolidayTests(HolidaysApp app)
 
         var read = await client.JsonAsync($"branches/{branch.Id()}");
         var opening = await OpeningAsync(client, branch);
+        var (_, seen) = await app.RunOperatorAsync(business, "show-branch", "--branch", $"{branch.Id()}");
         using var answered = await AnswerAsync(client, "asUsual", branch);
         var after = await client.JsonAsync($"branches/{branch.Id()}");
         var confirmed = await OpeningAsync(client, branch);
+        await Assert
+            .That(JsonSerializer.Deserialize<JsonElement>(seen.Single()).Line("pendingHolidays", "key"))
+            .Contains("labour-day");
 
         var pending = read.GetProperty("pendingHolidays")
             .EnumerateArray()

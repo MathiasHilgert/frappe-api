@@ -253,6 +253,6 @@ internal static class BranchErrors
     public static Error StopsAreLost(int stops) =>
         Error.BusinessRule(
             StopsAreLostCode,
-            $"It loses the {stops} stops it still goes to. Send it again with confirms if it is right."
+            $"It loses {(stops == 1 ? "the stop" : $"the {stops} stops")} it still goes to. Send it again with confirms if it is right."
         );
 }

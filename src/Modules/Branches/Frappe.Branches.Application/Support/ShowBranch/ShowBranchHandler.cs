@@ -6,6 +6,7 @@ using Frappe.Branches.Domain.Branches;
 using Frappe.Businesses.Contracts;
 using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Application.Abstractions.Auditing;
+using Frappe.Platform.Application.Abstractions.Localization;
 using Frappe.Platform.Primitives;
 
 namespace Frappe.Branches.Application.Support.ShowBranch;
@@ -14,6 +15,7 @@ internal sealed class ShowBranchHandler(
     IBranchReader branches,
     IBusinessesFacade businesses,
     PendingHolidays holidays,
+    ICurrentLocale current,
     TimeProvider time,
     IAuditNote audit
 ) : IQueryHandler<ShowBranch, Result<BranchFile>>
@@ -35,6 +37,8 @@ internal sealed class ShowBranchHandler(
         var room = await branches.RoomAsync(cancellationToken);
         var now = time.GetUtcNow();
         var branch = stored.Branch;
+        var facts = stored.Schedule.FactsAt(now);
+        var timetable = stored.Schedule.AsTimetable(stored.HasStops);
         var opening = ShownOpening.At(stored, business.Value.IsActive, now, pending.Value);
         return new BranchFile(
             branch.Id.Value,
@@ -53,12 +57,17 @@ internal sealed class ShowBranchHandler(
             branch.Currency.Value,
             branch.Language.Value,
             [.. branch.Tags.Select(tag => tag.Value)],
+            ShownDescription.Of(branch.Description, business.Value.Description, current),
             branch.LaunchedAt,
             branch.LastDay,
             branch.ClosedForGoodAt,
             branch.ClosingReason?.Value,
             opening,
-            PublishedSchedule.Of(stored.Schedule.FactsAt(now)),
+            pending.Value,
+            PublishedSchedule.Of(facts),
+            [.. facts.Dates.Select(ShownDate.Of)],
+            [.. facts.Periods.Select(ShownPeriod.Of)],
+            [.. facts.InForce.Select(change => LiveChangeResponse.Of(change, timetable))],
             room.Limit,
             room.Counted
         );

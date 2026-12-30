@@ -13,8 +13,19 @@ internal sealed class ScheduleGroups(HeldSchedules schedules, TimeProvider time)
         CancellationToken cancellationToken
     )
     {
-        ArgumentNullException.ThrowIfNull(load);
         var held = await schedules.HoldAsync(branches, cancellationToken);
+        return Each(branches, held, load);
+    }
+
+    /// <summary>The same, for whoever holds them already and had something to ask of them.</summary>
+    public GroupResponse Each(
+        IReadOnlyList<BranchId> branches,
+        IReadOnlyDictionary<BranchId, Result<HeldSchedule>> held,
+        Func<HeldSchedule, DateTimeOffset, Result> load
+    )
+    {
+        ArgumentNullException.ThrowIfNull(held);
+        ArgumentNullException.ThrowIfNull(load);
 
         // Now is when they are all held: whoever was changing one of them is done.
         var now = time.GetKeptNow();
