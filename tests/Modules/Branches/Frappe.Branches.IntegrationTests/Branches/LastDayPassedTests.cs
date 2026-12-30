@@ -4,7 +4,11 @@ using Frappe.Platform.Application.Abstractions.Tenancy;
 
 namespace Frappe.Branches.IntegrationTests.Branches;
 
-/// <summary>What the review of the life of a branch found, over HTTP and against what others hear.</summary>
+/// <summary>
+/// What the review of the life of a branch found, over HTTP and against what others hear. The job that writes down the closures
+/// visits every business, so it never runs next to these.
+/// </summary>
+[NotInParallel(nameof(SettleBranchesTests))]
 [ClassDataSource<BranchesApp>(Shared = SharedType.PerTestSession)]
 public sealed class LastDayPassedTests(BranchesApp app)
 {
@@ -158,13 +162,18 @@ public sealed class LastDayPassedTests(BranchesApp app)
         app.ExecuteAsOwnerAsync($"UPDATE branches.branches SET {facts} WHERE id = '{branch.Id()}'");
 
     private Task<long> CountAsync(TenantId business) =>
-        app.ScalarAsOwnerAsync<long>($"SELECT count(*) FROM branches.outbox_messages WHERE tenant_id = '{business}'");
+        app.ScalarAsOwnerAsync<long>(
+            $"SELECT count(*) FROM branches.outbox_messages WHERE tenant_id = '{business}' AND {BranchSteps.NoJob}"
+        );
 
     private async Task<string> ToldSinceAsync(TenantId business, long skipped) =>
         await app.ScalarAsOwnerAsync<string>(
             $"""
             SELECT string_agg(subject || ' ' || payload::text, ' ' ORDER BY id)
-            FROM (SELECT * FROM branches.outbox_messages WHERE tenant_id = '{business}' ORDER BY id OFFSET {skipped}) AS told
+            FROM (
+                SELECT * FROM branches.outbox_messages WHERE tenant_id = '{business}' AND {BranchSteps.NoJob}
+                ORDER BY id OFFSET {skipped}
+            ) AS told
             """
         ) ?? string.Empty;
 

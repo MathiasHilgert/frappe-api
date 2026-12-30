@@ -12,6 +12,11 @@ internal static class BranchSteps
     /// <summary>The city of Buenos Aires.</summary>
     public const string BuenosAires = "AR-02000010";
 
+    /// <summary>
+    /// Of the messages of a business, the ones that are not the turn of a job: a job that any test runs leaves one to every business.
+    /// </summary>
+    public const string NoJob = "subject NOT LIKE '%._internal.job.%'";
+
     private static readonly string[] Everything =
     [
         "branches.branch.view",
