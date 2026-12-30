@@ -36,7 +36,7 @@ internal sealed class ShowBranchCommand(IQueryHandler<Query, Result<BranchFile>>
         if (found.IsFailure)
             return found.Error;
 
-        SupportLines.Write(output, found.Value);
+        output.WriteJson(found.Value);
         return Result.Success;
     }
 

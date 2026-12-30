@@ -32,8 +32,7 @@ internal sealed class UndoTakeoverCommand(
         if (undone.IsFailure)
             return undone.Error;
 
-        SupportLines.Write(
-            output,
+        output.WriteJson(
             new
             {
                 previousOwner = undone.Value.PreviousOwnerId?.Value,

@@ -22,7 +22,7 @@ internal sealed class ShowBusinessCommand(IQueryHandler<Query, Result<BusinessFi
         if (found.IsFailure)
             return found.Error;
 
-        SupportLines.Write(output, found.Value);
+        output.WriteJson(found.Value);
         return Result.Success;
     }
 }
