@@ -17,6 +17,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | Every module is in the list the hosts load | `ModuleShapeTests.EveryModuleOnDisk_IsInTheListTheHostsLoad` |
 | Host code names no module | `HostTests.HostCode_NeverReferencesAModule` |
 | No project is called Common, Shared, Utils or BuildingBlocks | `FRAPPE0001` |
+| A host that is given an argument it does not know starts nothing, and says what it takes | `HostArgumentTests`, `HostTests.EveryHost_AnswersWhatItIsStartedWith` |
 | Each host starts only its own work | `HostRoleTests.Api_IsReady_AndStartsNoMessagingWork`, `HostRoleTests.Worker_IsReady_RunsTheMessagingWork_AndMapsNoEndpoint`, `HostRoleTests.Jobs_IsReady_RunsOnlyTheClock_AndMapsNoEndpoint` |
 
 ## Commands, queries and the trigger pipeline

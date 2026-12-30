@@ -16,6 +16,9 @@ It runs in the Jobs host, which does not start for it:
 docker compose --file deploy/compose.yaml --profile apps run --rm jobs give-account-back --email ana@example.com --reason "Called on Monday" --by Eva
 ```
 
+`--help` lists every command, with no setting needed. A host starts nothing when it is given an argument that it does not
+know.
+
 ## Rules
 
 - Every command takes `--by`, the name of whoever runs it, and `--reason`, why. The platform refuses one without them, and

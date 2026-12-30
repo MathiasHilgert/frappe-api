@@ -57,6 +57,21 @@ public sealed class HostTests
         await Assert.That(incomplete.Select(host => host.GetName().Name).ToArray()).IsEmpty();
     }
 
+    /// <summary>One that did not would start next to the one that works, whatever it was asked for.</summary>
+    [Test]
+    public async Task EveryHost_AnswersWhatItIsStartedWith()
+    {
+        var silent = Hosts
+            .Where(host => host != Defaults)
+            .Where(host =>
+                !References
+                    .Members(host, typeof(HostArguments).FullName!)
+                    .Contains(nameof(HostArguments.AnswerAsync), StringComparer.Ordinal)
+            );
+
+        await Assert.That(silent.Select(host => host.GetName().Name).ToArray()).IsEmpty();
+    }
+
     [Test]
     public async Task EveryOptionsClass_HasAValidator()
     {

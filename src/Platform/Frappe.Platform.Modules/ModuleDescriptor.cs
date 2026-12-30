@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Resources;
+using Frappe.Platform.Modules.Internal;
 
 namespace Frappe.Platform.Modules;
 
@@ -9,6 +10,13 @@ namespace Frappe.Platform.Modules;
 public sealed record ModuleDescriptor(string Name, IReadOnlyList<Assembly> Assemblies)
 {
     private const string Extension = ".resources";
+
+    /// <summary>What a module is made of, for whoever looks at it without loading it into a host.</summary>
+    public static ModuleDescriptor Of(IModule module)
+    {
+        ArgumentNullException.ThrowIfNull(module);
+        return new(module.Name, ModuleAssemblies.Of(module));
+    }
 
     /// <summary>
     /// The files where the module writes one kind of texts of the system, found by how their name ends:
