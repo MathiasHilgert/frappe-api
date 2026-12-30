@@ -1,3 +1,5 @@
+using Frappe.Platform.Contracts;
+
 namespace Frappe.Businesses.Contracts;
 
 /// <summary>
@@ -11,6 +13,7 @@ namespace Frappe.Businesses.Contracts;
 /// <param name="Facebook">Its user or its page.</param>
 /// <param name="Tiktok">Its user of TikTok.</param>
 /// <param name="X">Its user of X.</param>
+[PersonalData]
 public sealed record BusinessContact(
     string? Phone,
     string? Whatsapp,

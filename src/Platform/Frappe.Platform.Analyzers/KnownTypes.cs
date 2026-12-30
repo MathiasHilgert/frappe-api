@@ -21,6 +21,9 @@ internal static class KnownTypes
     public const string ValueObject = "Frappe.Platform.Domain.IValueObject`1";
     public const string Entity = "Frappe.Platform.Domain.Entity`1";
     public const string Personal = "Frappe.Platform.Domain.PersonalAttribute";
+    public const string PersonalData = "Frappe.Platform.Contracts.PersonalDataAttribute";
+    public const string Audited = "Frappe.Platform.Application.Abstractions.Auditing.AuditedAttribute";
+    public const string AuditNote = "Frappe.Platform.Application.Abstractions.Auditing.IAuditNote";
     public const string DbSet = "Microsoft.EntityFrameworkCore.DbSet`1";
     public const string Saga = "Frappe.Platform.Application.Abstractions.Sagas.Saga`1";
     public const string SagaContext = "Frappe.Platform.Application.Abstractions.Sagas.SagaContext";
@@ -35,6 +38,7 @@ internal static class KnownTypes
     public const string Result = "Frappe.Platform.Primitives.Result";
     public const string ResultOfT = "Frappe.Platform.Primitives.Result`1";
     public const string Error = "Frappe.Platform.Primitives.Error";
+    public const string Guid = "System.Guid";
     public const string Task = "System.Threading.Tasks.Task`1";
     public const string ValueTask = "System.Threading.Tasks.ValueTask`1";
 }

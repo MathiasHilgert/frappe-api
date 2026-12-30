@@ -37,8 +37,8 @@ Both hold 25 items by default and 100 at most. A list whose ids are not UUIDs us
 - The response is plain values. `Version` is what the caller sends back as `If-Match`.
 - A response that also says something its version does not tell is `IRevised`: its `ETag` changes with that too.
 - What nobody should look at without leaving a trace is `[Audited]`: who asked is in the audit before the answer leaves, and
-  when it cannot be written the answer is a 503. The handler says what it showed with `IAuditNote.About`. Copy `GetPhoto`, in
-  `tests/Reference/Widgets`.
+  when it cannot be written the answer is a 503. The handler itself, and no class it calls, says what it showed with `IAuditNote.About`, and does not
+  build without it. Copy `GetPhoto`, in `tests/Reference/Widgets`.
 - What only some may see of the same answer asks for one permission more: `[AlsoAsks("orders.order.view_costs")]` on the
   message, so that it can be granted, and `ICallerPermissions` in the handler. Who asks by name for what they may not see is
   answered with `Error.Forbidden`. Copy `ListAuditEntries`, in `src/Modules/Audit`.

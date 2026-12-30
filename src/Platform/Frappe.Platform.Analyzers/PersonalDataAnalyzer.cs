@@ -22,6 +22,8 @@ public sealed class PersonalDataAnalyzer : FrappeAnalyzer
         if (personal is null)
             return;
 
+        var answered = compilation.GetTypeByMetadataName(KnownTypes.PersonalData);
+        var id = compilation.GetTypeByMetadataName(KnownTypes.Guid);
         var publisher = compilation.GetTypeByMetadataName(KnownTypes.Publisher);
         ImmutableArray<INamedTypeSymbol?> messages =
         [
@@ -34,16 +36,12 @@ public sealed class PersonalDataAnalyzer : FrappeAnalyzer
             context =>
             {
                 var read = context.Operation;
-                if (!read.Type.HasPersonalData(personal))
+                if (PersonalTypeOf(read, personal, answered, id) is not { } found)
                     return;
 
                 if (context.ContainingSymbol.ContainingType.Implements(publisher) || IsInMessage(read))
                     context.ReportDiagnostic(
-                        Diagnostic.Create(
-                            Descriptors.PersonalValueInMessage,
-                            read.Syntax.GetLocation(),
-                            read.Type!.Name
-                        )
+                        Diagnostic.Create(Descriptors.PersonalValueInMessage, read.Syntax.GetLocation(), found.Name)
                     );
             },
             OperationKind.PropertyReference,
@@ -65,4 +63,46 @@ public sealed class PersonalDataAnalyzer : FrappeAnalyzer
             return false;
         }
     }
+
+    /// <summary>
+    /// A value object is personal whatever is read of it. What a facade answers has an id too, which is what a message
+    /// carries: it is judged by what is read of it, and whole when it goes whole.
+    /// </summary>
+    private static ITypeSymbol? PersonalTypeOf(
+        IOperation read,
+        INamedTypeSymbol personal,
+        INamedTypeSymbol? answered,
+        INamedTypeSymbol? id
+    )
+    {
+        if (read.Type is not { } type || type.HasAttribute(personal))
+            return read.Type;
+
+        if (
+            read is IPropertyReferenceOperation { Property: { ContainingType: { } owner } property }
+            && owner.HasAttribute(answered)
+            && !property.Type.Is(id)
+        )
+            return owner;
+
+        return type.HasAttribute(answered) && !IsAskedForAPart(read) ? type : null;
+    }
+
+    private static bool IsAskedForAPart(IOperation read) =>
+        read.Parent switch
+        {
+            IMemberReferenceOperation member => member.Instance == read,
+            IConditionalAccessOperation access => access.Operation == read,
+            // Whether there is anybody says nothing of them.
+            IIsPatternOperation { Pattern: IConstantPatternOperation } => true,
+            IIsPatternOperation { Pattern: INegatedPatternOperation { Pattern: IConstantPatternOperation } } => true,
+            IIsPatternOperation { Pattern: IRecursivePatternOperation some } => IsOnlySomebody(some),
+            IBinaryOperation { OperatorKind: BinaryOperatorKind.Equals or BinaryOperatorKind.NotEquals } => true,
+            IConversionOperation { IsImplicit: true } conversion => IsAskedForAPart(conversion),
+            _ => false,
+        };
+
+    /// <summary>The pattern <c>{ }</c>, with or without a name for what it finds.</summary>
+    private static bool IsOnlySomebody(IRecursivePatternOperation pattern) =>
+        pattern.PropertySubpatterns.IsEmpty && pattern.DeconstructionSubpatterns.IsEmpty;
 }

@@ -63,6 +63,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | Whoever is refused leaves who, what and from where, and is refused also when that cannot be written | `AuditAccessTests.Refusal_SaysWhoWantedWhat_InTheTenantTheyWantedItIn`, `AuditAccessTests.RefusalThatCannotBeWritten_IsStillOne_AndIsCountedAsLost`, `AuditNoticeTests` |
 | Who belongs to a tenant is read once for each request and never kept, so an access that ends, ends with the next one | `MembershipTests` |
 | Whoever names a tenant they are no member of is told to nobody of that tenant | `AuditAccessTests.Stranger_IsToldToWhoeverRunsThePlatform_AndNotToTheTenantTheyNamed` |
+| A delicate read says what it showed, or why it cannot | `FRAPPE1020` |
 | A delicate read is answered only once the audit says who asked | `PhotoTests.PhotoThatIsSeen_SaysWhoSawIt_BeforeItIsGiven`, `PhotoTests.PhotoNobodyCouldSayWhoSaw_IsNotGiven` |
 | An entry keeps the address and the device encrypted, each with a proof that outlives it | `AuditAccessTests.Change_SaysWhereItWasDoneFrom_AndWhatFollowsFromItDoesNot`, `AuditAccessTests.Origin_IsEncrypted_AndHasAProofThatOutlivesIt` |
 | Somebody who comes in signs the entry, and a failure says the account when there is one and never the address they typed | `AuditTests.WhoeverComesIn_IsThemselves_AndWhatTheyDidThereIsKeptAYear`, `AuditTests.FailureToComeIn_SaysTheAccountWhenThereIsOne_AndNeverTheAddressTheyTyped`, `AuditTests.ProofThatFails_IsOfWhoeverHoldsTheSession`, `AuditTests.WrongCodeOfAReset_IsAFailureToComeIn_AndTheRightOneIsAChangeOfThePassword`, `GiveAccountBackTests.TryOnAnAccountWithNoPassword_SaysWhichAccountItIs` |
@@ -240,7 +241,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | Private messages stay private | `MessagingTests.Contracts_NeverDeclareAModulePrivateMessage`, `MessagingTests.CommandsAndModulePrivateMessages_AreConsumedOnlyByTheirOwnModule` |
 | Sagas see other modules only through Contracts | `ModuleShapeTests.EveryModuleLayer_ReferencesOnlyWhatTheMatrixAllows` |
 | Quartz is known only to the scheduler adapter | `JobTests.Quartz_IsReferencedOnlyByItsAdapter` |
-| No message carries personal data | `FRAPPE1015`, `MessagingTests.NoMessage_CarriesAPersonalValue` |
+| No message carries personal data, nor what a facade answers of a person but their id | `FRAPPE1015`, `MessagingTests.NoMessage_CarriesAPersonalValue` |
 | Every wait of a saga has a timeout that something handles | `FRAPPE1008`, `FRAPPE1009` |
 | A scheduled message that nobody handled is sent again for a day, with one effect, and one that waits is never deleted | `LostScheduledMessageTests`, `RetentionTests.Outbox_LosesRowsSevenDaysAfterTheyWerePublished_AndNeverAnUnpublishedOne` |
 | NATS forgets a message after 7 days and a dead letter after 28, and never a scheduled one that waits | `MessageRetentionTests` |

@@ -26,9 +26,6 @@ internal static class SymbolExtensions
         attributeType is not null
         && symbol.GetAttributes().Any(attribute => attribute.AttributeClass.Is(attributeType));
 
-    public static bool HasPersonalData(this ITypeSymbol? type, INamedTypeSymbol personal) =>
-        type is not null && type.HasAttribute(personal);
-
     public static Location LocationOf(this AttributeData attribute, ISymbol fallback) =>
         attribute.ApplicationSyntaxReference?.GetSyntax().GetLocation() ?? fallback.Locations[0];
 }

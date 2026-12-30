@@ -1,4 +1,5 @@
 using System.Reflection;
+using Frappe.Platform.Contracts;
 using Frappe.Platform.Domain;
 
 namespace Frappe.ArchitectureTests;
@@ -20,6 +21,11 @@ public sealed class PersonalDataTests
             .All.SelectMany(assembly => assembly.GetTypes())
             .Where(type => type.IsDefined(typeof(PersonalAttribute), inherit: false));
 
+    public static IEnumerable<Type> PersonalContracts() =>
+        FrappeAssemblies
+            .All.SelectMany(assembly => assembly.GetTypes())
+            .Where(type => type.IsDefined(typeof(PersonalDataAttribute), inherit: false));
+
     [Test]
     public async Task ReferenceModule_DeclaresAPersonalValueObject() => await Assert.That(PersonalTypes()).IsNotEmpty();
 
@@ -37,6 +43,24 @@ public sealed class PersonalDataTests
         await Assert.That(value!.ToString()).DoesNotContain("ada");
         await Assert.That(new Envelope(value).ToString()).DoesNotContain("ada");
         await Assert.That($"{value}").DoesNotContain("ada");
+    }
+
+    [Test]
+    [MethodDataSource(nameof(PersonalContracts))]
+    public async Task WhatAFacadeAnswersOfAPerson_NeverShowsItself(Type type)
+    {
+        var constructor = type.GetConstructors().Single();
+        var value = constructor.Invoke([
+            .. constructor
+                .GetParameters()
+                .Select(parameter =>
+                    parameter.ParameterType == typeof(string)
+                        ? Secret
+                        : Activator.CreateInstance(parameter.ParameterType)
+                ),
+        ]);
+
+        await Assert.That(value.ToString()).DoesNotContain("ada");
     }
 
     private sealed record Envelope(object Content);
