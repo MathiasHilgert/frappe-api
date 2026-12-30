@@ -18,6 +18,7 @@ public sealed class HolidayTests(HolidaysApp app)
 
     private static readonly int Year = TimeProvider.System.GetUtcNow().Year + 1;
     private static readonly DateOnly LabourDay = new(Year, 5, 1);
+    private static readonly object Closed = new { delivery = new { kind = "closed" } };
 
     /// <summary>One request for the business that names its branches, and one reminder with the ones that are left.</summary>
     [Test]
@@ -240,6 +241,54 @@ public sealed class HolidayTests(HolidaysApp app)
         var labourDay = listed.GetProperty("holidays").EnumerateArray().Single(one => one.Text("key") is "labour-day");
         await Assert.That((Said(labourDay, branch).Now, Said(labourDay, other).Now)).IsEqualTo((null, "asUsual"));
         await Assert.That(Ids((await ToldAsync(business, "asked"))[^1])).IsEquivalentTo([branch.Id()]);
+    }
+
+    /// <summary>Others heard what it does, so they hear at once that it is not so any more, whoever changed the day.</summary>
+    [Test]
+    [Arguments("asUsual", "loaded")]
+    [Arguments("closed", "loaded")]
+    [Arguments("closed", "deleted")]
+    public async Task AnswerWhoseDayIsChangedByHand_IsToldToCountNoMore(string answer, string change)
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        var (branch, other) = (await client.WorkingAsync("Uno"), await client.WorkingAsync("Dos"));
+        using var answered = await AnswerAsync(client, answer, branch, other);
+        answered.EnsureSuccessStatusCode();
+        var before = await ToldAsync(business, "unanswered");
+        var (read, route) = (
+            await client.JsonAsync($"branches/{branch.Id()}"),
+            $"special-dates/{LabourDay:yyyy-MM-dd}"
+        );
+
+        using var changed = change is "deleted"
+            ? await client.ClearAsync(read, route)
+            : await client.PutAsync(read, route, new { hours = BranchSteps.Day("10:00-11:00"), services = Closed });
+        changed.EnsureSuccessStatusCode();
+
+        var told = (await ToldAsync(business, "unanswered")).Single();
+        await Assert.That(before).IsEmpty();
+        await Assert
+            .That((told.Text("calendar"), told.Text("key"), told.Text("date"), told.GetProperty("branchId").GetGuid()))
+            .IsEqualTo(("AR", "labour-day", $"{LabourDay:yyyy-MM-dd}", branch.Id()));
+    }
+
+    /// <summary>The same day loaded again, or another answer to it, is news of its own.</summary>
+    [Test]
+    public async Task AnswerThatIsGivenAgain_IsNotToldToCountNoMore()
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        var branch = await client.WorkingAsync();
+
+        foreach (var answer in new[] { "asUsual", "closed", "closed", "asUsual" })
+        {
+            using var answered = await AnswerAsync(client, answer, branch);
+            answered.EnsureSuccessStatusCode();
+        }
+
+        await Assert.That(await ToldAsync(business, "unanswered")).IsEmpty();
+        await Assert.That((await ToldAsync(business, "answered")).Length).IsEqualTo(3);
     }
 
     /// <summary>A group loads what each branch takes, and the one that refuses the hours keeps what it said.</summary>

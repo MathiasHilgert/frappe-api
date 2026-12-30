@@ -273,6 +273,12 @@
   <data name="action.set_stop" xml:space="preserve">
     <value>Change a stop of a food truck</value>
   </data>
+  <data name="action.hide_stop" xml:space="preserve">
+    <value>Hide the place of a stop</value>
+  </data>
+  <data name="action.publish_stop" xml:space="preserve">
+    <value>Publish the place of a stop</value>
+  </data>
   <data name="action.clear_stop" xml:space="preserve">
     <value>Remove a stop of a food truck</value>
   </data>

@@ -14,6 +14,7 @@ internal static class StopErrors
     public const string NotOnThatDayCode = "branches.stop.not_on_that_day";
     public const string NeedsAPlaceCode = "branches.stop.needs_a_place";
     public const string OtherClockCode = "branches.stop.other_clock";
+    public const string ShownApartCode = "branches.stop.shown_apart";
 
     public static readonly Error NotFound = Error.NotFound(NotFoundCode, "There is no such stop.");
 
@@ -54,6 +55,12 @@ internal static class StopErrors
     public static readonly Error NeedsAPlace = Error.BusinessRule(
         NeedsAPlaceCode,
         "An extra opening of a food truck makes a stop of that day longer, and this one touches none."
+    );
+
+    /// <summary>It may be somebody's home, so whoever shows it proves again who they are.</summary>
+    public static readonly Error ShownApart = Error.BusinessRule(
+        ShownApartCode,
+        "The place of this stop is hidden. Show it on its own, with its publication."
     );
 
     /// <summary>All of its hours are of one clock, the one of its own city.</summary>

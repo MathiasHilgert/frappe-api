@@ -538,6 +538,34 @@
       ]
     }
   },
+  "frappe.branches.holiday.unanswered.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "calendar": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string",
+          "format": "date"
+        },
+        "branchId": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "calendar",
+        "key",
+        "date",
+        "branchId"
+      ]
+    }
+  },
   "frappe.branches.schedule.changed.v1": {
     "kind": "event",
     "schema": {

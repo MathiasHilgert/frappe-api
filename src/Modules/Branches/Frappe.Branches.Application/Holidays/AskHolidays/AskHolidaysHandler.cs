@@ -44,7 +44,7 @@ internal sealed class AskHolidaysHandler(
 
         var asked = (await questions.ListFromAsync(today, cancellationToken)).ToList();
         await MarkMovedAsync(asked, kept.Value, cancellationToken);
-        ForgetWhatNoLongerStands(asked, working);
+        ForgetWhatNoLongerStands(asked, working, command.AsOf);
         foreach (var (holiday, waiting) in Near(working, kept.Value))
         {
             var question = asked.Find(one => one.Holiday == holiday);
@@ -72,8 +72,14 @@ internal sealed class AskHolidaysHandler(
         orderby waiting.Key.Day
         select (waiting.Key, waiting.ToList());
 
-    /// <summary>Whoever changed by hand the day that an answer left is asked again.</summary>
-    private static void ForgetWhatNoLongerStands(List<HolidayQuestion> asked, List<Candidate> working)
+    /// <summary>
+    /// Whoever changed the day that an answer left is asked again. Most were told then: a conversion, which takes dates away, is not.
+    /// </summary>
+    private static void ForgetWhatNoLongerStands(
+        List<HolidayQuestion> asked,
+        List<Candidate> working,
+        DateTimeOffset now
+    )
     {
         var changed =
             from question in asked
@@ -84,7 +90,7 @@ internal sealed class AskHolidaysHandler(
             where question.AnswerOf(branch) is { } said && !one.Stored.Schedule.Stands(question.Holiday, said)
             select (Question: question, Branch: branch);
         foreach (var (question, branch) in changed.ToList())
-            question.Forget(branch);
+            question.CountsNoMore(branch, isInService: true, now);
     }
 
     private async ValueTask MarkMovedAsync(

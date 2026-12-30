@@ -38,17 +38,11 @@ internal sealed class AnswerHolidayHandler(
             if (!kept.Value.IsKept(holiday, one.Branch.Locality))
                 return HolidayErrors.Unknown;
 
-            // The same answer again is news when its day was changed by hand meanwhile.
-            if (question?.AnswerOf(branch) is { } said && !one.Schedule.Stands(holiday, said))
-                question.Forget(branch);
-
             var loaded = one.Schedule.Answer(holiday, command.Plan, one.HasStops, one.IsInService, now);
             if (loaded.IsFailure)
                 return loaded;
 
-            if (command.Answer is not HolidayAnswer.AsUsual)
-                answers.ForgetAsUsual(branch, holiday);
-
+            answers.ForgetWhatNoLongerStands(one, now, holiday);
             (question ??= Begin(holiday)).Answer(branch, command.Answer, one.IsInService, now);
             return loaded;
         });

@@ -32,6 +32,25 @@ public sealed class HolidayQuestionTests
         await Assert.That(question.Events().OfType<HolidayReminded>().Single().Branches.Single()).IsEqualTo(_centro);
     }
 
+    /// <summary>Others heard the answer, so they hear that it counts no more. Of a branch that does not work they heard none.</summary>
+    [Test]
+    public async Task AnswerThatCountsNoMore_IsTold_WhenItWasTold()
+    {
+        var question = HolidayQuestion.Of(LabourDay);
+        question.Ask([_palermo, _centro], Date("2027-04-16"), Now);
+        question.Answer(_palermo, HolidayAnswer.AsUsual, isInService: true, Now);
+
+        question.CountsNoMore(_palermo, isInService: true, Now);
+        question.CountsNoMore(_palermo, isInService: true, Now);
+        question.CountsNoMore(_centro, isInService: true, Now);
+        question.Answer(_centro, HolidayAnswer.Closed, isInService: false, Now);
+        question.CountsNoMore(_centro, isInService: false, Now);
+
+        var told = question.Events().OfType<HolidayUnanswered>().Single();
+        await Assert.That((told.Holiday, told.BranchId)).IsEqualTo((LabourDay, _palermo));
+        await Assert.That(question.Replies).IsEmpty();
+    }
+
     [Test]
     public async Task Nobody_IsReminded_WhenEveryBranchAnswered_OrNeedsNoAnswerAnyMore()
     {
@@ -106,7 +125,7 @@ public sealed class HolidayQuestionTests
         question.Ask([_palermo, _centro], Date("2027-04-16"), Now);
         question.Answer(_palermo, HolidayAnswer.Closed, isInService: true, Now);
 
-        question.Forget(_palermo);
+        question.CountsNoMore(_palermo, isInService: false, Now);
         var after = question.AnswerOf(_palermo);
         question.Ask([_palermo, _centro], Date("2027-04-17"), Now);
 

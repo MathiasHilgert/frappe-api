@@ -1,4 +1,5 @@
 using Frappe.Branches.Application.Branches.HideAddress;
+using Frappe.Branches.Application.Stops.HideStop;
 using Frappe.Platform.Application.Abstractions.Authorization;
 
 namespace Frappe.Branches.UnitTests.Branches;
@@ -7,12 +8,12 @@ namespace Frappe.Branches.UnitTests.Branches;
 public sealed class AlwaysAllowedTests
 {
     [Test]
-    public async Task OnlyHidingAnAddress_IsNeverStopped()
+    public async Task OnlyHidingAPlace_IsNeverStopped()
     {
         var allowed = typeof(HideAddress)
             .Assembly.GetTypes()
             .Where(type => type.IsDefined(typeof(EvenWhenStoppedAttribute), inherit: false));
 
-        await Assert.That(allowed.Single()).IsEqualTo(typeof(HideAddress));
+        await Assert.That(allowed).IsEquivalentTo([typeof(HideAddress), typeof(HideStop)]);
     }
 }

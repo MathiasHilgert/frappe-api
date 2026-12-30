@@ -279,6 +279,39 @@ public sealed class PeriodsTests
         await Assert.That(refused.Error.Code).IsEqualTo(TimetableErrors.DayEndCrossesCode);
     }
 
+    /// <summary>The tenth began at five and ended at ten, so a date from six was fine: it has nothing to do with the week.</summary>
+    [Test]
+    public async Task NextHours_AreTakenBack_WhateverTheOldDatesSay()
+    {
+        var schedule = Schedule.Of(BranchId.New(), BuenosAires, At("2027-01-04 12:00"));
+        var before = At("2027-02-09 12:00");
+        Must(schedule.Plan(HoursOf(Day("11:00-20:00")), hasStops: false, isInService: true, EveryService, before));
+        Must(schedule.EndDayAt(new(10, 0), hasStops: false, isInService: true, before));
+        Must(
+            schedule.Load(
+                TimetableBuilder.On("2027-02-10", Day("06:00-12:00")),
+                Loading.Replaces,
+                hasStops: false,
+                isInService: true,
+                before
+            )
+        );
+        var later = At("2027-02-20 12:00");
+        Must(
+            schedule.PlanNext(
+                new(HoursOf(Day("12:00-23:00")), Date("2027-02-25")),
+                hasStops: false,
+                isInService: true,
+                EveryService,
+                later
+            )
+        );
+
+        var taken = schedule.UnplanNext(isInService: true, EveryService, later);
+
+        await Assert.That(taken.IsSuccess).IsTrue();
+    }
+
     [Test]
     public async Task OnlyHoursOfABranchInService_AreNotTakenBack()
     {

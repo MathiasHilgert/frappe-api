@@ -12,6 +12,7 @@ frappe.branches.branch.last_day_changed.v1
 frappe.branches.branch.launched.v1
 frappe.branches.holiday.answered.v1
 frappe.branches.holiday.asked.v1
+frappe.branches.holiday.unanswered.v1
 frappe.branches.schedule.changed.v1
 frappe.branches.schedule.live_changed.v1
 frappe.businesses._internal.business.due

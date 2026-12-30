@@ -153,6 +153,9 @@ internal sealed record Stop
     /// <summary>The same one, whose place nobody else sees.</summary>
     public Stop Hidden() => this with { IsPublic = false };
 
+    /// <summary>The same one, whose place others see.</summary>
+    public Stop Shown() => this with { IsPublic = true };
+
     /// <summary>Whether it is the same one, but for the day that it ends.</summary>
     public bool OnlyEndsAnotherDayThan(Stop other)
     {

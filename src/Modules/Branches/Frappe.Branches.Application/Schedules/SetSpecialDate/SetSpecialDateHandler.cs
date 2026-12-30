@@ -23,9 +23,10 @@ internal sealed class SetSpecialDateHandler(
             return refused;
 
         var (schedule, hasStops, _) = held.Value;
-        var loaded = schedule.Load(command.Date, Loading.Replaces, hasStops, held.Value.IsInService, time.GetUtcNow());
+        var now = time.GetUtcNow();
+        var loaded = schedule.Load(command.Date, Loading.Replaces, hasStops, held.Value.IsInService, now);
         if (loaded.IsSuccess)
-            answers.ForgetAsUsual(command.BranchId);
+            answers.ForgetWhatNoLongerStands(held.Value, now);
 
         return loaded;
     }

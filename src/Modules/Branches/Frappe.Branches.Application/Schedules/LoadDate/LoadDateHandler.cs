@@ -19,7 +19,7 @@ internal sealed class LoadDateHandler(ScheduleGroups groups, ClosingReasons reas
             {
                 var loaded = held.Schedule.Load(command.Date, command.Loading, held.HasStops, held.IsInService, now);
                 if (loaded.IsSuccess)
-                    answers.ForgetAsUsual(held.Branch.Id);
+                    answers.ForgetWhatNoLongerStands(held, now);
 
                 return loaded;
             },

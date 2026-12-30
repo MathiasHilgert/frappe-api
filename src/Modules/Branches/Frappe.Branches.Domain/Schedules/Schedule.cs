@@ -291,7 +291,14 @@ internal sealed class Schedule : AggregateRoot<BranchId>
             return BranchErrors.RequiredInService;
 
         // The day may end at another hour since then, and nobody looked at a week that was going to end.
-        var usual = AsTimetable(hasStops: false) with { Next = null };
+        // The rest was looked at when it was loaded, and does not come back with it.
+        var usual = AsTimetable(hasStops: false) with
+        {
+            Next = null,
+            Dates = new Dictionary<DateOnly, SpecialDate>(),
+            Periods = [],
+            Stops = [],
+        };
         var accepted = (usual with { Rules = [usual.RuleOf(usual.DayOf(now))] }).Accepts(LastRule);
         if (accepted.IsFailure)
             return accepted;
@@ -555,6 +562,9 @@ internal sealed class Schedule : AggregateRoot<BranchId>
             return Result.Success;
         }
 
+        if (stop.IsPublic && before is { IsPublic: false })
+            return StopErrors.ShownApart;
+
         var isKept = stop.FirstDay == before?.FirstDay;
         if (
             stop.LastDay < today
@@ -595,6 +605,38 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         if (!loaded.IsPublic)
             HideWhereItWas(loaded, before, now);
 
+        Tell(isInService, now);
+        return Result.Success;
+    }
+
+    /// <summary>Nobody else sees the place of a stop any more, nor where it was. It may be a home, so nothing refuses it.</summary>
+    public Result HideStop(StopId id, bool isInService, DateTimeOffset now)
+    {
+        if (_stops.Find(stop => stop.Id == id) is not { } stop)
+            return StopErrors.NotFound;
+
+        if (!stop.IsPublic)
+            return Result.Success;
+
+        _stops[_stops.IndexOf(stop)] = stop.Hidden();
+        HideWhereItWas(stop.Hidden(), stop, now);
+        Tell(isInService, now);
+        return Result.Success;
+    }
+
+    /// <summary>Others see the place of a stop that was hidden, from now on. What is written apart of before, or of tonight, stays hidden.</summary>
+    public Result PublishStop(StopId id, bool isInService, DateTimeOffset now)
+    {
+        if (_stops.Find(stop => stop.Id == id) is not { } stop)
+            return StopErrors.NotFound;
+
+        if (stop.IsPublic)
+            return Result.Success;
+
+        if (AsTimetable(hasStops: true).IsDone(stop, now))
+            return StopErrors.Passed;
+
+        _stops[_stops.IndexOf(stop)] = stop.Shown();
         Tell(isInService, now);
         return Result.Success;
     }
