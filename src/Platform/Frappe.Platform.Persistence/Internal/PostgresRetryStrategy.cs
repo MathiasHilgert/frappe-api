@@ -14,6 +14,18 @@ internal sealed class PostgresRetryStrategy(IOptions<PersistenceOptions> options
 {
     private const int JitterSteps = 1000;
 
+    /// <summary>Whether the same work may go well if it is run again.</summary>
+    public static bool IsTransient(Exception exception)
+    {
+        for (var current = exception; current is not null; current = current.InnerException)
+        {
+            if (current is NpgsqlException { IsTransient: true } or TimeoutException)
+                return true;
+        }
+
+        return false;
+    }
+
     public async ValueTask<T> ExecuteAsync<T>(
         Func<int, CancellationToken, ValueTask<T>> attempt,
         CancellationToken cancellationToken
@@ -36,16 +48,5 @@ internal sealed class PostgresRetryStrategy(IOptions<PersistenceOptions> options
                 await Task.Delay(delay, time, cancellationToken);
             }
         }
-    }
-
-    private static bool IsTransient(Exception exception)
-    {
-        for (var current = exception; current is not null; current = current.InnerException)
-        {
-            if (current is NpgsqlException { IsTransient: true } or TimeoutException)
-                return true;
-        }
-
-        return false;
     }
 }

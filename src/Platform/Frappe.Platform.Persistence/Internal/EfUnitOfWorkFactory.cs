@@ -91,8 +91,9 @@ internal sealed class EfUnitOfWorkFactory(
                 {
                     return PlatformErrors.VersionMismatch;
                 }
-                catch (DbUpdateConcurrencyException)
+                catch (DbUpdateConcurrencyException exception) when (!PostgresRetryStrategy.IsTransient(exception))
                 {
+                    // The provider says the same of a deadlock, in which nobody changed what was read: that one is run again.
                     return PersistenceErrors.ConcurrencyConflict;
                 }
                 catch (DbUpdateException exception) when (Translate(exception) is { } error)
