@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Frappe.Branches.Application.Holidays.AskHolidays;
+using Frappe.Branches.IntegrationTests.Stops;
 using Frappe.Branches.IntegrationTests.Support;
 using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Primitives;
@@ -271,6 +272,125 @@ public sealed class HolidayTests(HolidaysApp app)
         await Assert
             .That((told.Text("calendar"), told.Text("key"), told.Text("date"), told.GetProperty("branchId").GetGuid()))
             .IsEqualTo(("AR", "labour-day", $"{LabourDay:yyyy-MM-dd}", branch.Id()));
+    }
+
+    /// <summary>
+    /// Whoever is put in service tells all that is so by then: what it answered while nobody heard of it, also of a holiday that moved since,
+    /// and not what stopped being so. It is the same for one that was closed for good and opened again.
+    /// </summary>
+    [Test]
+    public async Task Launch_TellsTheAnswersThatStand()
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.ProvenOwner(business);
+        var branch = await client.ReadyAsync(await client.NewAsync("Uno"));
+        var christmas = new DateOnly(Year - 1, 12, 25) > branch.Today() ? Year - 1 : Year;
+        await SayAsync("labour-day", LabourDay, "asUsual");
+        await SayAsync("christmas", new(christmas, 12, 25), "closed");
+        await app.ExecuteAsOwnerAsync(
+            $"UPDATE branches.holiday_questions SET is_gone = true WHERE tenant_id = '{business}' AND holiday_key = 'christmas'"
+        );
+        var before = await ToldAsync(business, "answered");
+
+        await DoAsync("launch");
+        var first = await KeysAsync();
+        await DoAsync("closure", new { reason = "sold" });
+        await DoAsync("reopening", new { });
+        using var loaded = await CloseByHandAsync(client, branch, isInAGroup: false);
+        loaded.EnsureSuccessStatusCode();
+        await DoAsync("launch");
+
+        await Assert.That(before).IsEmpty();
+        await Assert.That(first).IsEquivalentTo(["labour-day as_usual", "christmas closed"]);
+        await Assert
+            .That(await KeysAsync())
+            .IsEquivalentTo(["christmas closed", "christmas closed", "labour-day as_usual"]);
+        await Assert.That(await ToldAsync(business, "unanswered")).IsEmpty();
+
+        async Task<string[]> KeysAsync() =>
+            [.. (await ToldAsync(business, "answered")).Select(one => $"{one.Text("key")} {one.Text("answer")}")];
+
+        async Task DoAsync(string act, object? body = null)
+        {
+            var read = await client.JsonAsync($"branches/{branch.Id()}");
+            using var done = await client.ActAsync(HttpMethod.Post, read, act, body);
+            done.EnsureSuccessStatusCode();
+        }
+
+        async Task SayAsync(string key, DateOnly date, string answer)
+        {
+            using var said = await client.LoadAsync(
+                "branch-holiday-answers",
+                new
+                {
+                    calendar = "AR",
+                    key,
+                    date,
+                    branchIds = new[] { branch.Id() },
+                    answer,
+                }
+            );
+            await Assert.That((await said.JsonAsync()).Line("results", "outcome")).IsEqualTo("loaded");
+        }
+    }
+
+    /// <summary>Whatever took its date away without a word, a launch never tells an answer that is not so.</summary>
+    [Test]
+    public async Task Launch_ForgetsAnAnswerWhoseDayIsGone()
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        var branch = await client.ReadyAsync(await client.NewAsync());
+        using var answered = await AnswerAsync(client, "closed", branch);
+        answered.EnsureSuccessStatusCode();
+        await app.ExecuteAsOwnerAsync($"DELETE FROM branches.special_dates WHERE schedule_id = '{branch.Id()}'");
+
+        using var launched = await client.ActAsync(
+            HttpMethod.Post,
+            await client.JsonAsync($"branches/{branch.Id()}"),
+            "launch"
+        );
+        launched.EnsureSuccessStatusCode();
+
+        await Assert.That(await ToldAsync(business, "answered")).IsEmpty();
+        await Assert
+            .That(
+                await app.ScalarAsOwnerAsync<long>(
+                    $"SELECT count(*) FROM branches.holiday_answers WHERE branch_id = '{branch.Id()}'"
+                )
+            )
+            .IsEqualTo(0);
+    }
+
+    /// <summary>A food truck keeps no date with hours, so what such a date answered counts no more, and others hear it at once.</summary>
+    [Test]
+    public async Task ConversionThatTakesADateAway_TellsThatItsAnswerCountsNoMore()
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.ProvenOwner(business);
+        var branch = await client.WorkingAsync();
+        using var answered = await AnswerAsync(client, "otherHours", [branch], BranchSteps.Day("10:00-11:00"), Closed);
+        await Assert.That((await answered.JsonAsync()).Line("results", "outcome")).IsEqualTo("loaded");
+        var read = await client.JsonAsync($"branches/{branch.Id()}");
+
+        using var converted = await client.ActAsync(
+            HttpMethod.Post,
+            read,
+            "conversion",
+            new
+            {
+                type = "food_truck",
+                stop = StopSteps.Once(read.Today().AddDays(3)),
+                confirms = true,
+                expectedScheduleVersion = read.GetProperty("schedule").GetProperty("version").GetInt64(),
+            }
+        );
+
+        await Assert
+            .That(converted.StatusCode)
+            .IsEqualTo(HttpStatusCode.NoContent)
+            .Because(await converted.ProblemAsync());
+        await Assert.That((await ToldAsync(business, "unanswered")).Single().Text("key")).IsEqualTo("labour-day");
     }
 
     /// <summary>The same day loaded again, or another answer to it, is news of its own.</summary>

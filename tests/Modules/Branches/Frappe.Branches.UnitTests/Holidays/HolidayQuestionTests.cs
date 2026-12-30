@@ -32,6 +32,28 @@ public sealed class HolidayQuestionTests
         await Assert.That(question.Events().OfType<HolidayReminded>().Single().Branches.Single()).IsEqualTo(_centro);
     }
 
+    /// <summary>
+    /// Telling it when its branch is put in service is no new answer, so it is not counted. It is told of a holiday that moved
+    /// too, as whoever heard it then still has it.
+    /// </summary>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task AnswerOfABranchThatIsPutInService_IsTold_AndNotCountedAgain(bool isGone)
+    {
+        var question = HolidayQuestion.Of(LabourDay);
+        question.Answer(_palermo, HolidayAnswer.AsUsual, isInService: false, Now);
+        if (isGone)
+            question.IsNoLonger(movedTo: null);
+
+        question.TellAnswerOf(_palermo, Now);
+        question.TellAnswerOf(_centro, Now);
+
+        var told = question.Events().OfType<HolidayAnswerTold>().Single();
+        await Assert.That((told.BranchId, told.Answer)).IsEqualTo((_palermo, HolidayAnswer.AsUsual));
+        await Assert.That(question.Events().OfType<HolidayAnswered>()).IsEmpty();
+    }
+
     /// <summary>Others heard the answer, so they hear that it counts no more. Of a branch that does not work they heard none.</summary>
     [Test]
     public async Task AnswerThatCountsNoMore_IsTold_WhenItWasTold()

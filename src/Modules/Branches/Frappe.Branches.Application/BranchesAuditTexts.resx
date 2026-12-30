@@ -312,6 +312,9 @@
   <data name="field.schedule.stops.place" xml:space="preserve">
     <value>Place of the stop</value>
   </data>
+  <data name="field.schedule.stops.part_of" xml:space="preserve">
+    <value>The stop it was part of</value>
+  </data>
   <data name="field.schedule.stops.is_public" xml:space="preserve">
     <value>The place of the stop is public</value>
   </data>

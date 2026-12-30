@@ -72,9 +72,7 @@ internal sealed class AskHolidaysHandler(
         orderby waiting.Key.Day
         select (waiting.Key, waiting.ToList());
 
-    /// <summary>
-    /// Whoever changed the day that an answer left is asked again. Most were told then: a conversion, which takes dates away, is not.
-    /// </summary>
+    /// <summary>Whoever changed the day that an answer left is asked again. It was told then: this is for what somebody missed.</summary>
     private static void ForgetWhatNoLongerStands(
         List<HolidayQuestion> asked,
         List<Candidate> working,

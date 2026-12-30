@@ -17,10 +17,8 @@ internal sealed class HideStopHandler(IScheduleRepository schedules, IBranchRead
         if (await branches.FindBranchAsync(command.BranchId, cancellationToken) is not { } stored)
             return BranchErrors.NotFound(command.BranchId);
 
-        // One whose last day passed works no more, though nobody wrote it down yet: others hear of it as closed.
-        var now = time.GetUtcNow();
-        var today = schedule.AsTimetable(stored.HasStops).DayOf(now);
-        var isInService = stored.Branch.Life.StateOn(today) is BranchState.InService;
-        return schedule.HideStop(command.StopId, isInService, now);
+        // Others hear this too when it is closed: they may show the place. One in preparation tells nothing, also when it worked before.
+        var isHeardOf = stored.Branch.Life.State is not BranchState.InPreparation;
+        return schedule.HideStop(command.StopId, isHeardOf, time.GetUtcNow());
     }
 }

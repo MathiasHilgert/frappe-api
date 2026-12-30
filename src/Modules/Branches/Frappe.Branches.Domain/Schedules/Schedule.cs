@@ -556,11 +556,8 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         var today = timetable.DayOf(now);
         var before = _stops.Find(one => one.Id == stop.Id);
 
-        if (before is not null && OnlyHides(stop, before, today, now))
-        {
-            Tell(isInService, now);
+        if (before is not null && OnlyHides(stop, before, isInService, now))
             return Result.Success;
-        }
 
         if (stop.IsPublic && before is { IsPublic: false })
             return StopErrors.ShownApart;
@@ -609,18 +606,21 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         return Result.Success;
     }
 
-    /// <summary>Nobody else sees the place of a stop any more, nor where it was. It may be a home, so nothing refuses it.</summary>
-    public Result HideStop(StopId id, bool isInService, DateTimeOffset now)
+    /// <summary>
+    /// Nobody else sees the place of a stop any more, nor where it was. It may be a home, so nothing refuses it: one that was deleted is hidden
+    /// where it is still written.
+    /// </summary>
+    /// <param name="id">The stop.</param>
+    /// <param name="isHeardOf">Whether others heard of its branch, so they hear this too.</param>
+    /// <param name="now">The instant.</param>
+    public Result HideStop(StopId id, bool isHeardOf, DateTimeOffset now)
     {
-        if (_stops.Find(stop => stop.Id == id) is not { } stop)
+        if ((_stops.Find(stop => stop.Id == id) ?? _stops.Find(stop => stop.PartOf == id)) is not { } stop)
             return StopErrors.NotFound;
 
-        if (!stop.IsPublic)
-            return Result.Success;
+        if (HideWhereItWas(stop.Hidden(), stop, now))
+            Tell(isHeardOf, now);
 
-        _stops[_stops.IndexOf(stop)] = stop.Hidden();
-        HideWhereItWas(stop.Hidden(), stop, now);
-        Tell(isInService, now);
         return Result.Success;
     }
 
@@ -782,7 +782,11 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     }
 
     /// <summary>Its branch is closed for good: nothing that was changed at the moment waits for it to come back.</summary>
-    public void EndAll(DateTimeOffset now) => EndWhere(_ => true, now);
+    public void EndAll(bool isInService, DateTimeOffset now)
+    {
+        if (EndWhere(_ => true, now) && isInService)
+            Raise(new ScheduleLiveChanged(Id, now, FactsAt(now)));
+    }
 
     /// <summary>Its branch begins to work: other modules hear when it is open, with what they hear of the branch.</summary>
     public void Launch(DateTimeOffset now) => Tell(isInService: true, now);
@@ -818,32 +822,40 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     }
 
     /// <summary>Whoever finds out that it was a home hides it, also once it is over. It says whether that is all there was to do.</summary>
-    private bool OnlyHides(Stop said, Stop before, DateOnly today, DateTimeOffset now)
+    private bool OnlyHides(Stop said, Stop before, bool isInService, DateTimeOffset now)
     {
         var hidden = before.Hidden();
-        if (!before.IsPublic || before.LastDay < today || said.Keeping(before) != hidden)
+        if (before.LastDay < AsTimetable(hasStops: true).DayOf(now) || said.Keeping(before) != hidden)
             return false;
 
-        Replace(before, hidden, today);
-        HideWhereItWas(hidden, before, now);
+        if (HideWhereItWas(hidden, before, now))
+            Tell(isInService, now);
+
         return true;
     }
 
     /// <summary>
-    /// What is written of before goes with it: it may be a home, and it was one then too. It is known by the place that was hidden, and
-    /// by the one it had when it was hidden and corrected at once.
+    /// What is written of the same stop goes with it, wherever it was: it may be a home, and it was one then too. So does another stop that
+    /// ended there, or ends today. It says whether there was any left to hide.
     /// </summary>
-    private void HideWhereItWas(Stop hidden, Stop? before, DateTimeOffset now)
+    private bool HideWhereItWas(Stop hidden, Stop? before, DateTimeOffset now)
     {
         var timetable = AsTimetable(hasStops: true);
         var today = timetable.DayOf(now);
+        var isNews = false;
         for (var index = 0; index < _stops.Count; index++)
         {
-            var isOfTonight = _stops[index].Weekday is not null && _stops[index].LastDay <= today;
-            var isThere = _stops[index].Place == hidden.Place || _stops[index].Place == before?.Place;
-            if (isThere && (isOfTonight || timetable.IsDone(_stops[index], now)))
-                _stops[index] = _stops[index].Hidden();
+            var stop = _stops[index];
+            var isOver = timetable.IsDone(stop, now) || (stop.Weekday is not null && stop.LastDay <= today);
+            var isThere = stop.Place == hidden.Place || stop.Place == before?.Place;
+            if (!stop.IsPublic || (stop.Root != hidden.Root && !(isThere && isOver)))
+                continue;
+
+            _stops[index] = stop.Hidden();
+            isNews = true;
         }
+
+        return isNews;
     }
 
     private void Replace(Stop? before, Stop? after, DateOnly today)

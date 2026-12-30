@@ -40,60 +40,39 @@ public sealed class StopTests(BranchesApp app)
         await Assert.That(after.StopsOf().Single().GetProperty("isPublic").GetBoolean()).IsFalse();
     }
 
-    /// <summary>Its last day passed and nobody wrote it down yet: it is hidden, and nobody hears of its hours as if it worked.</summary>
+    /// <summary>
+    /// It may be the home of whoever closed it: it is hidden all the same, and others hear it, as they do of an address. So it is when its last
+    /// day passed and nobody wrote it down yet. Of one in preparation they never heard.
+    /// </summary>
     [Test]
-    public async Task PlaceOfAStop_IsHidden_AndNotTold_OnceTheLastDayPassed()
+    [Arguments("closed", 1)]
+    [Arguments("ended", 1)]
+    [Arguments("inPreparation", 0)]
+    public async Task PlaceOfAStop_IsHidden_AndToldToWhoeverHeardOfIt(string state, int told)
     {
         var business = await app.NewTenantAsync();
-        using var client = app.Owner(business);
+        using var client = app.ProvenOwner(business);
         var truck = await client.TruckAsync();
         var stop = await client.StopAsync(truck, StopSteps.Weekly(truck.Today()));
-        using var launched = await client.ActAsync(HttpMethod.Post, await client.AgainAsync(truck), "launch");
-        launched.EnsureSuccessStatusCode();
-        await app.ExecuteAsOwnerAsync(
-            $"UPDATE branches.branches SET last_day = current_date - 3, closing_reason = 'sold' WHERE id = '{truck.Id()}'"
-        );
-        var before = await ToldAsync();
+        if (state is not "inPreparation")
+            await DoAsync("launch");
 
-        using var hidden = await client.DeleteAsync(
-            BranchSteps.At($"branches/{truck.Id()}/stops/{stop.Id()}/publication")
-        );
-
-        await Assert.That(hidden.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
-        await Assert.That(await ToldAsync()).IsEqualTo(before);
-
-        Task<long> ToldAsync() =>
-            app.ScalarAsOwnerAsync<long>(
-                $"SELECT count(*) FROM branches.outbox_messages WHERE tenant_id = '{business}' AND subject LIKE '%schedule.changed%'"
+        if (state is "closed")
+            await DoAsync("closure", new { reason = "sold" });
+        else if (state is "ended")
+            await app.ExecuteAsOwnerAsync(
+                $"UPDATE branches.branches SET last_day = current_date - 3, closing_reason = 'sold' WHERE id = '{truck.Id()}'"
             );
-    }
 
-    /// <summary>It may be the home of whoever closed it: it is hidden all the same.</summary>
-    [Test]
-    public async Task PlaceOfAStop_IsHidden_WhenItsBranchIsClosedForGood()
-    {
-        using var client = app.ProvenOwner(await app.NewTenantAsync());
-        var truck = await client.TruckAsync();
-        var stop = await client.StopAsync(truck, StopSteps.Weekly(truck.Today()));
-        using var launched = await client.ActAsync(HttpMethod.Post, await client.AgainAsync(truck), "launch");
-        launched.EnsureSuccessStatusCode();
-        using var closed = await client.ActAsync(
-            HttpMethod.Post,
-            await client.AgainAsync(truck),
-            "closure",
-            new { reason = "sold" }
-        );
-        closed.EnsureSuccessStatusCode();
+        var before = await ToldAsync();
+        using var hidden = await HideAsync(stop.Id());
+        using var again = await HideAsync(stop.Id());
+        using var unknown = await HideAsync(Guid.CreateVersion7());
 
-        using var hidden = await client.DeleteAsync(
-            BranchSteps.At($"branches/{truck.Id()}/stops/{stop.Id()}/publication")
-        );
-        using var unknown = await client.DeleteAsync(
-            BranchSteps.At($"branches/{truck.Id()}/stops/{Guid.CreateVersion7()}/publication")
-        );
-
-        await Assert.That(hidden.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
-        await Assert.That(unknown.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
+        await Assert
+            .That((hidden.StatusCode, again.StatusCode, unknown.StatusCode))
+            .IsEqualTo((HttpStatusCode.NoContent, HttpStatusCode.NoContent, HttpStatusCode.NotFound));
+        await Assert.That(await ToldAsync() - before).IsEqualTo(told);
         await Assert
             .That(
                 await app.ScalarAsOwnerAsync<bool>(
@@ -101,6 +80,20 @@ public sealed class StopTests(BranchesApp app)
                 )
             )
             .IsFalse();
+
+        async Task DoAsync(string act, object? body = null)
+        {
+            using var done = await client.ActAsync(HttpMethod.Post, await client.AgainAsync(truck), act, body);
+            done.EnsureSuccessStatusCode();
+        }
+
+        Task<HttpResponseMessage> HideAsync(Guid id) =>
+            client.DeleteAsync(BranchSteps.At($"branches/{truck.Id()}/stops/{id}/publication"));
+
+        Task<long> ToldAsync() =>
+            app.ScalarAsOwnerAsync<long>(
+                $"SELECT count(*) FROM branches.outbox_messages WHERE tenant_id = '{business}' AND subject LIKE '%schedule.changed%'"
+            );
     }
 
     [Test]

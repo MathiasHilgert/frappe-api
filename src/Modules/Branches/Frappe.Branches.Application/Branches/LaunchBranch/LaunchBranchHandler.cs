@@ -1,3 +1,4 @@
+using Frappe.Branches.Application.Holidays;
 using Frappe.Branches.Application.Ports;
 using Frappe.Branches.Domain.Branches;
 using Frappe.Businesses.Contracts;
@@ -12,12 +13,14 @@ internal sealed class LaunchBranchHandler(
     IBranchOptions options,
     IBusinessesFacade businesses,
     BranchDays days,
+    AnswersInForce answers,
     IAfterCommit afterCommit,
     TimeProvider time
 ) : ICommandHandler<LaunchBranch, Result>
 {
     public async ValueTask<Result> Handle(LaunchBranch command, CancellationToken cancellationToken)
     {
+        await answers.HoldAsync(cancellationToken);
         if (await branches.HoldAsync(command.BranchId, cancellationToken) is not { } branch)
             return BranchErrors.NotFound(command.BranchId);
 
@@ -44,6 +47,7 @@ internal sealed class LaunchBranchHandler(
             return launched;
 
         schedule.Launch(now);
+        await answers.TellAsync(schedule, today, now, cancellationToken);
         if (isFirst)
         {
             var preparation = now - branches.CreatedAt(branch);

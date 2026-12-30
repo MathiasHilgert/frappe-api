@@ -16,7 +16,7 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229153641_HolidaysAndAttention";
+    public override string LastMigrationId => "20261230011519_StopPieces";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1165,6 +1165,10 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
                             .HasMaxLength(40)
                             .HasColumnType("character varying(40)")
                             .HasColumnName("locality_code");
+
+                        b1.Property<Guid?>("PartOf")
+                            .HasColumnType("uuid")
+                            .HasColumnName("part_of");
 
                         b1.Property<string>("PlaceProtected")
                             .HasColumnType("text")

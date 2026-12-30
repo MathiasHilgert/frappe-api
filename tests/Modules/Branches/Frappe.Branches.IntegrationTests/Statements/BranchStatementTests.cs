@@ -212,9 +212,9 @@ public sealed class BranchStatementTests(CrowdedApp app)
 
         using var launched = await client.ActAsync(HttpMethod.Post, branch, "launch");
 
-        // The branch held, its schedule held and read with its five lists, its type, and the save of both.
+        // The row of the business and what it answered of the holidays ahead, the branch held, its schedule held and read with its five lists, its type, and the save of both.
         await Assert.That(launched.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
-        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(10);
+        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(12);
         await AssertIsIndexedAsync(
             business,
             OfBranches(recorder).Where(one => one.Text.StartsWith("SELECT", StringComparison.Ordinal))

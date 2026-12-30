@@ -97,6 +97,7 @@ internal sealed class ScheduleConfiguration : IEntityTypeConfiguration<Schedule>
         stops.Property(stop => stop.Locality).HasColumnName("locality_code").HasMaxLength(LocalityCode.MaxLength);
         stops.PrimitiveCollection(stop => stop.Cancelled);
         stops.Ignore(stop => stop.Shift);
+        stops.Ignore(stop => stop.Root);
     }
 
     private static void KeepLive(OwnedNavigationBuilder<Schedule, LiveChange> live)

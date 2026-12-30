@@ -1,4 +1,5 @@
 using Frappe.Branches.Application.Branches.MailBranchMoved;
+using Frappe.Branches.Application.Holidays;
 using Frappe.Branches.Application.Mails;
 using Frappe.Branches.Application.Ports;
 using Frappe.Branches.Application.Schedules;
@@ -18,12 +19,14 @@ internal sealed class ConvertBranchHandler(
     BranchPlaces places,
     StopPlaces stops,
     DayMoments moments,
+    AnswersInForce answers,
     BranchMails mails,
     TimeProvider time
 ) : ICommandHandler<ConvertBranch, Result>
 {
     public async ValueTask<Result> Handle(ConvertBranch command, CancellationToken cancellationToken)
     {
+        await answers.HoldAsync(cancellationToken);
         if (await branches.HoldAsync(command.BranchId, cancellationToken) is not { } branch)
             return BranchErrors.NotFound(command.BranchId);
 
@@ -80,7 +83,14 @@ internal sealed class ConvertBranchHandler(
 
         var today = schedule.AsTimetable(hasStops: false).DayOf(now);
         var converted = branch.BecomeFoodTruck(type.Id, today, now);
-        return converted.IsFailure ? converted : schedule.GoTo(first, IsInService(branch), now);
+        if (converted.IsFailure)
+            return converted;
+
+        var gone = schedule.GoTo(first, IsInService(branch), now);
+        if (gone.IsSuccess)
+            await answers.ForgetWhatNoLongerStandsAsync(schedule, IsInService(branch), today, now, cancellationToken);
+
+        return gone;
     }
 
     private async ValueTask<Result> StayAsync(

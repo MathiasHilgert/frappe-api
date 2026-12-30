@@ -44,6 +44,7 @@ public sealed class BranchesModule : IModule
         module.Services.TryAddScoped<HolidaysOfPlaces>();
         module.Services.TryAddScoped<PendingHolidays>();
         module.Services.TryAddScoped<AnswersOfADay>();
+        module.Services.TryAddScoped<AnswersInForce>();
         module.Services.TryAddScoped<BranchWatch>();
         module.Services.TryAddScoped<DescriptionTranslator>();
         module.Services.TryAddScoped<BranchMails>();

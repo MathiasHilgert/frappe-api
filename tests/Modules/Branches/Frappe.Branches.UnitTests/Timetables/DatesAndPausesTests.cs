@@ -202,7 +202,7 @@ public sealed class DatesAndPausesTests
             )
         );
 
-        schedule.EndAll(Noon);
+        schedule.EndAll(isInService: true, Noon);
 
         await Assert.That(schedule.Live.Single().IsInForceAt(later)).IsFalse();
         await Assert.That(schedule.Live.Single().IsInForceAt(At("2027-02-10 13:00"))).IsFalse();
@@ -216,9 +216,24 @@ public sealed class DatesAndPausesTests
         var later = At("2027-02-13 12:00");
         Must(schedule.Change(Paused("2027-02-13 12:00", "2027-02-13 13:00"), hasStops: false, later));
 
-        schedule.EndAll(later);
+        schedule.EndAll(isInService: true, later);
 
         await Assert.That(schedule.Live.Single().End).IsEqualTo(later);
+    }
+
+    /// <summary>Others knew it as paused until the night, and nothing goes on in one that is closed for good.</summary>
+    [Test]
+    public async Task PauseThatAClosureEnds_IsTold_Once()
+    {
+        var schedule = Working();
+        Must(schedule.Change(Paused("2027-02-10 12:00", "2027-02-10 23:00"), hasStops: false, Noon));
+        var before = schedule.Events().OfType<ScheduleLiveChanged>().Count();
+
+        schedule.EndAll(isInService: true, Noon.AddMinutes(5));
+        schedule.EndAll(isInService: true, Noon.AddMinutes(6));
+
+        var told = schedule.Events().OfType<ScheduleLiveChanged>().Skip(before).Single();
+        await Assert.That(told.Schedule.InForce).IsEmpty();
     }
 
     [Test]

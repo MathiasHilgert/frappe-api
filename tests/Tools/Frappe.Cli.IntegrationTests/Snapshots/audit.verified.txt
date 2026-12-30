@@ -94,6 +94,7 @@ branches.schedule stops.id: kept
 branches.schedule stops.is_public: kept
 branches.schedule stops.last_day: kept
 branches.schedule stops.locality: kept
+branches.schedule stops.part_of: kept
 branches.schedule stops.place: personal
 branches.schedule stops.to: kept
 branches.schedule stops.weekday: kept

@@ -54,6 +54,12 @@ internal sealed record Stop
     [Auditable]
     public IReadOnlyList<DateOnly> Cancelled { get; private init; } = [];
 
+    /// <summary>The stop it was written apart from, when it is what is left of one that changed. None for the rest.</summary>
+    public StopId? PartOf { get; private init; }
+
+    /// <summary>The same for a stop and for all that was written apart from it, wherever each is.</summary>
+    public StopId Root => PartOf ?? Id;
+
     public Shift Shift => Shift.Create(From, To).Value;
 
     public static Stop Once(StopId id, DateOnly day, Shift shift, StopSpot spot) =>
@@ -121,11 +127,15 @@ internal sealed record Stop
             Cancelled = [.. Cancelled.Where(one => one != day).Concat(isCancelled ? [day] : []).Order()],
         };
 
-    /// <summary>The same one with the days that were cancelled before and it still goes.</summary>
+    /// <summary>The same one with the days that were cancelled before and it still goes, and of the same stop.</summary>
     public Stop Keeping(Stop before)
     {
         ArgumentNullException.ThrowIfNull(before);
-        return Weekday is null ? this : this with { Cancelled = [.. before.Cancelled.Where(WouldGoOn)] };
+        return this with
+        {
+            PartOf = before.PartOf,
+            Cancelled = Weekday is null ? [] : [.. before.Cancelled.Where(WouldGoOn)],
+        };
     }
 
     /// <summary>
@@ -140,7 +150,14 @@ internal sealed record Stop
         ArgumentNullException.ThrowIfNull(said);
         ArgumentNullException.ThrowIfNull(passed);
         var after = passed.LastDay!.Value.AddDays(1);
-        return (passed with { Id = StopId.New() }, said.StartingOn(from > after ? from : after)?.Keeping(this));
+        return (
+            passed with
+            {
+                Id = StopId.New(),
+                PartOf = Root,
+            },
+            said.StartingOn(from > after ? from : after)?.Keeping(this)
+        );
     }
 
     /// <summary>The same one from a day on, when it was to start before. None when it would go on no day.</summary>
