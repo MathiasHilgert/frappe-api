@@ -3,9 +3,11 @@ using Frappe.Branches.Application.Schedules.GetOpening;
 using Frappe.Branches.Domain.Branches;
 using Frappe.Branches.Domain.Openings;
 using Frappe.Platform.Application.Abstractions;
+using Frappe.Platform.Application.Abstractions.Localization;
 using Frappe.Platform.Http;
 using Frappe.Platform.Primitives;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using Query = Frappe.Branches.Application.Schedules.GetOpening.GetOpening;
@@ -22,6 +24,8 @@ internal sealed class GetOpeningEndpoint : IEndpoint
             async Task<Results<Ok<OpeningResponse>, ValidationProblem, ProblemHttpResult>> (
                 BranchId branchId,
                 string? at,
+                HttpResponse response,
+                ICurrentLocale current,
                 IQueryHandler<Query, Result<OpeningResponse>> handler,
                 CancellationToken cancellationToken
             ) =>
@@ -33,6 +37,9 @@ internal sealed class GetOpeningEndpoint : IEndpoint
                     return query.ToValidationProblem();
 
                 var result = await handler.Handle(query.Value, cancellationToken);
+                if (result.IsSuccess)
+                    response.Headers.ContentLanguage = current.Reader.Value;
+
                 return result.ToOk();
             }
         );

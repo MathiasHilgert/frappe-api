@@ -572,6 +572,30 @@ public sealed class HolidayTests(HolidaysApp app)
         await Assert.That(listed.GetProperty("missingCalendars").GetRawText()).DoesNotContain($"AR/{Year}");
     }
 
+    /// <summary>The names are read in more languages than the system speaks, and each answer that says one tells which it is.</summary>
+    [Test]
+    [Arguments("branch-holidays?until=DAY")]
+    [Arguments("branches/ID")]
+    [Arguments("branches/ID/opening?at=DAYT12:30")]
+    public async Task NameOfAHoliday_IsInTheLanguageThatTheAnswerSays(string path)
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        var branch = await client.WorkingAsync();
+        await AskAsync(business, LabourDay.AddDays(-10));
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("fr");
+
+        using var read = await client.GetAsync(
+            BranchSteps.At(
+                path.Replace("DAY", $"{LabourDay:yyyy-MM-dd}", StringComparison.Ordinal)
+                    .Replace("ID", $"{branch.Id()}", StringComparison.Ordinal)
+            )
+        );
+
+        await Assert.That(read.Content.Headers.ContentLanguage).IsEquivalentTo(["fr"]);
+        await Assert.That(await read.Content.ReadAsStringAsync()).Contains("Fête du Travail");
+    }
+
     [Test]
     [Arguments("2020-01-01")]
     [Arguments("9999-12-31")]

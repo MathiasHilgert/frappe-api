@@ -16,10 +16,10 @@
     <value>{0} cambió de dirección</value>
   </data>
   <data name="Body" xml:space="preserve">
-    <value>{0} la cambió el {1:M} a las {1:HH:mm}. Revisa que esté bien: ahí van a ir tus clientes.</value>
+    <value>{0} la cambió el {1:M} de {1:yyyy} a las {1:HH:mm}. Revisa que esté bien: ahí van a ir tus clientes.</value>
   </data>
   <data name="BodyOfTheirs" xml:space="preserve">
-    <value>La cambiaste el {0:M} a las {0:HH:mm}. Revisa que esté bien: ahí van a ir tus clientes.</value>
+    <value>La cambiaste el {0:M} de {0:yyyy} a las {0:HH:mm}. Revisa que esté bien: ahí van a ir tus clientes.</value>
   </data>
   <data name="Button" xml:space="preserve">
     <value>Ver la dirección</value>
@@ -28,9 +28,9 @@
     <value>¿No fue nadie de tu equipo? Cambia tu contraseña y escríbenos a {0}.</value>
   </data>
   <data name="BodyOfHidden" xml:space="preserve">
-    <value>{0} la cambió el {1:M} a las {1:HH:mm}. Revisa que esté bien. Está oculta: solo la ven los dueños.</value>
+    <value>{0} la cambió el {1:M} de {1:yyyy} a las {1:HH:mm}. Revisa que esté bien. Está oculta: solo la ven los dueños.</value>
   </data>
   <data name="BodyOfHiddenOfTheirs" xml:space="preserve">
-    <value>La cambiaste el {0:M} a las {0:HH:mm}. Revisa que esté bien. Está oculta: solo la ven los dueños.</value>
+    <value>La cambiaste el {0:M} de {0:yyyy} a las {0:HH:mm}. Revisa que esté bien. Está oculta: solo la ven los dueños.</value>
   </data>
 </root>

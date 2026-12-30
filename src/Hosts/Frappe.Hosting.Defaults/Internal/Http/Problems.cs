@@ -130,11 +130,9 @@ internal static class Problems
     {
         string[] missing = [.. messages.SelectMany(MissingIn).Select(name => field is null ? name : $"{field}.{name}")];
         if (missing.Length > 0)
-            return missing.Select(name => FieldProblem.Of(
-                name,
-                RequestErrors.FieldRequiredCode,
-                $"'{name}' is required."
-            ));
+            return missing.Select(name =>
+                FieldProblem.Of(name, RequestErrors.FieldRequiredCode, $"'{name}' is required.")
+            );
 
         return field is null ? [] : [FieldProblem.Of(field, RequestErrors.FieldUnreadableCode, UnreadableField)];
     }
