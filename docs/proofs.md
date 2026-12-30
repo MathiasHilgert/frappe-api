@@ -136,6 +136,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | Two workers never pay for one language at once, and what one that died had is translated later | `TranslationRequestTests.Language_IsOfWhoTookIt_UntilItsTimeEnds`, `RequestTests.WhatAWorkerThatDiedHad_IsNotPaidTwiceAtOnce_AndIsTranslatedLater` |
 | A language that is turned off in one text is read in the original, asked of no machine and written by nobody, and comes back with what it had | `TranslatedTextTests.LanguageTurnedOff_ReadsTheOriginal_AndIsAskedOfNoMachine`, `TranslatedTextTests.RegionTurnedOff_ReadsTheOriginal_AndTheOtherOneIsNotTouched`, `TranslatedTextTests.LanguageTurnedOnAgain_ReadsWhatItAlreadyHad`, `TranslatedTextTests.LanguageTurnedOff_StaysSo_WhenTheTextIsAnother` |
 | A text has no more translations than there are languages somebody is shown | `KnownLanguagesTests.Language_IsRead_WhenABusinessIsReadInExactlyThatOne`, `ProfileTranslationTests.WhatMakesNoSense_IsRefused`, `DescriptionTests.TranslationNobodyWouldRead_IsRefused` |
+| A mark that joins letters is taken only where Unicode says that it changes what is seen | `JoinerContextTests`, `WrittenTextTests.JoinerThatNobodySees_IsNotPlain`, `WrittenTextTests.JoinerThatIsSeen_IsPlain` |
 | What a machine answers is shown only when a person could have written it | `TranslatedTextTests.WhatAMachineAnswers_IsTaken_OnlyWhenAPersonCouldHaveWrittenIt`, `WrittenTextTests` |
 | A text that is taken away does not travel once more to withdraw its translation | `WithdrawalTests`, `EditProfileHandlerTests.TextThatIsTakenAway_WithdrawsWhatWaitsForIt` |
 | A text its business wants as it was written is the same in every language, and loses no translation by it | `TranslatedTextTests.For_AnOriginalText_IsTheSameInEveryLanguage`, `DescriptionTests.OriginalText_IsReadTheSameInEveryLanguage_AndLosesNothingByIt` |
@@ -242,7 +243,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | Private messages stay private | `MessagingTests.Contracts_NeverDeclareAModulePrivateMessage`, `MessagingTests.CommandsAndModulePrivateMessages_AreConsumedOnlyByTheirOwnModule` |
 | Sagas see other modules only through Contracts | `ModuleShapeTests.EveryModuleLayer_ReferencesOnlyWhatTheMatrixAllows` |
 | Quartz is known only to the scheduler adapter | `JobTests.Quartz_IsReferencedOnlyByItsAdapter` |
-| No message carries personal data, nor what a facade answers of a person but their id | `FRAPPE1015`, `MessagingTests.NoMessage_CarriesAPersonalValue` |
+| No message carries personal data, nor what is read of what a facade answered of a person while the message is written, but their id | `FRAPPE1015`, `MessagingTests.NoMessage_CarriesAPersonalValue` |
 | Every wait of a saga has a timeout that something handles | `FRAPPE1008`, `FRAPPE1009` |
 | A scheduled message that nobody handled is sent again for a day, with one effect, and one that waits is never deleted | `LostScheduledMessageTests`, `RetentionTests.Outbox_LosesRowsSevenDaysAfterTheyWerePublished_AndNeverAnUnpublishedOne` |
 | NATS forgets a message after 7 days and a dead letter after 28, and never a scheduled one that waits | `MessageRetentionTests` |
