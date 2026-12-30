@@ -70,6 +70,30 @@ public sealed class HolidayJobTests(GeoApp app)
             .IsEqualTo(year.GetProperty("holidays").GetArrayLength());
     }
 
+    /// <summary>The names are in every language a business writes in, and not only in those the system speaks.</summary>
+    [Test]
+    [Arguments("es", "Navidad", "Feriado")]
+    [Arguments("fr", "Noël", "Jour férié")]
+    [Arguments("pt-BR", "Natal", "Feriado")]
+    [Arguments("ja", "Christmas Day", "Public holiday")]
+    public async Task Holiday_IsNamedInTheLanguageOfWhoeverReads(string language, string name, string category)
+    {
+        await RunAsync(new DateTimeOffset(2095, 1, 1, 3, 0, 0, TimeSpan.Zero));
+        using var client = app.Http();
+        client.DefaultRequestHeaders.Add("Accept-Language", language);
+
+        using var response = await client.GetAsync(
+            new Uri("v1/countries/AR/holidays?from=2095-12-25&to=2095-12-25", UriKind.Relative)
+        );
+        var christmas = Holiday(await response.Content.ReadFromJsonAsync<JsonElement>(), "christmas");
+
+        await Assert.That(christmas.GetProperty("name").GetString()).IsEqualTo(name);
+        await Assert.That(christmas.GetProperty("category").GetProperty("name").GetString()).IsEqualTo(category);
+        await Assert
+            .That(response.Content.Headers.ContentLanguage)
+            .IsEquivalentTo([string.Equals(language, "ja", StringComparison.Ordinal) ? "en" : language]);
+    }
+
     /// <summary>
     /// Another module follows the holidays of all its places: what the country keeps is there once, and each place says which calendars
     /// are its own. It costs three statements for one place or for many, and one when the calendars are known.

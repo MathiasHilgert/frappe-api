@@ -75,7 +75,7 @@ internal sealed class KeptHolidaysQueryService(GeoDbContext context, ICurrentLoc
                     row.Place,
                     row.Key,
                     row.Date,
-                    row.Name.For(current.Locale),
+                    row.Name.For(current.Reader, current.Locale),
                     row.IsDayOff,
                     row.IsCommercial,
                     row.Community

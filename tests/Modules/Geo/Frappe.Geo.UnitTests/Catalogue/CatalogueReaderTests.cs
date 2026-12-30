@@ -1,5 +1,6 @@
 using System.Text;
 using Frappe.Geo.Infrastructure.Persistence.Catalogue;
+using Frappe.Platform.Domain;
 
 namespace Frappe.Geo.UnitTests.Catalogue;
 
@@ -30,6 +31,32 @@ public sealed class CatalogueReaderTests
         await Assert.That(content.Divisions["AR"].Count).IsEqualTo(2635);
         await Assert.That(content.Localities["AR"].Count).IsEqualTo(4029);
         await Assert.That(content.Countries["AR"].Currencies[0]).IsEqualTo("ARS");
+    }
+
+    /// <summary>A language with no name of its own is read in its general one, as Brazil in Portuguese, and never in another.</summary>
+    [Test]
+    public async Task EveryNameOfAHoliday_IsInEveryLanguageOfTheCatalogue()
+    {
+        var content = await new CatalogueReader([new EmbeddedCatalogueFiles()]).ReadAsync(CancellationToken.None);
+        var languages = content.Languages.Keys.Select(tag => Locale.Create(tag).Value).ToArray();
+        var named = content.Holidays.Values.SelectMany(file =>
+            file.Rules.Select(rule => (What: rule.Key, rule.Name))
+                .Concat(file.Categories.Select(category => (What: category.Key, category.Value.Name)))
+                .Concat(file.Communities.Select(community => (What: community.Key, Name: community.Value)))
+                .Concat(
+                    (file.Reviewed ?? [])
+                        .Where(day => day.Name is not null)
+                        .Select(day => (What: day.Key, Name: day.Name!))
+                )
+        );
+
+        var missing = named.SelectMany(one =>
+            languages
+                .Where(language => !IsSaidIn(one.Name, language))
+                .Select(language => $"{one.What} in {language.Value}")
+        );
+
+        await Assert.That(missing).IsEmpty();
     }
 
     [Test]
@@ -220,6 +247,17 @@ public sealed class CatalogueReaderTests
 
         var failure = await Assert.That(act).Throws<CatalogueFileException>();
         await Assert.That(failure!.Message).Contains("two places");
+    }
+
+    private static bool IsSaidIn(Dictionary<string, string> name, Locale language)
+    {
+        for (var tag = language; tag is not null; tag = tag.Parent)
+        {
+            if (name.TryGetValue(tag.Value, out var text) && !string.IsNullOrWhiteSpace(text))
+                return true;
+        }
+
+        return false;
     }
 
     private static Task<CatalogueContent> ReadAsync(ICatalogueFiles files) =>

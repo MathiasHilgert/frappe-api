@@ -46,7 +46,7 @@ internal sealed class ListHolidaysQueryService(GeoDbContext context, ICurrentLoc
             .. found.Select(division => new PlaceReference(
                 division.Id.Value,
                 division.Name,
-                new(division.Kind, division.KindName.For(current.Locale))
+                new(division.Kind, division.KindName.For(current.Reader, current.Locale))
             )),
         ];
     }
