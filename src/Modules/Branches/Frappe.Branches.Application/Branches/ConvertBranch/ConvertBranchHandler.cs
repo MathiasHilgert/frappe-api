@@ -58,8 +58,20 @@ internal sealed class ConvertBranchHandler(
                 command,
                 cancellationToken
             ),
-            _ => BranchErrors.Together((type.HasStops ? "stop" : "address", BranchErrors.NeededToConvert))!,
+            _ => NotWhatItTakes(command, type.HasStops),
         };
+    }
+
+    /// <summary>It names what is missing, and what is of the other kind.</summary>
+    private static Error NotWhatItTakes(ConvertBranch command, bool hasStops)
+    {
+        return BranchErrors.Together(
+            ("stop", Unless((command.FirstStop is not null) == hasStops)),
+            ("address", Unless((command.Address is not null) != hasStops)),
+            ("hours", Unless((command.Hours is not null) != hasStops))
+        )!;
+
+        static Error? Unless(bool isRight) => isRight ? null : BranchErrors.NeededToConvert;
     }
 
     private static bool IsInService(Branch branch) => branch.Life.State is BranchState.InService;

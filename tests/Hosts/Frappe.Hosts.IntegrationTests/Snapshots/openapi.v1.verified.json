@@ -1703,7 +1703,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412. Without it the answer is 428, and nothing changes.",
             "required": true,
             "schema": {
               "type": "string"
@@ -1861,7 +1861,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412. Without it the answer is 428, and nothing changes.",
             "required": true,
             "schema": {
               "type": "string"
@@ -2155,7 +2155,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412. Without it the answer is 428, and nothing changes.",
             "required": true,
             "schema": {
               "type": "string"
@@ -2444,7 +2444,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412. Without it the answer is 428, and nothing changes.",
             "required": true,
             "schema": {
               "type": "string"
@@ -2604,7 +2604,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412. Without it the answer is 428, and nothing changes.",
             "required": true,
             "schema": {
               "type": "string"
@@ -2774,7 +2774,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412. Without it the answer is 428, and nothing changes.",
             "required": true,
             "schema": {
               "type": "string"
@@ -2944,7 +2944,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412. Without it the answer is 428, and nothing changes.",
             "required": true,
             "schema": {
               "type": "string"
@@ -3240,7 +3240,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412. Without it the answer is 428, and nothing changes.",
             "required": true,
             "schema": {
               "type": "string"
@@ -3418,7 +3418,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412. Without it the answer is 428, and nothing changes.",
             "required": true,
             "schema": {
               "type": "string"
@@ -3584,7 +3584,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412. Without it the answer is 428, and nothing changes.",
             "required": true,
             "schema": {
               "type": "string"
@@ -4052,7 +4052,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412. Without it the answer is 428, and nothing changes.",
             "required": true,
             "schema": {
               "type": "string"
@@ -4222,7 +4222,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412. Without it the answer is 428, and nothing changes.",
             "required": true,
             "schema": {
               "type": "string"
@@ -4390,7 +4390,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412. Without it the answer is 428, and nothing changes.",
             "required": true,
             "schema": {
               "type": "string"
@@ -4550,7 +4550,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412. Without it the answer is 428, and nothing changes.",
             "required": true,
             "schema": {
               "type": "string"
@@ -4710,7 +4710,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412. Without it the answer is 428, and nothing changes.",
             "required": true,
             "schema": {
               "type": "string"
@@ -4868,7 +4868,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412. Without it the answer is 428, and nothing changes.",
             "required": true,
             "schema": {
               "type": "string"
@@ -5470,7 +5470,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412. Without it the answer is 428, and nothing changes.",
             "required": true,
             "schema": {
               "type": "string"
@@ -5637,7 +5637,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412. Without it the answer is 428, and nothing changes.",
             "required": true,
             "schema": {
               "type": "string"
@@ -5807,7 +5807,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412. Without it the answer is 428, and nothing changes.",
             "required": true,
             "schema": {
               "type": "string"
@@ -5977,7 +5977,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412. Without it the answer is 428, and nothing changes.",
             "required": true,
             "schema": {
               "type": "string"
@@ -6156,7 +6156,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412. Without it the answer is 428, and nothing changes.",
             "required": true,
             "schema": {
               "type": "string"
@@ -6323,7 +6323,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412. Without it the answer is 428, and nothing changes.",
             "required": true,
             "schema": {
               "type": "string"
@@ -6660,7 +6660,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412. Without it the answer is 428, and nothing changes.",
             "required": true,
             "schema": {
               "type": "string"
@@ -6827,7 +6827,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412. Without it the answer is 428, and nothing changes.",
             "required": true,
             "schema": {
               "type": "string"
@@ -7015,7 +7015,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412. Without it the answer is 428, and nothing changes.",
             "required": true,
             "schema": {
               "type": "string"
@@ -7191,7 +7191,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412. Without it the answer is 428, and nothing changes.",
             "required": true,
             "schema": {
               "type": "string"
@@ -7488,7 +7488,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412. Without it the answer is 428, and nothing changes.",
             "required": true,
             "schema": {
               "type": "string"
@@ -9398,7 +9398,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412. Without it the answer is 428, and nothing changes.",
             "required": true,
             "schema": {
               "type": "string"
@@ -9682,7 +9682,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412. Without it the answer is 428, and nothing changes.",
             "required": true,
             "schema": {
               "type": "string"
@@ -9849,7 +9849,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412. Without it the answer is 428, and nothing changes.",
             "required": true,
             "schema": {
               "type": "string"
@@ -10004,7 +10004,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412. Without it the answer is 428, and nothing changes.",
             "required": true,
             "schema": {
               "type": "string"
@@ -10826,7 +10826,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412.",
             "schema": {
               "type": "string"
             }
@@ -11106,7 +11106,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412. Without it the answer is 428, and nothing changes.",
             "required": true,
             "schema": {
               "type": "string"
@@ -11526,7 +11526,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412.",
             "schema": {
               "type": "string"
             }
@@ -11671,7 +11671,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412. Without it the answer is 428, and nothing changes.",
             "required": true,
             "schema": {
               "type": "string"
@@ -14132,7 +14132,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412.",
             "schema": {
               "type": "string"
             }
@@ -15698,7 +15698,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412.",
+            "description": "The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412.",
             "schema": {
               "type": "string"
             }

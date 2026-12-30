@@ -24,8 +24,8 @@ namespace Frappe.Branches.Presentation.Holidays.AnswerHoliday;
 /// answers <c>alreadyHasOne</c>: nobody loses those hours without being told.
 /// </param>
 internal sealed record HolidayAnswerRequest(
-    string Calendar,
-    string Key,
+    [property: JsonRequired] string Calendar,
+    [property: JsonRequired] string Key,
     [property: JsonRequired] DateOnly Date,
     IReadOnlyList<Guid> BranchIds,
     [property: JsonRequired] HolidayAnswer Answer,

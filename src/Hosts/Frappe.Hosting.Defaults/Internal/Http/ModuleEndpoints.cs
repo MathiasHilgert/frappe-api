@@ -1,7 +1,9 @@
+using System.Reflection;
 using Frappe.Platform.Http;
 using Frappe.Platform.Modules;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -56,6 +58,7 @@ internal static class ModuleEndpoints
                     .WithTags(module.Name)
                     .WithMetadata(new ModuleRoutes(module.Name))
                     .WithMetadata([.. (isGlobal ? GlobalStatuses : PlatformStatuses).Select(ProblemBody.Response)]);
+                ((IEndpointConventionBuilder)group).Finally(SayWhoMayCall);
                 foreach (var endpoint in routes)
                     endpoint.Map(group);
             }
@@ -69,5 +72,19 @@ internal static class ModuleEndpoints
             foreach (var endpoint in source.Endpoints.OfType<RouteEndpoint>())
                 checks.Check(endpoint);
         }
+    }
+
+    /// <summary>
+    /// Leaves on the route what has to be known before its request is read. Routing would refuse a media type first, and in
+    /// place of the route: that is left to whoever reads the body, who answers the same.
+    /// </summary>
+    private static void SayWhoMayCall(EndpointBuilder route)
+    {
+        if (route.Metadata.OfType<MethodInfo>().FirstOrDefault() is not { } method)
+            return;
+
+        route.Metadata.Add(EndpointPlan.For(method, route.ApplicationServices));
+        foreach (var accepted in route.Metadata.OfType<IAcceptsMetadata>().ToArray())
+            route.Metadata.Remove(accepted);
     }
 }

@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Frappe.Identity.Domain.Legal;
 using Frappe.Platform.Http;
 using Frappe.Platform.Primitives;
@@ -9,7 +10,7 @@ namespace Frappe.Identity.Presentation.Legal.AcceptLegalDocument;
 /// <param name="Document">Which document.</param>
 /// <param name="Version">The version they were shown: the one in force.</param>
 internal sealed record AcceptLegalDocumentRequest(
-    LegalDocumentKind Document,
+    [property: JsonRequired] LegalDocumentKind Document,
     [property: MapsTo<DocumentVersion>] string Version
 )
 {

@@ -197,7 +197,7 @@ public sealed class ConversionTests(BranchesApp app)
                 (branch, new { type = "food_truck" }, "branches.branch.needed_to_convert"),
                 (truck, new { type = "dining_room" }, "branches.branch.needed_to_convert"),
                 (truck, new { type = "dining_room", stop }, "branches.branch.needed_to_convert"),
-                (truck, new { type = "dining_room", address = Honduras }, "branches.branch.needed_to_convert"),
+                (truck, new { type = "dining_room", address = Honduras }, "\"errors\":[{\"field\":\"hours\""),
                 (branch, new { type = "stand" }, "branches.type.nothing_to_convert"),
                 (branch, new { type = "spaceship", stop }, "branches.type.unknown"),
             }

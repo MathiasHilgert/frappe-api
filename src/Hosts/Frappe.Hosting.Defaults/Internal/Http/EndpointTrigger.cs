@@ -31,6 +31,25 @@ internal static class EndpointTrigger
         return context => RunAsync(plan, context, next);
     }
 
+    /// <summary>
+    /// Refuses whoever has to sign in first. It is the pipeline that does, as with any other refusal, so it is counted and
+    /// logged like one; nothing of the request is read, and no tenant is looked for.
+    /// </summary>
+    public static async Task RefuseAsync(EndpointPlan plan, HttpContext http)
+    {
+        await SettleLanguageAsync(http, tenant: null);
+        var outcome = await http
+            .RequestServices.GetRequiredService<ITriggerPipeline>()
+            .RunAsync<object?>(
+                InvocationOf(plan, http, EndpointCaller.InNoTenant(http)),
+                (_, _) =>
+                    throw new InvalidOperationException($"{plan.Descriptor.Name} ran for somebody with no session."),
+                Verdict,
+                http.RequestAborted
+            );
+        await ((IResult)Respond(http, outcome)!).ExecuteAsync(http);
+    }
+
     internal static TriggerSource SourceOf(HttpContext http) =>
         new(
             RequestOrigin.Of(http) is { Length: > 0 } address ? address : null,
@@ -51,7 +70,8 @@ internal static class EndpointTrigger
             return Problems.Of(StatusCodes.Status404NotFound);
 
         // Only a caller who may know the tenant is answered in the tenant's language: anyone else would learn that it exists.
-        await SettleLanguageAsync(http, HasToSignIn(plan, caller) ? null : caller.TenantId);
+        // Whoever has to sign in was refused before.
+        await SettleLanguageAsync(http, caller.TenantId);
 
         // The framework could not read the route or the query: it set 400 and will not call the endpoint.
         // Nothing runs, so nothing is reserved, authorized or stored. A body it cannot read never gets here:
@@ -64,7 +84,7 @@ internal static class EndpointTrigger
             );
         }
 
-        var (expectedVersion, key, invalid) = await ReadHeadersAsync(plan, http, caller);
+        var (expectedVersion, key, invalid) = await ReadHeadersAsync(http);
         if (invalid is not null)
             return invalid;
 
@@ -75,22 +95,14 @@ internal static class EndpointTrigger
         if (principal.TenantId != caller.TenantId)
             await SettleLanguageAsync(http, principal.TenantId);
 
-        var locale = LocaleOf(http);
-
         // Of a global route the module keeps the key: the platform would have to know the tenant before it is born.
         var idempotency = key is null || plan.IsGlobal ? null : Idempotency.ReservationOf(key, principal);
 
-        var invocation = new TriggerInvocation
+        var invocation = InvocationOf(plan, http, principal) with
         {
-            Descriptor = plan.Descriptor,
-            Principal = principal,
-            Source = SourceOf(http),
             ExpectedVersion = expectedVersion,
             Idempotency = idempotency,
             RequestKey = plan.IsGlobal ? key : null,
-            Locale = locale.Current,
-            Reader = locale.Reader,
-            TakenByDefault = locale.TakenByDefault,
         };
         var outcome = await RunInPipelineAsync(plan, context, next, invocation);
         var result = Respond(http, outcome);
@@ -99,9 +111,19 @@ internal static class EndpointTrigger
 
     private static RequestLocale LocaleOf(HttpContext http) => http.Features.Get<RequestLocale>()!;
 
-    /// <summary>Whether nobody knows who the caller is and the endpoint asks for it: the pipeline refuses them.</summary>
-    private static bool HasToSignIn(EndpointPlan plan, ICurrentPrincipal caller) =>
-        caller.Kind == PrincipalKind.Anonymous && plan.Descriptor.Policy is not { AdmitsAnyone: true };
+    private static TriggerInvocation InvocationOf(EndpointPlan plan, HttpContext http, ICurrentPrincipal principal)
+    {
+        var locale = LocaleOf(http);
+        return new()
+        {
+            Descriptor = plan.Descriptor,
+            Principal = principal,
+            Source = SourceOf(http),
+            Locale = locale.Current,
+            Reader = locale.Reader,
+            TakenByDefault = locale.TakenByDefault,
+        };
+    }
 
     /// <summary>A caller who named no language is answered in the one of the tenant their work is in.</summary>
     private static async ValueTask SettleLanguageAsync(HttpContext http, TenantId? tenant)
@@ -116,15 +138,9 @@ internal static class EndpointTrigger
 
     /// <summary>The version the caller expects and the key of their request, or the problem of the first that is wrong.</summary>
     private static async ValueTask<(long? Version, RequestKey? Key, IResult? Invalid)> ReadHeadersAsync(
-        EndpointPlan plan,
-        HttpContext http,
-        ICurrentPrincipal caller
+        HttpContext http
     )
     {
-        // Whoever has to sign in first is told that, and not what else is wrong: the pipeline refuses them.
-        if (HasToSignIn(plan, caller))
-            return default;
-
         var (version, invalidVersion) = ReadExpectedVersion(http);
         if (invalidVersion is not null)
             return (null, null, invalidVersion);
@@ -203,7 +219,7 @@ internal static class EndpointTrigger
 
         var invalid = Problems.Invalid(
             ErrorProblems.InvalidIfMatchCode,
-            "If-Match must carry the ETag of the resource, such as \"7\".",
+            "If-Match must carry the version of what this endpoint changes, such as \"7\".",
             HeaderNames.IfMatch
         );
         return (null, invalid);

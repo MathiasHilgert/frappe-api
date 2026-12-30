@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Frappe.Media.Application;
 using Frappe.Media.Domain.Pictures;
 using Frappe.Platform.Http;
@@ -9,7 +10,7 @@ namespace Frappe.Media.Presentation.Pictures.RequestPicture;
 /// <summary>The file that is about to be uploaded.</summary>
 /// <param name="ContentType">Its media type: <c>image/jpeg</c>, <c>image/png</c> or <c>image/webp</c>.</param>
 /// <param name="Length">Its exact size in bytes.</param>
-internal sealed record RequestPictureRequest(string ContentType, long Length)
+internal sealed record RequestPictureRequest(string ContentType, [property: JsonRequired] long Length)
 {
     public Result<Command> ToCommand(MediaSettings settings)
     {

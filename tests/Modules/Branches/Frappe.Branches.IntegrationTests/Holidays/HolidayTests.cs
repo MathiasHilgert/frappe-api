@@ -499,6 +499,13 @@ public sealed class HolidayTests(HolidaysApp app)
         "branches.holiday.hours_needed"
     )]
     [Arguments("""{"calendar":"AR","key":"labour-day","date":"DAY"}""", 400, "platform.request")]
+    [Arguments("""{"calendar":"AR","date":"DAY","answer":"closed"}""", 400, "\"field\":\"key\"")]
+    [Arguments("""{"key":"labour-day","date":"DAY","answer":"closed"}""", 400, "\"field\":\"calendar\"")]
+    [Arguments(
+        """{"calendar":"AR","key":"labour-day","date":"DAY","answer":"otherHours","hours":{"kind":"shifts","shifts":[{"from":"12:00"}]}}""",
+        400,
+        "\"field\":\"hours.shifts[0].to\""
+    )]
     [Arguments(
         """{"calendar":"AR","key":"no-such-day","date":"DAY","answer":"closed"}""",
         404,

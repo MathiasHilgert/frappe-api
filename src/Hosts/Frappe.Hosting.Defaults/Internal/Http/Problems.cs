@@ -10,7 +10,12 @@ namespace Frappe.Hosting.Defaults.Internal.Http;
 internal static class Problems
 {
     private const string UnreadableField =
-        "The value could not be read: the JSON breaks here, it is of another type than the field takes, or the request has no such field.";
+        "The value could not be read: the JSON breaks here, it is of another type than the field takes, the request has no such field, or it is sent twice.";
+
+    /// <summary>What the framework writes between the name of the .NET type and the names of the fields.</summary>
+    private const string MissingFields = " was missing required properties including: ";
+
+    private const char Quote = '\'';
 
     public static ProblemHttpResult Of(int status) => TypedResults.Problem(ErrorProblems.OfStatus(status));
 
@@ -91,11 +96,22 @@ internal static class Problems
             );
     }
 
+    /// <summary>The fields a message of the framework says did not come. What comes before them is the name of a type.</summary>
+    internal static IReadOnlyList<string> MissingIn(string message)
+    {
+        var start = message.IndexOf(MissingFields, StringComparison.Ordinal);
+
+        // Between quotes, whatever goes between one and the next in the language of the server.
+        return start < 0
+            ? []
+            : [.. message[(start + MissingFields.Length)..].Split(Quote).Where((_, index) => index % 2 == 1)];
+    }
+
     /// <summary>
     /// The framework answers a body it cannot read with a list of its own: messages by JSON path, which name .NET
     /// types. Written as it comes, the answer would carry <c>errors</c> twice. This is the same problem in the
-    /// platform's shape: each path that names a field becomes one invalid field, and no message of the framework
-    /// goes out.
+    /// platform's shape: each path that names a field becomes one invalid field, and so does each field that did not come.
+    /// No message of the framework goes out.
     /// </summary>
     private static ProblemDetails Unreadable(HttpValidationProblemDetails unread)
     {
@@ -104,11 +120,23 @@ internal static class Problems
             problem.Extensions[name] = value;
 
         problem.Extensions[ErrorProblems.ErrorsMember] = unread
-            .Errors.Keys.Select(FieldOf)
-            .OfType<string>()
-            .Select(field => FieldProblem.Of(field, RequestErrors.FieldUnreadableCode, UnreadableField))
+            .Errors.SelectMany(error => FieldsOf(FieldOf(error.Key), error.Value))
             .ToArray();
         return problem;
+    }
+
+    /// <summary>What is wrong at a path: what did not come in that object, or the field itself when it is one.</summary>
+    private static IEnumerable<FieldProblem> FieldsOf(string? field, string[] messages)
+    {
+        string[] missing = [.. messages.SelectMany(MissingIn).Select(name => field is null ? name : $"{field}.{name}")];
+        if (missing.Length > 0)
+            return missing.Select(name => FieldProblem.Of(
+                name,
+                RequestErrors.FieldRequiredCode,
+                $"'{name}' is required."
+            ));
+
+        return field is null ? [] : [FieldProblem.Of(field, RequestErrors.FieldUnreadableCode, UnreadableField)];
     }
 
     /// <summary>The path of a field as the platform writes it, <c>parts[0].quantity</c>, from a JSON path.</summary>
