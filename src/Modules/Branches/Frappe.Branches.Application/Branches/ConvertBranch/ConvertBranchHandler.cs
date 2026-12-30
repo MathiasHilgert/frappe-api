@@ -87,10 +87,11 @@ internal sealed class ConvertBranchHandler(
             return converted;
 
         var gone = schedule.GoTo(first, IsInService(branch), now);
-        if (gone.IsSuccess)
-            await answers.ForgetWhatNoLongerStandsAsync(schedule, IsInService(branch), today, now, cancellationToken);
+        if (gone.IsFailure)
+            return gone;
 
-        return gone;
+        await answers.ForgetWhatNoLongerStandsAsync(schedule, IsInService(branch), today, now, cancellationToken);
+        return await answers.FollowItsCityAsync(new(branch, schedule, HasStops: true), now, cancellationToken);
     }
 
     private async ValueTask<Result> StayAsync(
@@ -120,8 +121,12 @@ internal sealed class ConvertBranchHandler(
 
         var hasWorked = branch.FirstLaunchedAt is not null;
         var stays = schedule.StayAt(hours, place.Value.Zone, hasWorked, IsInService(branch), branch.Offers, now);
-        if (stays.IsFailure || !IsInService(branch))
+        if (stays.IsFailure)
             return stays;
+
+        var asked = await answers.FollowItsCityAsync(new(branch, schedule, HasStops: false), now, cancellationToken);
+        if (asked.IsFailure || !IsInService(branch))
+            return asked;
 
         // It has another address, as one that moved.
         return await mails.SendToOwnersAsync(

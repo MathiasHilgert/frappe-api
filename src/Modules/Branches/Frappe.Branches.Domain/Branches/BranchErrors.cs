@@ -29,6 +29,7 @@ internal static class BranchErrors
     public const string LastDayTooFarCode = "branches.last_day.too_far";
     public const string OtherCountryCode = "branches.branch.other_country";
     public const string PointIsFarCode = "branches.branch.point_is_far";
+    public const string PointIsAnotherPlaceCode = "branches.branch.point_is_another_place";
     public const string NoAddressCode = "branches.address.missing";
     public const string HasStopsCode = "branches.address.has_stops";
     public const string NoDescriptionCode = "branches.description.missing";
@@ -93,6 +94,12 @@ internal static class BranchErrors
     );
 
     public static readonly Error NoAddress = Error.BusinessRule(NoAddressCode, "The branch has no address yet.");
+
+    /// <summary>Nobody moves a branch by its map without the password, nor without telling its owners.</summary>
+    public static readonly Error PointIsAnotherPlace = Error.BusinessRule(
+        PointIsAnotherPlaceCode,
+        "A point is corrected up to 300 metres from where it was put. Further, or with none before, say the address again."
+    );
 
     /// <summary>What goes from place to place says its places one by one.</summary>
     public static readonly Error HasStops = Error.BusinessRule(HasStopsCode, "A food truck has stops, and no address.");
@@ -172,7 +179,10 @@ internal static class BranchErrors
 
     /// <summary>What <c>missing</c> says in the read of the branch.</summary>
     public static Error NotReady(IEnumerable<Missing> missing) =>
-        Error.BusinessRule(NotReadyCode, $"The branch lacks this to be put in service: {string.Join(", ", missing)}.");
+        Error.BusinessRule(
+            NotReadyCode,
+            $"The branch lacks this to be put in service: {string.Join(", ", missing.Select(Word))}."
+        );
 
     public static Error LimitReached(int limit) =>
         Error.BusinessRule(
@@ -255,4 +265,16 @@ internal static class BranchErrors
             StopsAreLostCode,
             $"It loses {(stops == 1 ? "the stop" : $"the {stops} stops")} it still goes to. Send it again with confirms if it is right."
         );
+
+    /// <summary>As the API writes it.</summary>
+    private static string Word(Missing missing) =>
+        missing switch
+        {
+            Missing.Address => "address",
+            Missing.Hours => "hours",
+            Missing.Stops => "stops",
+            Missing.Contact => "contact",
+            Missing.Offers => "offers",
+            _ => throw new ArgumentOutOfRangeException(nameof(missing), missing, "It has no word."),
+        };
 }

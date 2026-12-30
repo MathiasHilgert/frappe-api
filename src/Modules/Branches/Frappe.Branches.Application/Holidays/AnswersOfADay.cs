@@ -27,8 +27,35 @@ internal sealed class AnswersOfADay(IHolidayQuestions questions, IRosterReposito
         _held.AddRange(await questions.ListOfAsync(day, cancellationToken));
     }
 
-    /// <summary>The one of a holiday. None when nobody asked nor answered it yet.</summary>
-    public HolidayQuestion? Of(Holiday holiday) => _held.Find(question => question.Holiday == holiday);
+    /// <summary>The one of a holiday, which begins when nobody asked nor answered it yet.</summary>
+    public HolidayQuestion Of(Holiday holiday)
+    {
+        if (_held.Find(question => question.Holiday == holiday) is { } asked)
+            return asked;
+
+        var question = HolidayQuestion.Of(holiday);
+        questions.Add(question);
+        _held.Add(question);
+        return question;
+    }
+
+    /// <summary>
+    /// The day of a branch is left with nothing loaded: its holidays that are near and that nobody said anything of are asked at once, so
+    /// nobody takes its normal hours for confirmed until the next run of the job.
+    /// </summary>
+    /// <param name="held">The branch, with its schedule as it is now.</param>
+    /// <param name="kept">The holidays of that day in its city.</param>
+    /// <param name="now">The instant.</param>
+    public void AskWhatIsLeft(HeldSchedule held, KeptHolidays kept, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(held);
+        Candidate candidate = new(new(held.Branch, held.Schedule, held.HasStops), now);
+        if (!candidate.IsInService)
+            return;
+
+        foreach (var holiday in candidate.Awaited(kept).ToList())
+            Of(holiday).AskAlso(held.Branch.Id, candidate.Today, now);
+    }
 
     /// <summary>The day of a branch changed: what it had said of it and is not so any more is forgotten, and others hear it.</summary>
     /// <param name="held">The branch, with its schedule as it is now.</param>

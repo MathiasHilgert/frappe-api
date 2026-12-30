@@ -127,6 +127,7 @@ public sealed class PlaceTests(BranchesApp app)
     /// <summary>Half a point would be one in the sea, off the coast of Africa.</summary>
     [Test]
     [Arguments("""{"locality":"AR-02000010","street":"a","number":"1","foundBy":"search","point":{}}""")]
+    [Arguments("""{"locality":"AR-02000010","street":"a","number":"1","foundBy":"search"}""")]
     [Arguments(
         """{"locality":"AR-02000010","street":"a","number":"1","foundBy":"search","point":{"latitude":-34.5}}"""
     )]
@@ -197,6 +198,43 @@ public sealed class PlaceTests(BranchesApp app)
         await Assert
             .That(await ZonesAsync(branch.Id()))
             .IsEqualTo("America/Argentina/Buenos_Aires America/Argentina/Cordoba");
+    }
+
+    /// <summary>Whoever took a session does not move a branch by its map: what is further than a correction asks for the password.</summary>
+    [Test]
+    public async Task PointOfABranch_IsCorrectedWithoutThePassword_AndNotTakenFar()
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        using var proven = app.ProvenOwner(business);
+        var branch = await client.WorkingAsync();
+        var none = await CorrectAsync(-34.5836);
+        using var moved = await proven.ActAsync(HttpMethod.Post, await ReadAsync(), "relocation", Honduras());
+        moved.EnsureSuccessStatusCode();
+
+        var near = await CorrectAsync(-34.5850);
+        var (step, further) = (await CorrectAsync(-34.5870), await CorrectAsync(-31.42));
+        using var emptied = await client.EditAsync(await ReadAsync(), new { point = (object?)null });
+
+        await Assert.That(none).Contains("branches.branch.point_is_another_place");
+        await Assert.That(near).IsEmpty();
+        await Assert.That(step).Contains("branches.branch.point_is_another_place");
+        await Assert.That(further).Contains("branches.branch.point_is_another_place");
+        await Assert.That(await emptied.ProblemAsync()).Contains("branches.point.invalid");
+        await Assert
+            .That((await ReadAsync()).GetProperty("address").GetProperty("point").GetProperty("latitude").GetDouble())
+            .IsEqualTo(-34.585);
+
+        async Task<JsonElement> ReadAsync() => await client.JsonAsync($"branches/{branch.Id()}");
+
+        async Task<string> CorrectAsync(double latitude)
+        {
+            using var edited = await client.EditAsync(
+                await ReadAsync(),
+                new { point = new { latitude, longitude = -58.4327 } }
+            );
+            return await edited.ProblemAsync();
+        }
     }
 
     /// <summary>The branch was edited once, so its schedule is at the version that is old for it.</summary>

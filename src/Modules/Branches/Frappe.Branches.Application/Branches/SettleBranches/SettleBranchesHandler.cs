@@ -20,7 +20,10 @@ internal sealed class SettleBranchesHandler(
         if (!await rosters.HoldIfThereAsync(new RosterId(caller.TenantId!.Value.Value), cancellationToken))
             return Result.Success;
 
-        await days.SettleEndedAsync(command.AsOf, cancellationToken);
+        var ended = await days.SettleEndedAsync(command.AsOf, cancellationToken);
+        if (ended.IsFailure)
+            return ended.Error;
+
         return await watch.LookAsync(command.AsOf, cancellationToken);
     }
 }

@@ -3,6 +3,7 @@ using Frappe.Branches.Application.Ports;
 using Frappe.Branches.Domain.Branches;
 using Frappe.Branches.Domain.Holidays;
 using Frappe.Branches.Domain.Rosters;
+using Frappe.Geo.Contracts;
 using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Application.Abstractions.Tenancy;
 
@@ -27,6 +28,12 @@ internal sealed class NoQuestions : IHolidayQuestions, IRosterRepository, ICurre
     {
         NoQuestions none = new();
         return new(none, none, none);
+    }
+
+    public static AnswersInForce InForce(IGeoFacade geo)
+    {
+        NoQuestions none = new();
+        return new(none, none, new(geo), none);
     }
 
     public Task<int> HoldAsync(RosterId business, CancellationToken cancellationToken) =>

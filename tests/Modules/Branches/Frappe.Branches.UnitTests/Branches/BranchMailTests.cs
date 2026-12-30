@@ -1,5 +1,6 @@
 using Frappe.Branches.Application.Branches;
 using Frappe.Branches.Application.Branches.MailBranchClosed;
+using Frappe.Branches.Application.Branches.MailBranchEnded;
 using Frappe.Branches.Application.Branches.MailBranchMoved;
 using Frappe.Branches.Application.Mails;
 using Frappe.Branches.Domain.Branches;
@@ -99,6 +100,37 @@ public sealed class BranchMailTests
         await Assert.That(mail.Subject).IsEqualTo(subject);
         await Assert.That(mail.Text).Contains(body);
         await Assert.That(theirs.Text).Contains(own).And.DoesNotContain("Martín");
+    }
+
+    /// <summary>It names nobody: whoever chose that day may be reading it.</summary>
+    [Test]
+    [Arguments(
+        "en",
+        "Palermo is closed for good",
+        "The last day of this branch of La Esquina was March 31, 2027. It is no longer shown as open, and you keep all of its history.",
+        "View the branch",
+        "You can open it again whenever you want."
+    )]
+    [Arguments(
+        "es",
+        "Palermo ya cerró para siempre",
+        "El último día de esta sucursal de La Esquina fue el 31 de marzo de 2027. Ya no figura abierta, y conservas toda su historia.",
+        "Ver la sucursal",
+        "Puedes reabrirla cuando quieras."
+    )]
+    [Arguments(
+        "es-AR",
+        "Palermo ya cerró para siempre",
+        "El último día de esta sucursal de La Esquina fue el 31 de marzo de 2027. Ya no figura abierta, y conservás toda su historia.",
+        "Ver la sucursal",
+        "Podés reabrirla cuando quieras."
+    )]
+    public async Task Ended(string language, string subject, string body, string button, string footer)
+    {
+        var mail = BranchEndedMail.Write(To(Juana, language, InService()), new(2027, 3, 31), Page);
+
+        await Assert.That(mail.Subject).IsEqualTo(subject);
+        await Assert.That(mail.Text).IsEqualTo($"{subject}\n\n{body}\n\n{button}: {Page.AbsoluteUri}\n\n{footer}");
     }
 
     /// <summary>The hour is the one of the clocks of the branch: eighteen forty in Buenos Aires.</summary>

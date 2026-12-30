@@ -28,13 +28,23 @@ internal sealed class BranchMails(
     )
     {
         ArgumentNullException.ThrowIfNull(notificationOf);
+        var who = Guid.Parse(caller.SubjectId!);
+        return await SendToOwnersAsync(owner => [notificationOf(owner, who)], cancellationToken);
+    }
+
+    /// <summary>The same of what nobody did, for as many branches as it happened to.</summary>
+    public async ValueTask<Result> SendToOwnersAsync(
+        Func<Guid, IEnumerable<INotification>> notificationsOf,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(notificationsOf);
         var owners = await businesses.ListOwnersAsync(cancellationToken);
         if (owners.IsFailure)
             return owners.Error;
 
-        var who = Guid.Parse(caller.SubjectId!);
-        foreach (var owner in owners.Value)
-            sender.Send(notificationOf(owner, who));
+        foreach (var notification in owners.Value.SelectMany(notificationsOf))
+            sender.Send(notification);
 
         return Result.Success;
     }

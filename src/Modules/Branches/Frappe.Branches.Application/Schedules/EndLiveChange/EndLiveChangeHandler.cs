@@ -12,6 +12,6 @@ internal sealed class EndLiveChangeHandler(HeldSchedules schedules, TimeProvider
         if (held.IsFailure)
             return held.Error;
 
-        return held.Value.Schedule.End(command.ChangeId, command.IsOpen, time.GetKeptNow());
+        return held.Value.Schedule.End(command.ChangeId, command.IsOpen, held.Value.HasStops, time.GetKeptNow());
     }
 }

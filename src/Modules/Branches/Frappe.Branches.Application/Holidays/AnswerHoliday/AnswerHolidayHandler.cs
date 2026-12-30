@@ -1,4 +1,3 @@
-using Frappe.Branches.Application.Ports;
 using Frappe.Branches.Application.Schedules;
 using Frappe.Branches.Domain.Branches;
 using Frappe.Branches.Domain.Holidays;
@@ -8,7 +7,6 @@ using Frappe.Platform.Primitives;
 namespace Frappe.Branches.Application.Holidays.AnswerHoliday;
 
 internal sealed class AnswerHolidayHandler(
-    IHolidayQuestions questions,
     AnswersOfADay answers,
     HeldSchedules schedules,
     HolidaysOfPlaces places,
@@ -31,28 +29,27 @@ internal sealed class AnswerHolidayHandler(
         if (named.Count == held.Count && !kept.Value.IsKept(holiday))
             return HolidayErrors.Unknown;
 
-        var question = answers.Of(holiday);
         return groups.Each(command.BranchIds, held, (one, now) =>
         {
             var branch = one.Branch.Id;
             if (!kept.Value.IsKept(holiday, one.Branch.Locality))
                 return HolidayErrors.Unknown;
 
-            var loaded = one.Schedule.Answer(holiday, command.Plan, one.HasStops, one.IsInService, now);
+            var loaded = one.Schedule.Answer(
+                holiday,
+                command.Plan,
+                command.Loading,
+                one.HasStops,
+                one.IsInService,
+                now
+            );
             if (loaded.IsFailure)
                 return loaded;
 
             answers.ForgetWhatNoLongerStands(one, now, holiday);
-            (question ??= Begin(holiday)).Answer(branch, command.Answer, one.IsInService, now);
+            answers.Of(holiday).Answer(branch, command.Answer, one.IsInService, now);
+            answers.AskWhatIsLeft(one, kept.Value, now);
             return loaded;
         });
-    }
-
-    /// <summary>Nobody was asked for it yet: it is answered months ahead.</summary>
-    private HolidayQuestion Begin(Holiday holiday)
-    {
-        var question = HolidayQuestion.Of(holiday);
-        questions.Add(question);
-        return question;
     }
 }

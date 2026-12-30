@@ -27,7 +27,7 @@ public sealed class LifeTests(BranchesApp app)
         await Assert
             .That(await early.ProblemAsync())
             .Contains("branches.branch.not_ready")
-            .And.Contains("Address, Hours");
+            .And.Contains("address, hours");
         await Assert.That(launched.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
         await Assert.That((read.Text("state"), read.Line("missing"))).IsEqualTo(("inService", string.Empty));
         await Assert.That(await again.ProblemAsync()).Contains("branches.branch.in_service");

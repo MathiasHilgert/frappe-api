@@ -9,18 +9,24 @@ internal sealed class Tag : Option<TagCode>
 {
     public const int MaxGroupLength = 20;
 
-    private Tag(TagCode id, LocalizedText name, int position, string group)
-        : base(id, name, position) => Group = group;
+    private Tag(TagCode id, LocalizedText name, int position, string group, LocalizedText groupName)
+        : base(id, name, position) => (Group, GroupName) = (group, groupName);
 
     /// <summary>What it is about: the space, the comforts, the accessibility or the mood.</summary>
     public string Group { get; private set; }
 
-    public static Tag List(TagCode code, LocalizedText name, int position, string group) =>
-        new(code, name, position, group);
+    /// <summary>What its group is called. It is the same in every tag of the group.</summary>
+    public LocalizedText GroupName { get; private set; }
 
-    public void Become(LocalizedText name, int position, string group)
+    public static Tag List(TagCode code, LocalizedText name, int position, string group, LocalizedText groupName) =>
+        new(code, name, position, group, groupName);
+
+    /// <summary>Its group is called so, also of one that nobody chooses any more.</summary>
+    public void NameGroup(LocalizedText name) => GroupName = name;
+
+    public void Become(LocalizedText name, int position, string group, LocalizedText groupName)
     {
         Offer(name, position);
-        Group = group;
+        (Group, GroupName) = (group, groupName);
     }
 }

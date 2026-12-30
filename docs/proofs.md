@@ -401,10 +401,12 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | What a branch tells of itself is translated by itself, what a person translated is not replaced, and whoever translates is not told whose it is | `DescriptionTests` |
 | Every owner is told, in their language, that a branch was closed, that it has a last day or that it moved, and no mail says its address nor why it was closed | `BranchMailTests` |
 | A mail tells what somebody decided while it is still so, and never in the name of one what another decided later | `BranchClosedComposerTests` |
+| Every owner is told once that the last day of a branch ended, and nobody who opened it again meanwhile | `SettleBranchesTests.EndOfTheLastDay_IsToldToEveryOwner_Once`, `BranchClosedComposerTests.EndOfTheLastDay_IsTold_UnlessItWasOpenedAgain` |
 | The address of a branch is kept encrypted, and neither the audit nor a log says it | `PlaceTests.FirstAddress_IsKeptEncrypted_AndNoLongerMissing`, `PlaceTests.AuditOfAnAddress_SaysThatItChanged_AndNotWhatItWas`, `AddressTests.WhereSomebodyMayLive_NeverAppearsInALog` |
 | A point that is more than 30 kilometres away from its city is told with the distance, and kept when somebody confirms it | `PlaceTests.PointFarFromTheCity_IsToldWithItsDistance_AndKeptWhenItIsConfirmed` |
 | A hidden address is shown by one act alone, which asks for the password | `PlaceTests.HiddenAddress_IsPublishedWithThePassword_AndHiddenWithoutIt`, `AddressTests.HiddenAddress_IsShownByOneActAlone` |
 | A branch that moves to another time zone keeps the one it had for the days it already worked | `PlaceTests.BranchInService_MovesWithThePassword_AndItsZoneChangesTheNextDay`, `PlaceTests.BranchThatIsBackInPreparation_KeepsTheZoneOfTheDaysItWorked` |
+| The point of an address is corrected without the password only near where it was put, and many small corrections never add up to a move | `AddressTests.ManySmallCorrections_NeverAddUpToAMove`, `PlaceTests.PointOfABranch_IsCorrectedWithoutThePassword_AndNotTakenFar`, `BranchMailTests.PointThatIsCorrected_IsToldToNobody` |
 | A branch in service is never left without a contact by whoever edits it | `PlaceTests.LastContactOfABranchInService_IsNotTakenAway_ButByItsBusiness` |
 | Hiding an address never fails because somebody is editing the branch | `PlaceTests.HidingAnAddress_NeverFails_BecauseSomebodyEditsTheBranch` |
 | An owner may hide an address also while the business is closing or suspended | `AlwaysAllowedTests`, `OwnerAuthorizerTests.Owner_DoesEverythingWhileItIsOpen_AndLooksWhileItCanComeBack` |
@@ -435,6 +437,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | Pausing everything stops also what was opened on its own before | `OpeningTests.PauseOfEverything_StopsWhatWasOpenedOnItsOwnBefore_AndComesBackToIt` |
 | An opening no longer than the last order takes orders until it closes | `OpeningTests.OpeningNoLongerThanTheLastOrder_TakesOrdersUntilItCloses`, `ShortOpeningTests` |
 | Whether a branch is open follows from what was loaded and from the instant, and the most precise layer decides: the business, its life, what was changed now, a date, a period, the week | `OpeningTests` |
+| What was opened outside the hours goes on when a pause over it ends, and an opening of a food truck ends with the stop it made longer | `PauseOverAnOpeningTests`, `StopChangedWhileThereTests` |
 | A food truck is never in two places at once, however many people load its stops, and is never open without one | `StopTests` |
 | The place of a stop is kept encrypted, and neither the audit nor another module is told it | `StopTests.PlaceOfAStop_IsKeptEncrypted_AndNobodyElseHearsIt`, `StopTests.WhatOthersHear_OfAStop_IsItsHoursAndItsCity` |
 | A branch that becomes a food truck, or stops being one, is the same branch, loses no stop without being told, and never shows its new address by itself | `ConversionTests` |
@@ -442,6 +445,8 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | A period or a weekly stop that began changes from now on, and the days that passed stay as they were | `ScheduleTests.PeriodThatBegan_ChangesFromTodayOn`, `StopOverTodayTests`, `StopTests.StopThatIsToday_AndGoesAtAnHourThatPassed_ChangesFromTomorrow` |
 | Breakfast, lunch and the rest are inside the hours of the branch, are cut to the ones of a date, and never open nor close anything | `MomentTests` |
 | A business is asked once for each holiday, and reminded once of the branches that said nothing; however many answer at once, none is lost | `HolidayQuestionTests`, `HolidayTests.ManyWhoAnswerAtOnce_AreAllHeard` |
+| A branch is asked for the holidays that are near as soon as it works, moves, or opens a day that something else closed; a day it closed for one of another city stays closed and is marked | `CityHolidayTests`, `RelaunchedNearAHolidayTests`, `FreedDayTests` |
+| No answer to a holiday writes over what somebody loaded that day unless it says so | `HolidayDatesTests.Answer_TakesThePlaceOfWhatSomebodyLoaded_OnlyWhenItSaysSo`, `HolidayEdgeTests.Answer_WhereSomebodyLoadedTheDay_IsToldApart` |
 | Nobody is told that a holiday moved when its day was not looked at or its calendar is not loaded, and one that came back takes the mark away | `KeptHolidaysTests.Holiday_IsJudged_OnlyWhereItsDayWasLookedAt`, `HolidayEdgeTests`, `UnknownCalendarTests` |
 | The holidays of a business cost the same for one city or for many | `BranchStatementTests.Holidays_AskTheSame_ForOneCityOrForMany`, `HolidayJobTests.HolidaysOfManyPlaces_ComeAtOnce` |
 | A holiday changes no hours by itself, also when it moves: somebody answers, and what was loaded for the old day is marked | `HolidayDatesTests`, `HolidayTests.HolidayThatMoves_ChangesNoHours_AndIsAskedAgain` |

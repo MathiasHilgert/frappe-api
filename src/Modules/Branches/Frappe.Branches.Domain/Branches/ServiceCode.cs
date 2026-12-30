@@ -17,6 +17,8 @@ internal static class ServiceCode
     public static Error Unknown =>
         Error.Validation(UnknownCode, $"A branch serves in these ways: {string.Join(", ", Services.Keys)}.");
 
+    public static string Of(Service service) => Services.First(one => one.Value == service).Key;
+
     public static Result<Service> Create(string? value) =>
         value is not null && Services.TryGetValue(value, out var service) ? service : Unknown;
 }

@@ -402,4 +402,7 @@
   <data name="action.get_opening_facts" xml:space="preserve">
     <value>Another part of the platform asked whether a branch is open</value>
   </data>
+  <data name="action.ask_one_branch" xml:space="preserve">
+    <value>Ask a branch for the holidays that are near</value>
+  </data>
 </root>

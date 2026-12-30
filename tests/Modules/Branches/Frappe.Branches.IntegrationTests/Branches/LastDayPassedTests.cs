@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Frappe.Platform.Application.Abstractions.Tenancy;
+using Frappe.Platform.Testing;
 
 namespace Frappe.Branches.IntegrationTests.Branches;
 
@@ -54,6 +55,30 @@ public sealed class LastDayPassedTests(BranchesApp app)
 
         await Assert.That(hidden).StartsWith("closedForGood | 204");
         await Assert.That(hidden).DoesNotContain("in_service");
+    }
+
+    /// <summary>Whoever writes it down before the job does tells the owners as the job would.</summary>
+    [Test]
+    public async Task HidingItsAddress_TellsItsOwnersThatItsLastDayEnded()
+    {
+        var business = await app.NewTenantAsync();
+        var juana = app.People.Register("Juana", "Pérez", "en");
+        app.Businesses.Owned(business, juana.Id);
+
+        await ActOnAsync(
+            business,
+            "last_day = current_date - 3, closing_reason = 'sold', is_address_public = true",
+            "DELETE",
+            "address-publication"
+        );
+
+        await FrappeApp.WaitUntilAsync(
+            async () => (await app.Mailbox.ReadAsync(juana.Email)).Count > 0,
+            "the mail of the day that ended"
+        );
+        await Assert
+            .That((await app.Mailbox.ReadAsync(juana.Email)).Single().Subject)
+            .IsEqualTo("Palermo is closed for good");
     }
 
     [Test]

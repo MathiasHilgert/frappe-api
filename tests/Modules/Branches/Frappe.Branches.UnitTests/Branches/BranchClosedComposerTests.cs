@@ -1,5 +1,6 @@
 using Frappe.Branches.Application.Branches;
 using Frappe.Branches.Application.Branches.MailBranchClosed;
+using Frappe.Branches.Application.Branches.MailBranchEnded;
 using Frappe.Branches.Application.Branches.MailLastDayTakenBack;
 using Frappe.Branches.Application.Ports;
 using Frappe.Branches.Domain.Branches;
@@ -63,6 +64,19 @@ public sealed class BranchClosedComposerTests
         await Assert.That(await ComposeAsync(lastDay: null, Now.AddHours(-1))).IsNull();
     }
 
+    /// <summary>Whoever opened it again by the time it leaves knows, and it is not closed.</summary>
+    [Test]
+    public async Task EndOfTheLastDay_IsTold_UnlessItWasOpenedAgain()
+    {
+        Must(_branch.SetLastDay(January, new("sold"), Today, Now));
+        _branch.Settle(January.AddDays(1), Now.AddDays(15));
+
+        await Assert.That((await ComposeEndedAsync())!.Subject).IsEqualTo("Palermo ya cerró para siempre");
+
+        Must(_branch.Reopen(name: null, Now.AddDays(16)));
+        await Assert.That(await ComposeEndedAsync()).IsNull();
+    }
+
     /// <summary>It goes on, unless somebody chose another last day or closed it by the time it leaves.</summary>
     [Test]
     public async Task LastDayTakenBack_IsTold_WhileTheBranchGoesOn()
@@ -76,6 +90,18 @@ public sealed class BranchClosedComposerTests
 
         Must(_branch.Close(new("sold"), Today, Now));
         await Assert.That(await ComposeTakenBackAsync()).IsNull();
+    }
+
+    private async Task<Notification?> ComposeEndedAsync()
+    {
+        World world = new(_branch);
+        BranchEndedComposer composer = new(new(world, world, world, world, null!), world, world);
+        return Must(
+            await composer.ComposeAsync(
+                new(_branch.Id.Value, Guid.CreateVersion7(), January, Now.AddDays(15)),
+                CancellationToken.None
+            )
+        );
     }
 
     private async Task<Notification?> ComposeTakenBackAsync()

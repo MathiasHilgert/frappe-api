@@ -51,7 +51,7 @@ public sealed class LifeTests
         var refused = branch.Launch(Ready with { HasAddress = false, HasContact = false }, Today, Now);
 
         await Assert.That(refused.Error.Code).IsEqualTo(BranchErrors.NotReadyCode);
-        await Assert.That(refused.Error.Message).Contains("Address, Contact");
+        await Assert.That(refused.Error.Message).Contains("address, contact");
         await Assert.That((branch.Life.State, branch.FirstLaunchedAt)).IsEqualTo((BranchState.InPreparation, null));
     }
 

@@ -169,9 +169,10 @@ public sealed class BranchStatementTests(CrowdedApp app)
             }
         );
 
-        // The branch, its type, its schedule held and read with its five lists, and the save. The rest is of Geo, as for a new one.
+        // The roster, the branch, its type, its schedule held and read with its five lists, what was answered of the holidays since it goes to
+        // another city, and the save. The rest is of Geo.
         await Assert.That(set.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
-        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(10);
+        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(12);
         await AssertIsIndexedAsync(
             business,
             OfBranches(recorder).Where(one => one.Text.StartsWith("SELECT", StringComparison.Ordinal))

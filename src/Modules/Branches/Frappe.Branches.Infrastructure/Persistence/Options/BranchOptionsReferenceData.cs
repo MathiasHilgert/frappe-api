@@ -34,14 +34,24 @@ internal sealed class BranchOptionsReferenceData : IReferenceData<BranchesDbCont
             (type, one, position) => type.Become(Read(one), position),
             cancellationToken
         );
+        var groups = listed.TagGroups.ToDictionary(
+            group => group.Code,
+            group => Read(group.Name),
+            StringComparer.Ordinal
+        );
         await LoadAsync(
             context.Tags,
             listed.Tags,
             one => TagCode.Create(one.Code).Value,
-            (code, one, position) => Tag.List(code, Read(one.Name), position, one.Group),
-            (tag, one, position) => tag.Become(Read(one.Name), position, one.Group),
+            (code, one, position) => Tag.List(code, Read(one.Name), position, one.Group, groups[one.Group]),
+            (tag, one, position) => tag.Become(Read(one.Name), position, one.Group, groups[one.Group]),
             cancellationToken
         );
+
+        // The ones that left the file are read by whoever chose them, with the group they had.
+        foreach (var tag in context.Tags.Local.Where(tag => tag.IsRetired && groups.ContainsKey(tag.Group)))
+            tag.NameGroup(groups[tag.Group]);
+
         await LoadAsync(
             context.Moments,
             listed.Moments,

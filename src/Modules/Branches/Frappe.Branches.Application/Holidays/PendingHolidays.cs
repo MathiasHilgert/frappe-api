@@ -23,6 +23,8 @@ internal sealed class PendingHolidays(IHolidayQuestions questions, IGeoFacade ge
         var waiting = unanswered
             .Where(holiday => holiday.WaitsFor(timetable, stored.Branch.Life))
             .OrderBy(holiday => holiday.Day)
+            .ThenBy(holiday => holiday.Calendar, StringComparer.Ordinal)
+            .ThenBy(holiday => holiday.Key, StringComparer.Ordinal)
             .ToList();
         if (waiting.Count == 0)
             return Result.Of<IReadOnlyList<ShownPendingHoliday>>([]);

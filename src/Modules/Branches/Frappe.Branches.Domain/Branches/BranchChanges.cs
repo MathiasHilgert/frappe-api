@@ -33,8 +33,11 @@ internal sealed record BranchChanges
 
     public Change<string> InsideOf { get; init; }
 
+    /// <summary>Where the door is on the map, when its point was a little off.</summary>
+    public MapPoint? Point { get; init; }
+
     /// <summary>Whether it says how to find the door, which only an address has.</summary>
-    public bool TouchTheAddress => Unit.IsMade || Floor.IsMade || InsideOf.IsMade;
+    public bool TouchTheAddress => Unit.IsMade || Floor.IsMade || InsideOf.IsMade || Point is not null;
 
     // It may say where somebody lives.
     public override string ToString() => nameof(BranchChanges);

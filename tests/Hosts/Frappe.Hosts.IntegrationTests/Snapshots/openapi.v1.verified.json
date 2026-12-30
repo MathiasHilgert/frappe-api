@@ -19133,6 +19133,16 @@
               "string"
             ]
           },
+          "point": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PointRequest"
+              }
+            ]
+          },
           "contact": {
             "oneOf": [
               {
@@ -19491,6 +19501,10 @@
                 "$ref": "#/components/schemas/ServicesDayRequest"
               }
             ]
+          },
+          "replaces": {
+            "type": "boolean",
+            "default": false
           }
         },
         "additionalProperties": false
@@ -22591,6 +22605,7 @@
         "required": [
           "code",
           "group",
+          "groupName",
           "name",
           "isRetired"
         ],
@@ -22600,6 +22615,9 @@
             "type": "string"
           },
           "group": {
+            "type": "string"
+          },
+          "groupName": {
             "type": "string"
           },
           "name": {

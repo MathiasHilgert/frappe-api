@@ -98,6 +98,16 @@ internal sealed class EditBranchRequest : PartialRequest
         init => field = Sent(value);
     }
 
+    /// <summary>
+    /// Where its door is on the map, when the point it has is a little off: up to 300 metres from where it was put. Further than that it is
+    /// another place, and is said with its address.
+    /// </summary>
+    public PointRequest? Point
+    {
+        get;
+        init => field = Sent(value);
+    }
+
     /// <summary>How the public reaches it, where it is not as its business.</summary>
     public EditBranchContactRequest? Contact
     {
@@ -120,6 +130,7 @@ internal sealed class EditBranchRequest : PartialRequest
             Unit = ReadLine(v, nameof(Unit), "unit", Unit, AddressLine.MaxUnit),
             Floor = ReadLine(v, nameof(Floor), "floor", Floor, AddressLine.MaxFloor),
             InsideOf = ReadLine(v, nameof(InsideOf), "insideOf", InsideOf, AddressLine.MaxInsideOf),
+            Point = IsSent(nameof(Point)) ? ReadPoint(v) : null,
             Description = IsSent(nameof(Description)) ? ReadDescription(v) : default,
             Contact = IsSent(nameof(Contact)) ? Contact?.Read(v) ?? ContactChanges.InheritAll : new(),
         };
@@ -135,6 +146,10 @@ internal sealed class EditBranchRequest : PartialRequest
         Change<Neighbourhood>.To(
             Neighbourhood is null ? null : v.Field("neighbourhood", Domain.Places.Neighbourhood.Create(Neighbourhood))
         );
+
+    /// <summary>It is corrected and not taken away.</summary>
+    private MapPoint ReadPoint(RequestValidator v) =>
+        v.Field("point", MapPoint.Create(Point?.Latitude ?? double.NaN, Point?.Longitude ?? double.NaN));
 
     private Change<string> ReadLine(RequestValidator v, string property, string field, string? written, int max) =>
         IsSent(property)

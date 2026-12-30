@@ -113,7 +113,10 @@ public sealed class StopTests(BranchesApp app)
         );
 
         await Assert.That(truck.Line("missing")).IsEqualTo("stops");
-        await Assert.That(await early.ProblemAsync()).Contains("branches.branch.not_ready").And.Contains("Stops");
+        await Assert
+            .That(await early.ProblemAsync())
+            .Contains("branches.branch.not_ready")
+            .And.Contains("service: stops");
         await Assert.That(added.StatusCode).IsEqualTo(HttpStatusCode.Created);
         await Assert.That(added.Headers.Location!.OriginalString).EndsWith($"/stops/{stop.Id()}");
         await Assert.That(launched.StatusCode).IsEqualTo(HttpStatusCode.NoContent);

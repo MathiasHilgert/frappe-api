@@ -8,5 +8,6 @@ namespace Frappe.Branches.Domain.Timetables;
 /// <param name="Service">The way of serving it is of; none for the one of the branch.</param>
 internal sealed record LoadedShift(Shift Shift, string Where, Service? Service)
 {
-    public override string ToString() => Service is null ? $"{Where} {Shift}" : $"{Where} {Shift} ({Service})";
+    public override string ToString() =>
+        Service is null ? $"{Where} {Shift}" : $"{Where} {Shift} ({ServiceCode.Of(Service.Value)})";
 }

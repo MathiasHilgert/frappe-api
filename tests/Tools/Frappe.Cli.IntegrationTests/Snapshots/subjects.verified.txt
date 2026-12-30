@@ -3,6 +3,7 @@ frappe.audit.period.purged.v1
 frappe.audit.seal.broken.v1
 frappe.audit.trail.inspected.v1
 frappe.branches._internal.notification.branch_closed
+frappe.branches._internal.notification.branch_ended
 frappe.branches._internal.notification.branch_moved
 frappe.branches._internal.notification.last_day_taken_back
 frappe.branches.branch.attention_needed.v1

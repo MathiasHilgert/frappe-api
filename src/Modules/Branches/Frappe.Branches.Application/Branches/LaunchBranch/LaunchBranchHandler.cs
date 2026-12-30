@@ -48,6 +48,10 @@ internal sealed class LaunchBranchHandler(
 
         schedule.Launch(now);
         await answers.TellAsync(schedule, today, now, cancellationToken);
+        var asked = await answers.FollowItsCityAsync(new(branch, schedule, type.HasStops), now, cancellationToken);
+        if (asked.IsFailure)
+            return asked;
+
         if (isFirst)
         {
             var preparation = now - branches.CreatedAt(branch);

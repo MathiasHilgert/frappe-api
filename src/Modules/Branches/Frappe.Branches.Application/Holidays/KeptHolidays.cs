@@ -43,16 +43,20 @@ internal sealed class KeptHolidays(GeoHolidaysOfLocalities kept, DateOnly first,
     /// <summary>The ones of a city. None for one that was not asked for.</summary>
     public IEnumerable<GeoKeptHoliday> In(LocalityCode city)
     {
-        var calendars = kept.Localities.FirstOrDefault(one =>
-            string.Equals(one.Locality, city.Value, StringComparison.Ordinal)
-        )?.Calendars
-            ?? [];
+        var calendars = CalendarsOf(city);
         return kept.Holidays.Where(holiday => calendars.Contains(holiday.Calendar, StringComparer.Ordinal));
     }
 
     public bool IsKept(Holiday holiday) => kept.Holidays.Any(one => Of(one) == holiday);
 
     public bool IsKept(Holiday holiday, LocalityCode city) => In(city).Any(one => Of(one) == holiday);
+
+    /// <summary>
+    /// Whether the holidays of a calendar are not the ones of a city: it is not of its country, nor of a place above it. Of a city that was
+    /// not asked for nobody can tell.
+    /// </summary>
+    public bool IsOfAnotherCity(LocalityCode city, string calendar) =>
+        CalendarsOf(city) is { Count: > 0 } calendars && !calendars.Contains(calendar, StringComparer.Ordinal);
 
     /// <summary>
     /// Whether it can be told here that a holiday is kept or not: its day is in the span, and the calendar of its year is loaded. A
@@ -73,6 +77,12 @@ internal sealed class KeptHolidays(GeoHolidaysOfLocalities kept, DateOnly first,
             .Select(one => (DateOnly?)one.Date)
             .FirstOrDefault();
     }
+
+    private IReadOnlyList<string> CalendarsOf(LocalityCode city) =>
+        kept.Localities.FirstOrDefault(one =>
+            string.Equals(one.Locality, city.Value, StringComparison.Ordinal)
+        )?.Calendars
+        ?? [];
 
     private bool IsLoaded(string place, int year) => kept.Loaded.Contains(new GeoCalendar(place, year));
 }

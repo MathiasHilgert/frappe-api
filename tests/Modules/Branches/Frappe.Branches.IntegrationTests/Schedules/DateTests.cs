@@ -61,7 +61,7 @@ public sealed class DateTests(BranchesApp app)
         await Assert
             .That(await missing.ProblemAsync())
             .Contains("branches.schedule.services_missing")
-            .And.Contains("Delivery");
+            .And.Contains("delivery");
         await Assert.That(set.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
     }
 

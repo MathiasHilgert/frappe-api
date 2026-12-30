@@ -13,6 +13,7 @@ audit.verify_audit: change
 branches.add_stop: change
 branches.answer_holiday: change
 branches.ask_holidays: change
+branches.ask_one_branch: change
 branches.cancel_stop: change
 branches.clear_next_hours: change
 branches.clear_period: change

@@ -1,11 +1,14 @@
+using Frappe.Branches.Application.Branches.MailBranchEnded;
+using Frappe.Branches.Application.Mails;
 using Frappe.Branches.Application.Ports;
 using Frappe.Branches.Domain.Branches;
 using Frappe.Branches.Domain.Timetables;
+using Frappe.Platform.Primitives;
 
 namespace Frappe.Branches.Application.Branches;
 
 /// <summary>Which day of work it is in a branch, which its schedule says.</summary>
-internal sealed class BranchDays(IBranchReader branches, IBranchRepository repository)
+internal sealed class BranchDays(IBranchReader branches, IBranchRepository repository, BranchMails mails)
 {
     // One transaction, so a bounded batch: what is left waits for the next time.
     private const int BatchSize = 50;
@@ -35,22 +38,24 @@ internal sealed class BranchDays(IBranchReader branches, IBranchRepository repos
 
     /// <summary>
     /// Writes down that the last day of a branch ended, when nobody did yet: others hear of it before anything else that happens
-    /// to it.
+    /// to it, and so do its owners.
     /// </summary>
-    public async ValueTask SettleAsync(Branch branch, DateTimeOffset now, CancellationToken cancellationToken)
+    public async ValueTask<Result> SettleAsync(Branch branch, DateTimeOffset now, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(branch);
         if (branch.LastDay is not { } last || branch.ClosedForGoodAt is not null)
-            return;
+            return Result.Success;
 
-        Settle(branch, last, await OfAsync(branch.Id, cancellationToken), now);
+        return Settle(branch, last, await OfAsync(branch.Id, cancellationToken), now)
+            ? await TellAsync([branch], cancellationToken)
+            : Result.Success;
     }
 
     /// <summary>
     /// The same of every one whose last day ended, but the ones that somebody holds. It says how many there were: their names and their
     /// places are free, though nobody wrote it down until now. It is for whoever expects no version of a branch.
     /// </summary>
-    public async ValueTask<int> SettleEndedAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    public async ValueTask<Result<int>> SettleEndedAsync(DateTimeOffset now, CancellationToken cancellationToken)
     {
         // Nowhere is it a later day than one after the one of UTC, and that one has not ended there.
         var today = DateOnly.FromDateTime(now.UtcDateTime);
@@ -61,15 +66,34 @@ internal sealed class BranchDays(IBranchReader branches, IBranchRepository repos
         var stored = (
             await branches.FindAsync([.. ending.Select(branch => branch.Id)], cancellationToken)
         ).ToDictionary(one => one.Branch.Id);
+        List<Branch> ended = [];
         foreach (var branch in ending)
         {
             var (_, schedule, hasStops) = stored[branch.Id];
-            Settle(branch, branch.LastDay!.Value, schedule.AsTimetable(hasStops), now);
+            if (Settle(branch, branch.LastDay!.Value, schedule.AsTimetable(hasStops), now))
+                ended.Add(branch);
         }
 
-        return ending.Count(branch => branch.ClosedForGoodAt is not null);
+        if (ended.Count == 0)
+            return 0;
+
+        var told = await TellAsync(ended, cancellationToken);
+        return told.IsFailure ? told.Error : ended.Count;
     }
 
-    private static void Settle(Branch branch, DateOnly last, Timetable timetable, DateTimeOffset now) =>
+    private static bool Settle(Branch branch, DateOnly last, Timetable timetable, DateTimeOffset now) =>
         branch.Settle(timetable.DayOf(now), timetable.BoundsOf(last).End);
+
+    /// <summary>Whoever chose that day was told of then, and may have forgotten: nobody finds out by looking.</summary>
+    private ValueTask<Result> TellAsync(IReadOnlyList<Branch> ended, CancellationToken cancellationToken) =>
+        mails.SendToOwnersAsync(
+            owner =>
+                ended.Select(branch => new BranchEndedNotification(
+                    branch.Id.Value,
+                    owner,
+                    branch.LastDay!.Value,
+                    branch.ClosedForGoodAt!.Value
+                )),
+            cancellationToken
+        );
 }

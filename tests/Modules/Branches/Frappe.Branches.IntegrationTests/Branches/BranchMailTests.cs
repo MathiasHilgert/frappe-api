@@ -33,7 +33,7 @@ public sealed class BranchMailTests(BranchesApp app)
             .And.DoesNotContain("sold");
     }
 
-    /// <summary>The same day again is no news, and neither is the job that writes it down when it ends.</summary>
+    /// <summary>The same day again is no news. When it ends they are told apart: that is of the job.</summary>
     [Test]
     public async Task LastDay_IsToldOnce_WhenSomebodyChoosesIt()
     {
@@ -93,6 +93,42 @@ public sealed class BranchMailTests(BranchesApp app)
         var told = await MailAsync(juana.Email, "Palermo has another address");
         await Assert.That($"{told.Text}{told.Html}").DoesNotContain("Gorriti").And.DoesNotContain("4900");
         await Assert.That(await SentAsync(branch, "branch_moved")).IsEqualTo(2);
+    }
+
+    /// <summary>The pin was a little off: with the same address it is the same place, and nobody goes anywhere else.</summary>
+    [Test]
+    public async Task PointThatIsCorrected_IsToldToNobody()
+    {
+        var (_, client, branch, _, _) = await OpenAsync();
+        using var _ = client;
+        using var moved = await client.ActAsync(HttpMethod.Post, branch, "relocation", At(-34.5836));
+        moved.EnsureSuccessStatusCode();
+        var before = await SentAsync(branch, "branch_moved");
+
+        using var said = await client.ActAsync(HttpMethod.Post, await ReadAsync(), "relocation", At(-34.5845));
+        said.EnsureSuccessStatusCode();
+        using var edited = await client.EditAsync(
+            await ReadAsync(),
+            new { point = new { latitude = -34.585, longitude = -58.4327 } }
+        );
+        edited.EnsureSuccessStatusCode();
+
+        await Assert.That((before, await SentAsync(branch, "branch_moved"))).IsEqualTo((2, 2));
+        await Assert
+            .That((await ReadAsync()).GetProperty("address").GetProperty("point").GetProperty("latitude").GetDouble())
+            .IsEqualTo(-34.585);
+
+        async Task<JsonElement> ReadAsync() => await client.JsonAsync($"branches/{branch.Id()}");
+
+        static object At(double latitude) =>
+            new
+            {
+                locality = BranchSteps.BuenosAires,
+                street = "Honduras",
+                number = "5500",
+                point = new { latitude, longitude = -58.4327 },
+                foundBy = "search",
+            };
     }
 
     /// <summary>Whoever was told that it closes is told that it does not.</summary>

@@ -156,6 +156,52 @@
       "hasStops": false
     }
   ],
+  "tagGroups": [
+    {
+      "code": "space",
+      "name": {
+        "de": "Räumlichkeiten",
+        "en": "Space",
+        "es": "Espacio",
+        "fr": "Espace",
+        "it": "Spazio",
+        "pt": "Espaço"
+      }
+    },
+    {
+      "code": "comforts",
+      "name": {
+        "de": "Ausstattung",
+        "en": "Comforts",
+        "es": "Comodidades",
+        "fr": "Confort",
+        "it": "Servizi",
+        "pt": "Comodidades"
+      }
+    },
+    {
+      "code": "accessibility",
+      "name": {
+        "de": "Barrierefreiheit",
+        "en": "Accessibility",
+        "es": "Accesibilidad",
+        "fr": "Accessibilité",
+        "it": "Accessibilità",
+        "pt": "Acessibilidade"
+      }
+    },
+    {
+      "code": "mood",
+      "name": {
+        "de": "Atmosphäre",
+        "en": "Mood",
+        "es": "Ambiente",
+        "fr": "Ambiance",
+        "it": "Atmosfera",
+        "pt": "Ambiente"
+      }
+    }
+  ],
   "tags": [
     {
       "code": "patio",
