@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="media.gallery.no_version" xml:space="preserve">
+    <value>Un aviso sobre el negocio está incompleto</value>
+  </data>
+  <data name="media.gallery.not_erased" xml:space="preserve">
+    <value>Las imágenes del negocio todavía no se pudieron borrar</value>
+  </data>
+  <data name="media.picture.gallery_changed" xml:space="preserve">
+    <value>El negocio se cerró o se abrió mientras tanto</value>
+  </data>
+  <data name="media.picture.length_out_of_range" xml:space="preserve">
+    <value>El tamaño de la imagen no es válido</value>
+  </data>
+  <data name="media.picture.not_prepared" xml:space="preserve">
+    <value>La imagen todavía no se pudo preparar</value>
+  </data>
+  <data name="media.picture.too_many_today" xml:space="preserve">
+    <value>Se subieron demasiadas imágenes hoy</value>
+  </data>
+  <data name="media.picture.too_many_waiting" xml:space="preserve">
+    <value>Hay demasiadas imágenes sin usar</value>
+  </data>
+  <data name="media.picture.unsupported_type" xml:space="preserve">
+    <value>Este tipo de imagen no se acepta</value>
+  </data>
+  <data name="media.picture.use_invalid" xml:space="preserve">
+    <value>El uso de la imagen no es válido</value>
+  </data>
+</root>

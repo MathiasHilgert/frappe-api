@@ -4,6 +4,7 @@ namespace Frappe.Branches.Domain.Timetables;
 
 internal static class StopErrors
 {
+    public const string PlaceMissingCode = "branches.stop.place_missing";
     public const string NotFoundCode = "branches.stop.not_found";
     public const string NotAFoodTruckCode = "branches.stop.not_a_food_truck";
     public const string OverlapsCode = "branches.stop.overlaps";
@@ -15,6 +16,8 @@ internal static class StopErrors
     public const string NeedsAPlaceCode = "branches.stop.needs_a_place";
     public const string OtherClockCode = "branches.stop.other_clock";
     public const string ShownApartCode = "branches.stop.shown_apart";
+
+    public static readonly Error PlaceMissing = Error.Validation(PlaceMissingCode, "A stop has a place.");
 
     public static readonly Error NotFound = Error.NotFound(NotFoundCode, "There is no such stop.");
 

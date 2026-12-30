@@ -5,7 +5,8 @@ just new module Orders --owner @team
 ```
 
 That creates the five projects, the two test projects and the first migration, and adds the module to the solution, the
-hosts, CODEOWNERS, the labels and the commit scopes. It builds and its tests pass.
+hosts, CODEOWNERS, the labels and the commit scopes. It builds and its tests pass. The texts of its audit and
+[the titles of its errors](write-a-text.md#the-title-of-an-error) have their files, still empty.
 
 ## Then
 

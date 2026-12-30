@@ -19372,6 +19372,7 @@
         "required": [
           "field",
           "code",
+          "title",
           "detail"
         ],
         "type": "object",
@@ -19383,6 +19384,10 @@
           "code": {
             "type": "string",
             "description": "The stable code of the error."
+          },
+          "title": {
+            "type": "string",
+            "description": "What is wrong, for whoever filled it in, in their language."
           },
           "detail": {
             "type": "string",
@@ -19419,6 +19424,7 @@
           "branchId",
           "outcome",
           "code",
+          "title",
           "detail"
         ],
         "type": "object",
@@ -19431,6 +19437,12 @@
             "$ref": "#/components/schemas/GroupOutcome"
           },
           "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
             "type": [
               "null",
               "string"
@@ -20878,7 +20890,7 @@
           },
           "title": {
             "type": "string",
-            "description": "A short name of the kind of error, in the language of the request: the one text a person may be shown."
+            "description": "What happened, for a person, in the language of the request."
           },
           "status": {
             "type": "integer",
@@ -20887,11 +20899,11 @@
           },
           "code": {
             "type": "string",
-            "description": "The stable code of the error; clients localize by it."
+            "description": "The stable code of the error, which a client decides by."
           },
           "detail": {
             "type": "string",
-            "description": "What is wrong, always in English, for a developer. Never show it to a person: translate by the code."
+            "description": "What is wrong, always in English, for a developer. Never show it to a person, who reads the title."
           },
           "traceId": {
             "type": "string",
@@ -22801,7 +22813,7 @@
           },
           "title": {
             "type": "string",
-            "description": "A short name of the kind of error, in the language of the request: the one text a person may be shown."
+            "description": "What happened, for a person, in the language of the request."
           },
           "status": {
             "type": "integer",
@@ -22810,11 +22822,11 @@
           },
           "code": {
             "type": "string",
-            "description": "The stable code of the error; clients localize by it."
+            "description": "The stable code of the error, which a client decides by."
           },
           "detail": {
             "type": "string",
-            "description": "What is wrong, always in English, for a developer. Never show it to a person: translate by the code."
+            "description": "What is wrong, always in English, for a developer. Never show it to a person, who reads the title."
           },
           "traceId": {
             "type": "string",

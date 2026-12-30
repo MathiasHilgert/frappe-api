@@ -60,8 +60,8 @@ public sealed class ApiEdgeTests
 
     [Test]
     [Arguments("/gone", "Ya no está disponible")]
-    [Arguments("/bad-gateway", "Error inesperado")]
-    [Arguments("/unnamed", "Error inesperado")]
+    [Arguments("/bad-gateway", "Algo salió mal")]
+    [Arguments("/unnamed", "Algo salió mal")]
     public async Task Title_IsInTheLanguageOfTheRequest_EvenForAStatusThePlatformNeverAnswers(string path, string title)
     {
         await using var api = await ApiEdge.StartAsync();

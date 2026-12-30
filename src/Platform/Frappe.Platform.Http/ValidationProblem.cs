@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Frappe.Platform.Http;
 
 /// <summary>
-/// A 400 that lists every invalid field with its path, code and detail. The framework's own validation problem
+/// A 400 that lists every invalid field with its path, code, title and detail. The framework's own validation problem
 /// writes a dictionary of messages instead, so the platform has this one.
 /// </summary>
 public sealed class ValidationProblem

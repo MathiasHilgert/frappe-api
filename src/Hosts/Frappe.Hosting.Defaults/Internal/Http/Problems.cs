@@ -26,7 +26,7 @@ internal static class Problems
         var problem = ErrorProblems.Problem(StatusCodes.Status400BadRequest, code, detail);
         problem.Extensions[ErrorProblems.ErrorsMember] = field is null
             ? Array.Empty<FieldProblem>()
-            : [new FieldProblem(field, code, detail)];
+            : [FieldProblem.Of(field, code, detail)];
         return TypedResults.Problem(problem);
     }
 
@@ -62,8 +62,18 @@ internal static class Problems
         // The title is for people and follows the request's language; the code is what a client reads, and the
         // detail stays in English for developers.
         var locale = http.Features.Get<RequestLocale>()?.Current.Value;
-        problem.Title = ProblemTitles.Of(code as string, status, locale)
+        var titles = http.RequestServices.GetRequiredService<ErrorTitles>();
+        problem.Title = titles.Of(code as string, status, locale)
             ?? ProblemTitles.Of(code: null, status < 500 ? 400 : 500, locale);
+        if (
+            problem.Extensions.TryGetValue(ErrorProblems.ErrorsMember, out var listed)
+            && listed is FieldProblem[] fields
+        )
+        {
+            problem.Extensions[ErrorProblems.ErrorsMember] = fields
+                .Select(one => one with { Title = titles.Of(one.Code, StatusCodes.Status400BadRequest, locale)! })
+                .ToArray();
+        }
 
         // Every 400 has the shape of an invalid request: one that names no field (a route, a query, a body that
         // is not JSON at all) carries the list of invalid fields, empty.
@@ -96,7 +106,7 @@ internal static class Problems
         problem.Extensions[ErrorProblems.ErrorsMember] = unread
             .Errors.Keys.Select(FieldOf)
             .OfType<string>()
-            .Select(field => new FieldProblem(field, RequestErrors.FieldUnreadableCode, UnreadableField))
+            .Select(field => FieldProblem.Of(field, RequestErrors.FieldUnreadableCode, UnreadableField))
             .ToArray();
         return problem;
     }

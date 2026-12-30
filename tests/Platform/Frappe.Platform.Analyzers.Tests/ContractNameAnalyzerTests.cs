@@ -53,6 +53,7 @@ public sealed class ContractNameAnalyzerTests
 
     [Test]
     [Arguments("NotFound", "")]
+    [Arguments("Forbidden", "")]
     [Arguments("TooSoon", ", TimeSpan.FromMinutes(1)")]
     public async Task ErrorCode_OfAnotherModule_ReportsModule_WhateverItsKind(string kind, string more)
     {

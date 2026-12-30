@@ -34,6 +34,12 @@ public static class ErrorProblems
 
     public const string NotFoundCode = "platform.request.not_found";
 
+    public const string MethodNotAllowedCode = "platform.request.method_not_allowed";
+
+    public const string TooLargeCode = "platform.request.too_large";
+
+    public const string UnsupportedMediaTypeCode = "platform.request.unsupported_media_type";
+
     public const string PreconditionFailedCode = "platform.request.precondition_failed";
 
     /// <summary>The code of a 428: the endpoint changes only what the caller has seen, and the caller does not say.</summary>
@@ -65,9 +71,9 @@ public static class ErrorProblems
             StatusCodes.Status403Forbidden => ForbiddenCode,
             StatusCodes.Status404NotFound => NotFoundCode,
             StatusCodes.Status412PreconditionFailed => PreconditionFailedCode,
-            StatusCodes.Status405MethodNotAllowed => "platform.request.method_not_allowed",
-            StatusCodes.Status413PayloadTooLarge => "platform.request.too_large",
-            StatusCodes.Status415UnsupportedMediaType => "platform.request.unsupported_media_type",
+            StatusCodes.Status405MethodNotAllowed => MethodNotAllowedCode,
+            StatusCodes.Status413PayloadTooLarge => TooLargeCode,
+            StatusCodes.Status415UnsupportedMediaType => UnsupportedMediaTypeCode,
             StatusCodes.Status428PreconditionRequired => PreconditionRequiredCode,
             StatusCodes.Status429TooManyRequests => RateLimitedCode,
             >= StatusCodes.Status500InternalServerError => UnexpectedCode,
@@ -116,7 +122,7 @@ public static class ErrorProblems
         {
             problem.Extensions[ErrorsMember] = error
                 .FieldErrors.Take(RequestValidator.MaxErrors)
-                .Select(field => new FieldProblem(field.Field, field.Code, field.Detail))
+                .Select(field => FieldProblem.Of(field.Field, field.Code, field.Detail))
                 .ToArray();
         }
 

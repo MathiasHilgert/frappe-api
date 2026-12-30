@@ -27,7 +27,8 @@ public sealed class ContractNameAnalyzer : FrappeAnalyzer
         "Conflict",
         "BusinessRule",
         "Unavailable",
-        "TooSoon"
+        "TooSoon",
+        "Forbidden"
     );
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =

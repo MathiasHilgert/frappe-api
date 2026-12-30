@@ -71,11 +71,13 @@ sed -i 's#/orders#/kitchen-orders#; s#"orders"#"kitchen-orders"#' \
 frappe migration add Kitchen OrdersAndDishes
 
 # Nobody can guess the Spanish of a name, so it is left marked, and the tests fail until a person writes it.
-if ! grep --quiet --recursive --fixed-strings '[es] ' src/Modules/Orders src/Modules/Kitchen --include='*AuditTexts.es.resx'; then
-    echo "the generators left no text to translate" >&2
-    exit 1
-fi
-sed -i 's/\[es\] //' src/Modules/{Orders,Kitchen}/*/*AuditTexts.es.resx
+for texts in AuditTexts ErrorTexts; do
+    if ! grep --quiet --recursive --fixed-strings '[es] ' src/Modules/Orders src/Modules/Kitchen --include="*$texts.es.resx"; then
+        echo "the generators left no text of $texts to translate" >&2
+        exit 1
+    fi
+    sed -i 's/\[es\] //' src/Modules/{Orders,Kitchen}/*/*"$texts".es.resx
+done
 
 dotnet csharpier check .
 eng/scripts/check-root-allowlist.sh

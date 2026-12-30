@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="businesses.business.already_closed" xml:space="preserve">
+    <value>El negocio ya está cerrado</value>
+  </data>
+  <data name="businesses.business.already_suspended" xml:space="preserve">
+    <value>El negocio ya está suspendido</value>
+  </data>
+  <data name="businesses.business.is_archived" xml:space="preserve">
+    <value>El negocio está archivado</value>
+  </data>
+  <data name="businesses.business.is_erased" xml:space="preserve">
+    <value>El negocio se borró</value>
+  </data>
+  <data name="businesses.business.is_suspended" xml:space="preserve">
+    <value>El negocio está suspendido</value>
+  </data>
+  <data name="businesses.business.limit_reached" xml:space="preserve">
+    <value>Se llegó al máximo de negocios</value>
+  </data>
+  <data name="businesses.business.not_archived" xml:space="preserve">
+    <value>El negocio no está archivado</value>
+  </data>
+  <data name="businesses.business.not_closed" xml:space="preserve">
+    <value>El negocio no está cerrado</value>
+  </data>
+  <data name="businesses.business.not_found" xml:space="preserve">
+    <value>No se encontró el negocio</value>
+  </data>
+  <data name="businesses.business.not_open" xml:space="preserve">
+    <value>El negocio no está abierto</value>
+  </data>
+  <data name="businesses.business.not_suspended" xml:space="preserve">
+    <value>El negocio no está suspendido</value>
+  </data>
+  <data name="businesses.business.nothing_to_undo" xml:space="preserve">
+    <value>No hay nada que deshacer</value>
+  </data>
+  <data name="businesses.business.too_soon" xml:space="preserve">
+    <value>El negocio se cerró demasiadas veces en un día</value>
+  </data>
+  <data name="businesses.business_name.blank" xml:space="preserve">
+    <value>El nombre está vacío</value>
+  </data>
+  <data name="businesses.business_name.too_long" xml:space="preserve">
+    <value>El nombre es demasiado largo</value>
+  </data>
+  <data name="businesses.business_name.unreadable" xml:space="preserve">
+    <value>El nombre tiene caracteres que no se pueden leer</value>
+  </data>
+  <data name="businesses.contact_email.invalid" xml:space="preserve">
+    <value>La dirección de correo no es válida</value>
+  </data>
+  <data name="businesses.creation_limit.invalid" xml:space="preserve">
+    <value>El máximo de negocios no es válido</value>
+  </data>
+  <data name="businesses.description.blank" xml:space="preserve">
+    <value>La descripción está vacía</value>
+  </data>
+  <data name="businesses.description.too_long" xml:space="preserve">
+    <value>La descripción es demasiado larga</value>
+  </data>
+  <data name="businesses.description.unreadable" xml:space="preserve">
+    <value>La descripción tiene caracteres que no se pueden leer</value>
+  </data>
+  <data name="businesses.facebook_user.invalid" xml:space="preserve">
+    <value>El usuario de Facebook no es válido</value>
+  </data>
+  <data name="businesses.instagram_user.invalid" xml:space="preserve">
+    <value>El usuario de Instagram no es válido</value>
+  </data>
+  <data name="businesses.invitation_token.invalid" xml:space="preserve">
+    <value>El enlace no es válido</value>
+  </data>
+  <data name="businesses.invited_email.invalid" xml:space="preserve">
+    <value>La dirección de correo no es válida</value>
+  </data>
+  <data name="businesses.owner.already_owner" xml:space="preserve">
+    <value>Esta persona ya es dueña del negocio</value>
+  </data>
+  <data name="businesses.owner.is_primary" xml:space="preserve">
+    <value>El dueño principal no puede dejar el negocio</value>
+  </data>
+  <data name="businesses.owner.limit_reached" xml:space="preserve">
+    <value>El negocio llegó al máximo entre dueños e invitaciones</value>
+  </data>
+  <data name="businesses.owner.not_found" xml:space="preserve">
+    <value>No se encontró al dueño</value>
+  </data>
+  <data name="businesses.owner.not_primary" xml:space="preserve">
+    <value>Solo el dueño principal puede hacer esto</value>
+  </data>
+  <data name="businesses.owner_invitation.already_open" xml:space="preserve">
+    <value>Esta dirección de correo ya tiene una invitación</value>
+  </data>
+  <data name="businesses.owner_invitation.not_found" xml:space="preserve">
+    <value>La invitación no es válida</value>
+  </data>
+  <data name="businesses.owner_invitation.other_address" xml:space="preserve">
+    <value>La invitación es para otra dirección de correo</value>
+  </data>
+  <data name="businesses.owner_invitation.too_soon" xml:space="preserve">
+    <value>Es demasiado pronto para enviar otra invitación</value>
+  </data>
+  <data name="businesses.ownership_transfer.already_open" xml:space="preserve">
+    <value>El negocio ya se ofreció a un dueño</value>
+  </data>
+  <data name="businesses.ownership_transfer.already_primary" xml:space="preserve">
+    <value>Esta persona ya es el dueño principal</value>
+  </data>
+  <data name="businesses.ownership_transfer.not_found" xml:space="preserve">
+    <value>El negocio no está ofrecido a nadie</value>
+  </data>
+  <data name="businesses.ownership_transfer.other_person" xml:space="preserve">
+    <value>El negocio se ofreció a otro dueño</value>
+  </data>
+  <data name="businesses.ownership_transfer.too_soon" xml:space="preserve">
+    <value>A esta persona se le ofrecieron negocios demasiadas veces en un día</value>
+  </data>
+  <data name="businesses.person.invalid" xml:space="preserve">
+    <value>La cuenta no es válida</value>
+  </data>
+  <data name="businesses.person.not_found" xml:space="preserve">
+    <value>No se encontró la cuenta</value>
+  </data>
+  <data name="businesses.phone_number.invalid" xml:space="preserve">
+    <value>El número de teléfono no es válido</value>
+  </data>
+  <data name="businesses.phrase.blank" xml:space="preserve">
+    <value>La frase está vacía</value>
+  </data>
+  <data name="businesses.phrase.too_long" xml:space="preserve">
+    <value>La frase es demasiado larga</value>
+  </data>
+  <data name="businesses.phrase.unreadable" xml:space="preserve">
+    <value>La frase tiene caracteres que no se pueden leer</value>
+  </data>
+  <data name="businesses.profile.no_text" xml:space="preserve">
+    <value>El negocio no tiene escrito este texto</value>
+  </data>
+  <data name="businesses.profile.too_many_languages" xml:space="preserve">
+    <value>Se desactivaron demasiados idiomas</value>
+  </data>
+  <data name="businesses.profile.unknown_language" xml:space="preserve">
+    <value>El idioma no está disponible</value>
+  </data>
+  <data name="businesses.profile.unknown_text" xml:space="preserve">
+    <value>El perfil no tiene ese texto</value>
+  </data>
+  <data name="businesses.suspension.unknown_category" xml:space="preserve">
+    <value>El motivo no está entre las opciones</value>
+  </data>
+  <data name="businesses.tiktok_user.invalid" xml:space="preserve">
+    <value>El usuario de TikTok no es válido</value>
+  </data>
+  <data name="businesses.type.repeated" xml:space="preserve">
+    <value>Hay un tipo de negocio repetido</value>
+  </data>
+  <data name="businesses.type.too_many" xml:space="preserve">
+    <value>Se eligieron demasiados tipos de negocio</value>
+  </data>
+  <data name="businesses.type.unknown" xml:space="preserve">
+    <value>El tipo de negocio no está entre las opciones</value>
+  </data>
+  <data name="businesses.website.invalid" xml:space="preserve">
+    <value>El sitio web no es válido</value>
+  </data>
+  <data name="businesses.x_user.invalid" xml:space="preserve">
+    <value>El usuario de X no es válido</value>
+  </data>
+</root>

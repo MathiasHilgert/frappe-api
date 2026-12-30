@@ -23,6 +23,7 @@ Both come with the handler, the domain event, the permission, the endpoint and t
 
 1. Write the test of the rule in the unit tests, and watch it fail.
 2. Write the rule in the aggregate. What cannot be done returns an `Error` from `OrderErrors`; it never throws.
+   Give each new error [its title](write-a-text.md#the-title-of-an-error), in every language.
 3. Replace the generated column if it is not the state you need. It is there so the change has something to show.
 4. [Add the migration](change-the-schema.md).
 5. Run the tests, then `just accept-snapshots` for the new permission, then `just check`.
@@ -45,6 +46,7 @@ again from the command as it is now: [add an endpoint](add-an-endpoint.md).
   with `[Audited(Name = "place_order")]`: the history is searched by it, and `actions.verified.txt` shows the change.
 - A person reads its text and not its name. `just new` writes the English one in `<Module>AuditTexts.resx` and leaves the
   Spanish one marked: write it, in the infinitive, since it also names what was refused.
+- The errors of a new aggregate have their titles in `<Module>ErrorTexts.resx` in the same way: write the Spanish ones.
 - Why it is done, when somebody writes it, goes to `IAuditNote.Because`.
 - A command somebody comes in, goes out or proves who they are with is `[Audited(Kind = AuditKind.Session)]`: its failures are
   recorded too. `IAuditNote.About` names the account they tried, and `IAuditNote.ProvedToBe` who it was once they proved it.

@@ -21,6 +21,7 @@ internal static class Idempotency
     private static readonly string[] StoredHeaders =
     [
         HeaderNames.ContentType,
+        HeaderNames.ContentLanguage,
         HeaderNames.Location,
         HeaderNames.ETag,
         HeaderNames.RetryAfter,
@@ -88,6 +89,11 @@ internal static class Idempotency
                 await response.WriteAsJsonAsync(result, result.GetType(), http.RequestAborted);
 
             await response.BodyWriter.FlushAsync(http.RequestAborted);
+
+            // Whoever sends it again may read in another language, and is answered with what was said the first time.
+            if (response.Headers.ContentLanguage.Count == 0 && http.Features.Get<RequestLocale>() is { } locale)
+                response.Headers.ContentLanguage = locale.Current.Value;
+
             Dictionary<string, string> headers = new(StringComparer.OrdinalIgnoreCase);
             foreach (var name in StoredHeaders)
             {

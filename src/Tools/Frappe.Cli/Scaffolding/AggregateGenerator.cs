@@ -11,6 +11,7 @@ internal static class AggregateGenerator
         TypedId(files, first.Aggregate.Module, first.Aggregate.Plural, first.Aggregate.Id);
         Root(files, first);
         AuditTextFiles.AddResource(files, first.Aggregate.Module, first.Aggregate.Name);
+        ErrorTextFiles.AddAggregate(files, first.Aggregate);
         Name(files, first);
         Errors(files, first);
         Event(files, first);

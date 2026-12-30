@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="widgets.calibration.already_settled" xml:space="preserve">
+    <value>La calibración ya terminó</value>
+  </data>
+  <data name="widgets.calibration.not_completed" xml:space="preserve">
+    <value>La calibración no está completa</value>
+  </data>
+  <data name="widgets.calibration.not_found" xml:space="preserve">
+    <value>No se encontró la calibración</value>
+  </data>
+  <data name="widgets.contact_email.invalid" xml:space="preserve">
+    <value>La dirección de correo no es válida</value>
+  </data>
+  <data name="widgets.kilo_price.negative" xml:space="preserve">
+    <value>El precio es negativo</value>
+  </data>
+  <data name="widgets.ledger_kind.invalid" xml:space="preserve">
+    <value>El tipo de registro no es válido</value>
+  </data>
+  <data name="widgets.material.price_not_found" xml:space="preserve">
+    <value>El material no tiene precio</value>
+  </data>
+  <data name="widgets.photo.not_found" xml:space="preserve">
+    <value>El widget no tiene foto</value>
+  </data>
+  <data name="widgets.photo.off" xml:space="preserve">
+    <value>Las fotos no están disponibles para este negocio</value>
+  </data>
+  <data name="widgets.quantity.out_of_range" xml:space="preserve">
+    <value>La cantidad no es válida</value>
+  </data>
+  <data name="widgets.technician.already_enrolled" xml:space="preserve">
+    <value>Ya estás en la lista de técnicos</value>
+  </data>
+  <data name="widgets.technician.backup_taken" xml:space="preserve">
+    <value>El reemplazo ya cubre a otro técnico</value>
+  </data>
+  <data name="widgets.technician.email_taken" xml:space="preserve">
+    <value>Otro técnico tiene esta dirección de correo</value>
+  </data>
+  <data name="widgets.technician.not_enrolled" xml:space="preserve">
+    <value>No estás en la lista de técnicos</value>
+  </data>
+  <data name="widgets.widget.calibration_not_running" xml:space="preserve">
+    <value>El widget no se está calibrando</value>
+  </data>
+  <data name="widgets.widget.calibration_running" xml:space="preserve">
+    <value>El widget ya se está calibrando</value>
+  </data>
+  <data name="widgets.widget.description_is_original" xml:space="preserve">
+    <value>La descripción se muestra como se escribió</value>
+  </data>
+  <data name="widgets.widget.language_nobody_reads" xml:space="preserve">
+    <value>El idioma no está disponible</value>
+  </data>
+  <data name="widgets.widget.name_taken" xml:space="preserve">
+    <value>Otro widget tiene ese nombre</value>
+  </data>
+  <data name="widgets.widget.no_description" xml:space="preserve">
+    <value>El widget no tiene descripción</value>
+  </data>
+  <data name="widgets.widget.no_parts" xml:space="preserve">
+    <value>El widget no tiene piezas</value>
+  </data>
+  <data name="widgets.widget.not_active" xml:space="preserve">
+    <value>El widget no está activo</value>
+  </data>
+  <data name="widgets.widget.not_found" xml:space="preserve">
+    <value>No se encontró el widget</value>
+  </data>
+  <data name="widgets.widget.part_not_found" xml:space="preserve">
+    <value>No se encontró la pieza</value>
+  </data>
+  <data name="widgets.widget_name.blank" xml:space="preserve">
+    <value>El nombre está vacío</value>
+  </data>
+  <data name="widgets.widget_name.too_long" xml:space="preserve">
+    <value>El nombre es demasiado largo</value>
+  </data>
+</root>

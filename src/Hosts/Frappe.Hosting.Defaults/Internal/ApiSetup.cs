@@ -30,6 +30,7 @@ internal static class ApiSetup
         services.AddOptions<ApiOptions>().Bind(configuration.GetSection(ApiOptions.Section)).ValidateOnStart();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<ApiOptions>, ApiOptionsValidator>());
 
+        services.TryAddSingleton<ErrorTitles>();
         services.AddProblemDetails(problems => problems.CustomizeProblemDetails = Problems.Complete);
 
         // After the framework's own, which is asked first.

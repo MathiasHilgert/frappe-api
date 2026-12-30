@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Globalization;
 using System.Resources;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -43,11 +41,11 @@ public sealed partial class SystemTextTests
     [MethodDataSource(nameof(Files))]
     public async Task EveryLanguage_HasEveryText(ResourceManager file)
     {
-        var english = Read(file, string.Empty)!;
+        var english = TextFile.Read(file, string.Empty)!;
 
         foreach (var language in Spoken)
             await Assert
-                .That((Read(file, language)?.Keys ?? Enumerable.Empty<string>()).Order(StringComparer.Ordinal))
+                .That((TextFile.Read(file, language)?.Keys ?? Enumerable.Empty<string>()).Order(StringComparer.Ordinal))
                 .IsEquivalentTo(english.Keys.Order(StringComparer.Ordinal), StringComparer.Ordinal);
     }
 
@@ -58,8 +56,8 @@ public sealed partial class SystemTextTests
     {
         foreach (var variant in Variants)
         {
-            var general = Read(file, variant.Split('-')[0])!;
-            var repeated = (Read(file, variant) ?? Nothing).Where(text =>
+            var general = TextFile.Read(file, variant.Split('-')[0])!;
+            var repeated = (TextFile.Read(file, variant) ?? Nothing).Where(text =>
                 !general.TryGetValue(text.Key, out var same)
                 || string.Equals(same, text.Value, StringComparison.Ordinal)
             );
@@ -75,7 +73,7 @@ public sealed partial class SystemTextTests
     {
         foreach (var language in Spoken)
         {
-            var pending = (Read(file, language) ?? Nothing).Where(text =>
+            var pending = (TextFile.Read(file, language) ?? Nothing).Where(text =>
                 text.Value.StartsWith($"[{language}]", StringComparison.Ordinal)
             );
 
@@ -87,11 +85,11 @@ public sealed partial class SystemTextTests
     [MethodDataSource(nameof(Files))]
     public async Task EveryTranslation_FillsInTheSameValues(ResourceManager file)
     {
-        var english = Read(file, string.Empty)!;
+        var english = TextFile.Read(file, string.Empty)!;
 
         foreach (var language in Spoken.Concat(Variants))
         {
-            var different = (Read(file, language) ?? Nothing).Where(text =>
+            var different = (TextFile.Read(file, language) ?? Nothing).Where(text =>
                 english.TryGetValue(text.Key, out var original) && !Holes(original).SetEquals(Holes(text.Value))
             );
 
@@ -117,11 +115,6 @@ public sealed partial class SystemTextTests
             .Select(hole => hole.Value)
             .ToHashSet(StringComparer.Ordinal);
     }
-
-    private static Dictionary<string, string>? Read(ResourceManager file, string language) =>
-        file.GetResourceSet(CultureInfo.GetCultureInfo(language), createIfNotExists: true, tryParents: false)
-            ?.Cast<DictionaryEntry>()
-            .ToDictionary(entry => (string)entry.Key, entry => (string)entry.Value!, StringComparer.Ordinal);
 
     [GeneratedRegex(@"\{[0-9]+", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex Hole();

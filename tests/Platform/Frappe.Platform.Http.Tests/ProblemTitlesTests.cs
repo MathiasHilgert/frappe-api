@@ -10,8 +10,10 @@ public sealed class ProblemTitlesTests
     {
         await Assert
             .That(ProblemTitles.Of("platform.request.idempotency_in_progress", 409, "en"))
-            .IsEqualTo("Request in progress");
-        await Assert.That(ProblemTitles.Of("widgets.widget.not_active", 409, "en")).IsEqualTo("Conflict");
+            .IsEqualTo("This is still being done");
+        await Assert
+            .That(ProblemTitles.Of("widgets.widget.not_active", 409, "en"))
+            .IsEqualTo("This clashes with something that is already there");
         await Assert.That(ProblemTitles.Of(code: null, 418, "en")).IsNull();
     }
 
@@ -20,13 +22,25 @@ public sealed class ProblemTitlesTests
     [Arguments("es-AR")]
     public async Task Title_FollowsTheLanguage(string locale)
     {
-        await Assert.That(ProblemTitles.Of(code: null, 409, locale)).IsEqualTo("Conflicto");
+        await Assert.That(ProblemTitles.Of(code: null, 409, locale)).IsEqualTo("Esto choca con algo que ya existe");
+    }
+
+    /// <summary>A country says in another way only what it says so, and the rest as its language.</summary>
+    [Test]
+    [Arguments("es", "No puedes hacer esto")]
+    [Arguments("es-MX", "No puedes hacer esto")]
+    [Arguments("es-AR", "No podés hacer esto")]
+    public async Task Title_IsSaidAsInTheCountry(string locale, string title)
+    {
+        await Assert.That(ProblemTitles.Of(ErrorProblems.ForbiddenCode, 403, locale)).IsEqualTo(title);
     }
 
     [Test]
     public async Task LanguageWithNoTranslation_GetsEnglish()
     {
-        await Assert.That(ProblemTitles.Of(code: null, 409, "fr")).IsEqualTo("Conflict");
+        await Assert
+            .That(ProblemTitles.Of(code: null, 409, "fr"))
+            .IsEqualTo("This clashes with something that is already there");
     }
 
     [Test]

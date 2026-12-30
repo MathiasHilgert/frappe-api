@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="identity.account.not_found" xml:space="preserve">
+    <value>No se encontró la cuenta</value>
+  </data>
+  <data name="identity.account.unknown_language" xml:space="preserve">
+    <value>El idioma no está disponible</value>
+  </data>
+  <data name="identity.address_token.invalid" xml:space="preserve">
+    <value>El enlace no es válido</value>
+  </data>
+  <data name="identity.code.expired" xml:space="preserve">
+    <value>El código venció</value>
+  </data>
+  <data name="identity.code.invalid" xml:space="preserve">
+    <value>El código debe tener seis dígitos</value>
+  </data>
+  <data name="identity.code.rejected" xml:space="preserve">
+    <value>El código no es válido</value>
+  </data>
+  <data name="identity.code.spent" xml:space="preserve">
+    <value>El código se probó demasiadas veces</value>
+  </data>
+  <data name="identity.code.too_many_failures" xml:space="preserve">
+    <value>Hubo demasiados códigos incorrectos</value>
+  </data>
+  <data name="identity.code.too_soon" xml:space="preserve">
+    <value>Es demasiado pronto para pedir otro código</value>
+  </data>
+  <data name="identity.document_version.invalid" xml:space="preserve">
+    <value>La versión del documento no es válida</value>
+  </data>
+  <data name="identity.email.invalid" xml:space="preserve">
+    <value>La dirección de correo no es válida</value>
+  </data>
+  <data name="identity.email_change.not_found" xml:space="preserve">
+    <value>No se encontró el cambio de correo</value>
+  </data>
+  <data name="identity.email_change.same_address" xml:space="preserve">
+    <value>La cuenta ya tiene esa dirección de correo</value>
+  </data>
+  <data name="identity.legal_document.not_found" xml:space="preserve">
+    <value>No se encontró el documento</value>
+  </data>
+  <data name="identity.legal_document.outdated" xml:space="preserve">
+    <value>Esta no es la versión vigente del documento</value>
+  </data>
+  <data name="identity.operator_note.invalid" xml:space="preserve">
+    <value>Falta la nota o es demasiado larga</value>
+  </data>
+  <data name="identity.password.invalid" xml:space="preserve">
+    <value>Falta la contraseña o no es válida</value>
+  </data>
+  <data name="identity.password.leaked" xml:space="preserve">
+    <value>La contraseña está en una filtración conocida</value>
+  </data>
+  <data name="identity.password_reset.not_found" xml:space="preserve">
+    <value>No se encontró el pedido de contraseña nueva</value>
+  </data>
+  <data name="identity.people.too_many" xml:space="preserve">
+    <value>Se pidieron demasiadas personas a la vez</value>
+  </data>
+  <data name="identity.person_name.invalid" xml:space="preserve">
+    <value>El nombre no es válido</value>
+  </data>
+  <data name="identity.recovery.address_in_use" xml:space="preserve">
+    <value>Otra cuenta tiene ahora esa dirección de correo</value>
+  </data>
+  <data name="identity.recovery.nothing_to_give_back" xml:space="preserve">
+    <value>No hay ninguna cuenta para devolver</value>
+  </data>
+  <data name="identity.registration.account_exists" xml:space="preserve">
+    <value>Ya hay una cuenta con esta dirección de correo</value>
+  </data>
+  <data name="identity.registration.link_not_found" xml:space="preserve">
+    <value>El enlace no es válido</value>
+  </data>
+  <data name="identity.registration.not_found" xml:space="preserve">
+    <value>No se encontró el registro</value>
+  </data>
+  <data name="identity.session.not_found" xml:space="preserve">
+    <value>No se encontró la sesión</value>
+  </data>
+  <data name="identity.sign_in.rejected" xml:space="preserve">
+    <value>El correo o la contraseña no son correctos</value>
+  </data>
+  <data name="identity.sign_in.too_many_failures" xml:space="preserve">
+    <value>Hubo demasiados intentos fallidos de iniciar sesión</value>
+  </data>
+  <data name="identity.subject.email_taken" xml:space="preserve">
+    <value>Otra cuenta tiene esta dirección de correo</value>
+  </data>
+  <data name="identity.subject.exists" xml:space="preserve">
+    <value>La cuenta ya existe</value>
+  </data>
+  <data name="identity.subject.link_used" xml:space="preserve">
+    <value>El enlace ya se usó</value>
+  </data>
+</root>

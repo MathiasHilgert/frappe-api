@@ -1,0 +1,363 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="branches.address.has_stops" xml:space="preserve">
+    <value>A food truck has stops and no address</value>
+  </data>
+  <data name="branches.address.invalid" xml:space="preserve">
+    <value>This text is empty, too long or cannot be read</value>
+  </data>
+  <data name="branches.address.missing" xml:space="preserve">
+    <value>The branch has no address</value>
+  </data>
+  <data name="branches.branch.closed_for_good" xml:space="preserve">
+    <value>The branch is closed for good</value>
+  </data>
+  <data name="branches.branch.copied_not_found" xml:space="preserve">
+    <value>The branch to copy was not found</value>
+  </data>
+  <data name="branches.branch.id_invalid" xml:space="preserve">
+    <value>The branch is not valid</value>
+  </data>
+  <data name="branches.branch.in_service" xml:space="preserve">
+    <value>The branch is no longer in preparation</value>
+  </data>
+  <data name="branches.branch.limit_reached" xml:space="preserve">
+    <value>The limit of branches was reached</value>
+  </data>
+  <data name="branches.branch.name_taken" xml:space="preserve">
+    <value>Another branch has that name</value>
+  </data>
+  <data name="branches.branch.needed_to_convert" xml:space="preserve">
+    <value>What the conversion of the branch needs is not right</value>
+  </data>
+  <data name="branches.branch.not_closed" xml:space="preserve">
+    <value>The branch is not closed for good</value>
+  </data>
+  <data name="branches.branch.not_found" xml:space="preserve">
+    <value>The branch was not found</value>
+  </data>
+  <data name="branches.branch.not_in_service" xml:space="preserve">
+    <value>The branch is not in service</value>
+  </data>
+  <data name="branches.branch.not_ready" xml:space="preserve">
+    <value>The branch lacks something to be put in service</value>
+  </data>
+  <data name="branches.branch.other_country" xml:space="preserve">
+    <value>The place is not in the country of the branch</value>
+  </data>
+  <data name="branches.branch.place_is_lost" xml:space="preserve">
+    <value>The branch would lose its address or its hours</value>
+  </data>
+  <data name="branches.branch.point_is_another_place" xml:space="preserve">
+    <value>The address has to be given again to put the point there</value>
+  </data>
+  <data name="branches.branch.point_is_far" xml:space="preserve">
+    <value>The point on the map is far from the city</value>
+  </data>
+  <data name="branches.branch.required_in_service" xml:space="preserve">
+    <value>A branch in service cannot be left without this</value>
+  </data>
+  <data name="branches.branch.stops_are_lost" xml:space="preserve">
+    <value>The branch would lose its stops</value>
+  </data>
+  <data name="branches.branch.type_or_copy" xml:space="preserve">
+    <value>Choose either a type or a branch to copy, not both</value>
+  </data>
+  <data name="branches.branch.unknown_language" xml:space="preserve">
+    <value>The language is not available</value>
+  </data>
+  <data name="branches.branch.was_in_service" xml:space="preserve">
+    <value>A branch that was in service is not deleted</value>
+  </data>
+  <data name="branches.branch_name.blank" xml:space="preserve">
+    <value>The name is blank</value>
+  </data>
+  <data name="branches.branch_name.too_long" xml:space="preserve">
+    <value>The name is too long</value>
+  </data>
+  <data name="branches.branch_name.unreadable" xml:space="preserve">
+    <value>The name has characters that cannot be read</value>
+  </data>
+  <data name="branches.contact_email.invalid" xml:space="preserve">
+    <value>The e-mail address is not valid</value>
+  </data>
+  <data name="branches.currency.not_accepted" xml:space="preserve">
+    <value>The currency is not one of the country of the branch</value>
+  </data>
+  <data name="branches.description.blank" xml:space="preserve">
+    <value>The description is blank</value>
+  </data>
+  <data name="branches.description.missing" xml:space="preserve">
+    <value>The branch has no description of its own</value>
+  </data>
+  <data name="branches.description.too_long" xml:space="preserve">
+    <value>The description is too long</value>
+  </data>
+  <data name="branches.description.too_many_languages" xml:space="preserve">
+    <value>Too many languages were turned off</value>
+  </data>
+  <data name="branches.description.unread_language" xml:space="preserve">
+    <value>The language is not available</value>
+  </data>
+  <data name="branches.description.unreadable" xml:space="preserve">
+    <value>The description has characters that cannot be read</value>
+  </data>
+  <data name="branches.facebook_user.invalid" xml:space="preserve">
+    <value>The Facebook user is not valid</value>
+  </data>
+  <data name="branches.group.empty" xml:space="preserve">
+    <value>No branch was chosen</value>
+  </data>
+  <data name="branches.group.too_many" xml:space="preserve">
+    <value>Too many branches were chosen at once</value>
+  </data>
+  <data name="branches.holiday.answer_unknown" xml:space="preserve">
+    <value>It is not clear what the branch does on the holiday</value>
+  </data>
+  <data name="branches.holiday.hours_needed" xml:space="preserve">
+    <value>It is not said at what time the branch opens on the holiday</value>
+  </data>
+  <data name="branches.holiday.hours_not_expected" xml:space="preserve">
+    <value>The holiday has hours that are not needed</value>
+  </data>
+  <data name="branches.holiday.unknown" xml:space="preserve">
+    <value>The holiday was not found</value>
+  </data>
+  <data name="branches.holiday.until_invalid" xml:space="preserve">
+    <value>The last day to look at is not valid</value>
+  </data>
+  <data name="branches.instagram_user.invalid" xml:space="preserve">
+    <value>The Instagram user is not valid</value>
+  </data>
+  <data name="branches.last_day.passed" xml:space="preserve">
+    <value>The last day has already passed</value>
+  </data>
+  <data name="branches.last_day.too_far" xml:space="preserve">
+    <value>The last day is too far ahead</value>
+  </data>
+  <data name="branches.limit.invalid" xml:space="preserve">
+    <value>The limit of branches is not valid</value>
+  </data>
+  <data name="branches.live.end_invalid" xml:space="preserve">
+    <value>It is not clear when the change ends</value>
+  </data>
+  <data name="branches.live.end_passed" xml:space="preserve">
+    <value>The end has already passed</value>
+  </data>
+  <data name="branches.live.instant_invalid" xml:space="preserve">
+    <value>The date and the time are not valid</value>
+  </data>
+  <data name="branches.live.not_found" xml:space="preserve">
+    <value>The pause or the extra opening was not found</value>
+  </data>
+  <data name="branches.live.not_offered" xml:space="preserve">
+    <value>The branch does not serve in that way</value>
+  </data>
+  <data name="branches.live.too_late" xml:space="preserve">
+    <value>The end is later than the day of the branch</value>
+  </data>
+  <data name="branches.locality.unknown" xml:space="preserve">
+    <value>The city or town was not found</value>
+  </data>
+  <data name="branches.moment.unknown" xml:space="preserve">
+    <value>The moment of the day is not one of the options</value>
+  </data>
+  <data name="branches.neighbourhood.invalid" xml:space="preserve">
+    <value>The neighbourhood is not valid</value>
+  </data>
+  <data name="branches.opening.invalid_moment" xml:space="preserve">
+    <value>The date and the time are not valid</value>
+  </data>
+  <data name="branches.opening.too_far" xml:space="preserve">
+    <value>The date is too far away</value>
+  </data>
+  <data name="branches.page.limit_invalid" xml:space="preserve">
+    <value>The number of results is not valid</value>
+  </data>
+  <data name="branches.phone_number.invalid" xml:space="preserve">
+    <value>The telephone number is not valid</value>
+  </data>
+  <data name="branches.point.invalid" xml:space="preserve">
+    <value>The point on the map is not valid</value>
+  </data>
+  <data name="branches.point.needed" xml:space="preserve">
+    <value>The point on the map is missing</value>
+  </data>
+  <data name="branches.reason.not_expected" xml:space="preserve">
+    <value>Only what is closed has a reason</value>
+  </data>
+  <data name="branches.reason.unknown" xml:space="preserve">
+    <value>The reason is not one of the options</value>
+  </data>
+  <data name="branches.schedule.already_loaded" xml:space="preserve">
+    <value>The branch already has something on those days</value>
+  </data>
+  <data name="branches.schedule.changed" xml:space="preserve">
+    <value>The calendar of the branch changed in the meantime</value>
+  </data>
+  <data name="branches.schedule.date_passed" xml:space="preserve">
+    <value>The date has already passed</value>
+  </data>
+  <data name="branches.schedule.date_too_far" xml:space="preserve">
+    <value>The date is too far ahead</value>
+  </data>
+  <data name="branches.schedule.day_end_crosses" xml:space="preserve">
+    <value>The end of the day would change something that is already loaded</value>
+  </data>
+  <data name="branches.schedule.day_end_too_late" xml:space="preserve">
+    <value>The day ends too late</value>
+  </data>
+  <data name="branches.schedule.day_invalid" xml:space="preserve">
+    <value>It is not clear when the branch opens on that day</value>
+  </data>
+  <data name="branches.schedule.days_missing" xml:space="preserve">
+    <value>Some days of the week are missing</value>
+  </data>
+  <data name="branches.schedule.hour_invalid" xml:space="preserve">
+    <value>The time is not valid</value>
+  </data>
+  <data name="branches.schedule.last_order_invalid" xml:space="preserve">
+    <value>The last order before closing is not valid</value>
+  </data>
+  <data name="branches.schedule.moment_has_no_days" xml:space="preserve">
+    <value>The days of a moment of the day are not valid</value>
+  </data>
+  <data name="branches.schedule.moment_outside" xml:space="preserve">
+    <value>A moment of the day is outside the hours of the branch</value>
+  </data>
+  <data name="branches.schedule.moment_repeated" xml:space="preserve">
+    <value>A moment is repeated on the same day of the week</value>
+  </data>
+  <data name="branches.schedule.moments_not_expected" xml:space="preserve">
+    <value>Only the weekly hours have moments of the day</value>
+  </data>
+  <data name="branches.schedule.next_hours_not_ahead" xml:space="preserve">
+    <value>The next hours start tomorrow at the earliest</value>
+  </data>
+  <data name="branches.schedule.no_shifts" xml:space="preserve">
+    <value>A day has no shifts</value>
+  </data>
+  <data name="branches.schedule.not_whole_minutes" xml:space="preserve">
+    <value>The time cannot have seconds</value>
+  </data>
+  <data name="branches.schedule.only_stops" xml:space="preserve">
+    <value>A food truck opens only at its stops</value>
+  </data>
+  <data name="branches.schedule.past_day_end" xml:space="preserve">
+    <value>A shift does not fit in the day of work of the branch</value>
+  </data>
+  <data name="branches.schedule.period_ends_before_it_starts" xml:space="preserve">
+    <value>The period ends before it starts</value>
+  </data>
+  <data name="branches.schedule.period_needs_an_end" xml:space="preserve">
+    <value>The last day of the period is missing</value>
+  </data>
+  <data name="branches.schedule.period_overlaps" xml:space="preserve">
+    <value>Another period has some of those days</value>
+  </data>
+  <data name="branches.schedule.period_passed" xml:space="preserve">
+    <value>Some of those days have already passed</value>
+  </data>
+  <data name="branches.schedule.services_missing" xml:space="preserve">
+    <value>The hours of some ways of serving are missing</value>
+  </data>
+  <data name="branches.schedule.shift_has_no_length" xml:space="preserve">
+    <value>A shift starts and ends at the same time</value>
+  </data>
+  <data name="branches.schedule.shifts_not_expected" xml:space="preserve">
+    <value>Only a day that opens by shifts has shifts</value>
+  </data>
+  <data name="branches.schedule.shifts_overlap" xml:space="preserve">
+    <value>Two shifts of the same day overlap</value>
+  </data>
+  <data name="branches.schedule.time_zone_unknown" xml:space="preserve">
+    <value>The time zone does not exist</value>
+  </data>
+  <data name="branches.schedule.too_many_dates" xml:space="preserve">
+    <value>The branch has too many special dates</value>
+  </data>
+  <data name="branches.schedule.too_many_moments" xml:space="preserve">
+    <value>The hours have too many moments of the day</value>
+  </data>
+  <data name="branches.schedule.too_many_periods" xml:space="preserve">
+    <value>The branch has too many periods</value>
+  </data>
+  <data name="branches.schedule.too_many_shifts" xml:space="preserve">
+    <value>A day has too many shifts</value>
+  </data>
+  <data name="branches.service.unknown" xml:space="preserve">
+    <value>The ways of serving are not valid</value>
+  </data>
+  <data name="branches.stop.needs_a_place" xml:space="preserve">
+    <value>The extra opening does not touch any stop of that day</value>
+  </data>
+  <data name="branches.stop.never" xml:space="preserve">
+    <value>The stop has no day left between those dates</value>
+  </data>
+  <data name="branches.stop.not_a_food_truck" xml:space="preserve">
+    <value>Only a food truck has stops</value>
+  </data>
+  <data name="branches.stop.not_found" xml:space="preserve">
+    <value>The stop was not found</value>
+  </data>
+  <data name="branches.stop.not_on_that_day" xml:space="preserve">
+    <value>That day of the stop can be neither cancelled nor brought back</value>
+  </data>
+  <data name="branches.stop.other_clock" xml:space="preserve">
+    <value>The city of the stop has another time than the food truck</value>
+  </data>
+  <data name="branches.stop.overlaps" xml:space="preserve">
+    <value>Another stop is at the same time</value>
+  </data>
+  <data name="branches.stop.passed" xml:space="preserve">
+    <value>The stop has dates or hours that have already passed</value>
+  </data>
+  <data name="branches.stop.place_missing" xml:space="preserve">
+    <value>The stop has no place</value>
+  </data>
+  <data name="branches.stop.shown_apart" xml:space="preserve">
+    <value>The place of the stop is hidden</value>
+  </data>
+  <data name="branches.stop.too_many" xml:space="preserve">
+    <value>The food truck has too many stops</value>
+  </data>
+  <data name="branches.stop.when_invalid" xml:space="preserve">
+    <value>It is not clear when the stop is</value>
+  </data>
+  <data name="branches.tag.too_many" xml:space="preserve">
+    <value>Too many tags were chosen</value>
+  </data>
+  <data name="branches.tag.unknown" xml:space="preserve">
+    <value>The tag is not one of the options</value>
+  </data>
+  <data name="branches.tiktok_user.invalid" xml:space="preserve">
+    <value>The TikTok user is not valid</value>
+  </data>
+  <data name="branches.type.needs_conversion" xml:space="preserve">
+    <value>The branch has to be converted to change to that type</value>
+  </data>
+  <data name="branches.type.nothing_to_convert" xml:space="preserve">
+    <value>There is nothing to convert in the branch</value>
+  </data>
+  <data name="branches.type.unknown" xml:space="preserve">
+    <value>The type of branch is not one of the options</value>
+  </data>
+  <data name="branches.website.invalid" xml:space="preserve">
+    <value>The website is not valid</value>
+  </data>
+  <data name="branches.x_user.invalid" xml:space="preserve">
+    <value>The X user is not valid</value>
+  </data>
+</root>
