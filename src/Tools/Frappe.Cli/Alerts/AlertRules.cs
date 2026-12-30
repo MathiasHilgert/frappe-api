@@ -14,6 +14,10 @@ internal static class AlertRules
     public const string Ticket = "ticket";
 
     private const string AvailabilityBurn = "FrappeAvailabilityBurn";
+
+    /// <summary>How far back the last value of a counter is looked for: longer than anybody leaves the metrics unread.</summary>
+    private const string Remembered = "7d";
+
     private const string LatencyBurn = "FrappeLatencyBurn";
 
     // Five percent of the runs may be slower than a 95th percentile.
@@ -66,12 +70,13 @@ internal static class AlertRules
     }
 
     /// <summary>
-    /// A counter that appears already at 1 never increased, as far as <c>increase</c> can tell. The first failure of
-    /// its kind is the one that matters most, so a series that did not exist before the window counts whole; it comes
-    /// first because <c>increase</c> also answers for it, with zero.
+    /// A counter that appears already at 1 never increased, as far as <c>increase</c> can tell, and the first failure of its
+    /// kind is the one that matters most. So what counts is what it has now over the last it had before the window, and all
+    /// of it when it had none in a week. A pause in which nobody read the metrics takes nothing old for new, and hides
+    /// nothing that failed meanwhile. One that has less than before started again from nothing.
     /// </summary>
     public static string Grew(string counter, string by, string window) =>
-        $"sum by ({by}) (({counter} unless last_over_time({counter}[{window}] offset {window})) or increase({counter}[{window}])) > 0";
+        $"sum by ({by}) ((last_over_time({counter}[{window}]) - last_over_time({counter}[{Remembered}] offset {window}) >= 0) or last_over_time({counter}[{window}])) > 0";
 
     /// <summary>What waits to be handled, and who says so.</summary>
     private static IEnumerable<AlertRule> Messages()
