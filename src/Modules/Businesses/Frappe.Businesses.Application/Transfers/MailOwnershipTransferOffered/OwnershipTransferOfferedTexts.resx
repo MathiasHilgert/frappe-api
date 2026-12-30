@@ -22,6 +22,6 @@
     <value>View the transfer</value>
   </data>
   <data name="Footer" xml:space="preserve">
-    <value>It expires on {0:M}.</value>
+    <value>It expires on {0:M}, {0:yyyy}.</value>
   </data>
 </root>

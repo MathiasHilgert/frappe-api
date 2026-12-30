@@ -22,7 +22,7 @@
     <value>View the invitation</value>
   </data>
   <data name="Footer" xml:space="preserve">
-    <value>It is only for you: do not forward it. It expires on {0:M}. Don't know {1}? You can ignore this email.</value>
+    <value>It is only for you: do not forward it. It expires on {0:M}, {0:yyyy}. Don't know {1}? You can ignore this email.</value>
   </data>
   <data name="About" xml:space="preserve">
     <value>Frappé is the operating system of food businesses: the dining room, the kitchen and the till, in one place.</value>

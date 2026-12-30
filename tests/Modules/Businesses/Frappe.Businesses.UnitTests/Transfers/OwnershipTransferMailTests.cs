@@ -31,19 +31,19 @@ public sealed class OwnershipTransferMailTests
         "en",
         "Juana Pérez wants to put you in charge of La Esquina",
         "If you accept, only you will be able to close the business and add or remove owners. Juana stays among the owners.",
-        "It expires on January 3."
+        "It expires on January 3, 2027."
     )]
     [Arguments(
         "es",
         "Juana Pérez quiere dejarte a cargo de La Esquina",
         "Si aceptas, solo tú podrás cerrar el negocio y sumar o quitar dueños. Juana sigue entre los dueños.",
-        "Vence el 3 de enero."
+        "Vence el 3 de enero de 2027."
     )]
     [Arguments(
         "es-AR",
         "Juana Pérez quiere dejarte a cargo de La Esquina",
         "Si aceptás, solo vos vas a poder cerrar el negocio y sumar o quitar dueños. Juana sigue entre los dueños.",
-        "Vence el 3 de enero."
+        "Vence el 3 de enero de 2027."
     )]
     public async Task Offer(string language, string subject, string body, string expires)
     {

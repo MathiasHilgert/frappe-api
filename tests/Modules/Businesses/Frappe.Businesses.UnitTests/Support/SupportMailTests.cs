@@ -52,13 +52,13 @@ public sealed class SupportMailTests
         "en",
         "La Esquina is no longer suspended",
         "everything works as before",
-        "but it is still closed. Whoever is in charge can open it again before February 3."
+        "but it is still closed. Whoever is in charge can open it again before February 3, 2027."
     )]
     [Arguments(
         "es",
         "Levantamos la suspensión de La Esquina",
         "Todo funciona como antes",
-        "Pero sigue cerrado: quien está a cargo puede volver a abrirlo antes del 3 de febrero."
+        "Pero sigue cerrado: quien está a cargo puede volver a abrirlo antes del 3 de febrero de 2027."
     )]
     public async Task Reinstated(string language, string subject, string body, string ofClosed)
     {

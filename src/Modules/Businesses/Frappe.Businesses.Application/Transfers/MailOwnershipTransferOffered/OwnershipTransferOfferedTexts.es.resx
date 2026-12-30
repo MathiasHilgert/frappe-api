@@ -22,6 +22,6 @@
     <value>Ver el traspaso</value>
   </data>
   <data name="Footer" xml:space="preserve">
-    <value>Vence el {0:M}.</value>
+    <value>Vence el {0:M} de {0:yyyy}.</value>
   </data>
 </root>
