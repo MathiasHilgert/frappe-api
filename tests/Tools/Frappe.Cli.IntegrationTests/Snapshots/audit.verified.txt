@@ -47,7 +47,17 @@ branches.branch x: kept
 branches.branch: shown to branches.branch.view
 branches.roster raised_to: kept
 branches.roster: shown to branches.branch.view
+branches.schedule dates.day: kept
+branches.schedule dates.plan: kept
+branches.schedule dates.reason: kept
 branches.schedule hours: kept
+branches.schedule live.ended_at: kept
+branches.schedule live.from: kept
+branches.schedule live.id: kept
+branches.schedule live.is_open: kept
+branches.schedule live.reason: kept
+branches.schedule live.service: kept
+branches.schedule live.until: kept
 branches.schedule rules.ends_at: kept
 branches.schedule rules.from: kept
 branches.schedule rules.zone: kept

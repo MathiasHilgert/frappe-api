@@ -17,6 +17,8 @@ internal sealed class ScheduleRepository(BranchesDbContext context) : IScheduleR
                 $"""SELECT id AS "Value" FROM branches.schedules WHERE id = {branch.Value} FOR UPDATE"""
             )
             .ToListAsync(cancellationToken);
-        return await context.Schedules.SingleOrDefaultAsync(schedule => schedule.Id == branch, cancellationToken);
+        return await context
+            .Schedules.AsSplitQuery()
+            .SingleOrDefaultAsync(schedule => schedule.Id == branch, cancellationToken);
     }
 }

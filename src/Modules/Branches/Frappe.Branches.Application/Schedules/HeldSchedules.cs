@@ -16,7 +16,7 @@ internal sealed class HeldSchedules(IScheduleRepository schedules, IBranchReader
         if (await schedules.HoldAsync(id, cancellationToken) is not { } schedule)
             return BranchErrors.NotFound(id);
 
-        if (await branches.FindAsync(id, cancellationToken) is not { } stored)
+        if (await branches.FindBranchAsync(id, cancellationToken) is not { } stored)
             return BranchErrors.NotFound(id);
 
         var today = schedule.AsTimetable(stored.HasStops).DayOf(time.GetUtcNow());

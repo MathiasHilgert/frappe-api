@@ -34,8 +34,10 @@ internal sealed class EfUnitOfWorkFactory(
         try
         {
             await using var batch = new NpgsqlBatch(connection.Connection, transaction);
+            // What a query reads in several statements is of one moment: nobody deletes in between what the next one looks for.
+            // Since it writes nothing, it never has to be tried again.
             if (options.ReadOnly)
-                batch.BatchCommands.Add(new NpgsqlBatchCommand("SET TRANSACTION READ ONLY"));
+                batch.BatchCommands.Add(new("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY"));
 
             if (options.Tenant is { } tenant)
             {

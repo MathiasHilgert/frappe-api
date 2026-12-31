@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Frappe.Platform.Application.Abstractions.Tenancy;
@@ -19,6 +20,7 @@ internal static class BranchSteps
         "branches.branch.relocate",
         "branches.branch.close",
         "branches.schedule.edit",
+        "branches.schedule.pause",
     ];
 
     public static IReadOnlyList<string> Days { get; } =
@@ -171,6 +173,33 @@ internal static class BranchSteps
             body,
             branch.GetProperty("schedule").GetProperty("version").GetInt64()
         );
+
+    /// <summary>Makes a date as any other again.</summary>
+    public static Task<HttpResponseMessage> ClearAsync(this HttpClient client, JsonElement branch, DateOnly day) =>
+        client.ActAsync(
+            HttpMethod.Delete,
+            branch,
+            $"special-dates/{day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}",
+            body: null,
+            branch.GetProperty("schedule").GetProperty("version").GetInt64()
+        );
+
+    /// <summary>Starts something, with a key of its own unless a test repeats one.</summary>
+    public static async Task<HttpResponseMessage> PostAsync(
+        this HttpClient client,
+        JsonElement branch,
+        string path,
+        object body,
+        string? key = null
+    )
+    {
+        using HttpRequestMessage request = new(HttpMethod.Post, At($"branches/{branch.Id()}/{path}"))
+        {
+            Content = JsonContent.Create(body),
+        };
+        request.Headers.Add("Idempotency-Key", key ?? Guid.CreateVersion7().ToString());
+        return await client.SendAsync(request);
+    }
 
     /// <summary>What a later act does: here it is brought there by hand.</summary>
     public static Task LaunchAsync(this BranchesApp app, Guid branch) =>

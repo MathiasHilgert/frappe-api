@@ -21,6 +21,10 @@ internal static class BranchPermissions
     /// <summary>Its hours, its dates and when its day of work ends.</summary>
     public const string EditSchedule = "branches.schedule.edit";
 
+    /// <summary>Pauses one, opens it outside its hours, and ends either.</summary>
+    public const string PauseSchedule = "branches.schedule.pause";
+
     /// <summary>All of them, in the order they are told.</summary>
-    public static IReadOnlyList<string> All { get; } = [Close, Create, Edit, Relocate, View, EditSchedule];
+    public static IReadOnlyList<string> All { get; } =
+    [Close, Create, Edit, Relocate, View, EditSchedule, PauseSchedule];
 }

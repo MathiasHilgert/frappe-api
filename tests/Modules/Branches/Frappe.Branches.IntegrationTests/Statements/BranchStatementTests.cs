@@ -45,9 +45,9 @@ public sealed class BranchStatementTests(CrowdedApp app)
         await client.JsonAsync("branches");
         var many = recorder.Statements.ToList();
 
-        // The branches with their schedules, and the names of their cities to Geo.
-        await Assert.That(one).Count().IsEqualTo(2);
-        await Assert.That(many).Count().IsEqualTo(2);
+        // The branches with their schedules, the three lists of these, and the names of their cities to Geo.
+        await Assert.That(one).Count().IsEqualTo(5);
+        await Assert.That(many).Count().IsEqualTo(5);
         await AssertIsIndexedAsync(business, [.. one, .. many]);
     }
 
@@ -91,9 +91,9 @@ public sealed class BranchStatementTests(CrowdedApp app)
             }
         );
 
-        // The branch, its type, its schedule held and read, and the save. The rest is of Geo, as for a new one.
+        // The branch, its type, its schedule held and read with its three lists, and the save. The rest is of Geo, as for a new one.
         await Assert.That(set.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
-        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(5);
+        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(8);
         await AssertIsIndexedAsync(
             business,
             OfBranches(recorder).Where(one => one.Text.StartsWith("SELECT", StringComparison.Ordinal))
@@ -101,7 +101,7 @@ public sealed class BranchStatementTests(CrowdedApp app)
     }
 
     [Test]
-    public async Task Hours_AreHeldAndSavedOnce_AndAnOpeningIsOneQuestion()
+    public async Task Hours_AreHeldAndSavedOnce_AndAnOpeningAsksTheSameForAnyMoment()
     {
         var business = await app.NewTenantAsync();
         using var client = app.Owner(business);
@@ -114,9 +114,10 @@ public sealed class BranchStatementTests(CrowdedApp app)
         await client.JsonAsync($"branches/{branch.Id()}/opening?at=2027-06-29T10:00");
         var asking = recorder.Statements.ToList();
 
-        // The schedule is held, and read once it is: its rules are of another table. Then its branch, and the save.
+        // The schedule is held, and read once it is, with one more for each of its lists: rules, dates and what was changed at the
+        // moment. Then its branch, and the save. An opening is the branch with its schedule, and those three lists.
         await Assert.That(set.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
-        await Assert.That((setting.Count, asking.Count)).IsEqualTo((4, 1));
+        await Assert.That((setting.Count, asking.Count)).IsEqualTo((7, 4));
         await AssertIsIndexedAsync(
             business,
             [.. setting.Where(one => one.Text.StartsWith("SELECT", StringComparison.Ordinal)), .. asking]
@@ -133,9 +134,9 @@ public sealed class BranchStatementTests(CrowdedApp app)
 
         using var launched = await client.ActAsync(HttpMethod.Post, branch, "launch");
 
-        // The branch held, its schedule held and read, its type, and the save of both.
+        // The branch held, its schedule held and read with its three lists, its type, and the save of both.
         await Assert.That(launched.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
-        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(5);
+        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(8);
         await AssertIsIndexedAsync(
             business,
             OfBranches(recorder).Where(one => one.Text.StartsWith("SELECT", StringComparison.Ordinal))
@@ -158,12 +159,39 @@ public sealed class BranchStatementTests(CrowdedApp app)
     private static List<Statement> OfBranches(StatementRecorder recorder) =>
         [.. recorder.Statements.Where(one => one.Text.Contains("branches.", StringComparison.Ordinal))];
 
+    /// <summary>
+    /// PostgreSQL reads a table with nothing in it whole, whatever its indexes are. So there is another branch with many dates and
+    /// many pauses, and it knows how many.
+    /// </summary>
+    private async Task FillAsync()
+    {
+        using var client = app.Owner(await app.NewTenantAsync());
+        var branch = await client.NewAsync();
+        await app.ExecuteAsOwnerAsync(
+            $"""
+            INSERT INTO branches.special_dates (schedule_id, tenant_id, day, hours)
+            SELECT id, tenant_id, date '2000-01-01' + n, jsonb_build_object('day', 'closed', 'services', jsonb_build_object())
+            FROM branches.schedules, generate_series(1, 5000) AS n WHERE id = '{branch.Id()}';
+            INSERT INTO branches.live_changes (id, schedule_id, tenant_id, is_open, starts_at, ends_at)
+            SELECT gen_random_uuid(), id, tenant_id, false, now() - interval '9 days', now() - interval '8 days'
+            FROM branches.schedules, generate_series(1, 5000) AS n WHERE id = '{branch.Id()}';
+            ANALYZE branches.special_dates;
+            ANALYZE branches.live_changes;
+            """
+        );
+    }
+
     private async Task AssertIsIndexedAsync(TenantId business, IEnumerable<Statement> statements)
     {
+        await FillAsync();
         foreach (var statement in statements)
         {
             var reads = await app.ReadsOfAsync(business, statement);
-            await Assert.That(reads.Where(read => read.IsWhole)).IsEmpty().Because(statement.Text);
+            // The types are a handful for everybody, and never more with more branches.
+            await Assert
+                .That(reads.Where(read => read is { IsWhole: true, Table: not "branches.branch_types" }))
+                .IsEmpty()
+                .Because(statement.Text);
         }
     }
 }

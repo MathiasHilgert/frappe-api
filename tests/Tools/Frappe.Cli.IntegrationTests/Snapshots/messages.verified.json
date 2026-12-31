@@ -577,11 +577,331 @@
                 "lastOrderMinutes",
                 "services"
               ]
+            },
+            "specialDates": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "date": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "isAllDay": {
+                    "type": "boolean"
+                  },
+                  "shifts": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/properties/schedule/properties/hours/properties/week/items/properties/shifts/items"
+                    }
+                  },
+                  "services": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "service": {
+                          "type": "string"
+                        },
+                        "isAllDay": {
+                          "type": "boolean"
+                        },
+                        "shifts": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/properties/schedule/properties/hours/properties/week/items/properties/shifts/items"
+                          }
+                        }
+                      },
+                      "required": [
+                        "service",
+                        "isAllDay",
+                        "shifts"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "date",
+                  "isAllDay",
+                  "shifts",
+                  "services"
+                ]
+              }
+            },
+            "inForce": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "service": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "isOpen": {
+                    "type": "boolean"
+                  },
+                  "from": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "until": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "id",
+                  "service",
+                  "isOpen",
+                  "from",
+                  "until"
+                ]
+              }
             }
           },
           "required": [
             "dayRules",
-            "hours"
+            "hours",
+            "specialDates",
+            "inForce"
+          ]
+        }
+      },
+      "required": [
+        "branchId",
+        "changedAt",
+        "schedule"
+      ]
+    }
+  },
+  "frappe.branches.schedule.live_changed.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "branchId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "changedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "schedule": {
+          "type": "object",
+          "properties": {
+            "dayRules": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "timeZone": {
+                    "type": "string"
+                  },
+                  "endsAt": {
+                    "type": "string",
+                    "format": "time"
+                  }
+                },
+                "required": [
+                  "from",
+                  "timeZone",
+                  "endsAt"
+                ]
+              }
+            },
+            "hours": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "week": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "day": {
+                        "type": "string"
+                      },
+                      "isAllDay": {
+                        "type": "boolean"
+                      },
+                      "shifts": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "type": "string",
+                              "format": "time"
+                            },
+                            "to": {
+                              "type": "string",
+                              "format": "time"
+                            }
+                          },
+                          "required": [
+                            "from",
+                            "to"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "day",
+                      "isAllDay",
+                      "shifts"
+                    ]
+                  }
+                },
+                "lastOrderMinutes": {
+                  "type": "integer"
+                },
+                "services": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "service": {
+                        "type": "string"
+                      },
+                      "week": {
+                        "type": [
+                          "array",
+                          "null"
+                        ],
+                        "items": {
+                          "$ref": "#/properties/schedule/properties/hours/properties/week/items"
+                        }
+                      },
+                      "lastOrderMinutes": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "service",
+                      "week",
+                      "lastOrderMinutes"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "week",
+                "lastOrderMinutes",
+                "services"
+              ]
+            },
+            "specialDates": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "date": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "isAllDay": {
+                    "type": "boolean"
+                  },
+                  "shifts": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/properties/schedule/properties/hours/properties/week/items/properties/shifts/items"
+                    }
+                  },
+                  "services": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "service": {
+                          "type": "string"
+                        },
+                        "isAllDay": {
+                          "type": "boolean"
+                        },
+                        "shifts": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/properties/schedule/properties/hours/properties/week/items/properties/shifts/items"
+                          }
+                        }
+                      },
+                      "required": [
+                        "service",
+                        "isAllDay",
+                        "shifts"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "date",
+                  "isAllDay",
+                  "shifts",
+                  "services"
+                ]
+              }
+            },
+            "inForce": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "service": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "isOpen": {
+                    "type": "boolean"
+                  },
+                  "from": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "until": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "id",
+                  "service",
+                  "isOpen",
+                  "from",
+                  "until"
+                ]
+              }
+            }
+          },
+          "required": [
+            "dayRules",
+            "hours",
+            "specialDates",
+            "inForce"
           ]
         }
       },

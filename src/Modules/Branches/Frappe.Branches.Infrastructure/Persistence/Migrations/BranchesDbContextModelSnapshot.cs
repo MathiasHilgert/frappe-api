@@ -16,7 +16,7 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229112235_Hours";
+    public override string LastMigrationId => "20261229120844_Dates";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -725,6 +725,121 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
                             .HasPrincipalKey("TenantId", "Id")
                             .HasConstraintName("fk_day_rules_schedules_tenant_id_schedule_id");
                     });
+
+                b.OwnsMany("Frappe.Branches.Domain.Timetables.LiveChange", "Live", b1 =>
+                    {
+                        b1.Property<Guid>("schedule_id")
+                            .HasColumnType("uuid")
+                            .HasColumnName("schedule_id");
+
+                        b1.Property<Guid>("Id")
+                            .HasColumnType("uuid")
+                            .HasColumnName("id");
+
+                        b1.Property<DateTimeOffset?>("EndedAt")
+                            .HasColumnType("timestamp with time zone")
+                            .HasColumnName("ended_at");
+
+                        b1.Property<DateTimeOffset>("From")
+                            .HasColumnType("timestamp with time zone")
+                            .HasColumnName("starts_at");
+
+                        b1.Property<bool>("IsOpen")
+                            .HasColumnType("boolean")
+                            .HasColumnName("is_open");
+
+                        b1.Property<string>("Reason")
+                            .HasColumnType("character varying(40)")
+                            .HasColumnName("reason");
+
+                        b1.Property<string>("Service")
+                            .HasMaxLength(10)
+                            .HasColumnType("character varying(10)")
+                            .HasColumnName("service");
+
+                        b1.Property<Guid>("TenantId")
+                            .HasColumnType("uuid")
+                            .HasColumnName("tenant_id");
+
+                        b1.Property<DateTimeOffset>("Until")
+                            .HasColumnType("timestamp with time zone")
+                            .HasColumnName("ends_at");
+
+                        b1.HasKey("schedule_id", "Id")
+                            .HasName("pk_live_changes");
+
+                        b1.HasIndex("Reason")
+                            .HasDatabaseName("ix_live_changes_reason");
+
+                        b1.HasIndex("TenantId", "schedule_id")
+                            .HasDatabaseName("ix_live_changes_tenant_id_schedule_id");
+
+                        b1.ToTable("live_changes", "branches", t =>
+                            {
+                                t.HasCheckConstraint("ck_live_changes_order", "ends_at > starts_at");
+                            });
+
+                        b1.HasOne("Frappe.Branches.Domain.Options.ClosingReason", null)
+                            .WithMany()
+                            .HasForeignKey("Reason")
+                            .OnDelete(DeleteBehavior.Restrict)
+                            .HasConstraintName("fk_live_changes_closing_reasons_reason");
+
+                        b1.WithOwner()
+                            .HasForeignKey("TenantId", "schedule_id")
+                            .HasPrincipalKey("TenantId", "Id")
+                            .HasConstraintName("fk_live_changes_schedules_tenant_id_schedule_id");
+                    });
+
+                b.OwnsMany("Frappe.Branches.Domain.Timetables.SpecialDate", "Dates", b1 =>
+                    {
+                        b1.Property<Guid>("schedule_id")
+                            .HasColumnType("uuid")
+                            .HasColumnName("schedule_id");
+
+                        b1.Property<DateOnly>("Day")
+                            .HasColumnType("date")
+                            .HasColumnName("day");
+
+                        b1.Property<string>("Plan")
+                            .IsRequired()
+                            .HasColumnType("jsonb")
+                            .HasColumnName("hours");
+
+                        b1.Property<string>("Reason")
+                            .HasColumnType("character varying(40)")
+                            .HasColumnName("reason");
+
+                        b1.Property<Guid>("TenantId")
+                            .HasColumnType("uuid")
+                            .HasColumnName("tenant_id");
+
+                        b1.HasKey("schedule_id", "Day")
+                            .HasName("pk_special_dates");
+
+                        b1.HasIndex("Reason")
+                            .HasDatabaseName("ix_special_dates_reason");
+
+                        b1.HasIndex("TenantId", "schedule_id")
+                            .HasDatabaseName("ix_special_dates_tenant_id_schedule_id");
+
+                        b1.ToTable("special_dates", "branches");
+
+                        b1.HasOne("Frappe.Branches.Domain.Options.ClosingReason", null)
+                            .WithMany()
+                            .HasForeignKey("Reason")
+                            .OnDelete(DeleteBehavior.Restrict)
+                            .HasConstraintName("fk_special_dates_closing_reasons_reason");
+
+                        b1.WithOwner()
+                            .HasForeignKey("TenantId", "schedule_id")
+                            .HasPrincipalKey("TenantId", "Id")
+                            .HasConstraintName("fk_special_dates_schedules_tenant_id_schedule_id");
+                    });
+
+                b.Navigation("Dates");
+
+                b.Navigation("Live");
 
                 b.Navigation("Rules");
             });

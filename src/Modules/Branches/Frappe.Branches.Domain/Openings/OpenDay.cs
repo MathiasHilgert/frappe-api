@@ -1,4 +1,5 @@
 using Frappe.Branches.Domain.Branches;
+using Frappe.Branches.Domain.Options;
 using Frappe.Branches.Domain.Timetables;
 
 namespace Frappe.Branches.Domain.Openings;
@@ -9,6 +10,7 @@ internal sealed class OpenDay
     private readonly OpeningLayer _layer;
     private readonly IReadOnlyList<(DateTimeOffset From, DateTimeOffset To)> _shifts;
     private readonly IReadOnlyList<LiveChange> _live;
+    private readonly ClosingReasonCode? _reason;
 
     private OpenDay(
         DateOnly day,
@@ -16,7 +18,8 @@ internal sealed class OpenDay
         OpeningLayer layer,
         IReadOnlyList<(DateTimeOffset From, DateTimeOffset To)> shifts,
         IReadOnlyList<LiveChange> live,
-        IReadOnlyList<DateTimeOffset> moments
+        IReadOnlyList<DateTimeOffset> moments,
+        ClosingReasonCode? reason
     )
     {
         Day = day;
@@ -25,6 +28,7 @@ internal sealed class OpenDay
         _layer = layer;
         _shifts = shifts;
         _live = live;
+        _reason = reason;
     }
 
     public DateOnly Day { get; }
@@ -65,7 +69,7 @@ internal sealed class OpenDay
                 .Distinct()
                 .Order(),
         ];
-        return new(day, start, layer, shifts, live, moments);
+        return new(day, start, layer, shifts, live, moments, timetable.Dates.GetValueOrDefault(day)?.Reason);
 
         // An instant is of one day of work only, so what is out of it does not count.
         (DateTimeOffset From, DateTimeOffset To) Clip(Shift shift)
@@ -81,6 +85,10 @@ internal sealed class OpenDay
         _live.FirstOrDefault(change => change.IsInForceAt(instant)) is { } live
             ? (live.IsOpen, OpeningLayer.Live)
             : (_shifts.Any(shift => shift.From <= instant && instant < shift.To), _layer);
+
+    /// <summary>Why it is closed at an instant of this day, when somebody said it.</summary>
+    public ClosingReasonCode? ReasonAt(DateTimeOffset instant) =>
+        _live.FirstOrDefault(change => change.IsInForceAt(instant)) is { } live ? live.Reason : _reason;
 
     /// <summary>
     /// Since when it was going to be open until an instant of this day, or until its end: as it was loaded, so what a pause leaves

@@ -56,5 +56,9 @@ internal static class BranchBuilder
             throw new InvalidOperationException(done.Error.Message);
     }
 
+    /// <inheritdoc cref="Must(Result)"/>
+    public static T Must<T>(Result<T> done) =>
+        done.IsSuccess ? done.Value : throw new InvalidOperationException(done.Error.Message);
+
     public static IReadOnlyList<IDomainEvent> Events(this IAggregateRoot aggregate) => aggregate.DomainEvents;
 }

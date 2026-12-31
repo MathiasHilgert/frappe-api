@@ -162,4 +162,49 @@
   <data name="action.take_back_last_day" xml:space="preserve">
     <value>Take back the last day of a branch</value>
   </data>
+  <data name="action.set_special_date" xml:space="preserve">
+    <value>Set what a branch does on a date</value>
+  </data>
+  <data name="action.clear_special_date" xml:space="preserve">
+    <value>Clear a special date of a branch</value>
+  </data>
+  <data name="action.pause_branch" xml:space="preserve">
+    <value>Pause a branch</value>
+  </data>
+  <data name="action.open_branch_now" xml:space="preserve">
+    <value>Open a branch outside its hours</value>
+  </data>
+  <data name="action.end_live_change" xml:space="preserve">
+    <value>End a pause or an extra opening</value>
+  </data>
+  <data name="field.schedule.dates.day" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="field.schedule.dates.plan" xml:space="preserve">
+    <value>Hours of the date</value>
+  </data>
+  <data name="field.schedule.dates.reason" xml:space="preserve">
+    <value>Reason of the date</value>
+  </data>
+  <data name="field.schedule.live.id" xml:space="preserve">
+    <value>Change of the moment</value>
+  </data>
+  <data name="field.schedule.live.service" xml:space="preserve">
+    <value>Way of serving</value>
+  </data>
+  <data name="field.schedule.live.is_open" xml:space="preserve">
+    <value>Opens</value>
+  </data>
+  <data name="field.schedule.live.from" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="field.schedule.live.until" xml:space="preserve">
+    <value>Until</value>
+  </data>
+  <data name="field.schedule.live.reason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="field.schedule.live.ended_at" xml:space="preserve">
+    <value>Ended at</value>
+  </data>
 </root>

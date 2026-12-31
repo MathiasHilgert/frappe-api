@@ -37,7 +37,7 @@ public sealed class BranchTests(BranchesApp app)
         await Assert
             .That(branch.Line("permissions"))
             .IsEqualTo(
-                "branches.branch.close branches.branch.create branches.branch.edit branches.branch.relocate branches.branch.view branches.schedule.edit"
+                "branches.branch.close branches.branch.create branches.branch.edit branches.branch.relocate branches.branch.view branches.schedule.edit branches.schedule.pause"
             );
 
         // What is answered when it is created is what is read after.

@@ -23,6 +23,14 @@ internal static class TimetableErrors
     public const string PeriodOrderCode = "branches.schedule.period_ends_before_it_starts";
     public const string PeriodWithNoEndCode = "branches.schedule.period_needs_an_end";
     public const string OnlyStopsCode = "branches.schedule.only_stops";
+    public const string DatePassedCode = "branches.schedule.date_passed";
+    public const string DateTooFarCode = "branches.schedule.date_too_far";
+    public const string TooManyDatesCode = "branches.schedule.too_many_dates";
+    public const string LiveEndInvalidCode = "branches.live.end_invalid";
+    public const string LiveTooLateCode = "branches.live.too_late";
+    public const string LiveNotOfferedCode = "branches.live.not_offered";
+    public const string LiveNotFoundCode = "branches.live.not_found";
+    public const string NeedsAPlaceCode = "branches.stop.needs_a_place";
     public const string UnknownZoneCode = "branches.schedule.time_zone_unknown";
 
     public static readonly Error NotWholeMinutes = Error.Validation(
@@ -83,6 +91,44 @@ internal static class TimetableErrors
     public static readonly Error OnlyStops = Error.BusinessRule(
         OnlyStopsCode,
         "It is open only at its stops, so it has no other hours: a date or a period closes it, and nothing else."
+    );
+
+    public static readonly Error DatePassed = Error.BusinessRule(DatePassedCode, "A date that passed stays as it was.");
+
+    public static readonly Error DateTooFar = Error.BusinessRule(
+        DateTooFarCode,
+        $"A date is loaded up to {Branch.MonthsAhead} months ahead."
+    );
+
+    public static readonly Error TooManyDates = Error.BusinessRule(
+        TooManyDatesCode,
+        $"A branch has up to {Schedules.Schedule.MaxDates} dates ahead."
+    );
+
+    public static readonly Error LiveEndInvalid = Error.Validation(
+        LiveEndInvalidCode,
+        "Say one of these: minutes, from 1 on; until, an instant; or restOfDay."
+    );
+
+    public static readonly Error LiveTooLate = Error.BusinessRule(
+        LiveTooLateCode,
+        "It ends after now, and with the day of work at the latest."
+    );
+
+    public static readonly Error LiveNotOffered = Error.BusinessRule(
+        LiveNotOfferedCode,
+        "The branch does not serve in that way, so there is nothing to pause nor to open."
+    );
+
+    public static readonly Error LiveNotFound = Error.NotFound(
+        LiveNotFoundCode,
+        "There is no such pause nor extra opening."
+    );
+
+    /// <summary>A food truck is never open without a place.</summary>
+    public static readonly Error NeedsAPlace = Error.BusinessRule(
+        NeedsAPlaceCode,
+        "It is open only at its stops, so an extra opening makes one of them longer."
     );
 
     public static readonly Error UnknownZone = Error.Validation(

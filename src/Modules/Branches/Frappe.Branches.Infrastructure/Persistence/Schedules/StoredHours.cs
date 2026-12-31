@@ -14,6 +14,7 @@ internal static class StoredHours
 {
     private const string Closed = "closed";
     private const string AllDay = "all_day";
+    private const string DayKey = "day";
     private const string WeekKey = "week";
     private const string LastOrderKey = "last_order";
     private const string ServicesKey = "services";
@@ -49,6 +50,29 @@ internal static class StoredHours
             Enum.GetValues<Service>()
                 .Where(service => services.ContainsKey(Name(service)))
                 .ToDictionary(service => service, service => ReadService(services[Name(service)]!))
+        );
+    }
+
+    /// <summary>What is open on a date: the day of the branch, and of each way of serving that has its own.</summary>
+    public static string WritePlan(DayPlan plan)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        JsonObject services = [];
+        foreach (var (service, own) in plan.Services.OrderBy(one => one.Key))
+            services[Name(service)] = Write(own);
+
+        return new JsonObject { [DayKey] = Write(plan.Branch), [ServicesKey] = services }.ToJsonString();
+    }
+
+    public static DayPlan ReadPlan(string written)
+    {
+        var plan = JsonNode.Parse(written)!.AsObject();
+        var services = plan[ServicesKey]!.AsObject();
+        return new(
+            ReadDay(plan[DayKey]!),
+            Enum.GetValues<Service>()
+                .Where(service => services.ContainsKey(Name(service)))
+                .ToDictionary(service => service, service => ReadDay(services[Name(service)]!))
         );
     }
 

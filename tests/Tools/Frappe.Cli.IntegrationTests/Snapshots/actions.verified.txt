@@ -10,16 +10,20 @@ audit.seal_audit: change
 audit.start_audit_again: change
 audit.start_erasure: change
 audit.verify_audit: change
+branches.clear_special_date: change
 branches.close_branch: change
 branches.create_branch: change
 branches.delete_branch: change
 branches.edit_branch: change
+branches.end_live_change: change
 branches.get_branch: only when it is refused
 branches.get_opening: only when it is refused
 branches.hide_address: change
 branches.launch_branch: change
 branches.list_branch_options: only when it is refused
 branches.list_branches: only when it is refused
+branches.open_branch_now: change
+branches.pause_branch: change
 branches.publish_address: change
 branches.relocate_branch: change
 branches.reopen_branch: change
@@ -27,6 +31,7 @@ branches.set_address: change
 branches.set_day_end: change
 branches.set_hours: change
 branches.set_last_day: change
+branches.set_special_date: change
 branches.take_back_last_day: change
 businesses.accept_invitation: change
 businesses.accept_ownership_transfer: change
