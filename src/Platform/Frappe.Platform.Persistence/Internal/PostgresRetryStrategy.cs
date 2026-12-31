@@ -7,7 +7,8 @@ namespace Frappe.Platform.Persistence.Internal;
 
 /// <summary>
 /// The only retry layer for database work. It re-runs the whole trigger on a failure PostgreSQL or the network
-/// reports as transient (a lost connection, a serialization failure, a deadlock), with exponential backoff.
+/// reports as transient (a lost connection, a serialization failure, a deadlock), with exponential backoff. One that
+/// PostgreSQL stopped because it took too long is not run again: it would wait as long once more.
 /// </summary>
 internal sealed class PostgresRetryStrategy(IOptions<PersistenceOptions> options, TimeProvider time)
     : ITriggerRetryStrategy
@@ -39,6 +40,10 @@ internal sealed class PostgresRetryStrategy(IOptions<PersistenceOptions> options
             {
                 return await attempt(number, cancellationToken);
             }
+            catch (Exception exception) when (WasStopped(exception))
+            {
+                throw new WaitedTooLongException(exception);
+            }
             catch (Exception exception) when (number < settings.MaxAttempts && IsTransient(exception))
             {
                 var delay =
@@ -48,5 +53,24 @@ internal sealed class PostgresRetryStrategy(IOptions<PersistenceOptions> options
                 await Task.Delay(delay, time, cancellationToken);
             }
         }
+    }
+
+    /// <summary>
+    /// Whether a statement took all the time that it may. PostgreSQL says the same of one that somebody cancelled, and
+    /// that one comes inside of a cancellation.
+    /// </summary>
+    private static bool WasStopped(Exception exception)
+    {
+        for (
+            var current = exception;
+            current is not (null or OperationCanceledException);
+            current = current.InnerException
+        )
+        {
+            if (current is PostgresException { SqlState: PostgresErrorCodes.QueryCanceled })
+                return true;
+        }
+
+        return false;
     }
 }

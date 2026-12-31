@@ -225,6 +225,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | A business is offered to one person, and closed, five times a day at most, because each one is a mail | `OwnershipTransferTests.SixthOfferOfTheDay_ToTheSamePerson_WaitsForTomorrow`, `ClosingTests.SixthClosureOfTheDay_WaitsForTomorrow` |
 | Whoever offers a business is told at once, in case it was not them; nobody is told of an offer that is over, nor of one as if it were the next | `OwnershipTransferComposersTests`, `OwnershipTransferTests.Business_PassesToWhoeverAccepts_AndBothAreTold` |
 | An invitation that expired or was refused is ended by the clock inside of its business and on record | `SettleBusinessTests` |
+| A mail never says a later day than the one in which something expires, wherever its reader is: it says the day of UTC−12, since a business has no place | `LastSafeDayTests` |
 
 ## Messaging, sagas, external effects and jobs
 
@@ -239,6 +240,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | Heavy work goes a few messages at a time, and holds up no other | `MessageCatalogTests.Subscriber_SaysHowManyItHandlesAtOnce`, `UsePictureTests.ManyPicturesAtOnce_ArePreparedFourAtATime` |
 | A message the stream can never take is set aside, and the ones behind it arrive | `FaultInjectionTests.MessageTheStreamCanNeverTake_IsSetAside_AndTheOnesBehindItArrive` |
 | Work that a deadlock ends is run again, and leaves one change, one entry in the audit, one message and one count | `DeadlockTests` |
+| Nobody waits without end for what somebody else is changing: it is not run again, whoever asked is told to come back, and the same request works later | `WaitedTooLongTests`, `UnitOfWorkTests.RunThatWaitsInVain_IsNotRunAgain_AndSaysToComeBack` |
 | Transient failures retry the whole schedule; permanent ones go straight to the dead letters | `MessagingTests.CodeDeclaredRetryable_IsRetriedTheWholeSchedule_ThenDeadLetteredWithItsCode`, `MessagingTests.UnexpectedException_OnEveryDelivery_DeadLettersAfterSixDeliveries`, `MessagingTests.DomainError_IsTerminatedOnTheFirstDelivery_AndDeadLetteredWithItsCode` |
 | A subscriber names only error codes that exist | `FRAPPE1007` |
 | An older snapshot that arrives late is dropped | `MessagingTests.LatestStateOnly_DropsAnOlderSnapshot_ButProcessesEqualReplayedAndUnversionedOnes` |
@@ -341,6 +343,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | Another module learns who a person is only by asking, ten at most, in one read; whoever cannot be read is left out, and what it is told prints nobody's name | `FacadeTests` |
 | Another module learns whether a business works, how to reach it and who owns it only by asking, in one read each, inside that business; what it is told prints no telephone and no address | `FacadeTests.Business_IsToldWhole`, `FacadeTests.BusinessThatStopped_DoesNotWork_AndIsStillRead`, `BusinessStatementTests.Facade_AnswersEachQuestion_WithOneRead` |
 | That somebody had an account that was not theirs is known for as long as the account is | `FacadeTests.AccountThatSomebodyTook_IsToldWithWhenItWasTheirs` |
+| Nobody waits to be let in because somebody else holds their session | `SessionTests.SessionThatSomebodyHolds_IsUsedMeanwhile_AndWrittenByTheNextRequest` |
 | A code of a mail has five tries, however many come at once, each counted once though its answer is lost, and opens one session | `EmailCodeTests.SameTry_IsCountedOnce_AndGoesOnThoughItWasTheLast`, `LostConnectionTests.LastTryWhoseAnswerIsLost_IsCountedOnce_AndOpensTheSession`, `RegistrationTests.ManyWrongCodesAtOnce_GetFiveTries_AndNobodyIsToldToTryAgain`, `RegistrationTests.FiveWrongCodes_SpendIt_AndTheRightOneNoLongerWorks`, `RegistrationTests.Code_IsUsedOnce` |
 | An address is sent one code a minute and five an hour | `RegistrationTests.AskingWithinTheMinute_IsTold_HowLongToWait`, `CodeAllowanceTests.Address_HasOneCodeAMinute_AndFiveAnHour_WithoutTheStoreLearningIt` |
 | Twenty wrong codes in a row stop the codes of an address for a day, with an account or without one, and never its password | `CodeFailureTests`, `CodeFailuresTests`, `LostConnectionTests.TryWhoseAnswerIsLost_IsCountedOnce_AmongTheWrongOnesOfTheAddress` |
@@ -431,7 +434,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | --- | --- |
 | A branch is put in service only when it lacks nothing, also when its hours are taken away at the same moment | `LifeTests.Branch_IsPutInService_OnceItLacksNothing`, `LifeTests.LaunchWhileItsHoursAreTakenAway_NeverLeavesItWorkingWithNone` |
 | Closing for good asks for the password and for a reason, and its last day is served whole and is final once it passed | `LifeTests.BranchIsClosed_WithThePassword_AndAReasonToCloseForGood`, `LifeTests.LastDay_IsServedWhole_AndFinalOnceItPassed`, `LifeTests.BranchWhoseLastDayPassed_IsClosedForGood_AndThatIsFinal`, `LastDayPassedTests` |
-| A branch whose last day ended leaves its name and its place at once, to one that is created, renamed or opened again | `LastDayPassedTests.BranchWhoseLastDayEnded_LeavesItsNameAndItsPlace_ToANewOne`, `LastDayPassedTests.BranchWhoseLastDayEnded_LeavesItsName_ToOneThatIsRenamed`, `LastDayPassedTests.BranchWhoseLastDayEnded_LeavesItsName_ToOneThatIsReopened`, `LastDayPassedTests.BranchWhoseLastDayEnded_LeavesItsPlace_ToOneThatIsReopened`, `LockOrderTests.NameOfABranchThatEnded_IsWaitedFor_WhileSomebodyHoldsIt` |
+| A branch whose last day ended leaves its name and its place at once, to one that is created, renamed or opened again | `LastDayPassedTests.BranchWhoseLastDayEnded_LeavesItsNameAndItsPlace_ToANewOne`, `LastDayPassedTests.BranchWhoseLastDayEnded_LeavesItsName_ToOneThatIsRenamed`, `LastDayPassedTests.BranchWhoseLastDayEnded_LeavesItsName_ToOneThatIsReopened`, `LastDayPassedTests.BranchWhoseLastDayEnded_LeavesItsPlace_ToOneThatIsReopened`, `LastDayPassedTests.BranchWhoseLastDayEnded_LeavesItsName_HoweverManyEndedBeforeIt`, `LockOrderTests.NameOfABranchThatEnded_IsWaitedFor_WhileSomebodyHoldsIt` |
 | Other modules never take for open a branch whose last day ended | `FacadeTests.BranchWhoseLastDayEnded_IsNotInService_ThoughNobodyWroteItDown` |
 | A food truck that stays open longer is at the stop that was made longer | `DayEdgesTests.OpeningThatMakesAStopLonger_IsAtThatStop` |
 | Opening branches again and creating new ones at once never pass the maximum | `LifeTests.ReopeningAndCreatingAtOnce_NeverPassTheMaximum` |

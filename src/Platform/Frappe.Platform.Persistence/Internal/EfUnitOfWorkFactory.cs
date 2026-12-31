@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Domain;
 using Frappe.Platform.Persistence.Internal.Audit;
@@ -8,21 +9,29 @@ using Frappe.Platform.Triggers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Npgsql;
 
 namespace Frappe.Platform.Persistence.Internal;
 
 /// <summary>
 /// Opens the transaction of a unit of work and sets its tenant with a transaction-local setting, which is what
-/// the row-level security policies read. The setting ends with the transaction, so pooled connections are safe.
+/// the row-level security policies read, and how long each statement may take. The settings end with the
+/// transaction, so pooled connections are safe.
 /// </summary>
 internal sealed class EfUnitOfWorkFactory(
     ConstraintErrorMap constraints,
     OutboxComposer outbox,
     AuditWriter audit,
+    IOptions<PersistenceOptions> settings,
     TimeProvider time
 ) : IUnitOfWorkFactory
 {
+    private readonly string _statementTimeout = string.Create(
+        CultureInfo.InvariantCulture,
+        $"{(long)settings.Value.StatementTimeout.TotalMilliseconds}ms"
+    );
+
     public async ValueTask<IUnitOfWorkSession> BeginAsync(
         IServiceProvider scope,
         UnitOfWorkOptions options,
@@ -39,16 +48,13 @@ internal sealed class EfUnitOfWorkFactory(
             // looks for. Since it writes nothing, it never has to be tried again.
             if (options.ReadOnly)
                 batch.BatchCommands.Add(new("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY"));
+            else
+                batch.BatchCommands.Add(Setting("statement_timeout", _statementTimeout));
 
             if (options.Tenant is { } tenant)
-            {
-                var setTenant = new NpgsqlBatchCommand("SELECT set_config('app.tenant_id', $1, true)");
-                setTenant.Parameters.Add(new NpgsqlParameter { Value = tenant.Value.ToString("D") });
-                batch.BatchCommands.Add(setTenant);
-            }
+                batch.BatchCommands.Add(Setting("app.tenant_id", tenant.Value.ToString("D")));
 
-            if (batch.BatchCommands.Count > 0)
-                await batch.ExecuteNonQueryAsync(cancellationToken);
+            await batch.ExecuteNonQueryAsync(cancellationToken);
         }
         catch
         {
@@ -58,6 +64,17 @@ internal sealed class EfUnitOfWorkFactory(
 
         return new Session(connection, constraints, outbox, audit, time, scope, options.Tenant);
     }
+
+    /// <summary>Until the transaction ends, and no longer.</summary>
+    private static NpgsqlBatchCommand Setting(string name, string value) =>
+        new("SELECT set_config($1, $2, true)")
+        {
+            Parameters =
+            {
+                new() { Value = name },
+                new() { Value = value },
+            },
+        };
 
     private sealed class Session(
         UnitOfWorkConnection connection,

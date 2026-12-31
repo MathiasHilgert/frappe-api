@@ -6,6 +6,8 @@ public static class PlatformErrors
 {
     public const string DependencyUnavailableCode = "platform.dependency.unavailable";
 
+    public const string WaitedTooLongCode = "platform.persistence.waited_too_long";
+
     public const string VersionMismatchCode = "platform.request.version_mismatch";
 
     public const string KeyRetentionExceededCode = "platform.messaging.key_retention_exceeded";
@@ -29,5 +31,13 @@ public static class PlatformErrors
     public static readonly Error DependencyUnavailable = Error.Unavailable(
         DependencyUnavailableCode,
         "Something this request needs is out of reach: wait the seconds Retry-After says, then send it again."
+    );
+
+    /// <summary>
+    /// What the trigger needed was busy for longer than it may wait, most likely because somebody else was changing it.
+    /// </summary>
+    public static readonly Error WaitedTooLong = Error.Unavailable(
+        WaitedTooLongCode,
+        "What this request needs was busy for too long: wait the seconds Retry-After says, then send it again."
     );
 }

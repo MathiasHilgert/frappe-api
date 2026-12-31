@@ -350,6 +350,31 @@ public sealed class UnitOfWorkTests
         await Assert.That(harness.Store.Committed.Count).IsEqualTo(1);
     }
 
+    /// <summary>It is an outage for whoever counts them, and whoever reads the log finds what was waited for.</summary>
+    [Test]
+    public async Task RunThatWaitsInVain_IsNotRunAgain_AndSaysToComeBack()
+    {
+        await using var harness = new PipelineHarness();
+        var runs = 0;
+
+        var outcome = await harness.Pipeline.RunAsync<Result>(
+            PipelineHarness.Invocation<AssembleWidget, AssembleWidgetHandler>(),
+            (_, _) =>
+            {
+                runs++;
+                throw new WaitedTooLongException(new TimeoutException("while locking tuple in widgets"));
+            },
+            value => TriggerVerdict.Of(value),
+            CancellationToken.None
+        );
+
+        await Assert.That(runs).IsEqualTo(1);
+        await Assert
+            .That((outcome.Status, outcome.Error))
+            .IsEqualTo((TriggerStatus.Failed, PlatformErrors.WaitedTooLong));
+        await Assert.That(harness.UnitOfWork.Entries).DoesNotContain("commit");
+    }
+
     [Test]
     public async Task TransientCommitFailure_RerunsTheWholeTrigger()
     {

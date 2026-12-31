@@ -61,6 +61,9 @@ again from the command as it is now: [add an endpoint](add-an-endpoint.md).
 - What is counted outside the database, or committed before the last step, goes through `IOncePerRun`: when the connection
   is lost, the platform runs the handler again. It remembers within one run of one process. A message that is delivered
   again is another run, so a call to a provider still needs its key.
+- A statement takes 25 seconds at most (`Persistence:StatementTimeout`), all that it waits for somebody else included. Past
+  that the unit of work is undone and not run again, and the caller gets a 503 with `Retry-After`. There is nothing to write for
+  it.
 - What may be done a while later is refused with `Error.TooSoon` and how long to wait: the caller gets a 429 with
   `Retry-After`.
 

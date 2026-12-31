@@ -105,6 +105,9 @@
   <data name="platform.persistence.concurrency_conflict" xml:space="preserve">
     <value>Alguien cambió esto mientras tanto</value>
   </data>
+  <data name="platform.persistence.waited_too_long" xml:space="preserve">
+    <value>Esto está tardando demasiado</value>
+  </data>
   <data name="platform.persistence.personal_data_held" xml:space="preserve">
     <value>Algunos datos personales todavía no se pudieron renovar</value>
   </data>

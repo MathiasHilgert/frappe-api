@@ -30,6 +30,12 @@ internal static partial class Log
     [LoggerMessage(Level = LogLevel.Warning, Message = "Trigger {Trigger} did not run: {Port} is out of reach.")]
     public static partial void DependencyUnavailable(ILogger logger, string trigger, string port);
 
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "Trigger {Trigger} gave up: the database took too long, most likely because somebody else holds what it needs."
+    )]
+    public static partial void WaitedTooLong(ILogger logger, Exception exception, string trigger);
+
     /// <summary>Success says nothing here: it is on the trace and in the metrics.</summary>
     public static void Ended(ILogger logger, string trigger, TriggerStatus status, string? errorCode, bool isFault)
     {
