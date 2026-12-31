@@ -1,17 +1,5 @@
-using System.Globalization;
 using System.Net;
 using System.Text.Json;
-using Frappe.Branches.Infrastructure;
-using Frappe.Businesses.Contracts;
-using Frappe.Geo.Infrastructure;
-using Frappe.Hosting.Defaults;
-using Frappe.Identity.Contracts;
-using Frappe.Platform.Application.Abstractions.Tenancy;
-using Frappe.Platform.Modules;
-using Frappe.Translations.Infrastructure;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 
 namespace Frappe.Branches.IntegrationTests.Support;
 
@@ -43,7 +31,7 @@ public sealed class SupportTests(BranchesApp app)
         );
         paused.EnsureSuccessStatusCode();
 
-        var (exit, lines) = await RunAsync(business, "show-branch", "--branch", $"{branch.Id()}");
+        var (exit, lines) = await app.RunOperatorAsync(business, "show-branch", "--branch", $"{branch.Id()}");
         var shown = JsonSerializer.Deserialize<JsonElement>(lines.Single());
 
         await Assert.That(exit).IsEqualTo(0);
@@ -71,6 +59,63 @@ public sealed class SupportTests(BranchesApp app)
         await Assert.That(lines.Single()).DoesNotContain("Honduras").And.DoesNotContain("5550009");
     }
 
+    /// <summary>Why its days are closed, what it tells of itself and the holiday that waits: what an owner calls about.</summary>
+    [Test]
+    public async Task WhatTheOwnerSees_IsSeenBySupport()
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        var branch = await client.WorkingAsync();
+        using var told = await client.EditAsync(branch, new { description = "Un patio con parra" });
+        told.EnsureSuccessStatusCode();
+        var (day, first) = (branch.Today().AddDays(3), branch.Today().AddDays(20));
+        using var dated = await client.PutAsync(
+            branch,
+            $"special-dates/{day:yyyy-MM-dd}",
+            new { hours = new { kind = "closed" }, reason = "private_event" }
+        );
+        dated.EnsureSuccessStatusCode();
+        using var away = await client.PutAsync(
+            await client.JsonAsync($"branches/{branch.Id()}"),
+            $"periods/{Guid.CreateVersion7()}",
+            new
+            {
+                firstDay = first,
+                lastDay = first.AddDays(5),
+                reason = "vacation",
+            }
+        );
+        away.EnsureSuccessStatusCode();
+        await app.ExecuteAsOwnerAsync(
+            $"UPDATE branches.special_dates SET needs_review = true, calendar = 'AR', holiday_key = 'x' WHERE schedule_id = '{branch.Id()}'"
+        );
+        using var paused = await client.PostAsync(
+            branch,
+            "pauses",
+            new
+            {
+                service = "all",
+                restOfDay = true,
+                reason = "works",
+            }
+        );
+        paused.EnsureSuccessStatusCode();
+
+        var (_, lines) = await app.RunOperatorAsync(business, "show-branch", "--branch", $"{branch.Id()}");
+
+        var shown = JsonSerializer.Deserialize<JsonElement>(lines.Single());
+        var date = shown.GetProperty("specialDates")[0];
+        var period = shown.GetProperty("periods")[0];
+        await Assert.That(shown.GetProperty("description").Text("text")).IsEqualTo("Un patio con parra");
+        await Assert
+            .That((date.Text("date"), date.Text("reason"), date.GetProperty("needsReview").GetBoolean()))
+            .IsEqualTo(($"{day:yyyy-MM-dd}", "private_event", true));
+        await Assert
+            .That((period.Text("firstDay"), period.Text("reason")))
+            .IsEqualTo(($"{first:yyyy-MM-dd}", "vacation"));
+        await Assert.That(shown.GetProperty("live")[0].Text("reason")).IsEqualTo("works");
+    }
+
     /// <summary>What it is called and where it stops may be of a person, so a stop is told by its hours and its city.</summary>
     [Test]
     public async Task StopsOfAFoodTruck_AreShownWithoutTheirPlace()
@@ -91,7 +136,7 @@ public sealed class SupportTests(BranchesApp app)
         );
         added.EnsureSuccessStatusCode();
 
-        var (_, lines) = await RunAsync(business, "show-branch", "--branch", $"{truck.Id()}");
+        var (_, lines) = await app.RunOperatorAsync(business, "show-branch", "--branch", $"{truck.Id()}");
 
         await Assert.That(lines.Single()).Contains("12:00").And.DoesNotContain("Juana");
     }
@@ -105,7 +150,7 @@ public sealed class SupportTests(BranchesApp app)
         var seen = await client.NewAsync("Uno");
         await client.NewAsync("Dos");
 
-        var (exit, _) = await RunAsync(business, "show-branch", "--branch", $"{seen.Id()}");
+        var (exit, _) = await app.RunOperatorAsync(business, "show-branch", "--branch", $"{seen.Id()}");
 
         await Assert.That(exit).IsEqualTo(0);
         await Assert
@@ -131,7 +176,7 @@ public sealed class SupportTests(BranchesApp app)
     {
         var business = await app.NewTenantAsync();
 
-        var (exit, lines) = await RunAsync(business, command, option, value);
+        var (exit, lines) = await app.RunOperatorAsync(business, command, option, value);
 
         await Assert.That((exit, lines.Count)).IsEqualTo((1, 0));
     }
@@ -142,7 +187,12 @@ public sealed class SupportTests(BranchesApp app)
         using var stranger = app.Owner(await app.NewTenantAsync());
         var foreign = await stranger.NewAsync();
 
-        var (exit, lines) = await RunAsync(await app.NewTenantAsync(), "show-branch", "--branch", $"{foreign.Id()}");
+        var (exit, lines) = await app.RunOperatorAsync(
+            await app.NewTenantAsync(),
+            "show-branch",
+            "--branch",
+            $"{foreign.Id()}"
+        );
 
         await Assert.That((exit, lines.Count)).IsEqualTo((1, 0));
     }
@@ -165,13 +215,13 @@ public sealed class SupportTests(BranchesApp app)
         );
 
         using var refused = await client.CreateAsync("Una más");
-        var raised = await RunAsync(business, "raise-branch-limit", "--limit", "51");
+        var raised = await app.RunOperatorAsync(business, "raise-branch-limit", "--limit", "51");
         using var admitted = await client.CreateAsync("Una más");
         using var full = await client.CreateAsync("Otra más");
         var one = (await admitted.JsonAsync()).GetProperty("id").GetGuid();
-        var (_, lines) = await RunAsync(business, "show-branch", "--branch", $"{one}");
+        var (_, lines) = await app.RunOperatorAsync(business, "show-branch", "--branch", $"{one}");
         var shown = JsonSerializer.Deserialize<JsonElement>(lines.Single());
-        var back = await RunAsync(business, "raise-branch-limit", "--limit", "50");
+        var back = await app.RunOperatorAsync(business, "raise-branch-limit", "--limit", "50");
         using var after = await client.CreateAsync("Otra más");
 
         await Assert.That((raised.Exit, back.Exit)).IsEqualTo((0, 0));
@@ -182,31 +232,5 @@ public sealed class SupportTests(BranchesApp app)
         await Assert.That(admitted.StatusCode).IsEqualTo(HttpStatusCode.Created);
         await Assert.That(await full.ProblemAsync()).Contains("branches.branch.limit_reached").And.Contains("51");
         await Assert.That(await after.ProblemAsync()).Contains("branches.branch.limit_reached").And.Contains("50");
-    }
-
-    /// <summary>Runs one as Eva. Gives how the process ended and each line it showed.</summary>
-    private async Task<(int Exit, IReadOnlyList<string> Lines)> RunAsync(
-        TenantId business,
-        string command,
-        params string[] options
-    )
-    {
-        var builder = Host.CreateApplicationBuilder();
-        builder.Configuration.AddInMemoryCollection(app.Settings);
-        builder.AddFrappeDefaults(HostRole.Jobs);
-        builder.AddModules([new BranchesModule(), new GeoModule(), new TranslationsModule()]);
-        builder.Services.AddSingleton(app.Businesses);
-        builder.Services.AddScoped<IBusinessesFacade, KnownBusinesses.Facade>();
-        builder.Services.AddSingleton<IIdentityFacade>(app.People);
-        builder.Services.AddSingleton(app.Services.GetRequiredService<ITenantDirectory>());
-        using var host = builder.Build();
-        await using var output = new StringWriter(CultureInfo.InvariantCulture);
-        var exit = await OperatorCommands.RunAsync(
-            host,
-            [command, .. options, "--tenant", $"{business}", "--by", "Eva", "--reason", "Ana called on Monday"],
-            CancellationToken.None,
-            output
-        );
-        return (exit, output.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries));
     }
 }

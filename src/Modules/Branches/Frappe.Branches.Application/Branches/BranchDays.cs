@@ -5,8 +5,11 @@ using Frappe.Branches.Domain.Timetables;
 namespace Frappe.Branches.Application.Branches;
 
 /// <summary>Which day of work it is in a branch, which its schedule says.</summary>
-internal sealed class BranchDays(IBranchReader branches)
+internal sealed class BranchDays(IBranchReader branches, IBranchRepository repository)
 {
+    // One transaction, so a bounded batch: what is left waits for the next time.
+    private const int BatchSize = 50;
+
     /// <summary>The days of work of one that is there: whoever asks holds its row, or has just read it.</summary>
     public async ValueTask<Timetable> OfAsync(BranchId id, CancellationToken cancellationToken)
     {
@@ -43,16 +46,17 @@ internal sealed class BranchDays(IBranchReader branches)
         Settle(branch, last, await OfAsync(branch.Id, cancellationToken), now);
     }
 
-    /// <summary>The same of several that have a last day, asking once for all of them.</summary>
-    public async ValueTask SettleAsync(
-        IReadOnlyCollection<Branch> ending,
-        DateTimeOffset now,
-        CancellationToken cancellationToken
-    )
+    /// <summary>
+    /// The same of every one whose last day ended, but the ones that somebody holds. It says how many there were: their names and their
+    /// places are free, though nobody wrote it down until now. It is for whoever expects no version of a branch.
+    /// </summary>
+    public async ValueTask<int> SettleEndedAsync(DateTimeOffset now, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(ending);
+        // Nowhere is it a later day than one after the one of UTC, and that one has not ended there.
+        var today = DateOnly.FromDateTime(now.UtcDateTime);
+        var ending = await repository.HoldEndingAsync(today, BatchSize, cancellationToken);
         if (ending.Count == 0)
-            return;
+            return 0;
 
         var stored = (
             await branches.FindAsync([.. ending.Select(branch => branch.Id)], cancellationToken)
@@ -62,6 +66,8 @@ internal sealed class BranchDays(IBranchReader branches)
             var (_, schedule, hasStops) = stored[branch.Id];
             Settle(branch, branch.LastDay!.Value, schedule.AsTimetable(hasStops), now);
         }
+
+        return ending.Count(branch => branch.ClosedForGoodAt is not null);
     }
 
     private static void Settle(Branch branch, DateOnly last, Timetable timetable, DateTimeOffset now) =>

@@ -54,6 +54,12 @@ internal sealed record Stop
     [Auditable]
     public IReadOnlyList<DateOnly> Cancelled { get; private init; } = [];
 
+    /// <summary>The stop it was written apart from, when it is what is left of one that changed. None for the rest.</summary>
+    public StopId? PartOf { get; private init; }
+
+    /// <summary>The same for a stop and for all that was written apart from it, wherever each is.</summary>
+    public StopId Root => PartOf ?? Id;
+
     public Shift Shift => Shift.Create(From, To).Value;
 
     public static Stop Once(StopId id, DateOnly day, Shift shift, StopSpot spot) =>
@@ -121,11 +127,57 @@ internal sealed record Stop
             Cancelled = [.. Cancelled.Where(one => one != day).Concat(isCancelled ? [day] : []).Order()],
         };
 
-    /// <summary>The same one with the days that were cancelled before and it still goes.</summary>
+    /// <summary>The same one with the days that were cancelled before and it still goes, and of the same stop.</summary>
     public Stop Keeping(Stop before)
     {
         ArgumentNullException.ThrowIfNull(before);
-        return Weekday is null ? this : this with { Cancelled = [.. before.Cancelled.Where(WouldGoOn)] };
+        return this with
+        {
+            PartOf = before.PartOf,
+            Cancelled = Weekday is null ? [] : [.. before.Cancelled.Where(WouldGoOn)],
+        };
+    }
+
+    /// <summary>
+    /// This one, said in another way after it was somewhere: where it was, with an id of its own, and the new one from the next day on.
+    /// Nothing goes on when the new one had no day left.
+    /// </summary>
+    /// <param name="said">What it is now.</param>
+    /// <param name="passed">What is left of this one.</param>
+    /// <param name="from">The first day it may go, after the last one of that.</param>
+    public (Stop Passed, Stop? Going) Becoming(Stop said, Stop passed, DateOnly from)
+    {
+        ArgumentNullException.ThrowIfNull(said);
+        ArgumentNullException.ThrowIfNull(passed);
+        var after = passed.LastDay!.Value.AddDays(1);
+        return (
+            passed with
+            {
+                Id = StopId.New(),
+                PartOf = Root,
+            },
+            said.StartingOn(from > after ? from : after)?.Keeping(this)
+        );
+    }
+
+    /// <summary>The same one from a day on, when it was to start before. None when it would go on no day.</summary>
+    public Stop? StartingOn(DateOnly day)
+    {
+        var later = FirstDay >= day ? this : this with { FirstDay = day };
+        return later.NextOn(later.FirstDay) is null ? null : later;
+    }
+
+    /// <summary>The same one, whose place nobody else sees.</summary>
+    public Stop Hidden() => this with { IsPublic = false };
+
+    /// <summary>The same one, whose place others see.</summary>
+    public Stop Shown() => this with { IsPublic = true };
+
+    /// <summary>Whether it is the same one, but for the day that it ends.</summary>
+    public bool OnlyEndsAnotherDayThan(Stop other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        return this with { LastDay = other.LastDay, Cancelled = other.Cancelled } == other;
     }
 
     /// <summary>A weekly one that goes no more from a day on.</summary>

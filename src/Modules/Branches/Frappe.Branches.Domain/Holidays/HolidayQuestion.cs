@@ -110,6 +110,27 @@ internal sealed class HolidayQuestion : AggregateRoot<HolidayQuestionId>
             Raise(new HolidayAnswered(Holiday, branch, answer, now));
     }
 
+    /// <summary>A branch is put in service: others hear what it said while they did not hear of it.</summary>
+    public void TellAnswerOf(BranchId branch, DateTimeOffset now)
+    {
+        if (AnswerOf(branch) is { } said)
+            Raise(new HolidayAnswerTold(Holiday, branch, said, now));
+    }
+
+    /// <summary>What a branch said is not so any more, and others hear it. It is as if it had not answered, nor been asked.</summary>
+    /// <param name="branch">The branch.</param>
+    /// <param name="isInService">Whether it works, so others heard what it said.</param>
+    /// <param name="now">The instant.</param>
+    public void CountsNoMore(BranchId branch, bool isInService, DateTimeOffset now)
+    {
+        if (AnswerOf(branch) is null)
+            return;
+
+        _replies.RemoveAll(reply => reply.BranchId == branch);
+        if (isInService)
+            Raise(new HolidayUnanswered(Holiday, branch, now));
+    }
+
     /// <summary>The place keeps it that day after all. It says whether that is news.</summary>
     public bool IsBack()
     {

@@ -25,6 +25,7 @@ internal sealed class CreateBranchHandler(
     BranchPlaces places,
     BranchPresenter presenter,
     ICurrentPrincipal caller,
+    BranchDays days,
     TimeProvider time
 ) : ICommandHandler<CreateBranch, Result<BranchResponse>>
 {
@@ -47,7 +48,9 @@ internal sealed class CreateBranchHandler(
             return wrong;
 
         var limit = await rosters.HoldAsync(new RosterId(caller.TenantId!.Value.Value), cancellationToken);
-        if (await rosters.CountAsync(cancellationToken) >= limit)
+        var now = time.GetUtcNow();
+        var ended = await days.SettleEndedAsync(now, cancellationToken);
+        if (await rosters.CountAsync(cancellationToken) - ended >= limit)
             return BranchErrors.LimitReached(limit);
 
         var copied = await HoldCopiedAsync(command.CopyFrom, cancellationToken);
@@ -56,7 +59,6 @@ internal sealed class CreateBranchHandler(
 
         var (other, itsSchedule) = copied.Value;
         type ??= await FindTypeAsync(other!.Type, cancellationToken);
-        var now = time.GetUtcNow();
         var branch = Branch.Create(
             BranchId.New(),
             new(

@@ -30,6 +30,7 @@ branches.get_description: only when it is refused
 branches.get_opening: only when it is refused
 branches.get_opening_facts: only when it is refused
 branches.hide_address: change
+branches.hide_stop: change
 branches.keep_translations: change
 branches.launch_branch: change
 branches.list_branch_holidays: only when it is refused
@@ -42,6 +43,7 @@ branches.look_at_branches: change
 branches.open_branch_now: change
 branches.pause_branch: change
 branches.publish_address: change
+branches.publish_stop: change
 branches.raise_branch_limit: change
 branches.relocate_branch: change
 branches.reopen_branch: change

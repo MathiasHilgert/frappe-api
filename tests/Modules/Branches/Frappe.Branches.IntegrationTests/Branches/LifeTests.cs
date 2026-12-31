@@ -138,7 +138,7 @@ public sealed class LifeTests(BranchesApp app)
         );
 
         var read = await ReadAsync(client, branch);
-        var listed = (await client.JsonAsync("branches")).GetProperty("items")[0];
+        var listed = (await client.JsonAsync("branches?closed=true")).GetProperty("items")[0];
         using var back = await proven.ActAsync(HttpMethod.Delete, read, "last-day");
         using var edited = await proven.EditAsync(read, new { name = "Otra" });
         using var hours = await proven.PutAsync(read, "hours", BranchSteps.Palermo());

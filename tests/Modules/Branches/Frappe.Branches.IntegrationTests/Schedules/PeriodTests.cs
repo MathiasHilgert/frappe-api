@@ -181,6 +181,63 @@ public sealed class PeriodTests(BranchesApp app)
             .IsEqualTo(0);
     }
 
+    /// <summary>Each branch keeps its own, and what others hear of each is what it has.</summary>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task WhatIsLoadedForSeveral_IsKeptByEachOne(bool replaces)
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        List<JsonElement> branches = [];
+        foreach (var name in new[] { "Uno", "Dos", "Tres" })
+            branches.Add(await client.WorkingAsync(name));
+
+        var (day, first, last) = (
+            branches[0].Today().AddDays(4),
+            branches[0].Today().AddDays(10),
+            branches[0].Today().AddDays(12)
+        );
+        Guid[] branchIds = [.. branches.Select(branch => branch.Id())];
+        if (replaces)
+            await FillAsync(client, branchIds, day);
+
+        using var date = await client.LoadAsync(
+            "branch-special-dates",
+            new
+            {
+                branchIds,
+                date = Text(day),
+                hours = new { kind = "closed" },
+                replaces,
+            }
+        );
+        using var period = await client.LoadAsync(
+            "branch-periods",
+            new
+            {
+                branchIds,
+                firstDay = Text(first),
+                lastDay = Text(last),
+                replaces,
+            }
+        );
+
+        await Assert.That(Outcomes(await date.JsonAsync())).IsEqualTo("loaded loaded loaded");
+        await Assert.That(Outcomes(await period.JsonAsync())).IsEqualTo("loaded loaded loaded");
+        foreach (var branch in branches)
+        {
+            var schedule = (await ReadAsync(client, branch)).GetProperty("schedule");
+            var dates = schedule.GetProperty("specialDates").EnumerateArray().ToList();
+            await Assert.That(dates.Single().GetProperty("hours").Text("kind")).IsEqualTo("closed");
+            await Assert.That(schedule.GetProperty("periods").GetArrayLength()).IsEqualTo(1);
+            var told = await app.ScalarAsOwnerAsync<long>(
+                $"SELECT max(aggregate_version) FROM branches.outbox_messages WHERE tenant_id = '{business}' AND subject = 'frappe.branches.schedule.changed.v1' AND aggregate_id = '{branch.Id()}'"
+            );
+            await Assert.That(told).IsEqualTo(schedule.GetProperty("version").GetInt64());
+        }
+    }
+
     [Test]
     public async Task DateOfAGroup_TakesThePlaceOfWhatThereWas_WhenItReplaces()
     {
@@ -356,4 +413,20 @@ public sealed class PeriodTests(BranchesApp app)
                 .EnumerateArray()
                 .Select(one => one.Text("outcome") is "refused" ? $"refused:{one.Text("code")}" : one.Text("outcome"))
         );
+
+    /// <summary>All of them have something loaded that day.</summary>
+    private static async Task FillAsync(HttpClient client, Guid[] branchIds, DateOnly day)
+    {
+        using var loaded = await client.LoadAsync(
+            "branch-special-dates",
+            new
+            {
+                branchIds,
+                date = Text(day),
+                hours = BranchSteps.Day("10:00-11:00"),
+                services = new { delivery = new { kind = "closed" } },
+            }
+        );
+        loaded.EnsureSuccessStatusCode();
+    }
 }

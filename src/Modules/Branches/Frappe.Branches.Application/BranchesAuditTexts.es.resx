@@ -273,6 +273,12 @@
   <data name="action.set_stop" xml:space="preserve">
     <value>Cambiar una parada de un food truck</value>
   </data>
+  <data name="action.hide_stop" xml:space="preserve">
+    <value>Ocultar el lugar de una parada</value>
+  </data>
+  <data name="action.publish_stop" xml:space="preserve">
+    <value>Publicar el lugar de una parada</value>
+  </data>
   <data name="action.clear_stop" xml:space="preserve">
     <value>Quitar una parada de un food truck</value>
   </data>
@@ -305,6 +311,9 @@
   </data>
   <data name="field.schedule.stops.place" xml:space="preserve">
     <value>Lugar de la parada</value>
+  </data>
+  <data name="field.schedule.stops.part_of" xml:space="preserve">
+    <value>Parada de la que era parte</value>
   </data>
   <data name="field.schedule.stops.is_public" xml:space="preserve">
     <value>El lugar de la parada es público</value>

@@ -1,22 +1,26 @@
 using Frappe.Branches.Application.Attention;
 using Frappe.Branches.Application.Ports;
+using Frappe.Branches.Domain.Rosters;
 using Frappe.Platform.Application.Abstractions;
+using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Primitives;
 
 namespace Frappe.Branches.Application.Branches.SettleBranches;
 
-internal sealed class SettleBranchesHandler(IBranchRepository branches, BranchDays days, BranchWatch watch)
-    : ICommandHandler<SettleBranches, Result>
+internal sealed class SettleBranchesHandler(
+    IRosterRepository rosters,
+    BranchDays days,
+    BranchWatch watch,
+    ICurrentPrincipal caller
+) : ICommandHandler<SettleBranches, Result>
 {
-    // One transaction, so a bounded batch: what is left waits for the next tick.
-    private const int BatchSize = 50;
-
     public async ValueTask<Result> Handle(SettleBranches command, CancellationToken cancellationToken)
     {
-        // Nowhere is it a later day than one after the one of UTC, and that one has not ended there.
-        var today = DateOnly.FromDateTime(command.AsOf.UtcDateTime);
-        var ending = await branches.HoldEndingAsync(today, BatchSize, cancellationToken);
-        await days.SettleAsync(ending, command.AsOf, cancellationToken);
+        // It holds branches and then what they need, and whoever looks at a business that changed does so the other way round.
+        if (!await rosters.HoldIfThereAsync(new RosterId(caller.TenantId!.Value.Value), cancellationToken))
+            return Result.Success;
+
+        await days.SettleEndedAsync(command.AsOf, cancellationToken);
         return await watch.LookAsync(command.AsOf, cancellationToken);
     }
 }

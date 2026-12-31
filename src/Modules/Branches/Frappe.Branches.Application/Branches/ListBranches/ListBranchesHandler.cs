@@ -24,8 +24,10 @@ internal sealed class ListBranchesHandler(
         CancellationToken cancellationToken
     )
     {
+        var now = time.GetUtcNow();
         var fetched = await branches.ListAsync(
             query.AreClosedForGood,
+            now,
             query.Page.After is { } after ? new(after) : null,
             query.Page.Fetch,
             cancellationToken
@@ -46,7 +48,6 @@ internal sealed class ListBranchesHandler(
         if (names.IsFailure)
             return names.Error;
 
-        var now = time.GetUtcNow();
         return CursorPage.From([.. fetched.Select(Summary)], query.Page, one => one.Id);
 
         BranchSummary Summary(StoredBranch stored)

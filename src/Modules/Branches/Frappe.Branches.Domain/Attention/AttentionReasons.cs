@@ -43,9 +43,30 @@ internal static class AttentionReasons
         if (timetable.OpensOnlyAtStops && !hasStopsAhead)
             needs.Add(AttentionReason.NoStopsAhead);
 
-        if (timetable.Periods.Any(period => period.LastDay is null && period.FirstDay <= today.AddDays(-LongWhile)))
+        if (ClosedWithoutEndSince(timetable, today) <= today.AddDays(-LongWhile))
             needs.Add(AttentionReason.ClosedWithoutEnd);
 
         return needs;
+    }
+
+    /// <summary>
+    /// The first day of a closure with no end that began. One that was said again, with another reason, is of the day that it began: the closed days
+    /// right before it are of the same closure.
+    /// </summary>
+    private static DateOnly? ClosedWithoutEndSince(Timetable timetable, DateOnly today)
+    {
+        if (
+            timetable.Periods.FirstOrDefault(period => period.LastDay is null && period.FirstDay <= today)
+            is not { } endless
+        )
+            return null;
+
+        var since = endless.FirstDay;
+        while (
+            timetable.Periods.FirstOrDefault(one => one.Hours is null && one.LastDay == since.AddDays(-1)) is { } before
+        )
+            since = before.FirstDay;
+
+        return since;
     }
 }

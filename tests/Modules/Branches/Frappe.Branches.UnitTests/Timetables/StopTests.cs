@@ -114,25 +114,70 @@ public sealed class StopTests
             truck.Cancel(id, Date(which), isCancelled: true, isInService: true, Noon);
     }
 
-    /// <summary>What passed stays as it was, and so do the days that somebody cancelled.</summary>
+    /// <summary>It is said with the day it began. What passed stays as it was, and so do the days that somebody cancelled.</summary>
     [Test]
-    public async Task StopThatBegan_KeepsItsFirstDay_AndItsCancelledDays()
+    public async Task StopThatBegan_ChangesFromNowOn_AndKeepsItsCancelledDays()
     {
         var truck = Truck();
         var tuesdays = WeeklyFrom(DayOfWeek.Tuesday, "2027-02-10", last: null, "12:00-15:00");
         Must(Put(truck, tuesdays));
+        Must(truck.Cancel(tuesdays.Id, Date("2027-02-16"), isCancelled: true, isInService: true, Noon));
         Must(truck.Cancel(tuesdays.Id, Date("2027-03-02"), isCancelled: true, isInService: true, Noon));
-        var later = At("2027-02-20 12:00");
+        var later = At("2027-02-27 12:00");
 
-        var moved = Put(truck, Same("2027-02-24", "19:00-23:00"), later);
+        var moved = Put(truck, Same("2027-03-03", "19:00-23:00"), later);
         Must(Put(truck, Same("2027-02-10", "19:00-23:00"), later));
 
         await Assert.That(moved.Error).IsEqualTo(StopErrors.Passed);
-        await Assert.That(truck.Stops.Single().Shift).IsEqualTo(Shift("19:00-23:00"));
-        await Assert.That(truck.Stops.Single().Cancelled.Single()).IsEqualTo(Date("2027-03-02"));
+        var going = truck.Stops.Single(stop => stop.Id == tuesdays.Id);
+        var past = truck.Stops.Single(stop => stop.Id != tuesdays.Id);
+        await Assert.That((going.Shift, going.FirstDay)).IsEqualTo((Shift("19:00-23:00"), Date("2027-02-27")));
+        await Assert.That(going.Cancelled.Single()).IsEqualTo(Date("2027-03-02"));
+        await Assert.That((past.Shift, past.LastDay)).IsEqualTo((Shift("12:00-15:00"), Date("2027-02-26")));
+        await Assert.That(past.Cancelled.Single()).IsEqualTo(Date("2027-02-16"));
 
         Stop Same(string first, string shift) =>
             Stop.Weekly(tuesdays.Id, DayOfWeek.Tuesday, Date(first), lastDay: null, Shift(shift), Square).Value;
+    }
+
+    /// <summary>
+    /// It is there until the night, and from now on it goes at an hour that passed: today stays as it was, and is never left with none.
+    /// </summary>
+    [Test]
+    [Arguments("2027-02-09")]
+    [Arguments("2027-02-16")]
+    public async Task StopThatIsToday_AndGoesAtAnHourThatPassed_ChangesFromTomorrow(string first)
+    {
+        var truck = Truck();
+        var tuesdays = WeeklyFrom(DayOfWeek.Tuesday, first, last: null, "17:00-23:30");
+        Must(Put(truck, tuesdays, At($"{first} 12:00")));
+        var evening = At("2027-02-16 20:52");
+        var morning = Shift("10:00-12:00");
+
+        Must(
+            Put(truck, Stop.Weekly(tuesdays.Id, DayOfWeek.Tuesday, Date(first), null, morning, Square).Value, evening)
+        );
+
+        var going = truck.Stops.Single(stop => stop.Id == tuesdays.Id);
+        var today = truck.Stops.Single(stop => stop.IsOn(Date("2027-02-16")));
+        await Assert.That((today.Shift, today.LastDay)).IsEqualTo((Shift("17:00-23:30"), Date("2027-02-16")));
+        await Assert.That((going.Shift, going.NextOn(going.FirstDay))).IsEqualTo((morning, Date("2027-02-23")));
+        await Assert.That(truck.AsTimetable(hasStops: true).StopAt(evening)).IsEqualTo(today);
+    }
+
+    /// <summary>It could never be taken away: one that passed is not touched. A weekly one goes the next week.</summary>
+    [Test]
+    public async Task StopOfToday_AtAnHourThatPassed_IsNotLoaded()
+    {
+        var truck = Truck();
+        var evening = At("2027-02-16 20:52");
+
+        var single = Put(truck, Once("2027-02-16", "10:00-12:00"), evening);
+        Must(Put(truck, Once("2027-02-16", "19:00-23:00"), evening));
+        Must(Put(truck, WeeklyFrom(DayOfWeek.Tuesday, "2027-02-16", last: null, "10:00-12:00"), evening));
+
+        await Assert.That(single.Error).IsEqualTo(StopErrors.Passed);
+        await Assert.That(truck.Stops.Count).IsEqualTo(2);
     }
 
     [Test]

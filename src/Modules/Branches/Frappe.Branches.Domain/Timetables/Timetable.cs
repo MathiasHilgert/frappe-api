@@ -108,15 +108,18 @@ internal sealed record Timetable(
             return [];
 
         var zone = ZoneOf(day);
-        var open = HoursOf(day, service: null).Hours.OpenIn(LimitsOf(day)).ToList();
+        var limits = LimitsOf(day);
+        var open = HoursOf(day, service: null).Hours.OpenIn(limits).ToList();
         return
         [
             .. from moment in moments
             where moment.Days.Contains(day.DayOfWeek)
+            let said = moment.MinutesIn(limits)
             from opening in open
-            let start = Math.Max(opening.Start, moment.Shift.StartMinute)
-            let end = Math.Min(opening.End, moment.Shift.EndMinute)
+            let start = Math.Max(opening.Start, said.Start)
+            let end = Math.Min(opening.End, said.End)
             where start < end
+            orderby start
             select new MomentOfADay(moment.Code, zone.InstantOf(day, start), zone.InstantOf(day, end)),
         ];
     }
@@ -205,6 +208,58 @@ internal sealed record Timetable(
         return stop.FirstDay < next ? stop.EndingBefore(next) : null;
     }
 
+    /// <summary>Whether a stop has no day left. One whose days are cancelled has: they may come back.</summary>
+    public bool IsDone(Stop stop, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(stop);
+        return PassedOf(stop, now) is { } passed && passed.LastDay == stop.LastDay;
+    }
+
+    /// <summary>What is left of a stop when it was somewhere: until the last day that it went, today too once it left. None when it never went.</summary>
+    public Stop? VisitsOf(Stop stop, DateTimeOffset now) =>
+        PassedOf(stop, now) is { } passed && passed.NextOn(passed.FirstDay) is not null ? passed : null;
+
+    /// <summary>
+    /// A stop, said in another way: where it was stays written, and the new one goes from today on, or from tomorrow when it says an hour of
+    /// today that passed: if it was there already, it stays for today. One that began and never went is not said to have gone either.
+    /// </summary>
+    /// <param name="before">What it was; none for a new one.</param>
+    /// <param name="said">What it is now.</param>
+    /// <param name="now">The instant.</param>
+    public Result<(Stop? Passed, Stop Going)> Change(Stop? before, Stop said, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(said);
+
+        // It never went and never goes, and nobody could change it nor take it away after.
+        var today = DayOf(now);
+        var isNew = said.Weekday is null || before is null || before.FirstDay > today;
+        if (isNew && IsOver(said, now) && said.NextOn(today.AddDays(1)) is null)
+            return StopErrors.Passed;
+
+        if (before is null || before.FirstDay > today || said.OnlyEndsAnotherDayThan(before))
+            return (null, said);
+
+        // It is not said to be today at an hour that passed: it was not there. Where it is already, it stays for today.
+        var next = HasLeft(said, now) ? today.AddDays(1) : today;
+        var staysToday = next > today && said.Weekday is not null && said.IsOn(today) && IsThere(before, now);
+        if ((staysToday ? before.EndingBefore(next) : VisitsOf(before, now)) is { } visits)
+        {
+            var (passed, going) = before.Becoming(said, visits, next);
+            if (going is null || (!staysToday && visits.LastDay == before.LastDay))
+                return StopErrors.Passed;
+
+            return (passed, going);
+        }
+
+        if (said.Weekday is null)
+            return (null, said);
+
+        if (said.StartingOn(next) is not { } later)
+            return StopErrors.Never;
+
+        return (null, later.Keeping(before));
+    }
+
     /// <summary>
     /// The stop a food truck is at, at an instant that it is open: the one of that hour, or the one that somebody made longer. None
     /// when it is at none.
@@ -283,7 +338,7 @@ internal sealed record Timetable(
         IEnumerable<LoadedShift> CutOf(Hours hours, DaySpan days, string? where) =>
             [
                 .. hours.CutBy(limits, days, where),
-                .. Outside(hours, limits)
+                .. Outside(hours, limits, before: DayLimits.Of(LastRule))
                     .Where(one => days.Has(one.Day))
                     .Select(one => new LoadedShift(
                         one.Moment.Shift,
@@ -319,22 +374,39 @@ internal sealed record Timetable(
 
     private static Result Holds(Hours hours, DayLimits limits)
     {
-        foreach (var (moment, day) in Outside(hours, limits))
-            return TimetableErrors.MomentOutside(moment, day);
+        foreach (var (moment, day) in Outside(hours, limits, before: limits))
+            return TimetableErrors.MomentOutside(moment, day, limits);
 
         return Result.Success;
     }
 
-    /// <summary>The moments that are not inside the hours of a day of theirs.</summary>
-    private static IEnumerable<(Moment Moment, DayOfWeek Day)> Outside(Hours hours, DayLimits limits) =>
+    /// <summary>
+    /// The moments that are not inside the hours of a day of theirs, or that would go from the morning to the night, or back, with the day of
+    /// work: nobody said that breakfast is at night.
+    /// </summary>
+    private static IEnumerable<(Moment Moment, DayOfWeek Day)> Outside(
+        Hours hours,
+        DayLimits limits,
+        DayLimits before
+    ) =>
         from moment in hours.Moments
+        let said = moment.MinutesIn(limits)
         from day in moment.Days
         where
-            !hours
-                .Week[day]
-                .OpenIn(limits)
-                .Any(open => open.Start <= moment.Shift.StartMinute && moment.Shift.EndMinute <= open.End)
+            moment.IsAfterMidnight(limits) != moment.IsAfterMidnight(before)
+            || !hours.Week[day].OpenIn(limits).Any(open => open.Start <= said.Start && said.End <= open.End)
         select (moment, day);
+
+    /// <summary>Whether a food truck is at a stop at an instant: in its hours, or before them when somebody opened early.</summary>
+    private bool IsThere(Stop stop, DateTimeOffset now)
+    {
+        var today = DayOf(now);
+        if (!stop.IsOn(today) || HasLeft(stop, now))
+            return false;
+
+        var isOpenedEarly = Live.Any(change => change.IsOpen && change.IsInForceAt(now)) && StopAt(now) == stop;
+        return isOpenedEarly || ZoneOf(today).InstantOf(today, stop.Shift.StartMinute) <= now;
+    }
 
     private DayLimits LimitsOf(DateOnly day) => new(RuleOf(day.AddDays(-1)).EndsAt, RuleOf(day).EndsAt);
 

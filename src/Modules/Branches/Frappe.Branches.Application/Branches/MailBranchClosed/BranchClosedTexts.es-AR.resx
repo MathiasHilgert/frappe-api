@@ -24,4 +24,10 @@
   <data name="FooterOfTheirs" xml:space="preserve">
     <value>Podés reabrirla cuando quieras.</value>
   </data>
+  <data name="FooterOfLastDay" xml:space="preserve">
+    <value>¿No sabías nada? Hablalo con {0}: ese día se puede cambiar o sacar hasta que termine.</value>
+  </data>
+  <data name="FooterOfLastDayOfTheirs" xml:space="preserve">
+    <value>Podés cambiar ese día, o sacarlo, hasta que termine.</value>
+  </data>
 </root>

@@ -38,6 +38,7 @@ internal interface IBranchReader
     /// </summary>
     Task<IReadOnlyList<StoredBranch>> ListAsync(
         bool areClosedForGood,
+        DateTimeOffset now,
         BranchId? after,
         int take,
         CancellationToken cancellationToken

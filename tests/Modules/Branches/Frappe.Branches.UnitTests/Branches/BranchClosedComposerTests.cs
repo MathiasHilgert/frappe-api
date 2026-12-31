@@ -1,5 +1,6 @@
 using Frappe.Branches.Application.Branches;
 using Frappe.Branches.Application.Branches.MailBranchClosed;
+using Frappe.Branches.Application.Branches.MailLastDayTakenBack;
 using Frappe.Branches.Application.Ports;
 using Frappe.Branches.Domain.Branches;
 using Frappe.Branches.Domain.Schedules;
@@ -27,7 +28,7 @@ public sealed class BranchClosedComposerTests
     {
         Must(_branch.SetLastDay(January, new("sold"), Today, Now));
 
-        await Assert.That((await ComposeAsync(January))!.Subject).IsEqualTo("Palermo cierra el 18 de enero");
+        await Assert.That((await ComposeAsync(January))!.Subject).IsEqualTo("Palermo cierra el 18 de enero de 2027");
     }
 
     [Test]
@@ -50,7 +51,7 @@ public sealed class BranchClosedComposerTests
         Must(_branch.SetLastDay(January, new("sold"), Today, Now));
         _branch.Settle(January.AddDays(1), Now.AddDays(15));
 
-        await Assert.That((await ComposeAsync(January))!.Subject).IsEqualTo("Palermo cierra el 18 de enero");
+        await Assert.That((await ComposeAsync(January))!.Subject).IsEqualTo("Palermo cierra el 18 de enero de 2027");
     }
 
     [Test]
@@ -60,6 +61,33 @@ public sealed class BranchClosedComposerTests
 
         await Assert.That((await ComposeAsync(lastDay: null, Now))!.Subject).IsEqualTo("Palermo se cerró para siempre");
         await Assert.That(await ComposeAsync(lastDay: null, Now.AddHours(-1))).IsNull();
+    }
+
+    /// <summary>It goes on, unless somebody chose another last day or closed it by the time it leaves.</summary>
+    [Test]
+    public async Task LastDayTakenBack_IsTold_WhileTheBranchGoesOn()
+    {
+        await Assert
+            .That((await ComposeTakenBackAsync())!.Subject)
+            .IsEqualTo("Palermo ya no cierra el 18 de enero de 2027");
+
+        Must(_branch.SetLastDay(February, new("sold"), Today, Now));
+        await Assert.That(await ComposeTakenBackAsync()).IsNull();
+
+        Must(_branch.Close(new("sold"), Today, Now));
+        await Assert.That(await ComposeTakenBackAsync()).IsNull();
+    }
+
+    private async Task<Notification?> ComposeTakenBackAsync()
+    {
+        World world = new(_branch);
+        LastDayTakenBackComposer composer = new(new(world, world, world, world, null!), world, world);
+        return Must(
+            await composer.ComposeAsync(
+                new(_branch.Id.Value, Guid.CreateVersion7(), Guid.CreateVersion7(), January),
+                CancellationToken.None
+            )
+        );
     }
 
     private async Task<Notification?> ComposeAsync(DateOnly? lastDay, DateTimeOffset? closedAt = null)
@@ -152,6 +180,7 @@ public sealed class BranchClosedComposerTests
 
         public Task<IReadOnlyList<StoredBranch>> ListAsync(
             bool areClosedForGood,
+            DateTimeOffset now,
             BranchId? after,
             int take,
             CancellationToken cancellationToken

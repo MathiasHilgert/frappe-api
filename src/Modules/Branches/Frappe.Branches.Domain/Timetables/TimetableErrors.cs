@@ -233,11 +233,17 @@ internal static class TimetableErrors
             $"These have hours of their own, so they have to be said for these days too: {string.Join(", ", services)}."
         );
 
-    public static Error MomentOutside(Moment moment, DayOfWeek day) =>
-        Error.Validation(
+    /// <summary>In the small hours it says of which night they are, which is what was mistaken most of the time.</summary>
+    public static Error MomentOutside(Moment moment, DayOfWeek day, DayLimits limits)
+    {
+        var night = moment.IsAfterMidnight(limits)
+            ? $" What starts before {Text(limits.EndsAt)} is of the night of the day before: say that day."
+            : string.Empty;
+        return Error.Validation(
             MomentOutsideCode,
-            $"A moment is inside the hours of the branch, and {moment.Code.Value} {moment.Shift} is not on {day}."
+            $"A moment is inside the hours of the branch, and {moment.Code.Value} {moment.Shift} is not on {day}.{night}"
         );
+    }
 
     /// <summary>A night that starts at eight, for whoever has a day of work that such a night fits in.</summary>
     private static string Example(Shift shift, DayLimits limits)

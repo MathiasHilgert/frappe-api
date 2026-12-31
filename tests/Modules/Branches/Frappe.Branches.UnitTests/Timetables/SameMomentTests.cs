@@ -17,6 +17,7 @@ using Frappe.Branches.Domain.Places;
 using Frappe.Branches.Domain.Schedules;
 using Frappe.Branches.Domain.Schedules.Events;
 using Frappe.Branches.Domain.Timetables;
+using Frappe.Branches.UnitTests.Holidays;
 using Frappe.Businesses.Contracts;
 using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Application.Abstractions.Tenancy;
@@ -256,14 +257,14 @@ public sealed class SameMomentTests
         {
             case "date of one":
                 Must(
-                    await new SetSpecialDateHandler(held, reasons, clock).Handle(
+                    await new SetSpecialDateHandler(held, reasons, NoQuestions.Answers(), clock).Handle(
                         new(id, ClosedOn("2027-02-20")),
                         CancellationToken.None
                     )
                 );
                 break;
             case "date of a group":
-                var date = await new LoadDateHandler(new(held, clock), reasons).Handle(
+                var date = await new LoadDateHandler(new(held, clock), reasons, NoQuestions.Answers()).Handle(
                     new([id], ClosedOn("2027-02-20"), Loading.LeavesWhatThereIs),
                     CancellationToken.None
                 );
@@ -284,7 +285,7 @@ public sealed class SameMomentTests
                         _world,
                         new(new CityOf("America/Argentina/Cordoba")),
                         Mails(),
-                        new(_world),
+                        new(_world, _world),
                         clock
                     ).Handle(
                         new(id, World.Somewhere, new("AR-14014010"), ConfirmsDistance: true),
@@ -437,6 +438,7 @@ public sealed class SameMomentTests
 
         public Task<IReadOnlyList<StoredBranch>> ListAsync(
             bool areClosedForGood,
+            DateTimeOffset now,
             BranchId? after,
             int take,
             CancellationToken cancellationToken

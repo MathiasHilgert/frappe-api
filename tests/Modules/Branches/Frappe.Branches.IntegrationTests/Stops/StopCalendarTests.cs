@@ -44,7 +44,7 @@ public sealed class StopCalendarTests(BranchesApp app)
         string says
     )
     {
-        using var client = app.Owner(await app.NewTenantAsync());
+        using var client = app.ProvenOwner(await app.NewTenantAsync());
         var branch = how is "convert" ? await client.NewAsync() : await client.TruckAsync();
         object stop = weekday is null
             ? new
@@ -115,7 +115,7 @@ public sealed class StopCalendarTests(BranchesApp app)
     [Test]
     public async Task FoodTruckThatStaysSomewhere_KeepsTheStopsThatPassed()
     {
-        using var client = app.Owner(await app.NewTenantAsync());
+        using var client = app.ProvenOwner(await app.NewTenantAsync());
         var truck = await client.TruckAsync();
         var today = truck.Today();
         var once = await client.StopAsync(truck, StopSteps.Once(today.AddDays(3)));

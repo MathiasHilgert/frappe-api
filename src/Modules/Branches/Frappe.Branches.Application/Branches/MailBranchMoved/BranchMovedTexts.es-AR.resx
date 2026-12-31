@@ -21,4 +21,10 @@
   <data name="Footer" xml:space="preserve">
     <value>¿No fue nadie de tu equipo? Cambiá tu contraseña y escribinos a {0}.</value>
   </data>
+  <data name="BodyOfHidden" xml:space="preserve">
+    <value>{0} la cambió el {1:M} a las {1:HH:mm}. Revisá que esté bien. Está oculta: solo la ven los dueños.</value>
+  </data>
+  <data name="BodyOfHiddenOfTheirs" xml:space="preserve">
+    <value>La cambiaste el {0:M} a las {0:HH:mm}. Revisá que esté bien. Está oculta: solo la ven los dueños.</value>
+  </data>
 </root>

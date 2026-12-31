@@ -17,6 +17,10 @@ public sealed class MomentTests
     [Arguments("09:00-13:00", true)]
     [Arguments("19:00-01:00", true)]
     [Arguments("23:00-00:30", true)]
+    [Arguments("00:15-00:45", true)]
+    [Arguments("00:00-01:00", true)]
+    [Arguments("00:30-01:30", false)]
+    [Arguments("04:59-10:00", false)]
     [Arguments("08:59-10:00", false)]
     [Arguments("12:00-13:01", false)]
     [Arguments("12:00-20:00", false)]
@@ -118,6 +122,88 @@ public sealed class MomentTests
         };
 
         await Assert.That(Say(timetable, day)).IsEqualTo(expected);
+    }
+
+    /// <summary>
+    /// What starts before the day of work does is of its night, as all that is sold then: on Tuesday, half past midnight is the one from
+    /// Tuesday to Wednesday.
+    /// </summary>
+    [Test]
+    [Arguments("2026-12-29", "happy_hour 00:30-02:00")]
+    [Arguments("2026-12-30", "")]
+    [Arguments("2027-01-05", "happy_hour 00:30-01:00")]
+    public async Task MomentAfterMidnight_IsOfTheNightOfItsDay(string day, string expected)
+    {
+        var week = HoursOf(Day("18:00-04:00")) with { Moments = [On("happy_hour", "00:30-02:00", DayOfWeek.Tuesday)] };
+        Must(TimetableBuilder.Palermo.Accepts(week));
+        var timetable = Of(week) with { Dates = Dates(TimetableBuilder.On("2027-01-05", Day("18:00-01:00"))) };
+
+        await Assert.That(Say(timetable, day)).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task MomentAfterMidnight_OfADayWithNoNight_IsToldWhichNightItIs()
+    {
+        var refused = Open.Accepts(
+            Only(DayOfWeek.Friday, "20:00-03:00") with
+            {
+                Moments = [On("happy_hour", "01:00-02:00", DayOfWeek.Saturday)],
+            }
+        );
+
+        await Assert
+            .That(refused.Error.Message)
+            .Contains("happy_hour 01:00-02:00 is not on Saturday")
+            .And.Contains("before 05:00 is of the night of the day before");
+    }
+
+    /// <summary>Another end of the day never takes a moment from the morning to the night, nor the other way round.</summary>
+    [Test]
+    [Arguments("06:00-10:00", 11)]
+    [Arguments("01:00-03:00", 0)]
+    public async Task DayEnd_NeverTakesAMomentToAnotherPartOfTheDay(string shift, int hour)
+    {
+        var timetable = Of(HoursOf(DayHours.AllDay) with { Moments = [On("breakfast", shift, DayOfWeek.Monday)] });
+
+        var refused = timetable.Accepts(new DayRule(Date("2026-12-30"), BuenosAires, new(hour, 0)));
+
+        await Assert.That(refused.Error.Code).IsEqualTo(TimetableErrors.DayEndCrossesCode);
+        await Assert.That(refused.Error.Message).Contains($"breakfast of Monday {shift}");
+    }
+
+    /// <summary>From that day on the night goes on until seven, so half past six is of the night of the day that changes.</summary>
+    [Test]
+    public async Task Moment_OnTheDayTheEndChanges_IsOfItsOwnNight()
+    {
+        var timetable = Of(
+            HoursOf(DayHours.AllDay) with
+            {
+                Moments = [On("happy_hour", "06:00-06:30", DayOfWeek.Tuesday)],
+            }
+        ) with
+        {
+            Rules = [new(Date("2026-01-01"), BuenosAires, new(5, 0)), new(Date("2026-12-29"), BuenosAires, new(7, 0))],
+        };
+
+        var told = timetable.MomentsOf(Date("2026-12-29")).Single();
+
+        await Assert.That(told.From).IsEqualTo(At("2026-12-30 06:00"));
+    }
+
+    /// <summary>As the day goes: the happy hour of one in the morning comes after the lunch.</summary>
+    [Test]
+    public async Task Moments_AreToldInTheOrderOfTheirDay()
+    {
+        var hours = HoursOf(Day("09:00-04:00")) with
+        {
+            Moments =
+            [
+                On("happy_hour", "01:00-03:00", DayOfWeek.Tuesday),
+                On("lunch", "12:00-15:00", DayOfWeek.Tuesday),
+            ],
+        };
+
+        await Assert.That(Say(Of(hours), "2026-12-29")).IsEqualTo("lunch 12:00-15:00, happy_hour 01:00-03:00");
     }
 
     [Test]

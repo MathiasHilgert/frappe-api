@@ -26,10 +26,10 @@ public sealed class BranchStatementTests(CrowdedApp app)
 
         using var created = await client.CreateAsync("Second");
 
-        // Its type, its turn, how many there are and the save. Six more are of Geo: the city, what it is in and its country.
+        // Its type, its turn, the ones whose last day ended, how many there are and the save. Six more are of Geo: the city, what it is in and its country.
         await Assert.That(created.StatusCode).IsEqualTo(HttpStatusCode.Created);
-        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(4);
-        await Assert.That(recorder.Statements).Count().IsEqualTo(10);
+        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(5);
+        await Assert.That(recorder.Statements).Count().IsEqualTo(11);
         await AssertIsIndexedAsync(
             business,
             OfBranches(recorder).Where(statement => !statement.Text.Contains("INSERT", StringComparison.Ordinal))
@@ -59,7 +59,7 @@ public sealed class BranchStatementTests(CrowdedApp app)
         );
 
         await Assert.That(copied.StatusCode).IsEqualTo(HttpStatusCode.Created);
-        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(12);
+        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(13);
         await AssertIsIndexedAsync(
             business,
             OfBranches(recorder).Where(statement => !statement.Text.Contains("INSERT", StringComparison.Ordinal))
@@ -102,7 +102,7 @@ public sealed class BranchStatementTests(CrowdedApp app)
             );
 
         await Assert.That(kept.Value!.IsSuccess).IsTrue();
-        await Assert.That(recorder.Statements[0].Text).Contains("FOR UPDATE");
+        await Assert.That(recorder.Statements[0].Text).Contains("FOR NO KEY UPDATE");
     }
 
     [Test]
@@ -128,6 +128,7 @@ public sealed class BranchStatementTests(CrowdedApp app)
         await AssertIsIndexedAsync(business, [.. one, .. many]);
     }
 
+    /// <summary>Whoever deletes holds the row of the business before.</summary>
     [Test]
     public async Task EditingAndDeleting_ReadIt_AndSaveOnce()
     {
@@ -144,7 +145,7 @@ public sealed class BranchStatementTests(CrowdedApp app)
         await Assert
             .That((edited.StatusCode, deleted.StatusCode))
             .IsEqualTo((HttpStatusCode.NoContent, HttpStatusCode.NoContent));
-        await Assert.That((editing, recorder.Statements.Count)).IsEqualTo((2, 2));
+        await Assert.That((editing, recorder.Statements.Count)).IsEqualTo((2, 3));
     }
 
     [Test]
@@ -211,16 +212,19 @@ public sealed class BranchStatementTests(CrowdedApp app)
 
         using var launched = await client.ActAsync(HttpMethod.Post, branch, "launch");
 
-        // The branch held, its schedule held and read with its five lists, its type, and the save of both.
+        // The row of the business and what it answered of the holidays ahead, the branch held, its schedule held and read with its five lists, its type, and the save of both.
         await Assert.That(launched.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
-        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(10);
+        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(12);
         await AssertIsIndexedAsync(
             business,
             OfBranches(recorder).Where(one => one.Text.StartsWith("SELECT", StringComparison.Ordinal))
         );
     }
 
-    /// <summary>Holding them, five for the schedules with their lists, one for the branches, and one save for all.</summary>
+    /// <summary>
+    /// The row of the business and what it answered of that day, holding them, five for the schedules with their lists, one for the branches,
+    /// and one save for all.
+    /// </summary>
     [Test]
     [Arguments(1)]
     [Arguments(6)]
@@ -245,10 +249,10 @@ public sealed class BranchStatementTests(CrowdedApp app)
         );
 
         await Assert.That(loaded.StatusCode).IsEqualTo(HttpStatusCode.OK);
-        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(9);
+        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(11);
     }
 
-    /// <summary>The ones that end, held; all of them with their schedules at once; the ones that may need something; and one save.</summary>
+    /// <summary>The row of the business, held; the ones that end, held; all of them with their schedules at once; the ones that may need something; and one save.</summary>
     [Test]
     [Arguments(1)]
     [Arguments(5)]
@@ -270,13 +274,13 @@ public sealed class BranchStatementTests(CrowdedApp app)
             .SendAsync<SettleBranches, Result>(new(TimeProvider.System.GetUtcNow()));
 
         await Assert.That(settled.Value!.IsSuccess).IsTrue();
-        await Assert.That(OfBranches(recorder).Count(IsRead)).IsEqualTo(8);
+        await Assert.That(OfBranches(recorder).Count(IsRead)).IsEqualTo(9);
         await AssertIsIndexedAsync(business, OfBranches(recorder).Where(IsRead));
     }
 
     /// <summary>
     /// The branches with their schedules and their five lists, what was answered, and three of Geo. The job asks the same,
-    /// besides holding the row of the business.
+    /// besides holding the row of the business, before anything: no branch is created nor deleted while it reads them.
     /// </summary>
     [Test]
     [Arguments(1)]
@@ -295,7 +299,8 @@ public sealed class BranchStatementTests(CrowdedApp app)
         var asking = recorder.Statements.Where(one => IsOf(one, "branches.") || IsOf(one, "geo.")).ToList();
 
         await Assert.That(listing).Count().IsEqualTo(10);
-        await Assert.That(asking.Count(IsRead)).IsEqualTo(10);
+        await Assert.That(asking[0].Text).Contains("branches.rosters");
+        await Assert.That(asking.Count(IsRead)).IsEqualTo(11);
         await AssertIsIndexedAsync(business, OfBranches(listing).Concat(OfBranches(asking)).Where(IsRead));
     }
 

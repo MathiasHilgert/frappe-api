@@ -12,7 +12,7 @@ internal static class BranchPermissions
     /// <summary>Creates one, deletes it before it ever worked and puts it in service.</summary>
     public const string Create = "branches.branch.create";
 
-    /// <summary>Moves one that is in service, and makes a hidden address public.</summary>
+    /// <summary>Moves one that is in service, makes a food truck of one or the other way round, and makes a hidden address public.</summary>
     public const string Relocate = "branches.branch.relocate";
 
     /// <summary>Closes one for good, now or after a last day, and opens it again.</summary>

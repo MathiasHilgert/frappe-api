@@ -16,7 +16,7 @@
     <value>{0} was closed for good</value>
   </data>
   <data name="TitleOfLastDay" xml:space="preserve">
-    <value>{0} closes on {1:M}</value>
+    <value>{0} closes on {1:M}, {1:yyyy}</value>
   </data>
   <data name="Body" xml:space="preserve">
     <value>{0} closed this branch of {1}. It is no longer shown as open, and you keep all of its history.</value>
@@ -38,5 +38,11 @@
   </data>
   <data name="FooterOfTheirs" xml:space="preserve">
     <value>You can open it again whenever you want.</value>
+  </data>
+  <data name="FooterOfLastDay" xml:space="preserve">
+    <value>Did you not know? Talk to {0}: that day can be changed or taken back until it ends.</value>
+  </data>
+  <data name="FooterOfLastDayOfTheirs" xml:space="preserve">
+    <value>You can change that day, or take it back, until it ends.</value>
   </data>
 </root>

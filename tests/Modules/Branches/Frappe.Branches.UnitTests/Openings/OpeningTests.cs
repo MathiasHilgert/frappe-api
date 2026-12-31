@@ -1,3 +1,4 @@
+using System.Globalization;
 using Frappe.Branches.Domain.Branches;
 using Frappe.Branches.Domain.Openings;
 using Frappe.Branches.Domain.Timetables;
@@ -557,5 +558,101 @@ public sealed class OpeningTests
         var asked = timetable.Ask("2026-12-29 21:00");
 
         await Assert.That((asked.Branch.IsOpen, asked.Services[Service.Delivery].IsOpen)).IsEqualTo((false, true));
+    }
+
+    /// <summary>
+    /// The doors stay open when a way of serving is paused, but nobody is told that a branch takes orders when no way of it does.
+    /// </summary>
+    [Test]
+    [Arguments("Pickup", "Pickup", true, false)]
+    [Arguments("Pickup,Delivery", "Pickup", true, true)]
+    [Arguments("Pickup", null, true, true)]
+    [Arguments("", null, true, true)]
+    public async Task Branch_TakesOrders_OnlyWhenSomeWayOfServingDoes(
+        string offers,
+        string? paused,
+        bool isOpen,
+        bool acceptsOrders
+    )
+    {
+        var timetable = Of(HoursOf(Day("09:00-13:00")));
+        if (paused is not null)
+            timetable = timetable with
+            {
+                Live = [Paused("2026-12-29 10:00", "2026-12-29 11:00", Enum.Parse<Service>(paused))],
+            };
+
+        var offered = offers.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(Enum.Parse<Service>).ToHashSet();
+        var asked = Opening.At(isBusinessActive: true, InService, offered, timetable, At("2026-12-29 10:30"));
+
+        await Assert.That((asked.Branch.IsOpen, asked.Branch.AcceptsOrders)).IsEqualTo((isOpen, acceptsOrders));
+        await Assert.That(asked.Branch.OrdersUntil is null).IsEqualTo(!acceptsOrders);
+    }
+
+    /// <summary>What a branch says is never later than the last of its ways of serving: nobody is told an hour at which none takes orders.</summary>
+    [Test]
+    [Arguments("Delivery", "12-29 23:00")]
+    [Arguments("Pickup,Delivery", "12-30 01:00")]
+    [Arguments("", "12-30 01:00")]
+    public async Task Branch_TakesOrders_UntilTheLastOfItsWaysOfServing(string offers, string expected)
+    {
+        var timetable = Of(HoursOf(Day("09:00-01:00"), Day("09:00-23:00"), lastOrder: 0));
+        var offered = offers.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(Enum.Parse<Service>).ToHashSet();
+
+        var asked = Opening.At(isBusinessActive: true, InService, offered, timetable, At("2026-12-29 22:00"));
+
+        await Assert
+            .That(
+                BuenosAires
+                    .ClockAt(asked.Branch.OrdersUntil!.Value)
+                    .ToString("MM-dd HH:mm", CultureInfo.InvariantCulture)
+            )
+            .IsEqualTo(expected);
+        await Assert.That(asked.Branch.OpenUntil).IsEqualTo(At("2026-12-30 01:00"));
+    }
+
+    /// <summary>Delivery never closes, so it takes orders until the doors do, and pickup stops before.</summary>
+    [Test]
+    public async Task Branch_TakesOrders_WhileAWayThatNeverClosesDoes()
+    {
+        var timetable = Of(HoursOf(Day("09:00-23:00"), DayHours.AllDay, lastOrder: 0)) with
+        {
+            Live = [Paused("2026-12-29 22:00", "2026-12-29 22:40", Service.Pickup)],
+        };
+
+        var asked = Opening.At(
+            isBusinessActive: true,
+            InService,
+            new HashSet<Service> { Service.Pickup, Service.Delivery },
+            timetable,
+            At("2026-12-29 21:10")
+        );
+
+        await Assert.That(asked.Services[Service.Delivery].OrdersUntil).IsNull();
+        await Assert.That(asked.Services[Service.Pickup].OrdersUntil).IsEqualTo(At("2026-12-29 22:00"));
+        await Assert
+            .That((asked.Branch.AcceptsOrders, asked.Branch.OrdersUntil))
+            .IsEqualTo((true, At("2026-12-29 23:00")));
+    }
+
+    /// <summary>Doors until eleven, that stop taking orders half an hour before, and only delivery, until ten.</summary>
+    [Test]
+    [Arguments("2026-12-29 21:30", true, "2026-12-29 22:00")]
+    [Arguments("2026-12-29 22:10", false, null)]
+    [Arguments("2026-12-29 22:40", false, null)]
+    public async Task Branch_SaysNoHourForOrders_OnceItsWaysOfServingClosed(string at, bool accepts, string? until)
+    {
+        var timetable = Of(HoursOf(Day("09:00-23:00"), Day("09:00-22:00"), lastOrder: 30, deliveryLastOrder: 0));
+
+        var asked = Opening.At(
+            isBusinessActive: true,
+            InService,
+            new HashSet<Service> { Service.Delivery },
+            timetable,
+            At(at)
+        );
+
+        await Assert.That((asked.Branch.IsOpen, asked.Branch.AcceptsOrders)).IsEqualTo((true, accepts));
+        await Assert.That(asked.Branch.OrdersUntil).IsEqualTo(until is null ? null : At(until));
     }
 }

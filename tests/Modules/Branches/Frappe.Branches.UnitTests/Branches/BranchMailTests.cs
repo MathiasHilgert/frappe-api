@@ -72,19 +72,19 @@ public sealed class BranchMailTests
     [Test]
     [Arguments(
         "en",
-        "Palermo closes on March 31",
+        "Palermo closes on March 31, 2027",
         "Martín Gómez chose that day as the last one. Until then it works as always.",
         "You chose that day as the last one."
     )]
     [Arguments(
         "es",
-        "Palermo cierra el 31 de marzo",
+        "Palermo cierra el 31 de marzo de 2027",
         "Martín Gómez eligió ese día como el último. Hasta entonces funciona como siempre.",
         "Elegiste ese día como el último."
     )]
     [Arguments(
         "es-AR",
-        "Palermo cierra el 31 de marzo",
+        "Palermo cierra el 31 de marzo de 2027",
         "Martín Gómez eligió ese día como el último. Hasta entonces funciona como siempre.",
         "Elegiste ese día como el último."
     )]

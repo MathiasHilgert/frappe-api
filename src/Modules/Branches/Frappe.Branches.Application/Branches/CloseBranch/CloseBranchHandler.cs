@@ -30,11 +30,12 @@ internal sealed class CloseBranchHandler(
         // It goes with its branch, whose row is held. Now is when both are: whoever was pausing it is done.
         var schedule = (await schedules.HoldAsync(branch.Id, cancellationToken))!;
         var now = time.GetKeptNow();
+        var wasInService = branch.Life.State is BranchState.InService;
         var closed = branch.Close(command.Reason, schedule.AsTimetable(hasStops: false).DayOf(now), now);
         if (closed.IsFailure)
             return closed;
 
-        schedule.EndAll(now);
+        schedule.EndAll(wasInService, now);
         return await mails.SendToOwnersAsync(
             (owner, who) => new BranchClosedNotification(branch.Id.Value, owner, who, LastDay: null, now),
             cancellationToken

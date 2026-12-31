@@ -19,6 +19,11 @@ internal sealed class AskHolidaysHandler(
 {
     public async ValueTask<Result> Handle(AskHolidays command, CancellationToken cancellationToken)
     {
+        // Before anything is read: whoever answers, loads a day, creates or deletes a branch waits. Closing or renaming one does not, and may
+        // make this fail, with nothing written, and be repeated.
+        if (!await rosters.HoldIfThereAsync(new RosterId(caller.TenantId!.Value.Value), cancellationToken))
+            return Result.Success;
+
         var working = (await branches.ListWorkingAsync(cancellationToken))
             .Select(stored => new Candidate(stored, command.AsOf))
             .Where(one => one.IsInService)
@@ -37,9 +42,9 @@ internal sealed class AskHolidaysHandler(
         if (kept.IsFailure)
             return kept.Error;
 
-        await rosters.HoldAsync(new RosterId(caller.TenantId!.Value.Value), cancellationToken);
         var asked = (await questions.ListFromAsync(today, cancellationToken)).ToList();
         await MarkMovedAsync(asked, kept.Value, cancellationToken);
+        ForgetWhatNoLongerStands(asked, working, command.AsOf);
         foreach (var (holiday, waiting) in Near(working, kept.Value))
         {
             var question = asked.Find(one => one.Holiday == holiday);
@@ -66,6 +71,25 @@ internal sealed class AskHolidaysHandler(
         group one by holiday into waiting
         orderby waiting.Key.Day
         select (waiting.Key, waiting.ToList());
+
+    /// <summary>Whoever changed the day that an answer left is asked again. It was told then: this is for what somebody missed.</summary>
+    private static void ForgetWhatNoLongerStands(
+        List<HolidayQuestion> asked,
+        List<Candidate> working,
+        DateTimeOffset now
+    )
+    {
+        var changed =
+            from question in asked
+            where !question.IsGone
+            from one in working
+            let branch = one.Stored.Branch.Id
+            where one.Today <= question.Day
+            where question.AnswerOf(branch) is { } said && !one.Stored.Schedule.Stands(question.Holiday, said)
+            select (Question: question, Branch: branch);
+        foreach (var (question, branch) in changed.ToList())
+            question.CountsNoMore(branch, isInService: true, now);
+    }
 
     private async ValueTask MarkMovedAsync(
         List<HolidayQuestion> asked,

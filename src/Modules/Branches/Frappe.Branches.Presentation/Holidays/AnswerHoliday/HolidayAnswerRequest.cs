@@ -16,6 +16,8 @@ namespace Frappe.Branches.Presentation.Holidays.AnswerHoliday;
 /// <param name="Answer">
 /// Whether they open <c>asUsual</c>, with the hours of that day also when they change later; are <c>closed</c>; or have
 /// <c>otherHours</c>.
+/// A branch where somebody loaded that day by hand, or for another holiday, answers <c>alreadyHasOne</c> to <c>asUsual</c>: nobody
+/// loses those hours without being told.
 /// </param>
 /// <param name="Hours">When they open that day, only for other hours.</param>
 /// <param name="Services">What each way of serving has of its own that day.</param>
@@ -53,6 +55,10 @@ internal sealed record HolidayAnswerRequest(
         if (Hours is null)
             return v.Field("hours", Result.Failure<DayPlan>(HolidayErrors.HoursNeeded));
 
-        return v.Query(new SpecialDateRequest(Hours, Services).Read(Date)) is { } date ? date.Plan : null;
+        // One that opens for nothing is closed, and is said so.
+        var date = v.Query(new SpecialDateRequest(Hours, Services).Read(Date));
+        return date is { Plan.IsClosed: true }
+            ? v.Field("hours", Result.Failure<DayPlan>(HolidayErrors.HoursNeeded))
+            : date?.Plan;
     }
 }

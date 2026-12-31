@@ -1,10 +1,12 @@
+using Frappe.Branches.Application.Branches.MailBranchMoved;
+using Frappe.Branches.Application.Holidays;
+using Frappe.Branches.Application.Mails;
 using Frappe.Branches.Application.Ports;
 using Frappe.Branches.Application.Schedules;
 using Frappe.Branches.Application.Stops;
 using Frappe.Branches.Domain.Branches;
 using Frappe.Branches.Domain.Options;
 using Frappe.Branches.Domain.Schedules;
-using Frappe.Branches.Domain.Timetables;
 using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Primitives;
 
@@ -17,11 +19,14 @@ internal sealed class ConvertBranchHandler(
     BranchPlaces places,
     StopPlaces stops,
     DayMoments moments,
+    AnswersInForce answers,
+    BranchMails mails,
     TimeProvider time
 ) : ICommandHandler<ConvertBranch, Result>
 {
     public async ValueTask<Result> Handle(ConvertBranch command, CancellationToken cancellationToken)
     {
+        await answers.HoldAsync(cancellationToken);
         if (await branches.HoldAsync(command.BranchId, cancellationToken) is not { } branch)
             return BranchErrors.NotFound(command.BranchId);
 
@@ -39,12 +44,11 @@ internal sealed class ConvertBranchHandler(
 
         return command switch
         {
-            { FirstStop: { } first, Address: null, Hours: null } when type.HasStops => await GoAsync(
+            { FirstStop: not null, Address: null, Hours: null } when type.HasStops => await GoAsync(
                 branch,
                 schedule,
                 type,
-                first,
-                command.ConfirmsDistance,
+                command,
                 cancellationToken
             ),
             { FirstStop: null, Address: not null, Hours: not null } when !type.HasStops => await StayAsync(
@@ -64,19 +68,29 @@ internal sealed class ConvertBranchHandler(
         Branch branch,
         Schedule schedule,
         BranchType type,
-        Stop first,
-        bool confirmsDistance,
+        ConvertBranch command,
         CancellationToken cancellationToken
     )
     {
-        var now = time.GetKeptNow();
-        var city = await stops.AcceptAsync(branch, schedule, first, confirmsDistance, now, cancellationToken);
+        var (first, now) = (command.FirstStop!, time.GetKeptNow());
+        var city = await stops.AcceptAsync(branch, schedule, first, command.ConfirmsDistance, now, cancellationToken);
         if (city.IsFailure)
             return city.Error;
 
+        var isLost = BranchErrors.PlaceIsLost(branch.Address is not null, schedule.LostOnTheRoad(now));
+        if (!command.Confirms && isLost is not null && branch.Life.State is not BranchState.ClosedForGood)
+            return isLost;
+
         var today = schedule.AsTimetable(hasStops: false).DayOf(now);
         var converted = branch.BecomeFoodTruck(type.Id, today, now);
-        return converted.IsFailure ? converted : schedule.GoTo(first, IsInService(branch), now);
+        if (converted.IsFailure)
+            return converted;
+
+        var gone = schedule.GoTo(first, IsInService(branch), now);
+        if (gone.IsSuccess)
+            await answers.ForgetWhatNoLongerStandsAsync(schedule, IsInService(branch), today, now, cancellationToken);
+
+        return gone;
     }
 
     private async ValueTask<Result> StayAsync(
@@ -105,6 +119,14 @@ internal sealed class ConvertBranchHandler(
             return converted;
 
         var hasWorked = branch.FirstLaunchedAt is not null;
-        return schedule.StayAt(hours, place.Value.Zone, hasWorked, IsInService(branch), branch.Offers, now);
+        var stays = schedule.StayAt(hours, place.Value.Zone, hasWorked, IsInService(branch), branch.Offers, now);
+        if (stays.IsFailure || !IsInService(branch))
+            return stays;
+
+        // It has another address, as one that moved.
+        return await mails.SendToOwnersAsync(
+            (owner, who) => new BranchMovedNotification(branch.Id.Value, owner, who, now),
+            cancellationToken
+        );
     }
 }

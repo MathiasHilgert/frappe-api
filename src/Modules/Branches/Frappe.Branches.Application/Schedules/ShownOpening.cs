@@ -62,6 +62,10 @@ internal sealed record ShownOpening(
         // One way of serving may go on at a stop where the rest is over.
         Stop? WhereItIs()
         {
+            // One that was a food truck keeps the stops where it was, and is at none.
+            if (!stored.HasStops)
+                return null;
+
             Openness[] all = [status.Branch, .. status.Services.Values];
             var open = all.Any(one => one.IsOpen) ? instant : all.Min(one => one.OpensAt);
             return open is { } at ? timetable.StopAt(at) : null;

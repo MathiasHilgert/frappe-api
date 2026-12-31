@@ -133,6 +133,27 @@ public sealed class BranchAttentionTests
         await Assert.That(string.Join(' ', needs)).IsEqualTo(expected);
     }
 
+    /// <summary>Whoever corrects why it is closed does not close it again: it has been closed since January.</summary>
+    [Test]
+    [Arguments("2027-01-31", "2027-02-01", "ClosedWithoutEnd")]
+    [Arguments("2027-01-30", "2027-02-01", "")]
+    [Arguments("2027-02-14", "2027-02-15", "")]
+    public async Task ClosureWithNoEnd_IsCountedFromWhenItBegan_ThoughItIsSaidAgain(
+        string firstUntil,
+        string again,
+        string expected
+    )
+    {
+        var timetable = Palermo with
+        {
+            Periods = [ClosedFrom("2027-01-04", firstUntil), ClosedFrom(again, last: null)],
+        };
+
+        var needs = AttentionReasons.Of(TimetableBuilder.InService, true, Noon, true, false, timetable, Noon);
+
+        await Assert.That(string.Join(' ', needs)).IsEqualTo(expected);
+    }
+
     private static string Told(BranchAttention attention) =>
         string.Join(' ', attention.Events().OfType<AttentionNeeded>().Select(told => told.What));
 }

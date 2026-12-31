@@ -16,7 +16,10 @@ namespace Frappe.Branches.Presentation.Branches.ConvertBranch;
 /// <param name="Stop">Where a food truck begins to go.</param>
 /// <param name="Address">Where what stops being one is. Nobody else sees it until it is published.</param>
 /// <param name="Hours">When what stops being one opens.</param>
-/// <param name="Confirms">Whether it is right to lose the stops it still goes to.</param>
+/// <param name="Confirms">
+/// Whether it is right to lose what does not come back: its address and its hours, or the stops it still goes to. Without it the answer
+/// says what is lost.
+/// </param>
 internal sealed record ConvertBranchRequest(
     [property: MapsTo<BranchTypeCode>] string Type,
     [property: JsonRequired] long ExpectedScheduleVersion,

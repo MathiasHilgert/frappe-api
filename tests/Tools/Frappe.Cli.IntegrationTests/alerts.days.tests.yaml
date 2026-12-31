@@ -287,3 +287,51 @@ tests:
           - exp_labels: { severity: ticket, frappe_job_name: branches.settle_branches }
             exp_annotations:
               summary: "branches.settle_branches has not ended well for hours: branches stay open after their last day, or nobody is asked about a holiday."
+
+  - name: sixty branches close while nobody reads the metrics
+    interval: 10m
+    input_series:
+      - series: 'frappe_branches_branch_closed_total{instance="a"}'
+        values: "0+0.01x1000 _x9 70x20"
+    alert_rule_test:
+      - eval_time: 10120m
+        alertname: FrappeBranchesOddClosures
+        exp_alerts:
+          - exp_labels: { severity: ticket }
+            exp_annotations:
+              summary: "60 branches were closed for good in an hour, far above the usual of the week: an account may be stolen."
+
+  - name: the jobs run well while nobody reads the metrics for five hours
+    interval: 10m
+    input_series:
+      - series: 'frappe_platform_job_ticks_total{frappe_job_name="branches.settle_branches",frappe_job_outcome="Completed"}'
+        values: "1x5 2x5 3x5 4x5 5x5 6x5 _x29 12x5 13x5 14x5 15x5"
+    alert_rule_test:
+      - { eval_time: 670m, alertname: FrappeBranchesJobsStopped, exp_alerts: [] }
+      - { eval_time: 700m, alertname: FrappeBranchesJobsStopped, exp_alerts: [] }
+      - { eval_time: 800m, alertname: FrappeBranchesJobsStopped, exp_alerts: [] }
+
+  - name: other jobs run, and none of the branches ever did
+    interval: 10m
+    input_series:
+      - series: 'frappe_platform_job_ticks_total{frappe_job_name="platform.any",frappe_job_outcome="Completed"}'
+        values: "0+1x200"
+    alert_rule_test:
+      - { eval_time: 2h, alertname: FrappeBranchesJobsStopped, exp_alerts: [] }
+      - eval_time: 10h
+        alertname: FrappeBranchesJobsStopped
+        exp_alerts:
+          - exp_labels: { severity: ticket, frappe_job_name: branches.settle_branches }
+            exp_annotations:
+              summary: "branches.settle_branches has not ended well for hours: branches stay open after their last day, or nobody is asked about a holiday."
+
+  - name: the branches arrive where other jobs had run for two days
+    interval: 10m
+    input_series:
+      - series: 'frappe_platform_job_ticks_total{frappe_job_name="platform.any",frappe_job_outcome="Completed"}'
+        values: "0+1x400"
+      - series: 'frappe_platform_job_ticks_total{frappe_job_name="branches.settle_branches",frappe_job_outcome="Completed"}'
+        values: "_x288 1+0.17x110"
+    alert_rule_test:
+      - { eval_time: 50h, alertname: FrappeBranchesJobsStopped, exp_alerts: [] }
+      - { eval_time: 60h, alertname: FrappeBranchesJobsStopped, exp_alerts: [] }

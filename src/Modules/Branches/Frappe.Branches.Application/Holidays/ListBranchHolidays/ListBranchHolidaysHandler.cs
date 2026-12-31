@@ -1,3 +1,4 @@
+using Frappe.Branches.Application.Branches;
 using Frappe.Branches.Application.Ports;
 using Frappe.Branches.Domain.Branches;
 using Frappe.Branches.Domain.Holidays;
@@ -39,7 +40,7 @@ internal sealed class ListBranchHolidaysHandler(
         var holidays =
             from stored in working
             from holiday in kept.Value.In(stored.Branch.Locality)
-            group stored.Branch by holiday into those
+            group stored by holiday into those
             select Show(those.Key, those, said);
         return new BranchHolidaysResponse(
             [
@@ -54,7 +55,7 @@ internal sealed class ListBranchHolidaysHandler(
 
     private static BranchHolidaysResponse.BranchHoliday Show(
         GeoKeptHoliday known,
-        IEnumerable<Branch> branches,
+        IEnumerable<StoredBranch> branches,
         IReadOnlyList<HolidayQuestion> said
     )
     {
@@ -73,13 +74,20 @@ internal sealed class ListBranchHolidaysHandler(
             known.IsDayOff,
             known.IsCommercial,
             KeptHolidays.IsAsked(known),
-            [
-                .. branches.Select(branch => new BranchHolidaysResponse.BranchOnAHoliday(
-                    branch.Id.Value,
-                    asked?.AnswerOf(branch.Id),
-                    before.Select(question => question.AnswerOf(branch.Id)).FirstOrDefault(answer => answer is not null)
-                )),
-            ]
+            [.. branches.Select(Said)]
         );
+
+        BranchHolidaysResponse.BranchOnAHoliday Said(StoredBranch stored)
+        {
+            var id = stored.Branch.Id;
+            var answer = asked?.AnswerOf(id);
+
+            // One whose day was changed by hand is no answer any more.
+            if (answer is { } given && !stored.Schedule.Stands(holiday, given))
+                answer = null;
+
+            var lastYear = before.Select(question => question.AnswerOf(id)).FirstOrDefault(one => one is not null);
+            return new(id.Value, answer, lastYear);
+        }
     }
 }

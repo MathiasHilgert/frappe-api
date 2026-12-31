@@ -1,5 +1,6 @@
 using System.Globalization;
 using Frappe.Branches.Domain.Options;
+using Frappe.Branches.Domain.Schedules;
 using Frappe.Platform.Domain;
 using Frappe.Platform.Primitives;
 
@@ -13,6 +14,7 @@ internal static class BranchErrors
     public const string UnknownLanguageCode = "branches.branch.unknown_language";
     public const string NothingToConvertCode = "branches.type.nothing_to_convert";
     public const string StopsAreLostCode = "branches.branch.stops_are_lost";
+    public const string PlaceIsLostCode = "branches.branch.place_is_lost";
     public const string ScheduleChangedCode = "branches.schedule.changed";
     public const string NeededToConvertCode = "branches.branch.needed_to_convert";
     public const string NeedsConversionCode = "branches.type.needs_conversion";
@@ -220,11 +222,37 @@ internal static class BranchErrors
         return errors.Length == 0 ? null : Error.Validation(errors);
     }
 
+    /// <summary>Somebody confirms it, because nothing brings it back. None when it has nothing to lose.</summary>
+    /// <param name="hasAddress">Whether it is somewhere.</param>
+    /// <param name="hours">What it has loaded.</param>
+    public static Error? PlaceIsLost(bool hasAddress, LostHours hours)
+    {
+        ArgumentNullException.ThrowIfNull(hours);
+        string[] lost =
+        [
+            .. hasAddress ? ["its address"] : Array.Empty<string>(),
+            .. hours.Week ? ["its hours"] : Array.Empty<string>(),
+            .. hours.NextWeek ? ["its next hours"] : Array.Empty<string>(),
+            .. Counted(hours.Dates, "special date"),
+            .. Counted(hours.Periods, "period"),
+        ];
+        if (lost.Length == 0)
+            return null;
+
+        return Error.BusinessRule(
+            PlaceIsLostCode,
+            $"It loses {string.Join(", ", lost)}. Send it again with confirms if it is right."
+        );
+
+        static string[] Counted(int count, string what) =>
+            count == 0 ? [] : [$"{count} {what}{(count == 1 ? string.Empty : "s")} with hours of their own"];
+    }
+
     /// <summary>Somebody confirms it, because nothing brings them back.</summary>
     /// <param name="stops">How many it still goes to.</param>
     public static Error StopsAreLost(int stops) =>
         Error.BusinessRule(
             StopsAreLostCode,
-            $"It loses the {stops} stops it still goes to. Send it again with confirms if it is right."
+            $"It loses {(stops == 1 ? "the stop" : $"the {stops} stops")} it still goes to. Send it again with confirms if it is right."
         );
 }

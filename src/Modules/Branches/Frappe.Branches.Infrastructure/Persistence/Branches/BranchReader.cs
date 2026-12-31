@@ -74,6 +74,7 @@ internal sealed class BranchReader(BranchesDbContext context) : IBranchReader
 
     public async Task<IReadOnlyList<StoredBranch>> ListAsync(
         bool areClosedForGood,
+        DateTimeOffset now,
         BranchId? after,
         int take,
         CancellationToken cancellationToken
@@ -81,8 +82,14 @@ internal sealed class BranchReader(BranchesDbContext context) : IBranchReader
     {
         var page = context.Branches.FromSql(
             $"""
-            SELECT * FROM branches.branches
-            WHERE (closed_for_good_at IS NOT NULL) = {areClosedForGood}
+            SELECT * FROM branches.branches AS branch
+            WHERE (closed_for_good_at IS NOT NULL OR last_day IS NOT NULL AND (
+                  SELECT (branch.last_day + 1 + rule.ends_at) AT TIME ZONE rule.time_zone <= {now}
+                  FROM branches.day_rules AS rule
+                  WHERE rule.schedule_id = branch.id AND rule.tenant_id = branch.tenant_id
+                  ORDER BY rule.from_day <= branch.last_day DESC, abs(rule.from_day - branch.last_day)
+                  LIMIT 1
+              )) = {areClosedForGood}
               AND ({after?.Value}::uuid IS NULL OR (name COLLATE "und-x-icu", id) > (
                   SELECT last.name, last.id FROM branches.branches AS last WHERE last.id = {after?.Value}
               ))

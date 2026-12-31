@@ -16,7 +16,7 @@
     <value>{0} se cerró para siempre</value>
   </data>
   <data name="TitleOfLastDay" xml:space="preserve">
-    <value>{0} cierra el {1:M}</value>
+    <value>{0} cierra el {1:M} de {1:yyyy}</value>
   </data>
   <data name="Body" xml:space="preserve">
     <value>{0} cerró esta sucursal de {1}. Ya no figura abierta, y conservas toda su historia.</value>
@@ -38,5 +38,11 @@
   </data>
   <data name="FooterOfTheirs" xml:space="preserve">
     <value>Puedes reabrirla cuando quieras.</value>
+  </data>
+  <data name="FooterOfLastDay" xml:space="preserve">
+    <value>¿No sabías nada? Háblalo con {0}: ese día se puede cambiar o quitar hasta que termine.</value>
+  </data>
+  <data name="FooterOfLastDayOfTheirs" xml:space="preserve">
+    <value>Puedes cambiar ese día, o quitarlo, hasta que termine.</value>
   </data>
 </root>
