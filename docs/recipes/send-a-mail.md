@@ -24,6 +24,7 @@ There is no generator. Copy `NameBackup`, in `tests/Reference/Widgets`: everythi
 - The design is an `Html.Of($$"""...""")`. Whatever goes in a hole is encoded: what somebody typed is only text between
   tags and in an attribute with quotes, and nowhere else. A value in an address goes through `Uri.EscapeDataString`, and
   the address starts with one of ours. Nothing somebody typed goes in CSS.
+- A name that somebody typed goes through `Unlinked.Of`, also in the subject: one such as `gana.com` would be made a link.
 - Write the CSS in a `style` element, with classes. The platform copies it into each tag before sending. Only
   the `@media` rules stay where they are, and they need `!important` to win over what was copied. Any other rule no tag
   can carry, such as `:hover`, goes inside `@media all`, or it is lost. Some clients, such as Gmail, ignore the dark mode.

@@ -1,6 +1,6 @@
-using Frappe.Businesses.Application.Mails;
+using Frappe.Platform.Application.Abstractions.Notifications;
 
-namespace Frappe.Businesses.UnitTests.Mails;
+namespace Frappe.Platform.Application.Abstractions.Tests;
 
 public sealed class UnlinkedTests
 {

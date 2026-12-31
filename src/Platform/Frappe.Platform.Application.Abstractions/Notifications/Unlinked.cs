@@ -1,14 +1,15 @@
 using System.Buffers;
 using System.Text;
 
-namespace Frappe.Businesses.Application.Mails;
+namespace Frappe.Platform.Application.Abstractions.Notifications;
 
 /// <summary>
 /// What somebody typed, in a mail of ours. A name such as <c>gana.com</c> would be made a link by whatever shows the mail,
 /// under our own address: a space with no width after each of its signs leaves it as the text it is. So it does between the
 /// digits of what may be a telephone.
 /// </summary>
-internal static class Unlinked
+/// <remarks>It is for what is read as text. An address that is to be followed is never written this way.</remarks>
+public static class Unlinked
 {
     private const char NoWidthSpace = '\u200B';
 
@@ -20,6 +21,7 @@ internal static class Unlinked
 
     public static string Of(string name)
     {
+        ArgumentNullException.ThrowIfNull(name);
         StringBuilder text = new(name.Length + 4);
         var mayBeCalled = name.Count(char.IsDigit) >= DigitsOfATelephone;
         for (var at = 0; at < name.Length; at++)
