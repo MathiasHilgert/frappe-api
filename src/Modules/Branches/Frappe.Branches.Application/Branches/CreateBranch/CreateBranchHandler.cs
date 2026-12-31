@@ -71,7 +71,7 @@ internal sealed class CreateBranchHandler(
             new(branch, schedule, type.HasStops),
             business.Value,
             place.Value.Locality,
-            BranchPresenter.FirstVersion
+            (BranchPresenter.FirstVersion, BranchPresenter.FirstVersion)
         );
     }
 }

@@ -1,3 +1,4 @@
+using Frappe.Branches.Application.Schedules;
 using Frappe.Branches.Domain.Branches;
 using Frappe.Platform.Application.Abstractions;
 
@@ -15,13 +16,14 @@ namespace Frappe.Branches.Application.Branches.GetBranch;
 /// <param name="Neighbourhood">The area it says it is in.</param>
 /// <param name="Address">Where it is; none when nobody said it, and for a food truck.</param>
 /// <param name="IsAddressPublic">Whether others see more of its address than its city.</param>
-/// <param name="TimeZone">The IANA time zone of its city, which every hour of it is in.</param>
 /// <param name="Currency">The money it works in, by its ISO 4217 code.</param>
 /// <param name="Language">The language it writes in.</param>
 /// <param name="Tags">What it says it has. What is not here was not said, and is not told as missing.</param>
 /// <param name="Contact">How the public reaches it.</param>
 /// <param name="Missing">What it lacks to be put in service, all of it.</param>
-/// <param name="Permissions">What the caller may do with it now.</param>
+/// <param name="Opening">Whether it is open now.</param>
+/// <param name="Schedule">Everything loaded about its time.</param>
+/// <param name="Permissions">What the caller may do with it now. Whoever may edit branches may always hide the address of one, also closed for good.</param>
 /// <param name="Version">What a change of it sends back.</param>
 internal sealed record BranchResponse(
     Guid Id,
@@ -35,17 +37,18 @@ internal sealed record BranchResponse(
     string? Neighbourhood,
     ShownAddress? Address,
     bool IsAddressPublic,
-    string TimeZone,
     string Currency,
     string Language,
     IReadOnlyList<string> Tags,
     BranchContact Contact,
     IReadOnlyList<Missing> Missing,
+    ShownOpening Opening,
+    ShownSchedule Schedule,
     IReadOnlyList<string> Permissions,
     long Version
 ) : IRevised
 {
     // What its business, its hours and Geo say changes apart from it: none of that makes an edit of the branch stale.
     string IRevised.Revision =>
-        $"{IsBusinessActive}:{Locality.Name}:{TimeZone}:{string.Join(',', Missing)}:{string.Join(',', Permissions)}\n{Contact.Inherited}";
+        $"{IsBusinessActive}:{Locality.Name}:{Schedule.Version}:{Schedule.TimeZone}:{Opening}:{string.Join(',', Missing)}:{string.Join(',', Permissions)}\n{Contact.Inherited}";
 }

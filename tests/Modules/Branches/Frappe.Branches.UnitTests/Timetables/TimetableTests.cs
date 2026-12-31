@@ -176,4 +176,25 @@ public sealed class TimetableTests
         await Assert
             .That(Palermo.Accepts(new DayRule(Date("2027-01-05"), BuenosAires, Time("02:00"))).IsSuccess)
             .IsTrue();
+
+    /// <summary>The small hours of the day a branch changes its zone are still of the night before, and of its clocks.</summary>
+    [Test]
+    [Arguments("2027-01-05 00:30", "2027-01-05 03:30")]
+    [Arguments("2027-01-05 04:59", "2027-01-05 07:59")]
+    [Arguments("2027-01-05 09:00", "2027-01-05 14:00")]
+    public async Task ClockOfABranch_IsTheOneOfTheDayOfWorkItIs(string clock, string instant)
+    {
+        var timetable = Palermo with
+        {
+            Rules =
+            [
+                new(DateOnly.MinValue, BuenosAires, Time("05:00")),
+                new(Date("2027-01-05"), NewYork, Time("05:00")),
+            ],
+        };
+
+        var asked = timetable.InstantOf(At(clock).DateTime);
+
+        await Assert.That(asked).IsEqualTo(Utc(instant));
+    }
 }

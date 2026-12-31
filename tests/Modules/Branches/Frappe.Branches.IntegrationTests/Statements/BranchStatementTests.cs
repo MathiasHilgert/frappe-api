@@ -101,6 +101,29 @@ public sealed class BranchStatementTests(CrowdedApp app)
     }
 
     [Test]
+    public async Task Hours_AreHeldAndSavedOnce_AndAnOpeningIsOneQuestion()
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        var branch = await client.NewAsync();
+        using var recorder = new StatementRecorder();
+
+        using var set = await client.PutAsync(branch, "hours", BranchSteps.Palermo());
+        var setting = recorder.Statements.ToList();
+        recorder.Clear();
+        await client.JsonAsync($"branches/{branch.Id()}/opening?at=2027-06-29T10:00");
+        var asking = recorder.Statements.ToList();
+
+        // The schedule is held, and read once it is: its rules are of another table. Then its branch, and the save.
+        await Assert.That(set.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await Assert.That((setting.Count, asking.Count)).IsEqualTo((4, 1));
+        await AssertIsIndexedAsync(
+            business,
+            [.. setting.Where(one => one.Text.StartsWith("SELECT", StringComparison.Ordinal)), .. asking]
+        );
+    }
+
+    [Test]
     public async Task Options_AreAskedToTheDatabaseOnce()
     {
         using var client = app.Http();

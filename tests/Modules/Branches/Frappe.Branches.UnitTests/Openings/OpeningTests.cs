@@ -448,4 +448,109 @@ public sealed class OpeningTests
         await Assert.That(services[Service.Pickup].Say()).StartsWith("open until 12-29 18:00");
         await Assert.That(services[Service.Delivery].Say()).IsEqualTo("closed, opens 12-29 15:00 (Live)");
     }
+
+    /// <summary>Whoever opens for less than the last order wants to sell. The end of a normal shift is as always.</summary>
+    [Test]
+    [Arguments(
+        "2026-12-29 15:00",
+        "2026-12-29 15:20",
+        "2026-12-29 15:10",
+        "open until 12-29 15:20, orders until 12-29 15:20 (Live)"
+    )]
+    [Arguments(
+        "2026-12-29 15:00",
+        "2026-12-29 15:30",
+        "2026-12-29 15:10",
+        "open until 12-29 15:30, orders until 12-29 15:30 (Live)"
+    )]
+    [Arguments(
+        "2026-12-29 15:00",
+        "2026-12-29 15:31",
+        "2026-12-29 15:02",
+        "open until 12-29 15:31, no orders since 12-29 15:01 (Live)"
+    )]
+    [Arguments(
+        "2026-12-30 00:55",
+        "2026-12-30 01:20",
+        "2026-12-30 01:10",
+        "open until 12-30 01:20, orders until 12-30 01:20 (Live)"
+    )]
+    [Arguments(
+        "2026-12-29 23:00",
+        "2026-12-30 01:20",
+        "2026-12-30 01:10",
+        "open until 12-30 01:20, no orders since 12-30 00:50 (Live)"
+    )]
+    public async Task OpeningNoLongerThanTheLastOrder_TakesOrdersUntilItCloses(
+        string from,
+        string until,
+        string at,
+        string expected
+    )
+    {
+        var timetable = Palermo with { Live = [Opened(from, until)] };
+
+        await Assert.That(timetable.Ask(at).Branch.Say()).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task ShiftNoLongerThanTheLastOrder_TakesOrdersUntilItCloses()
+    {
+        var alone = Of(HoursOf(Day("12:00-12:20", "19:00-23:00")));
+        var together = Of(HoursOf(Day("12:00-12:20", "12:20-12:40")));
+
+        await Assert
+            .That(alone.Ask("2026-12-29 12:10").Branch.Say())
+            .IsEqualTo("open until 12-29 12:20, orders until 12-29 12:20 (Week)");
+        await Assert
+            .That(together.Ask("2026-12-29 12:15").Branch.Say())
+            .IsEqualTo("open until 12-29 12:40, no orders since 12-29 12:10 (Week)");
+    }
+
+    /// <summary>What is left of a night after a pause is no opening of its own.</summary>
+    [Test]
+    public async Task EndOfAShift_AfterAPause_TakesNoMoreOrdersThanWithoutIt()
+    {
+        var timetable = Palermo with { Live = [Paused("2026-12-29 23:00", "2026-12-30 00:40")] };
+
+        await Assert
+            .That(timetable.Ask("2026-12-30 00:45").Branch.Say())
+            .IsEqualTo("open until 12-30 01:00, no orders since 12-30 00:30 (Week)");
+    }
+
+    /// <summary>Martin opened delivery until two, and then the lights went off and Juana paused everything.</summary>
+    [Test]
+    public async Task PauseOfEverything_StopsWhatWasOpenedOnItsOwnBefore_AndComesBackToIt()
+    {
+        var timetable = Palermo with
+        {
+            Live =
+            [
+                Opened("2026-12-29 15:00", "2026-12-29 18:00", Service.Delivery),
+                Paused("2026-12-29 15:30", "2026-12-29 16:00"),
+            ],
+        };
+
+        await Assert
+            .That(timetable.Ask("2026-12-29 15:40").Services[Service.Delivery].Say())
+            .IsEqualTo("closed, opens 12-29 16:00 (Live)");
+        await Assert.That(timetable.Ask("2026-12-29 16:10").Services[Service.Delivery].IsOpen).IsTrue();
+        await Assert.That(timetable.Ask("2026-12-29 16:10").Branch.IsOpen).IsFalse();
+    }
+
+    [Test]
+    public async Task WayOfServing_ThatIsOpenedAfterEverythingWasPaused_IsOpen()
+    {
+        var timetable = Palermo with
+        {
+            Live =
+            [
+                Paused("2026-12-29 20:00", "2026-12-29 23:00"),
+                Opened("2026-12-29 20:30", "2026-12-29 22:30", Service.Delivery),
+            ],
+        };
+        var asked = timetable.Ask("2026-12-29 21:00");
+
+        await Assert.That((asked.Branch.IsOpen, asked.Services[Service.Delivery].IsOpen)).IsEqualTo((false, true));
+    }
 }

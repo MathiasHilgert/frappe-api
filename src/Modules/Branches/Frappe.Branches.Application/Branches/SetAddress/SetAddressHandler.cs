@@ -41,7 +41,8 @@ internal sealed class SetAddressHandler(
         if (set.IsFailure)
             return set;
 
-        var schedule = await schedules.HoldAsync(branch.Id, cancellationToken);
+        // It goes with its branch, whose row is held.
+        var schedule = (await schedules.HoldAsync(branch.Id, cancellationToken))!;
         if (branch.FirstLaunchedAt is null)
             schedule.StartIn(place.Value.Zone);
         else

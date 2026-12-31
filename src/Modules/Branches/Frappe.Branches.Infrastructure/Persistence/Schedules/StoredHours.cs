@@ -1,0 +1,100 @@
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Frappe.Branches.Domain.Branches;
+using Frappe.Branches.Domain.Timetables;
+
+namespace Frappe.Branches.Infrastructure.Persistence.Schedules;
+
+/// <summary>
+/// The hours of a branch in one column, since they are always read and replaced whole. A day is <c>closed</c>, <c>all_day</c> or
+/// its shifts, as <c>["09:00-13:00", "19:00-01:00"]</c>.
+/// </summary>
+internal static class StoredHours
+{
+    private const string Closed = "closed";
+    private const string AllDay = "all_day";
+    private const string WeekKey = "week";
+    private const string LastOrderKey = "last_order";
+    private const string ServicesKey = "services";
+
+    public static string Write(Hours hours)
+    {
+        ArgumentNullException.ThrowIfNull(hours);
+        JsonObject services = [];
+        foreach (var (service, own) in hours.Services.OrderBy(one => one.Key))
+        {
+            services[Name(service)] = new JsonObject
+            {
+                [WeekKey] = own.Week is null ? null : Write(own.Week),
+                [LastOrderKey] = own.LastOrder?.Value,
+            };
+        }
+
+        return new JsonObject
+        {
+            [WeekKey] = Write(hours.Week),
+            [LastOrderKey] = hours.LastOrder.Value,
+            [ServicesKey] = services,
+        }.ToJsonString();
+    }
+
+    public static Hours Read(string written)
+    {
+        var hours = JsonNode.Parse(written)!.AsObject();
+        var services = hours[ServicesKey]!.AsObject();
+        return new(
+            ReadWeek(hours[WeekKey]!),
+            LastOrder.FromStorage(hours[LastOrderKey]!.GetValue<int>()),
+            Enum.GetValues<Service>()
+                .Where(service => services.ContainsKey(Name(service)))
+                .ToDictionary(service => service, service => ReadService(services[Name(service)]!))
+        );
+    }
+
+    private static JsonObject Write(Week week)
+    {
+        JsonObject days = [];
+        foreach (var day in Week.Days)
+            days[Name(day)] = Write(week[day]);
+
+        return days;
+    }
+
+    private static JsonNode Write(DayHours day) =>
+        day switch
+        {
+            { IsAllDay: true } => JsonValue.Create(AllDay),
+            { IsClosed: true } => JsonValue.Create(Closed),
+            _ => new JsonArray([.. day.Shifts.Select(shift => (JsonNode)JsonValue.Create(shift.ToString()))]),
+        };
+
+    private static ServiceHours ReadService(JsonNode own) =>
+        new(
+            own[WeekKey] is { } week ? ReadWeek(week) : null,
+            own[LastOrderKey] is { } minutes ? LastOrder.FromStorage(minutes.GetValue<int>()) : null
+        );
+
+    private static Week ReadWeek(JsonNode week) =>
+        Week.FromStorage(Week.Days.ToDictionary(day => day, day => ReadDay(week[Name(day)]!)));
+
+    private static DayHours ReadDay(JsonNode day)
+    {
+        if (day is JsonArray shifts)
+            return DayHours.FromStorage([.. shifts.Select(shift => ReadShift(shift!.GetValue<string>()))]);
+
+        return day.GetValue<string>() switch
+        {
+            Closed => DayHours.Closed,
+            AllDay => DayHours.AllDay,
+            _ => throw new FormatException("It is not a day that this version of the platform writes."),
+        };
+    }
+
+    private static Shift ReadShift(string shift) => Shift.FromStorage(Hour(shift[..5]), Hour(shift[6..]));
+
+    private static TimeOnly Hour(string text) => TimeOnly.ParseExact(text, "HH:mm", CultureInfo.InvariantCulture);
+
+    private static string Name<T>(T value)
+        where T : struct, Enum => JsonNamingPolicy.SnakeCaseLower.ConvertName(value.ToString());
+}

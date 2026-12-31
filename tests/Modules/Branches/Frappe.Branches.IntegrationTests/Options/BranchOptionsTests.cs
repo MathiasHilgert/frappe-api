@@ -37,7 +37,14 @@ public sealed class BranchOptionsTests(BranchesApp app)
             .IsEqualTo("did_not_pay sold end_of_lease moved_to_another_city another_reason");
 
         string Codes(string list) =>
-            string.Join(' ', options.GetProperty(list).EnumerateArray().Select(one => one.Text("code")));
+            string.Join(
+                ' ',
+                options
+                    .GetProperty(list)
+                    .EnumerateArray()
+                    .Where(one => !one.GetProperty("isRetired").GetBoolean())
+                    .Select(one => one.Text("code"))
+            );
     }
 
     [Test]
@@ -55,6 +62,30 @@ public sealed class BranchOptionsTests(BranchesApp app)
 
         await Assert.That(tags.Single(tag => tag.Text("code") is "pavement_tables").Text("name")).IsEqualTo(name);
         await Assert.That(response.Content.Headers.ContentLanguage).IsEquivalentTo([said]);
+    }
+
+    /// <summary>A branch keeps what it chose, so whoever reads it still learns its name.</summary>
+    [Test]
+    public async Task RetiredOption_IsListed_AndSaysSo()
+    {
+        await app.ExecuteAsOwnerAsync(
+            """
+            INSERT INTO branches.tags (id, name, position, tag_group, is_retired)
+            SELECT 'ashtrays', name, 999, tag_group, true FROM branches.tags WHERE id = 'patio'
+            ON CONFLICT DO NOTHING
+            """
+        );
+        using var client = app.Http();
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("de");
+
+        var tags = (await client.JsonAsync(Route)).GetProperty("tags").EnumerateArray().ToList();
+
+        await Assert
+            .That(tags.Single(tag => tag.Text("code") is "ashtrays").GetProperty("isRetired").GetBoolean())
+            .IsTrue();
+        await Assert
+            .That(tags.Single(tag => tag.Text("code") is "wifi").GetProperty("isRetired").GetBoolean())
+            .IsFalse();
     }
 
     [Test]

@@ -145,8 +145,8 @@ public sealed class AddressTests
         Must(branch.Edit(new() { Type = Type("stand") }, Now));
         await Assert.That(branch.IsAddressPublic).IsFalse();
 
-        branch.PublishAddress(Now);
-        branch.PublishAddress(Now);
+        Must(branch.PublishAddress(Now));
+        Must(branch.PublishAddress(Now));
 
         await Assert.That(branch.IsAddressPublic).IsTrue();
         await Assert.That(branch.Events().OfType<AddressPublished>()).Count().IsEqualTo(1);

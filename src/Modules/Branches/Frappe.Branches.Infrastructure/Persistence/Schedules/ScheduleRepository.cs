@@ -9,7 +9,7 @@ internal sealed class ScheduleRepository(BranchesDbContext context) : IScheduleR
 {
     public void Add(Schedule schedule) => context.Schedules.Add(schedule);
 
-    public async Task<Schedule> HoldAsync(BranchId branch, CancellationToken cancellationToken)
+    public async Task<Schedule?> HoldAsync(BranchId branch, CancellationToken cancellationToken)
     {
         // Its parts are read after it is held, so they are the ones that whoever held it before left.
         await context
@@ -17,6 +17,6 @@ internal sealed class ScheduleRepository(BranchesDbContext context) : IScheduleR
                 $"""SELECT id AS "Value" FROM branches.schedules WHERE id = {branch.Value} FOR UPDATE"""
             )
             .ToListAsync(cancellationToken);
-        return await context.Schedules.SingleAsync(schedule => schedule.Id == branch, cancellationToken);
+        return await context.Schedules.SingleOrDefaultAsync(schedule => schedule.Id == branch, cancellationToken);
     }
 }

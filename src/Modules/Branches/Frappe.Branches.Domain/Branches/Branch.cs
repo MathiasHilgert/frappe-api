@@ -131,6 +131,9 @@ internal sealed class Branch : AggregateRoot<BranchId>
         if (changes.TouchTheAddress && Address is null)
             return BranchErrors.NoAddress;
 
+        if (Life.State is BranchState.ClosedForGood)
+            return BranchErrors.ClosedForGood;
+
         if (Life.State is BranchState.InService && changes.Offers is { Count: 0 })
             return BranchErrors.RequiredInService;
 
@@ -206,15 +209,20 @@ internal sealed class Branch : AggregateRoot<BranchId>
     }
 
     /// <summary>The only way from hidden to public. It says nothing when it is public already.</summary>
-    public void PublishAddress(DateTimeOffset now)
+    public Result PublishAddress(DateTimeOffset now)
     {
+        if (Life.State is BranchState.ClosedForGood)
+            return BranchErrors.ClosedForGood;
+
         if (IsAddressPublic)
-            return;
+            return Result.Success;
 
         IsAddressPublic = true;
         Raise(new AddressPublished(Id, now));
+        return Result.Success;
     }
 
+    /// <summary>In any moment of its life: it may be somebody's home.</summary>
     public void HideAddress(DateTimeOffset now)
     {
         if (!IsAddressPublic)

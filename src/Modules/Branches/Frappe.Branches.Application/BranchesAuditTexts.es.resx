@@ -135,4 +135,16 @@
   <data name="field.branch.x" xml:space="preserve">
     <value>X</value>
   </data>
+  <data name="action.set_hours" xml:space="preserve">
+    <value>Cargar el horario de una sucursal</value>
+  </data>
+  <data name="action.set_day_end" xml:space="preserve">
+    <value>Cambiar a qué hora termina el día de una sucursal</value>
+  </data>
+  <data name="action.get_opening" xml:space="preserve">
+    <value>Ver si una sucursal está abierta</value>
+  </data>
+  <data name="field.schedule.hours" xml:space="preserve">
+    <value>Horario</value>
+  </data>
 </root>

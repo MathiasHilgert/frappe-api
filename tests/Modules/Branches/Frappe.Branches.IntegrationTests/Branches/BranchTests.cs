@@ -28,7 +28,7 @@ public sealed class BranchTests(BranchesApp app)
         await Assert.That(branch.Text("state")).IsEqualTo("inPreparation");
         await Assert.That(branch.Line("offers")).IsEqualTo("eatIn pickup");
         await Assert.That(branch.Text("country")).IsEqualTo("AR");
-        await Assert.That(branch.Text("timeZone")).IsEqualTo("America/Argentina/Buenos_Aires");
+        await Assert.That(branch.GetProperty("schedule").Text("timeZone")).IsEqualTo("America/Argentina/Buenos_Aires");
         await Assert.That(branch.Text("currency")).IsEqualTo("ARS");
         await Assert.That(branch.Text("language")).IsEqualTo("es-AR");
         await Assert.That(branch.GetProperty("locality").Text("code")).IsEqualTo(BranchSteps.BuenosAires);
@@ -36,7 +36,9 @@ public sealed class BranchTests(BranchesApp app)
         await Assert.That(branch.Line("missing")).IsEqualTo("address hours");
         await Assert
             .That(branch.Line("permissions"))
-            .IsEqualTo("branches.branch.create branches.branch.edit branches.branch.relocate branches.branch.view");
+            .IsEqualTo(
+                "branches.branch.create branches.branch.edit branches.branch.relocate branches.branch.view branches.schedule.edit"
+            );
 
         // What is answered when it is created is what is read after.
         await Assert.That(read.GetRawText()).IsEqualTo(branch.GetRawText());

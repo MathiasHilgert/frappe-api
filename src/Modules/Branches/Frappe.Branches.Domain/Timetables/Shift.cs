@@ -35,6 +35,18 @@ internal sealed record Shift
         return from == to ? TimetableErrors.NoLength : new Shift(from, to);
     }
 
+    /// <summary>From two hours as people write them.</summary>
+    public static Result<Shift> Read(string? from, string? to)
+    {
+        var (start, end) = (Hour.Create(from), Hour.Create(to));
+        if (start.IsFailure)
+            return start.Error;
+
+        return end.IsFailure ? end.Error : Create(start.Value, end.Value);
+    }
+
+    public static Shift FromStorage(TimeOnly from, TimeOnly to) => new(from, to);
+
     /// <summary>Whether it is inside a day of work.</summary>
     public bool FitsIn(DayLimits limits) =>
         StartMinute >= MinuteOf(limits.StartsAt) && EndMinute <= MinuteOf(limits.EndsAt) + MinutesOfADay;

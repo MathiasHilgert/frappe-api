@@ -46,4 +46,18 @@ public sealed class ShiftTests
     [Arguments("06:29-10:00", "06:30", false)]
     public async Task Shift_FitsInADayOfWork_ThatGoesFromItsEndToTheNext(string text, string dayEnd, bool fits) =>
         await Assert.That(Shift(text).FitsIn(EndsAt(dayEnd))).IsEqualTo(fits);
+
+    /// <summary>Each hour is written in one way: the midnight that ends a day is <c>00:00</c>, of the next one.</summary>
+    [Test]
+    [Arguments("00:00", true)]
+    [Arguments("23:59", true)]
+    [Arguments("24:00", false)]
+    [Arguments("9:00", false)]
+    [Arguments("09:00:00", false)]
+    [Arguments(" 09:00", false)]
+    [Arguments("٠٩:٠٠", false)]
+    [Arguments("", false)]
+    [Arguments(null, false)]
+    public async Task Hour_IsWrittenInOneWay(string? written, bool isOne) =>
+        await Assert.That(Hour.Create(written).IsSuccess).IsEqualTo(isOne);
 }

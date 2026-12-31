@@ -54,5 +54,5 @@ internal static class BranchBuilder
             throw new InvalidOperationException(done.Error.Message);
     }
 
-    public static IReadOnlyList<IDomainEvent> Events(this Branch branch) => ((IAggregateRoot)branch).DomainEvents;
+    public static IReadOnlyList<IDomainEvent> Events(this IAggregateRoot aggregate) => aggregate.DomainEvents;
 }

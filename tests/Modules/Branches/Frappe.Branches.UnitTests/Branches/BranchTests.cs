@@ -117,6 +117,19 @@ public sealed class BranchTests
         await Assert.That(branch.Events()).IsEmpty();
     }
 
+    /// <summary>What it was stays as it was. Hiding where it is may be somebody's home, so that is always allowed.</summary>
+    [Test]
+    public async Task BranchClosedForGood_IsOnlyLookedAt_AndMayBeHidden()
+    {
+        var branch = InService();
+        typeof(Branch).GetProperty(nameof(Branch.ClosedForGoodAt))!.SetValue(branch, Now);
+
+        await Assert.That(branch.Edit(new() { Name = Name("Otra") }, Now).Error).IsEqualTo(BranchErrors.ClosedForGood);
+        branch.HideAddress(Now);
+        await Assert.That(branch.IsAddressPublic).IsFalse();
+        await Assert.That(branch.PublishAddress(Now).Error).IsEqualTo(BranchErrors.ClosedForGood);
+    }
+
     [Test]
     public async Task BranchInService_ServesInSomeWay()
     {

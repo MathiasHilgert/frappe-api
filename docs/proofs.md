@@ -117,6 +117,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | A stale version answers 412, also when nothing would change, and a conflict 409 | `ProfileTests.OldVersion_IsRefused_ThoughNothingWouldChange`, `IfMatchTests.IfMatch_WithAStaleVersion_Answers412_AndChangesNothing`, `GlobalTableTests.Deletion_OfAnAggregateAtAnotherVersion_IsRefused_AndDeletesNothing`, `IfMatchTests.ConcurrentChange_ThatSurfacesWhenTheUnitOfWorkIsSaved_Answers409_AndChangesNothing` |
 | The version a caller sends is judged against the aggregate the command names, and never against what changes with it | `ModuleSaveInterceptorTests.VersionTheCallerSends_IsOfTheAggregateThatTheCommandNames`, `PlaceTests.OldVersionOfABranch_IsRefused_ThoughItIsTheOneOfItsSchedule` |
 | What was answered to a request with an `Idempotency-Key` is kept only as ciphertext | `IdempotencyStoreTests.Answer_IsStoredOnlyAsCiphertext_ThatOpensInNoOtherKey` |
+| A closed list of values is sent by a name, and never by a number | `HoursTests.DayThatIsNoneOfThoseThereAre_IsRefused` |
 | What several people edit is never replaced by one who does not say which version they saw: 428 | `IfMatchTests.WithoutTheIfMatchThatIsRequired_Answers428_AndNobodyLosesTheirWork`, `IfMatchTests.TwoWhoSawTheSameText_AreNotBothHeard` |
 | What a business writes is read in every language of the catalogue, though the system speaks fewer, and the answer says which one it is in | `ContentLanguageTests.WhatABusinessWrites_IsReadAndTranslatedInEveryLanguageOfTheCatalogue`, `DescriptionTests.Reader_GetsWhatABusinessWroteInTheirLanguage_ThoughTheSystemDoesNotSpeakIt` |
 | A machine never replaces what a person translated, nor answers for an original that changed; what a person wrote stays and says that it is outdated | `TranslatedTextTests`, `DescriptionTests.ChangeOfTheOriginal_KeepsWhatAPersonTranslated_AndSaysItIsOutdated` |
@@ -407,6 +408,11 @@ A name is a test class, one test of it, a diagnostic id or a file.
 
 | Guarantee | Proof |
 | --- | --- |
+| A branch in service never loses its last hours, and one closed for good is only looked at | `HoursTests.BranchInService_IsNotLeftWithNoHours_AndOneClosedForGoodIsNotTouched`, `BranchTests.BranchClosedForGood_IsOnlyLookedAt_AndMayBeHidden` |
+| Whoever changes the hours never stops whoever changes the rest of a branch, and two who change the hours at once do not lose any | `HoursTests.HoursAndData_HaveVersionsApart`, `HoursTests.ManyWhoChangeTheSameHoursAtOnce_AreNotAllHeard` |
+| Another end of the day counts from the next day of work, and never cuts what is loaded | `ScheduleTests.AnotherEndOfTheDay_CountsFromTheNextOne_AndMayBeTakenBack`, `HoursTests.EndOfTheDay_CountsFromTheNextOne_AndIsRefusedWhenItCutsAShift` |
+| Pausing everything stops also what was opened on its own before | `OpeningTests.PauseOfEverything_StopsWhatWasOpenedOnItsOwnBefore_AndComesBackToIt` |
+| An opening no longer than the last order takes orders until it closes | `OpeningTests.OpeningNoLongerThanTheLastOrder_TakesOrdersUntilItCloses`, `ShortOpeningTests` |
 | Whether a branch is open follows from what was loaded and from the instant, and the most precise layer decides: the business, its life, what was changed now, a date, a period, the week | `OpeningTests` |
 | Every instant is of one day of work and of one only, also when the clocks change or the day ends at another hour, and the change that is said is the first one | `OpeningPropertyTests`, `OpeningClockTests` |
 | What passes the end of the day of work is refused with a way to write it that would be taken, and an end that would cut something still to come names it | `TimetableTests.SaturdayFromMidnightToThree_IsRefused_AndSaysToWriteItOnFriday`, `TimetableTests.DayEndThatCutsWhatIsLoaded_IsRefused_AndNamesEachOne`, `TimetableRefusalTests` |

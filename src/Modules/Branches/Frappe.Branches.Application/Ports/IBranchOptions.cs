@@ -5,7 +5,7 @@ namespace Frappe.Branches.Application.Ports;
 
 internal interface IBranchOptions
 {
-    /// <summary>What is on offer of the four lists, in their order.</summary>
+    /// <summary>The four lists in their order, also what is no longer on offer.</summary>
     Task<StoredOptions> ReadAsync(CancellationToken cancellationToken);
 
     /// <summary>A type of branch, also one that nobody chooses any more; none when there never was one.</summary>

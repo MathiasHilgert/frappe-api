@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Testing;
 
@@ -16,7 +17,11 @@ internal static class BranchSteps
         "branches.branch.edit",
         "branches.branch.create",
         "branches.branch.relocate",
+        "branches.schedule.edit",
     ];
+
+    public static IReadOnlyList<string> Days { get; } =
+    ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 
     public static Uri At(string path) => new(path, UriKind.Relative);
 
@@ -98,6 +103,52 @@ internal static class BranchSteps
 
         return await client.SendAsync(request);
     }
+
+    /// <summary>The hours of the design: from 9 to 13 and from 19 to 1, with delivery from 19 to 2.</summary>
+    public static JsonObject Palermo()
+    {
+        JsonObject week = [];
+        JsonObject delivery = [];
+        foreach (var day in Days)
+        {
+            week[day] = Day("09:00-13:00", "19:00-01:00");
+            delivery[day] = Day("19:00-02:00");
+        }
+
+        return new()
+        {
+            ["week"] = week,
+            ["lastOrderMinutes"] = 30,
+            ["services"] = new JsonObject
+            {
+                ["delivery"] = new JsonObject { ["week"] = delivery, ["lastOrderMinutes"] = 15 },
+            },
+        };
+    }
+
+    public static JsonObject Day(params string[] shifts) => new() { ["kind"] = "shifts", ["shifts"] = Shifts(shifts) };
+
+    public static JsonArray Shifts(params string[] shifts) =>
+        [
+            .. shifts.Select(shift =>
+                (JsonNode)new JsonObject { ["from"] = shift.Split('-')[0], ["to"] = shift.Split('-')[1] }
+            ),
+        ];
+
+    /// <summary>Changes the time of a branch as somebody who has just read it that way: its schedule has its own version.</summary>
+    public static Task<HttpResponseMessage> PutAsync(
+        this HttpClient client,
+        JsonElement branch,
+        string path,
+        object body
+    ) =>
+        client.ActAsync(
+            HttpMethod.Put,
+            branch,
+            path,
+            body,
+            branch.GetProperty("schedule").GetProperty("version").GetInt64()
+        );
 
     /// <summary>What a later act does: here it is brought there by hand.</summary>
     public static Task LaunchAsync(this BranchesApp app, Guid branch) =>

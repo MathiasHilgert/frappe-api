@@ -1952,8 +1952,483 @@
               }
             }
           },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
           "428": {
             "description": "Precondition Required",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "headers": {
+              "Retry-After": {
+                "description": "The seconds to wait before sending the request again.",
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "The seconds to wait before sending the request again.",
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/businesses/{businessId}/branches/{branchId}/day-end": {
+      "put": {
+        "tags": [
+          "branches"
+        ],
+        "operationId": "setDayEnd",
+        "parameters": [
+          {
+            "name": "businessId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "branchId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DayEndRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "headers": {
+              "Retry-After": {
+                "description": "The seconds to wait before sending the request again.",
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "The seconds to wait before sending the request again.",
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/businesses/{businessId}/branches/{branchId}/hours": {
+      "put": {
+        "tags": [
+          "branches"
+        ],
+        "operationId": "setHours",
+        "parameters": [
+          {
+            "name": "businessId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "branchId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The version the caller means to change, as the ETag of the resource. A resource at another version answers 412. Without it the answer is 428, and nothing changes.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HoursRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "headers": {
+              "Retry-After": {
+                "description": "The seconds to wait before sending the request again.",
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "The seconds to wait before sending the request again.",
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/businesses/{businessId}/branches/{branchId}/opening": {
+      "get": {
+        "tags": [
+          "branches"
+        ],
+        "operationId": "getOpening",
+        "parameters": [
+          {
+            "name": "businessId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "branchId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpeningResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -12031,12 +12506,13 @@
           "neighbourhood",
           "address",
           "isAddressPublic",
-          "timeZone",
           "currency",
           "language",
           "tags",
           "contact",
           "missing",
+          "opening",
+          "schedule",
           "permissions",
           "version"
         ],
@@ -12089,9 +12565,6 @@
           "isAddressPublic": {
             "type": "boolean"
           },
-          "timeZone": {
-            "type": "string"
-          },
           "currency": {
             "type": "string"
           },
@@ -12112,6 +12585,12 @@
             "items": {
               "$ref": "#/components/schemas/Missing"
             }
+          },
+          "opening": {
+            "$ref": "#/components/schemas/ShownOpening"
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/ShownSchedule"
           },
           "permissions": {
             "type": "array",
@@ -12140,7 +12619,8 @@
           "type",
           "locality",
           "state",
-          "missing"
+          "missing",
+          "opening"
         ],
         "type": "object",
         "properties": {
@@ -12165,6 +12645,9 @@
             "items": {
               "$ref": "#/components/schemas/Missing"
             }
+          },
+          "opening": {
+            "$ref": "#/components/schemas/ShownOpenness"
           }
         }
       },
@@ -12175,7 +12658,8 @@
           "description",
           "proposes",
           "showsAddress",
-          "hasStops"
+          "hasStops",
+          "isRetired"
         ],
         "type": "object",
         "properties": {
@@ -12198,6 +12682,9 @@
             "type": "boolean"
           },
           "hasStops": {
+            "type": "boolean"
+          },
+          "isRetired": {
             "type": "boolean"
           }
         }
@@ -13014,6 +13501,47 @@
         },
         "description": "A page of a list and the cursor of the next one. Every list a module returns is a page."
       },
+      "DayEndRequest": {
+        "required": [
+          "endsAt"
+        ],
+        "type": "object",
+        "properties": {
+          "endsAt": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DayKind": {
+        "enum": [
+          "closed",
+          "allDay",
+          "shifts"
+        ],
+        "type": "string"
+      },
+      "DayRequest": {
+        "required": [
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/DayKind"
+          },
+          "shifts": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ShiftRequest"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "DescribeWidgetRequest": {
         "required": [
           "language",
@@ -13602,6 +14130,33 @@
           }
         }
       },
+      "HoursRequest": {
+        "required": [
+          "week"
+        ],
+        "type": "object",
+        "properties": {
+          "week": {
+            "$ref": "#/components/schemas/WeekRequest"
+          },
+          "lastOrderMinutes": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "services": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ServicesHoursRequest"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "InvitationDetails": {
         "required": [
           "id",
@@ -13965,7 +14520,8 @@
       "MomentOption": {
         "required": [
           "code",
-          "name"
+          "name",
+          "isRetired"
         ],
         "type": "object",
         "properties": {
@@ -13974,6 +14530,9 @@
           },
           "name": {
             "type": "string"
+          },
+          "isRetired": {
+            "type": "boolean"
           }
         }
       },
@@ -14380,6 +14939,35 @@
           }
         },
         "description": "A numbered page with the total, for lists whose reader jumps between pages."
+      },
+      "OpeningLayer": {
+        "enum": [
+          "business",
+          "life",
+          "notOffered",
+          "live",
+          "date",
+          "period",
+          "week",
+          "stop"
+        ],
+        "type": "string"
+      },
+      "OpeningResponse": {
+        "required": [
+          "asOf",
+          "opening"
+        ],
+        "type": "object",
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "opening": {
+            "$ref": "#/components/schemas/ShownOpening"
+          }
+        }
       },
       "OpenInvitation": {
         "required": [
@@ -14834,7 +15422,8 @@
         "required": [
           "code",
           "isForGood",
-          "name"
+          "name",
+          "isRetired"
         ],
         "type": "object",
         "properties": {
@@ -14846,6 +15435,9 @@
           },
           "name": {
             "type": "string"
+          },
+          "isRetired": {
+            "type": "boolean"
           }
         }
       },
@@ -15119,6 +15711,65 @@
         ],
         "type": "string"
       },
+      "ServiceHoursRequest": {
+        "type": "object",
+        "properties": {
+          "week": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WeekRequest"
+              }
+            ]
+          },
+          "lastOrderMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ServicesHoursRequest": {
+        "type": "object",
+        "properties": {
+          "eatIn": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ServiceHoursRequest"
+              }
+            ]
+          },
+          "pickup": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ServiceHoursRequest"
+              }
+            ]
+          },
+          "delivery": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ServiceHoursRequest"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "SessionItem": {
         "required": [
           "id",
@@ -15182,6 +15833,22 @@
           }
         }
       },
+      "ShiftRequest": {
+        "required": [
+          "from",
+          "to"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "ShownAddress": {
         "required": [
           "street",
@@ -15240,6 +15907,127 @@
           }
         }
       },
+      "ShownDay": {
+        "required": [
+          "kind",
+          "shifts"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/DayKind"
+          },
+          "shifts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShownShift"
+            }
+          }
+        }
+      },
+      "ShownDayRule": {
+        "required": [
+          "from",
+          "timeZone",
+          "dayEndsAt"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "dayEndsAt": {
+            "type": "string"
+          }
+        }
+      },
+      "ShownHours": {
+        "required": [
+          "week",
+          "lastOrderMinutes",
+          "services"
+        ],
+        "type": "object",
+        "properties": {
+          "week": {
+            "$ref": "#/components/schemas/ShownWeek"
+          },
+          "lastOrderMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "services": {
+            "$ref": "#/components/schemas/ShownServicesHours"
+          }
+        }
+      },
+      "ShownOpening": {
+        "required": [
+          "businessDay",
+          "branch",
+          "services"
+        ],
+        "type": "object",
+        "properties": {
+          "businessDay": {
+            "type": "string",
+            "format": "date"
+          },
+          "branch": {
+            "$ref": "#/components/schemas/ShownOpenness"
+          },
+          "services": {
+            "$ref": "#/components/schemas/ShownServicesOpenness"
+          }
+        }
+      },
+      "ShownOpenness": {
+        "required": [
+          "isOpen",
+          "openUntil",
+          "opensAt",
+          "acceptsOrders",
+          "ordersUntil",
+          "decidedBy"
+        ],
+        "type": "object",
+        "properties": {
+          "isOpen": {
+            "type": "boolean"
+          },
+          "openUntil": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "opensAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "acceptsOrders": {
+            "type": "boolean"
+          },
+          "ordersUntil": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "decidedBy": {
+            "$ref": "#/components/schemas/OpeningLayer"
+          }
+        }
+      },
       "ShownPoint": {
         "required": [
           "latitude",
@@ -15254,6 +16042,183 @@
           "longitude": {
             "type": "number",
             "format": "double"
+          }
+        }
+      },
+      "ShownSchedule": {
+        "required": [
+          "timeZone",
+          "dayEndsAt",
+          "nextDayRule",
+          "hours",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "timeZone": {
+            "type": "string"
+          },
+          "dayEndsAt": {
+            "type": "string"
+          },
+          "nextDayRule": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ShownDayRule"
+              }
+            ]
+          },
+          "hours": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ShownHours"
+              }
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ShownServiceHours": {
+        "required": [
+          "week",
+          "lastOrderMinutes"
+        ],
+        "type": "object",
+        "properties": {
+          "week": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ShownWeek"
+              }
+            ]
+          },
+          "lastOrderMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ShownServicesHours": {
+        "required": [
+          "eatIn",
+          "pickup",
+          "delivery"
+        ],
+        "type": "object",
+        "properties": {
+          "eatIn": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ShownServiceHours"
+              }
+            ]
+          },
+          "pickup": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ShownServiceHours"
+              }
+            ]
+          },
+          "delivery": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ShownServiceHours"
+              }
+            ]
+          }
+        }
+      },
+      "ShownServicesOpenness": {
+        "required": [
+          "eatIn",
+          "pickup",
+          "delivery"
+        ],
+        "type": "object",
+        "properties": {
+          "eatIn": {
+            "$ref": "#/components/schemas/ShownOpenness"
+          },
+          "pickup": {
+            "$ref": "#/components/schemas/ShownOpenness"
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/ShownOpenness"
+          }
+        }
+      },
+      "ShownShift": {
+        "required": [
+          "from",
+          "to"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        }
+      },
+      "ShownWeek": {
+        "required": [
+          "monday",
+          "tuesday",
+          "wednesday",
+          "thursday",
+          "friday",
+          "saturday",
+          "sunday"
+        ],
+        "type": "object",
+        "properties": {
+          "monday": {
+            "$ref": "#/components/schemas/ShownDay"
+          },
+          "tuesday": {
+            "$ref": "#/components/schemas/ShownDay"
+          },
+          "wednesday": {
+            "$ref": "#/components/schemas/ShownDay"
+          },
+          "thursday": {
+            "$ref": "#/components/schemas/ShownDay"
+          },
+          "friday": {
+            "$ref": "#/components/schemas/ShownDay"
+          },
+          "saturday": {
+            "$ref": "#/components/schemas/ShownDay"
+          },
+          "sunday": {
+            "$ref": "#/components/schemas/ShownDay"
           }
         }
       },
@@ -15323,7 +16288,8 @@
         "required": [
           "code",
           "group",
-          "name"
+          "name",
+          "isRetired"
         ],
         "type": "object",
         "properties": {
@@ -15335,6 +16301,9 @@
           },
           "name": {
             "type": "string"
+          },
+          "isRetired": {
+            "type": "boolean"
           }
         }
       },
@@ -15539,6 +16508,42 @@
           }
         },
         "description": "An invalid request, with every invalid field."
+      },
+      "WeekRequest": {
+        "required": [
+          "monday",
+          "tuesday",
+          "wednesday",
+          "thursday",
+          "friday",
+          "saturday",
+          "sunday"
+        ],
+        "type": "object",
+        "properties": {
+          "monday": {
+            "$ref": "#/components/schemas/DayRequest"
+          },
+          "tuesday": {
+            "$ref": "#/components/schemas/DayRequest"
+          },
+          "wednesday": {
+            "$ref": "#/components/schemas/DayRequest"
+          },
+          "thursday": {
+            "$ref": "#/components/schemas/DayRequest"
+          },
+          "friday": {
+            "$ref": "#/components/schemas/DayRequest"
+          },
+          "saturday": {
+            "$ref": "#/components/schemas/DayRequest"
+          },
+          "sunday": {
+            "$ref": "#/components/schemas/DayRequest"
+          }
+        },
+        "additionalProperties": false
       },
       "WidgetId": {
         "type": "string",

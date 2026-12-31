@@ -1,4 +1,5 @@
 using Frappe.Branches.Application.Ports;
+using Frappe.Branches.Application.Schedules;
 using Frappe.Businesses.Contracts;
 using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Application.Abstractions.Paging;
@@ -6,8 +7,12 @@ using Frappe.Platform.Primitives;
 
 namespace Frappe.Branches.Application.Branches.ListBranches;
 
-internal sealed class ListBranchesHandler(IBranchReader branches, IBusinessesFacade businesses, BranchPlaces places)
-    : IQueryHandler<ListBranches, Result<CursorPage<BranchSummary>>>
+internal sealed class ListBranchesHandler(
+    IBranchReader branches,
+    IBusinessesFacade businesses,
+    BranchPlaces places,
+    TimeProvider time
+) : IQueryHandler<ListBranches, Result<CursorPage<BranchSummary>>>
 {
     private static Error CursorIsGone =>
         Error.Validation([
@@ -41,6 +46,7 @@ internal sealed class ListBranchesHandler(IBranchReader branches, IBusinessesFac
         if (names.IsFailure)
             return names.Error;
 
+        var now = time.GetUtcNow();
         return CursorPage.From([.. fetched.Select(Summary)], query.Page, one => one.Id);
 
         BranchSummary Summary(StoredBranch stored)
@@ -57,7 +63,8 @@ internal sealed class ListBranchesHandler(IBranchReader branches, IBusinessesFac
                 type,
                 new(locality, names.Value[locality]),
                 stored.Branch.Life.State,
-                BranchPresenter.MissingOf(stored, business.Value)
+                BranchPresenter.MissingOf(stored, business.Value),
+                ShownOpening.At(stored, business.Value.IsActive, now).Branch
             );
         }
     }

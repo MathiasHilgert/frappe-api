@@ -11,6 +11,7 @@ namespace Frappe.Branches.Application.Branches.EditBranch;
 
 internal sealed class EditBranchHandler(
     IBranchRepository branches,
+    IScheduleRepository schedules,
     IBranchOptions options,
     IBusinessesFacade businesses,
     BranchPlaces places,
@@ -20,7 +21,12 @@ internal sealed class EditBranchHandler(
 {
     public async ValueTask<Result> Handle(EditBranch command, CancellationToken cancellationToken)
     {
-        if (await branches.GetAsync(command.BranchId, cancellationToken) is not { } branch)
+        // What it offers has to open on some day: its schedule is looked at too, held after it as always.
+        var isServing = command.Changes.Offers is not null;
+        var read = isServing
+            ? branches.HoldAsync(command.BranchId, cancellationToken)
+            : branches.GetAsync(command.BranchId, cancellationToken);
+        if (await read is not { } branch)
             return BranchErrors.NotFound(command.BranchId);
 
         var refused = await RefusalOfAsync(branch, command.Changes, cancellationToken);
@@ -37,6 +43,13 @@ internal sealed class EditBranchHandler(
         // One that its business left without a contact goes on: only what this edit takes away is refused.
         if (wasReached && !IsReached())
             return BranchErrors.RequiredInService;
+
+        if (isServing && branch.Life.State is BranchState.InService)
+        {
+            var schedule = (await schedules.HoldAsync(branch.Id, cancellationToken))!;
+            if (!schedule.OpensFor(branch.Offers))
+                return BranchErrors.RequiredInService;
+        }
 
         return Result.Success;
 
