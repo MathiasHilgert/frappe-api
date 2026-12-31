@@ -6,7 +6,7 @@ using Frappe.Platform.Primitives;
 
 namespace Frappe.Branches.Application.Branches.MailLastDayTakenBack;
 
-/// <summary>Writes to each owner, while it is still so: another last day has a mail of its own.</summary>
+/// <summary>Writes to each owner, while it is still so: what was decided later has a mail of its own.</summary>
 internal sealed class LastDayTakenBackComposer(BranchMails mails, IConsoleLinks console, ICurrentPrincipal caller)
     : INotificationComposer<LastDayTakenBackNotification>
 {
@@ -24,7 +24,7 @@ internal sealed class LastDayTakenBackComposer(BranchMails mails, IConsoleLinks 
         if (found.IsFailure)
             return found.Error;
 
-        if (found.Value is not { Stored.Branch: { LastDay: null, ClosedForGoodAt: null } } mail)
+        if (found.Value is not { } mail || mail.Stored.Branch.ClosingDecidedAt != notification.DecidedAt)
             return Result.Of<Notification?>(null);
 
         var page = console.Branch(caller.TenantId!.Value.Value, new(notification.BranchId));

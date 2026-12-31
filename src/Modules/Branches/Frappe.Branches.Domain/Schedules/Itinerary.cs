@@ -30,6 +30,13 @@ internal sealed class Itinerary(List<Stop> stops)
                 .ThenBy(stop => stop.Shift.StartMinute),
         ];
 
+    /// <summary>The ones that have days left, each of them cancelled.</summary>
+    public IEnumerable<Stop> Cancelled(Timetable timetable, DateTimeOffset now) =>
+        stops
+            .Where(stop => stop.NextOn(timetable.DayOf(now)) is null && !timetable.IsDone(stop, now))
+            .OrderBy(stop => stop.FirstDay)
+            .ThenBy(stop => stop.Shift.StartMinute);
+
     /// <summary>
     /// Loads a stop, or says whole what one with its id is now. Two are never at the same time of a day. One that began is said with the
     /// first day it had, and changes from today on, or from tomorrow when its new hours of today passed. The days that somebody cancelled
@@ -192,7 +199,7 @@ internal sealed class Itinerary(List<Stop> stops)
         var today = timetable.DayOf(now);
         var alike = others.Count(one =>
             (one.Weekday is null) == (stop.Weekday is null)
-            && (one.LastDay <= today) == (stop.LastDay <= today)
+            && (stop.Weekday is null || (one.LastDay <= today) == (stop.LastDay <= today))
             && !timetable.IsDone(one, now)
         );
         return alike < (stop.Weekday is null ? Schedule.MaxSingleStops : Schedule.MaxWeeklyStops);

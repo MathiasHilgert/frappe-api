@@ -107,6 +107,12 @@ internal sealed class Branch : AggregateRoot<BranchId>
 
     public DateTimeOffset? ClosedForGoodAt { get; private set; }
 
+    /// <summary>
+    /// When somebody last decided whether it closes, and when. Nothing decided since tells that a mail about it is still true, and the same day
+    /// may be chosen twice.
+    /// </summary>
+    public DateTimeOffset? ClosingDecidedAt { get; private set; }
+
     public BranchLife Life => new(LaunchedAt, LastDay, ClosedForGoodAt);
 
     /// <summary>What other modules hear of it.</summary>
@@ -377,7 +383,7 @@ internal sealed class Branch : AggregateRoot<BranchId>
             return BranchErrors.NotInService;
 
         // A last day that was going to come does not come any more.
-        (ClosedForGoodAt, ClosingReason, LastDay) = (now, reason, null);
+        (ClosedForGoodAt, ClosingReason, LastDay, ClosingDecidedAt) = (now, reason, null, now);
 
         // Of one that did not start again nobody heard since it was closed the last time.
         if (LaunchedAt is not null)
@@ -427,7 +433,10 @@ internal sealed class Branch : AggregateRoot<BranchId>
 
         // The reason is for its owner, and leaves with nobody.
         if (isAnother)
+        {
+            ClosingDecidedAt = now;
             Raise(new BranchLastDayChanged(Id, now, Facts));
+        }
 
         return Result.Success;
     }
@@ -442,7 +451,7 @@ internal sealed class Branch : AggregateRoot<BranchId>
         if (LastDay is null)
             return Result.Success;
 
-        (LastDay, ClosingReason) = (null, null);
+        (LastDay, ClosingReason, ClosingDecidedAt) = (null, null, now);
         Raise(new BranchLastDayChanged(Id, now, Facts));
         return Result.Success;
     }
@@ -456,7 +465,7 @@ internal sealed class Branch : AggregateRoot<BranchId>
         if (Life.State is not BranchState.ClosedForGood)
             return BranchErrors.NotClosed;
 
-        (LaunchedAt, LastDay, ClosingReason, ClosedForGoodAt) = (null, null, null, null);
+        (LaunchedAt, LastDay, ClosingReason, ClosedForGoodAt, ClosingDecidedAt) = (null, null, null, null, null);
         if (name is not null)
             (Name, FoldedName) = (name, name.Folded);
 

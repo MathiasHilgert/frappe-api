@@ -17,6 +17,7 @@ internal sealed class ScheduleConfiguration : IEntityTypeConfiguration<Schedule>
             table.HasCheckConstraint("ck_schedules_next", "(next_week IS NULL) = (next_week_from IS NULL)")
         );
         builder.Property(schedule => schedule.Hours).HasColumnName("week");
+        builder.Property(schedule => schedule.HoursLookedAtWith).HasColumnName("week_day_ends_at");
         builder.Property(schedule => schedule.NextHours).HasColumnName("next_week");
         builder.Property(schedule => schedule.NextHoursFrom).HasColumnName("next_week_from");
         builder.HasKey(schedule => schedule.Id);

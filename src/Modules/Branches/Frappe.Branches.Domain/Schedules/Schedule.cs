@@ -59,6 +59,12 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     [Auditable]
     public Hours? Hours { get; private set; }
 
+    /// <summary>
+    /// The end of the day that the normal week was looked at with. It is not the last one when the day began to end at another hour while the
+    /// next hours were ahead: nobody looked at a week that was going to be over.
+    /// </summary>
+    public TimeOnly? HoursLookedAtWith { get; private set; }
+
     /// <summary>The normal week from a day to come on. None when nothing changes.</summary>
     [Auditable]
     public Hours? NextHours { get; private set; }
@@ -76,15 +82,8 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     private LiveLog LiveLog => new(_live);
 
     /// <summary>The one of a new branch: no hours yet, in the zone of its city and with the usual end of the day.</summary>
-    public static Schedule Of(BranchId branch, LocalZone zone, DateTimeOffset now)
-    {
-        var schedule = new Schedule(branch);
-
-        // Before the end of the day it is still the day of work of yesterday.
-        var today = DateOnly.FromDateTime(zone.ClockAt(now).Add(-DayRule.UsualEnd.ToTimeSpan()));
-        schedule._rules.Add(new(today, zone, DayRule.UsualEnd));
-        return schedule;
-    }
+    public static Schedule Of(BranchId branch, LocalZone zone, DateTimeOffset now) =>
+        Begin(branch, zone, DayRule.UsualEnd, now);
 
     /// <summary>
     /// The one of a new branch that is like another one: its normal week, the one that is about to count and when its day ends,
@@ -93,13 +92,9 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     public static Schedule Like(Schedule other, BranchId branch, LocalZone zone, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(other);
-        var schedule = Of(branch, zone, now);
-        schedule._rules[0] = schedule._rules[0] with { EndsAt = other.LastRule.EndsAt };
-        (schedule.Hours, schedule.NextHours, schedule.NextHoursFrom) = (
-            other.Hours,
-            other.NextHours,
-            other.NextHoursFrom
-        );
+        var schedule = Begin(branch, zone, other.LastRule.EndsAt, now);
+        (schedule.Hours, schedule.HoursLookedAtWith) = (other.Hours, other.HoursLookedAtWith);
+        (schedule.NextHours, schedule.NextHoursFrom) = (other.NextHours, other.NextHoursFrom);
         schedule.TakeNextHours(schedule._rules[0].From);
         return schedule;
     }
@@ -191,6 +186,17 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     /// </summary>
     public IReadOnlyList<Stop> StopsFrom(DateOnly today) => HoursOn(today) is (null, null) ? Itinerary.From(today) : [];
 
+    /// <summary>
+    /// The same, with the ones that go nowhere because somebody cancelled each of their days: they may come back, they count for the maximum,
+    /// and only whoever sees them can take them away.
+    /// </summary>
+    public IReadOnlyList<Stop> StopsToLoad(DateTimeOffset now)
+    {
+        var timetable = AsTimetable(hasStops: true);
+        var today = timetable.DayOf(now);
+        return HoursOn(today) is (null, null) ? [.. Itinerary.From(today), .. Itinerary.Cancelled(timetable, now)] : [];
+    }
+
     /// <summary>The normal week from now on, whole.</summary>
     /// <param name="hours">The week.</param>
     /// <param name="branch">What its branch is.</param>
@@ -209,13 +215,16 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         var today = AsTimetable(branch.HasStops).DayOf(now);
         TakeNextHours(today);
         if (hours.Equals(Hours))
+        {
+            HoursLookedAtWith = LastRule.EndsAt;
             return Result.Success;
+        }
 
         var loaded = (AsTimetable(branch.HasStops) with { Hours = hours }).StillSaysEveryService(today);
         if (loaded.IsFailure)
             return loaded;
 
-        Hours = hours;
+        (Hours, HoursLookedAtWith) = (hours, LastRule.EndsAt);
         Tell(branch.IsInService, now);
         return Result.Success;
     }
@@ -253,7 +262,7 @@ internal sealed class Schedule : AggregateRoot<BranchId>
             return Result.Success;
 
         // Later than the ones there are, the normal week goes on for longer: it comes back as when these are taken away.
-        var goesOn = next.From > NextHoursFrom ? AcceptsTheWeekThatComesBack(now) : Result.Success;
+        var goesOn = next.From > NextHoursFrom ? AcceptsTheWeekThatComesBack() : Result.Success;
         if (goesOn.IsFailure)
             return goesOn;
 
@@ -280,7 +289,7 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         if (isInService && Hours?.OpensFor(offers) is not true)
             return BranchErrors.RequiredInService;
 
-        var accepted = AcceptsTheWeekThatComesBack(now);
+        var accepted = AcceptsTheWeekThatComesBack();
         if (accepted.IsFailure)
             return accepted;
 
@@ -309,6 +318,9 @@ internal sealed class Schedule : AggregateRoot<BranchId>
             return accepted;
 
         Follow(rule.From, rule.Zone, rule.EndsAt);
+        if (NextHours is null)
+            HoursLookedAtWith = rule.EndsAt;
+
         Tell(branch.IsInService, now);
         return Result.Success;
     }
@@ -662,12 +674,25 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     /// <summary>Its branch begins to work: other modules hear when it is open, with what they hear of the branch.</summary>
     public void Launch(DateTimeOffset now) => Tell(isInService: true, now);
 
-    /// <summary>
-    /// When the day began to end at another hour with the next hours, or after them, nobody looked at a week that was going to be over by then.
-    /// Any other was looked at since, or loaded for that end already. The rest was looked at when it was loaded, and does not come back with it.
-    /// </summary>
-    private Result AcceptsTheWeekThatComesBack(DateTimeOffset now)
+    private static Schedule Begin(BranchId branch, LocalZone zone, TimeOnly endsAt, DateTimeOffset now)
     {
+        var schedule = new Schedule(branch);
+
+        // Before the end of the day it is still the day of work of yesterday.
+        var today = DateOnly.FromDateTime(zone.ClockAt(now).Add(-endsAt.ToTimeSpan()));
+        schedule._rules.Add(new(today, zone, endsAt));
+        return schedule;
+    }
+
+    /// <summary>
+    /// The normal week goes on for longer than somebody thought, and the day may end at another hour than when it was looked at: what would be cut
+    /// then, or be of another day, is named. The rest was looked at when it was loaded, and does not come back with it.
+    /// </summary>
+    private Result AcceptsTheWeekThatComesBack()
+    {
+        if (Hours is null)
+            return Result.Success;
+
         var usual = AsTimetable(hasStops: false) with
         {
             Next = null,
@@ -675,17 +700,19 @@ internal sealed class Schedule : AggregateRoot<BranchId>
             Periods = [],
             Stops = [],
         };
-        if (NextHoursFrom <= LastRule.From)
-            return (usual with { Rules = [usual.RuleOf(usual.DayOf(now))] }).Accepts(LastRule);
-
-        return Hours is null ? Result.Success : usual.Accepts(Hours);
+        return HoursLookedAtWith is { } before && before != LastRule.EndsAt
+            ? (usual with { Rules = [LastRule with { EndsAt = before }] }).Accepts(LastRule)
+            : usual.Accepts(Hours);
     }
 
     /// <summary>Once their day came, the next hours are the normal ones.</summary>
     private void TakeNextHours(DateOnly today)
     {
-        var (hours, next) = HoursOn(today);
-        (Hours, NextHours, NextHoursFrom) = (hours, next?.Hours, next?.From);
+        if (NextHoursFrom is not { } from || from > today)
+            return;
+
+        // They were looked at each time that the end of the day changed.
+        (Hours, NextHours, NextHoursFrom, HoursLookedAtWith) = (NextHours, null, null, LastRule.EndsAt);
     }
 
     /// <summary>One rule for each day: a second change of the same day takes the place of the first, or undoes it.</summary>

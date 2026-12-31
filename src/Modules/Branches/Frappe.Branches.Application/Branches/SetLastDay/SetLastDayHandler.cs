@@ -35,7 +35,7 @@ internal sealed class SetLastDayHandler(
             return set;
 
         return await mails.SendToOwnersAsync(
-            (owner, who) => new BranchClosedNotification(branch.Id.Value, owner, who, branch.LastDay, ClosedAt: null),
+            (owner, who) => new BranchClosedNotification(branch.Id.Value, owner, who, branch.LastDay, now),
             cancellationToken
         );
     }

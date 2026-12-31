@@ -99,7 +99,7 @@ internal sealed record Timetable(
     }
 
     /// <summary>
-    /// The moments of a day of work, cut to what is open on it: a holiday with shorter hours needs nobody to load them again. One
+    /// The moments of a day of work, cut to it and to what is open on it: a holiday with shorter hours needs nobody to load them again. One
     /// that a closing splits is told in its parts.
     /// </summary>
     public IReadOnlyList<MomentOfADay> MomentsOf(DateOnly day)
@@ -116,8 +116,8 @@ internal sealed record Timetable(
             where moment.Days.Contains(day.DayOfWeek)
             let said = moment.MinutesIn(limits)
             from opening in open
-            let start = Math.Max(opening.Start, said.Start)
-            let end = Math.Min(opening.End, said.End)
+            let start = Math.Max(Math.Max(opening.Start, said.Start), limits.Minutes.Start)
+            let end = Math.Min(Math.Min(opening.End, said.End), limits.Minutes.End)
             where start < end
             orderby start
             select new MomentOfADay(moment.Code, zone.InstantOf(day, start), zone.InstantOf(day, end)),
@@ -266,23 +266,32 @@ internal sealed record Timetable(
     }
 
     /// <summary>
-    /// The stop a food truck is at, at an instant that it is open: the one of that hour, or the one that somebody made longer. None
-    /// when it is at none.
+    /// The stop a food truck is at, at an instant that it is open: the one of that hour, or the one that somebody made longer, where it stays
+    /// until the next one that the opening reaches. None when it is at none.
     /// </summary>
     public Stop? StopAt(DateTimeOffset instant)
     {
         var day = DayOf(instant);
         var zone = ZoneOf(day);
-        return Stops.Where(stop => stop.IsOn(day)).MinBy(stop => Away(stop.Shift));
+        List<Stop> stops = [.. Stops.Where(stop => stop.IsOn(day))];
+        var openings = OpeningsThatReach(instant);
+        List<Stop> reached =
+        [
+            .. stops.Where(stop => openings.Exists(opening => opening.From <= To(stop) && From(stop) <= opening.End)),
+        ];
+        return reached.Where(stop => From(stop) <= instant).MaxBy(From) ?? reached.MinBy(From) ?? stops.MinBy(Away);
+
+        DateTimeOffset From(Stop stop) => zone.InstantOf(day, stop.Shift.StartMinute);
+
+        DateTimeOffset To(Stop stop) => zone.InstantOf(day, stop.Shift.EndMinute);
 
         // How far it is from its hours. The one that ends at an instant is a little further than the one that starts there.
-        TimeSpan Away(Shift shift)
+        TimeSpan Away(Stop stop)
         {
-            var (from, to) = (zone.InstantOf(day, shift.StartMinute), zone.InstantOf(day, shift.EndMinute));
-            if (instant < from)
-                return from - instant;
+            if (instant < From(stop))
+                return From(stop) - instant;
 
-            return instant < to ? TimeSpan.Zero : instant - to + TimeSpan.FromTicks(1);
+            return instant < To(stop) ? TimeSpan.Zero : instant - To(stop) + TimeSpan.FromTicks(1);
         }
     }
 
@@ -299,9 +308,20 @@ internal sealed record Timetable(
         if (hours.Moments.Count > 0)
             return TimetableErrors.MomentsOnlyInAWeek;
 
-        return MissingFrom(period.Days, hours.WithTheirOwn) is { Count: > 0 } missing
-            ? TimetableErrors.ServicesMissing(missing)
-            : Fits(hours.CutBy(DayLimits.Of(LastRule), period.Days), DayLimits.Of(LastRule));
+        if (MissingFrom(period.Days, hours.WithTheirOwn) is { Count: > 0 } missing)
+            return TimetableErrors.ServicesMissing(missing);
+
+        // The day before the last rule counts is still of the other one, and its first day begins where that one ended.
+        DateOnly[] changing = Rules.Count > 1 ? [LastRule.From.AddDays(-1), LastRule.From] : [];
+        foreach (var day in changing.Where(period.Holds))
+        {
+            var limits = LimitsOf(day);
+            var fits = Fits(hours.CutBy(limits, new(day, day)), limits);
+            if (fits.IsFailure)
+                return fits;
+        }
+
+        return Fits(hours.CutBy(DayLimits.Of(LastRule), period.Days), DayLimits.Of(LastRule));
     }
 
     /// <summary>
@@ -425,6 +445,25 @@ internal sealed record Timetable(
             moment.IsAfterMidnight(limits) != moment.IsAfterMidnight(before)
             || !hours.Week[day].OpenIn(limits).Any(open => open.Start <= said.Start && said.End <= open.End)
         select (moment, day);
+
+    /// <summary>The extra openings of an instant, and the ones that go on from them or lead to them.</summary>
+    private List<LiveChange> OpeningsThatReach(DateTimeOffset instant)
+    {
+        var left = Live.Where(change => change.IsOpen).ToList();
+        List<LiveChange> reach = [.. left.Where(change => change.IsInForceAt(instant))];
+        left.RemoveAll(reach.Contains);
+        while (
+            left.FindIndex(one => reach.Exists(other => one.From <= other.End && other.From <= one.End))
+                is >= 0
+                    and var next
+        )
+        {
+            reach.Add(left[next]);
+            left.RemoveAt(next);
+        }
+
+        return reach;
+    }
 
     /// <summary>Whether a food truck is at a stop at an instant: in its hours, or before them when somebody opened early.</summary>
     private bool IsThere(Stop stop, DateTimeOffset now)

@@ -23,6 +23,7 @@ public sealed class BranchClosedComposerTests
     private static readonly DateOnly February = new(2027, 2, 7);
 
     private readonly Branch _branch = InService();
+    private readonly Guid _reader = Guid.CreateVersion7();
 
     [Test]
     public async Task LastDay_IsTold_WhileItIsTheOneTheyChose()
@@ -35,14 +36,15 @@ public sealed class BranchClosedComposerTests
     [Test]
     public async Task LastDay_IsNotTold_OnceSomebodyChoseAnother_OrTookItBack_OrClosedItBefore()
     {
-        Must(_branch.SetLastDay(February, new("sold"), Today, Now));
+        Must(_branch.SetLastDay(January, new("sold"), Today, Now));
+        Must(_branch.SetLastDay(February, new("sold"), Today, Now.AddMinutes(1)));
         await Assert.That(await ComposeAsync(January)).IsNull();
 
-        Must(_branch.TakeBackLastDay(Today, Now));
-        await Assert.That(await ComposeAsync(February)).IsNull();
+        Must(_branch.TakeBackLastDay(Today, Now.AddMinutes(2)));
+        await Assert.That(await ComposeAsync(February, Now.AddMinutes(1))).IsNull();
 
-        Must(_branch.Close(new("sold"), Today, Now));
-        await Assert.That(await ComposeAsync(February)).IsNull();
+        Must(_branch.Close(new("sold"), Today, Now.AddMinutes(3)));
+        await Assert.That(await ComposeAsync(February, Now.AddMinutes(1))).IsNull();
     }
 
     /// <summary>The job wrote down that it ended: what they chose is still what happened.</summary>
@@ -60,7 +62,7 @@ public sealed class BranchClosedComposerTests
     {
         Must(_branch.Close(new("sold"), Today, Now));
 
-        await Assert.That((await ComposeAsync(lastDay: null, Now))!.Subject).IsEqualTo("Palermo se cerró para siempre");
+        await Assert.That((await ComposeAsync(lastDay: null))!.Subject).IsEqualTo("Palermo se cerró para siempre");
         await Assert.That(await ComposeAsync(lastDay: null, Now.AddHours(-1))).IsNull();
     }
 
@@ -81,24 +83,93 @@ public sealed class BranchClosedComposerTests
     [Test]
     public async Task LastDayTakenBack_IsTold_WhileTheBranchGoesOn()
     {
+        Must(_branch.SetLastDay(January, new("sold"), Today, Now.AddMinutes(-1)));
+        Must(_branch.TakeBackLastDay(Today, Now));
         await Assert
             .That((await ComposeTakenBackAsync())!.Subject)
             .IsEqualTo("Palermo ya no cierra el 18 de enero de 2027");
 
-        Must(_branch.SetLastDay(February, new("sold"), Today, Now));
+        Must(_branch.SetLastDay(February, new("sold"), Today, Now.AddMinutes(1)));
         await Assert.That(await ComposeTakenBackAsync()).IsNull();
 
-        Must(_branch.Close(new("sold"), Today, Now));
+        Must(_branch.Close(new("sold"), Today, Now.AddMinutes(2)));
         await Assert.That(await ComposeTakenBackAsync()).IsNull();
+    }
+
+    /// <summary>The same day, chosen again by somebody else, has a mail of its own.</summary>
+    [Test]
+    public async Task LastDay_IsToldOnce_WhenItIsTakenBackAndChosenAgain()
+    {
+        Must(_branch.SetLastDay(January, new("sold"), Today, Now));
+        Must(_branch.TakeBackLastDay(Today, Now.AddMinutes(1)));
+        Must(_branch.SetLastDay(January, new("sold"), Today, Now.AddMinutes(2)));
+
+        await Assert.That(await ComposeAsync(January)).IsNull();
+        await Assert.That(await ComposeAsync(January, Now.AddMinutes(2))).IsNotNull();
+    }
+
+    /// <summary>Another reason for the same day is for nobody else, and what was told stands.</summary>
+    [Test]
+    public async Task LastDay_IsStillTold_WhenOnlyItsReasonChanged()
+    {
+        Must(_branch.SetLastDay(January, new("sold"), Today, Now));
+        Must(_branch.SetLastDay(January, new("moved_out"), Today, Now.AddMinutes(1)));
+
+        await Assert.That(await ComposeAsync(January)).IsNotNull();
+    }
+
+    /// <summary>It does not go on as always: it was closed, and is being prepared again.</summary>
+    [Test]
+    public async Task LastDayTakenBack_IsNotTold_OnceItWasClosedAndOpenedAgain()
+    {
+        Must(_branch.SetLastDay(January, new("sold"), Today, Now.AddMinutes(-1)));
+        Must(_branch.TakeBackLastDay(Today, Now));
+        Must(_branch.Close(new("sold"), Today, Now.AddMinutes(1)));
+        Must(_branch.Reopen(name: null, Now.AddMinutes(2)));
+
+        await Assert.That(await ComposeTakenBackAsync()).IsNull();
+    }
+
+    /// <summary>They were an owner when it was sent, and what it says is of a business that is not theirs any more.</summary>
+    [Test]
+    public async Task WhoeverIsNoOwnerAnyMore_IsToldNothing()
+    {
+        Must(_branch.SetLastDay(January, new("sold"), Today, Now));
+
+        var composed = await ComposeForAsync(Result.Of<IReadOnlyList<Guid>>([Guid.CreateVersion7()]));
+
+        await Assert.That(composed.IsSuccess).IsTrue();
+        await Assert.That(composed.Value).IsNull();
+    }
+
+    /// <summary>Nobody knows whether they still are, so it is tried again and not forgotten.</summary>
+    [Test]
+    public async Task OwnersThatCannotBeRead_AreAskedAgain()
+    {
+        Must(_branch.SetLastDay(January, new("sold"), Today, Now));
+
+        var composed = await ComposeForAsync(Error.Conflict("branches.test.down", "Nobody answers."));
+
+        await Assert.That(composed.IsFailure).IsTrue();
+    }
+
+    private async Task<Result<Notification?>> ComposeForAsync(Result<IReadOnlyList<Guid>> owners)
+    {
+        World world = new(_branch, owners);
+        BranchClosedComposer composer = new(new(world, world, world, world, null!), world, world);
+        return await composer.ComposeAsync(
+            new(_branch.Id.Value, _reader, _reader, January, Now),
+            CancellationToken.None
+        );
     }
 
     private async Task<Notification?> ComposeEndedAsync()
     {
-        World world = new(_branch);
+        World world = new(_branch, Result.Of<IReadOnlyList<Guid>>([_reader]));
         BranchEndedComposer composer = new(new(world, world, world, world, null!), world, world);
         return Must(
             await composer.ComposeAsync(
-                new(_branch.Id.Value, Guid.CreateVersion7(), January, Now.AddDays(15)),
+                new(_branch.Id.Value, _reader, January, Now.AddDays(15)),
                 CancellationToken.None
             )
         );
@@ -106,30 +177,32 @@ public sealed class BranchClosedComposerTests
 
     private async Task<Notification?> ComposeTakenBackAsync()
     {
-        World world = new(_branch);
+        World world = new(_branch, Result.Of<IReadOnlyList<Guid>>([_reader]));
         LastDayTakenBackComposer composer = new(new(world, world, world, world, null!), world, world);
         return Must(
             await composer.ComposeAsync(
-                new(_branch.Id.Value, Guid.CreateVersion7(), Guid.CreateVersion7(), January),
+                new(_branch.Id.Value, _reader, Guid.CreateVersion7(), January, Now),
                 CancellationToken.None
             )
         );
     }
 
-    private async Task<Notification?> ComposeAsync(DateOnly? lastDay, DateTimeOffset? closedAt = null)
+    private async Task<Notification?> ComposeAsync(DateOnly? lastDay, DateTimeOffset? decidedAt = null)
     {
-        World world = new(_branch);
+        World world = new(_branch, Result.Of<IReadOnlyList<Guid>>([_reader]));
         BranchClosedComposer composer = new(new(world, world, world, world, null!), world, world);
         return Must(
             await composer.ComposeAsync(
-                new(_branch.Id.Value, Guid.CreateVersion7(), Guid.CreateVersion7(), lastDay, closedAt),
+                new(_branch.Id.Value, _reader, Guid.CreateVersion7(), lastDay, decidedAt ?? Now),
                 CancellationToken.None
             )
         );
     }
 
     /// <summary>The branch as it is by then, and a business and people who are always there.</summary>
-    private sealed class World(Branch branch)
+    /// <param name="branch">The branch.</param>
+    /// <param name="owners">Who owns the business.</param>
+    private sealed class World(Branch branch, Result<IReadOnlyList<Guid>> owners)
         : IBranchReader,
             IBusinessesFacade,
             IIdentityFacade,
@@ -155,6 +228,7 @@ public sealed class BranchClosedComposerTests
         public Task<BranchRoom> RoomAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<IReadOnlyList<StoredBranch>> ListInServiceAsync(
+            DateTimeOffset now,
             BranchId? after,
             int take,
             CancellationToken cancellationToken
@@ -213,7 +287,7 @@ public sealed class BranchClosedComposerTests
         ) => throw new NotSupportedException();
 
         public ValueTask<Result<IReadOnlyList<Guid>>> ListOwnersAsync(CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
+            ValueTask.FromResult(owners);
 
         public ValueTask<Result<bool>> HasAccountAsync(string email, CancellationToken cancellationToken) =>
             throw new NotSupportedException();

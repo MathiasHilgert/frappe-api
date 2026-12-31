@@ -8,12 +8,12 @@ namespace Frappe.Branches.Application.Branches.MailBranchClosed;
 /// <param name="PersonId">The owner who reads it.</param>
 /// <param name="ById">Who did it.</param>
 /// <param name="LastDay">The last day they chose; none when they closed it then.</param>
-/// <param name="ClosedAt">When they closed it; none when they chose a last day.</param>
+/// <param name="DecidedAt">When they did it. What was decided later has a mail of its own.</param>
 [InternalMessage("notification.branch_closed")]
 internal sealed record BranchClosedNotification(
     Guid BranchId,
     Guid PersonId,
     Guid ById,
     DateOnly? LastDay,
-    DateTimeOffset? ClosedAt
+    DateTimeOffset DecidedAt
 ) : INotification;
