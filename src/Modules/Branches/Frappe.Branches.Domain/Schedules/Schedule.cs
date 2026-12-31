@@ -56,12 +56,13 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     /// Another zone from the next day of work on: the one of today ends at the hour it had, and what was sold until then is of
     /// the days it was of.
     /// </summary>
-    public void MoveTo(LocalZone zone, DateTimeOffset now)
+    public void MoveTo(LocalZone zone, bool isInService, DateTimeOffset now)
     {
         if (Zone == zone)
             return;
 
         Follow(AsTimetable(hasStops: false).DayOf(now).AddDays(1), zone, LastRule.EndsAt);
+        Tell(isInService, now);
     }
 
     /// <summary>Everything that says when it is open.</summary>
@@ -98,12 +99,12 @@ internal sealed class Schedule : AggregateRoot<BranchId>
             return Result.Success;
 
         Hours = hours;
-        Raise(new ScheduleChanged(Id, now));
+        Tell(isInService, now);
         return Result.Success;
     }
 
     /// <summary>The hour its day of work ends, from the next one on: what is sold tonight is of the day it was going to be of.</summary>
-    public Result EndDayAt(TimeOnly end, bool hasStops, DateTimeOffset now)
+    public Result EndDayAt(TimeOnly end, bool hasStops, bool isInService, DateTimeOffset now)
     {
         if (end > DayRule.LatestEnd)
             return TimetableErrors.DayEndTooLate;
@@ -118,9 +119,12 @@ internal sealed class Schedule : AggregateRoot<BranchId>
             return accepted;
 
         Follow(rule.From, rule.Zone, rule.EndsAt);
-        Raise(new ScheduleChanged(Id, now));
+        Tell(isInService, now);
         return Result.Success;
     }
+
+    /// <summary>Its branch begins to work: other modules hear when it is open, with what they hear of the branch.</summary>
+    public void Launch(DateTimeOffset now) => Tell(isInService: true, now);
 
     /// <summary>One rule for each day: a second change of the same day takes the place of the first, or undoes it.</summary>
     private void Follow(DateOnly from, LocalZone zone, TimeOnly endsAt)
@@ -128,5 +132,11 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         _rules.RemoveAll(rule => rule.From >= from);
         if (_rules.Count == 0 || LastRule.Zone != zone || LastRule.EndsAt != endsAt)
             _rules.Add(new(from, zone, endsAt));
+    }
+
+    private void Tell(bool isInService, DateTimeOffset now)
+    {
+        if (isInService)
+            Raise(new ScheduleChanged(Id, now, new([.. _rules.OrderBy(rule => rule.From)], Hours)));
     }
 }

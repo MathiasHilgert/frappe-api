@@ -92,7 +92,12 @@ internal sealed class OpenDay
         if (_live.FirstOrDefault(change => change.IsInForceAt(last)) is { } live)
             return live.IsOpen && live.End == end ? live.From : null;
 
-        // Two that touch are one.
+        return StartOfShiftsThatEndAt(end);
+    }
+
+    /// <summary>The same of its shifts alone: two that touch are one.</summary>
+    public DateTimeOffset? StartOfShiftsThatEndAt(DateTimeOffset end)
+    {
         DateTimeOffset? start = null;
         for (var to = end; _shifts.Any(shift => shift.To == to); to = start.Value)
             start = _shifts.First(shift => shift.To == to).From;

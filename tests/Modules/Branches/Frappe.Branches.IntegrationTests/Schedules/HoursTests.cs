@@ -304,7 +304,9 @@ public sealed class HoursTests(BranchesApp app)
         await Assert.That(late.StatusCode).IsEqualTo(HttpStatusCode.UnprocessableEntity);
         await Assert.That(await late.ProblemAsync()).Contains("branches.branch.closed_for_good");
         await Assert.That(await edited.ProblemAsync()).Contains("branches.branch.closed_for_good");
-        await Assert.That((await ReadAsync()).Line("permissions")).IsEqualTo("branches.branch.view");
+        await Assert
+            .That((await ReadAsync()).Line("permissions"))
+            .IsEqualTo("branches.branch.close branches.branch.view");
 
         async Task<JsonElement> ReadAsync() => await client.JsonAsync($"branches/{branch.Id()}");
     }

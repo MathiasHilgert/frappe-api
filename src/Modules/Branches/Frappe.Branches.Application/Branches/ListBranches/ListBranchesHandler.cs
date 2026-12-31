@@ -57,14 +57,15 @@ internal sealed class ListBranchesHandler(
                 stored.Branch.Type.Value,
                 stored.Branch.Locality.Value
             );
+            var opening = ShownOpening.At(stored, business.Value.IsActive, now);
             return new(
                 id,
                 name,
                 type,
                 new(locality, names.Value[locality]),
-                stored.Branch.Life.State,
+                stored.Branch.Life.StateOn(opening.BusinessDay),
                 BranchPresenter.MissingOf(stored, business.Value),
-                ShownOpening.At(stored, business.Value.IsActive, now).Branch
+                opening.Branch
             );
         }
     }

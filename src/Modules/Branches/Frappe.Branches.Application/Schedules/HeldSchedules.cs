@@ -5,7 +5,7 @@ using Frappe.Platform.Primitives;
 namespace Frappe.Branches.Application.Schedules;
 
 /// <summary>Brings the schedule that somebody is about to change.</summary>
-internal sealed class HeldSchedules(IScheduleRepository schedules, IBranchReader branches)
+internal sealed class HeldSchedules(IScheduleRepository schedules, IBranchReader branches, TimeProvider time)
 {
     /// <summary>
     /// Holds the schedule first and looks at its branch after: whoever puts it in service holds this row too, so by now
@@ -19,7 +19,8 @@ internal sealed class HeldSchedules(IScheduleRepository schedules, IBranchReader
         if (await branches.FindAsync(id, cancellationToken) is not { } stored)
             return BranchErrors.NotFound(id);
 
-        return stored.Branch.Life.State is BranchState.ClosedForGood
+        var today = schedule.AsTimetable(stored.HasStops).DayOf(time.GetUtcNow());
+        return stored.Branch.Life.StateOn(today) is BranchState.ClosedForGood
             ? BranchErrors.ClosedForGood
             : new HeldSchedule(schedule, stored.HasStops, stored.Branch);
     }

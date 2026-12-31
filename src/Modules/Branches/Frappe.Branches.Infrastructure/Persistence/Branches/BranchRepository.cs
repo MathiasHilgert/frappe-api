@@ -14,6 +14,9 @@ internal sealed class BranchRepository(BranchesDbContext context) : IBranchRepos
             .Branches.FromSql($"SELECT * FROM branches.branches WHERE id = {id.Value} FOR UPDATE")
             .SingleOrDefaultAsync(cancellationToken);
 
+    public DateTimeOffset CreatedAt(Branch branch) =>
+        context.Entry(branch).Property<DateTimeOffset>("CreatedAt").CurrentValue;
+
     public void Add(Branch branch) => context.Branches.Add(branch);
 
     // What hangs from it goes with it: the database deletes its schedule.

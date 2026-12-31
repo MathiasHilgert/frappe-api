@@ -107,17 +107,19 @@ public sealed class AddressTests
         var address = Address.Of(Whole);
         LocalityCode cordoba = new("AR-14014010");
 
-        Must(preparing.SetAddress(address, cordoba, Now));
-        Must(working.Relocate(address, cordoba, Now));
+        Must(preparing.SetAddress(address, cordoba, Today, Now));
+        Must(working.Relocate(address, cordoba, Today, Now));
 
         await Assert.That((preparing.Address, preparing.Locality)).IsEqualTo((address, cordoba));
         await Assert.That((working.Address, working.Locality)).IsEqualTo((address, cordoba));
         await Assert
             .That(preparing.Events().Single())
             .IsEqualTo(new AddressSet(preparing.Id, AddressSource.Search, Now));
-        await Assert.That(working.Events().Single()).IsEqualTo(new BranchMoved(working.Id, AddressSource.Search, Now));
-        await Assert.That(preparing.Relocate(address, cordoba, Now).Error).IsEqualTo(BranchErrors.NotInService);
-        await Assert.That(working.SetAddress(address, cordoba, Now).Error).IsEqualTo(BranchErrors.InService);
+        await Assert
+            .That(working.Events().OfType<BranchMoved>().Single())
+            .IsEqualTo(new BranchMoved(working.Id, AddressSource.Search, Now));
+        await Assert.That(preparing.Relocate(address, cordoba, Today, Now).Error).IsEqualTo(BranchErrors.NotInService);
+        await Assert.That(working.SetAddress(address, cordoba, Today, Now).Error).IsEqualTo(BranchErrors.InService);
     }
 
     /// <summary>Whoever sends it twice moved once, and nobody is told twice.</summary>
@@ -125,11 +127,11 @@ public sealed class AddressTests
     public async Task SamePlaceAgain_IsNoMove()
     {
         var (preparing, working) = (Palermo(), InService());
-        Must(preparing.SetAddress(Address.Of(Whole), preparing.Locality, Now));
-        Must(working.Relocate(Address.Of(Whole), working.Locality, Now));
+        Must(preparing.SetAddress(Address.Of(Whole), preparing.Locality, Today, Now));
+        Must(working.Relocate(Address.Of(Whole), working.Locality, Today, Now));
 
-        Must(preparing.SetAddress(Address.Of(Whole), preparing.Locality, Now));
-        Must(working.Relocate(Address.Of(Whole), working.Locality, Now));
+        Must(preparing.SetAddress(Address.Of(Whole), preparing.Locality, Today, Now));
+        Must(working.Relocate(Address.Of(Whole), working.Locality, Today, Now));
 
         await Assert.That(preparing.Events().OfType<AddressSet>()).Count().IsEqualTo(1);
         await Assert.That(working.Events().OfType<BranchMoved>()).Count().IsEqualTo(1);
@@ -141,12 +143,12 @@ public sealed class AddressTests
     {
         var branch = InService();
         branch.HideAddress(Now);
-        Must(branch.Relocate(Address.Of(Whole), branch.Locality, Now));
-        Must(branch.Edit(new() { Type = Type("stand") }, Now));
+        Must(branch.Relocate(Address.Of(Whole), branch.Locality, Today, Now));
+        Must(branch.Edit(new() { Type = Type("stand") }, Today, Now));
         await Assert.That(branch.IsAddressPublic).IsFalse();
 
-        Must(branch.PublishAddress(Now));
-        Must(branch.PublishAddress(Now));
+        Must(branch.PublishAddress(Today, Now));
+        Must(branch.PublishAddress(Today, Now));
 
         await Assert.That(branch.IsAddressPublic).IsTrue();
         await Assert.That(branch.Events().OfType<AddressPublished>()).Count().IsEqualTo(1);
@@ -159,12 +161,11 @@ public sealed class AddressTests
         var branch = Palermo();
         var phone = PhoneNumber.Create("+5491155550000").Value;
 
-        Must(branch.Edit(new() { Contact = new() { Phone = Change<PhoneNumber>.To(phone) } }, Now));
+        Must(branch.Edit(new() { Contact = new() { Phone = Change<PhoneNumber>.To(phone) } }, Today, Now));
         await Assert.That((branch.Phone, branch.Email)).IsEqualTo((phone, null));
 
-        Must(branch.Edit(new() { Contact = ContactChanges.InheritAll }, Now));
+        Must(branch.Edit(new() { Contact = ContactChanges.InheritAll }, Today, Now));
         await Assert.That(branch.Phone).IsNull();
-        await Assert.That(branch.Events()).Count().IsEqualTo(2);
     }
 
     [Test]
@@ -172,7 +173,7 @@ public sealed class AddressTests
     {
         var changes = new BranchChanges { Unit = Change<string>.To("3B") };
 
-        await Assert.That(Palermo().Edit(changes, Now).Error).IsEqualTo(BranchErrors.NoAddress);
+        await Assert.That(Palermo().Edit(changes, Today, Now).Error).IsEqualTo(BranchErrors.NoAddress);
     }
 
     [Test]

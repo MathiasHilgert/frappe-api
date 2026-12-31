@@ -18,13 +18,20 @@ internal sealed class BranchPresenter(ICallerPermissions caller, TimeProvider ti
         if (stored.Branch.Life.State is BranchState.ClosedForGood)
             return [];
 
-        return new Readiness(
+        return ReadinessOf(stored, business).Missing;
+    }
+
+    /// <summary>What it has of what it needs to be put in service.</summary>
+    public static Readiness ReadinessOf(StoredBranch stored, BusinessFacts business)
+    {
+        ArgumentNullException.ThrowIfNull(stored);
+        return new(
             stored.HasStops,
             stored.Branch.Address is not null,
             stored.Schedule.OpensFor(stored.Branch.Offers),
             IsReached(stored.Branch, business),
             stored.Branch.Offers.Count > 0
-        ).Missing;
+        );
     }
 
     /// <summary>Whether somebody can call or write to it, there or at its business.</summary>
@@ -46,9 +53,11 @@ internal sealed class BranchPresenter(ICallerPermissions caller, TimeProvider ti
     {
         var branch = stored.Branch;
         var now = time.GetUtcNow();
+        var opening = ShownOpening.At(stored, business.IsActive, now);
+        var state = branch.Life.StateOn(opening.BusinessDay);
         return new(
             branch.Id.Value,
-            branch.Life.State,
+            state,
             business.IsActive,
             branch.Name.Value,
             branch.Type.Value,
@@ -63,9 +72,11 @@ internal sealed class BranchPresenter(ICallerPermissions caller, TimeProvider ti
             [.. branch.Tags.Select(tag => tag.Value)],
             ContactOf(branch, business.Contact),
             MissingOf(stored, business),
-            ShownOpening.At(stored, business.IsActive, now),
+            branch.LastDay,
+            branch.ClosingReason?.Value,
+            opening,
             ShownSchedule.Of(stored.Schedule, now, versions.Schedule),
-            [.. BranchPermissions.All.Where(permission => MayUse(permission, branch, business))],
+            [.. BranchPermissions.All.Where(permission => MayUse(permission, state, business))],
             versions.Branch
         );
     }
@@ -87,11 +98,11 @@ internal sealed class BranchPresenter(ICallerPermissions caller, TimeProvider ti
             (own ?? inherited) is { } value ? new(value, IsInherited: own is null) : null;
     }
 
-    /// <summary>One that is closed for good is only looked at, and so is any while its business does not work.</summary>
-    private bool MayUse(string permission, Branch branch, BusinessFacts business) =>
+    /// <summary>One that is closed for good is only looked at and opened again, and so is any while its business does not work.</summary>
+    private bool MayUse(string permission, BranchState state, BusinessFacts business) =>
         caller.Hold(permission)
         && (
             permission is BranchPermissions.View
-            || (business.IsActive && branch.Life.State is not BranchState.ClosedForGood)
+            || (business.IsActive && (state is not BranchState.ClosedForGood || permission is BranchPermissions.Close))
         );
 }

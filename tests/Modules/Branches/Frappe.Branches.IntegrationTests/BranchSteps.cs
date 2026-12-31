@@ -17,6 +17,7 @@ internal static class BranchSteps
         "branches.branch.edit",
         "branches.branch.create",
         "branches.branch.relocate",
+        "branches.branch.close",
         "branches.schedule.edit",
     ];
 
@@ -124,6 +125,27 @@ internal static class BranchSteps
                 ["delivery"] = new JsonObject { ["week"] = delivery, ["lastOrderMinutes"] = 15 },
             },
         };
+    }
+
+    /// <summary>Gives a branch all it lacks to be put in service, and reads it again. Its contact is the one of its business.</summary>
+    public static async Task<JsonElement> ReadyAsync(this HttpClient client, JsonElement branch)
+    {
+        using var hours = await client.PutAsync(branch, "hours", Palermo());
+        hours.EnsureSuccessStatusCode();
+        using var address = await client.ActAsync(
+            HttpMethod.Put,
+            branch,
+            "address",
+            new
+            {
+                locality = BuenosAires,
+                street = "Honduras",
+                number = "5500",
+                foundBy = "byHand",
+            }
+        );
+        address.EnsureSuccessStatusCode();
+        return await client.JsonAsync($"branches/{branch.Id()}");
     }
 
     public static JsonObject Day(params string[] shifts) => new() { ["kind"] = "shifts", ["shifts"] = Shifts(shifts) };

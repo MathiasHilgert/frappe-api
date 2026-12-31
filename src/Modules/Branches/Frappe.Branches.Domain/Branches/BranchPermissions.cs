@@ -15,9 +15,12 @@ internal static class BranchPermissions
     /// <summary>Moves one that is in service, and makes a hidden address public.</summary>
     public const string Relocate = "branches.branch.relocate";
 
+    /// <summary>Closes one for good, now or after a last day, and opens it again.</summary>
+    public const string Close = "branches.branch.close";
+
     /// <summary>Its hours, its dates and when its day of work ends.</summary>
     public const string EditSchedule = "branches.schedule.edit";
 
     /// <summary>All of them, in the order they are told.</summary>
-    public static IReadOnlyList<string> All { get; } = [Create, Edit, Relocate, View, EditSchedule];
+    public static IReadOnlyList<string> All { get; } = [Close, Create, Edit, Relocate, View, EditSchedule];
 }

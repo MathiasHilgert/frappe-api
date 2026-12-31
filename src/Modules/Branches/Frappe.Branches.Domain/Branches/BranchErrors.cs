@@ -16,6 +16,10 @@ internal static class BranchErrors
     public const string ClosedForGoodCode = "branches.branch.closed_for_good";
     public const string InServiceCode = "branches.branch.in_service";
     public const string NotInServiceCode = "branches.branch.not_in_service";
+    public const string NotReadyCode = "branches.branch.not_ready";
+    public const string NotClosedCode = "branches.branch.not_closed";
+    public const string LastDayPassedCode = "branches.last_day.passed";
+    public const string LastDayTooFarCode = "branches.last_day.too_far";
     public const string OtherCountryCode = "branches.branch.other_country";
     public const string PointIsFarCode = "branches.branch.point_is_far";
     public const string NoAddressCode = "branches.address.missing";
@@ -49,6 +53,18 @@ internal static class BranchErrors
     );
 
     public static readonly Error NotInService = Error.BusinessRule(NotInServiceCode, "The branch is not in service.");
+
+    public static readonly Error NotClosed = Error.BusinessRule(NotClosedCode, "The branch is not closed for good.");
+
+    public static readonly Error LastDayPassed = Error.BusinessRule(
+        LastDayPassedCode,
+        "The last day is today or later."
+    );
+
+    public static readonly Error LastDayTooFar = Error.BusinessRule(
+        LastDayTooFarCode,
+        $"The last day is within {Branch.MonthsAhead} months."
+    );
 
     /// <summary>One that works keeps what it needed to start.</summary>
     public static readonly Error RequiredInService = Error.BusinessRule(
@@ -94,6 +110,10 @@ internal static class BranchErrors
                 $"The point is {Math.Round(kilometres)} km away from the city. Send it again with confirmsDistance if it is right."
             )
         );
+
+    /// <summary>What <c>missing</c> says in the read of the branch.</summary>
+    public static Error NotReady(IEnumerable<Missing> missing) =>
+        Error.BusinessRule(NotReadyCode, $"The branch lacks this to be put in service: {string.Join(", ", missing)}.");
 
     public static Error LimitReached(int limit) =>
         Error.BusinessRule(

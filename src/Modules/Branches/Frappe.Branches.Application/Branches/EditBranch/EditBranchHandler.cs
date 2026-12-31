@@ -15,6 +15,7 @@ internal sealed class EditBranchHandler(
     IBranchOptions options,
     IBusinessesFacade businesses,
     BranchPlaces places,
+    BranchDays days,
     IKnownLanguages languages,
     TimeProvider time
 ) : ICommandHandler<EditBranch, Result>
@@ -33,10 +34,11 @@ internal sealed class EditBranchHandler(
         if (refused is not null)
             return refused;
 
+        var now = time.GetUtcNow();
         var isWatched = branch.Life.State is BranchState.InService && command.Changes.Contact.TouchHowItIsReached;
         var business = isWatched ? await businesses.GetAsync(cancellationToken) : null;
         var wasReached = IsReached();
-        var edited = branch.Edit(command.Changes, time.GetUtcNow());
+        var edited = branch.Edit(command.Changes, await days.TodayOfAsync(branch, now, cancellationToken), now);
         if (edited.IsFailure)
             return edited;
 

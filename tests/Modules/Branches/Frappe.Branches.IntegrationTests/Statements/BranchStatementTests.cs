@@ -124,6 +124,25 @@ public sealed class BranchStatementTests(CrowdedApp app)
     }
 
     [Test]
+    public async Task Launching_HoldsTheBranchAndItsSchedule_AndSavesOnce()
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        var branch = await client.ReadyAsync(await client.NewAsync());
+        using var recorder = new StatementRecorder();
+
+        using var launched = await client.ActAsync(HttpMethod.Post, branch, "launch");
+
+        // The branch held, its schedule held and read, its type, and the save of both.
+        await Assert.That(launched.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(5);
+        await AssertIsIndexedAsync(
+            business,
+            OfBranches(recorder).Where(one => one.Text.StartsWith("SELECT", StringComparison.Ordinal))
+        );
+    }
+
+    [Test]
     public async Task Options_AreAskedToTheDatabaseOnce()
     {
         using var client = app.Http();

@@ -408,6 +408,10 @@ A name is a test class, one test of it, a diagnostic id or a file.
 
 | Guarantee | Proof |
 | --- | --- |
+| A branch is put in service only when it lacks nothing, also when its hours are taken away at the same moment | `LifeTests.Branch_IsPutInService_OnceItLacksNothing`, `LifeTests.LaunchWhileItsHoursAreTakenAway_NeverLeavesItWorkingWithNone` |
+| Closing for good asks for the password and for a reason, and its last day is served whole and is final once it passed | `LifeTests.BranchIsClosed_WithThePassword_AndAReasonToCloseForGood`, `LifeTests.LastDay_IsServedWhole_AndFinalOnceItPassed`, `LifeTests.BranchWhoseLastDayPassed_IsClosedForGood_AndThatIsFinal`, `LastDayPassedTests` |
+| Opening branches again and creating new ones at once never pass the maximum | `LifeTests.ReopeningAndCreatingAtOnce_NeverPassTheMaximum` |
+| Other modules hear all of a branch that works, nothing of one in preparation, and never its address nor its contact | `LifeTests.WhatOthersHear_IsWhole_AndHasNothingPersonal`, `LifeTests.WhatChangesOfABranchThatWorks_IsTold_AndOfOneInPreparationIsNot` |
 | A branch in service never loses its last hours, and one closed for good is only looked at | `HoursTests.BranchInService_IsNotLeftWithNoHours_AndOneClosedForGoodIsNotTouched`, `BranchTests.BranchClosedForGood_IsOnlyLookedAt_AndMayBeHidden` |
 | Whoever changes the hours never stops whoever changes the rest of a branch, and two who change the hours at once do not lose any | `HoursTests.HoursAndData_HaveVersionsApart`, `HoursTests.ManyWhoChangeTheSameHoursAtOnce_AreNotAllHeard` |
 | Another end of the day counts from the next day of work, and never cuts what is loaded | `ScheduleTests.AnotherEndOfTheDay_CountsFromTheNextOne_AndMayBeTakenBack`, `HoursTests.EndOfTheDay_CountsFromTheNextOne_AndIsRefusedWhenItCutsAShift` |

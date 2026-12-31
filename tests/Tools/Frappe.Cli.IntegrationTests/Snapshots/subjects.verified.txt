@@ -2,6 +2,11 @@
 frappe.audit.period.purged.v1
 frappe.audit.seal.broken.v1
 frappe.audit.trail.inspected.v1
+frappe.branches.branch.changed.v1
+frappe.branches.branch.closed.v1
+frappe.branches.branch.last_day_changed.v1
+frappe.branches.branch.launched.v1
+frappe.branches.schedule.changed.v1
 frappe.businesses._internal.business.due
 frappe.businesses._internal.notification.business_closed
 frappe.businesses._internal.notification.business_reinstated

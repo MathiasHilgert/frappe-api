@@ -10,6 +10,7 @@ internal sealed class RelocateBranchHandler(
     IScheduleRepository schedules,
     IBranchOptions options,
     BranchPlaces places,
+    BranchDays days,
     TimeProvider time
 ) : ICommandHandler<RelocateBranch, Result>
 {
@@ -19,7 +20,9 @@ internal sealed class RelocateBranchHandler(
             return BranchErrors.NotFound(command.BranchId);
 
         // Before anything is asked of the place: nobody confirms a distance that does not matter.
-        var may = branch.MayMove();
+        var now = time.GetUtcNow();
+        var today = await days.TodayOfAsync(branch, now, cancellationToken);
+        var may = branch.MayMove(today);
         if (may.IsFailure)
             return may;
 
@@ -36,13 +39,12 @@ internal sealed class RelocateBranchHandler(
         if (place.IsFailure)
             return place.Error;
 
-        var now = time.GetUtcNow();
-        var moved = branch.Relocate(command.Address, new(place.Value.Locality.Code), now);
+        var moved = branch.Relocate(command.Address, new(place.Value.Locality.Code), today, now);
         if (moved.IsFailure)
             return moved;
 
         // It goes with its branch, whose row is held.
-        (await schedules.HoldAsync(branch.Id, cancellationToken))!.MoveTo(place.Value.Zone, now);
+        (await schedules.HoldAsync(branch.Id, cancellationToken))!.MoveTo(place.Value.Zone, isInService: true, now);
         return Result.Success;
     }
 }

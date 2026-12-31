@@ -96,6 +96,502 @@
       ]
     }
   },
+  "frappe.branches.branch.changed.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "branchId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "changedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "branch": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "type": "string"
+            },
+            "lastDay": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            },
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "offers": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "country": {
+              "type": "string"
+            },
+            "locality": {
+              "type": "string"
+            },
+            "neighbourhood": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "isAddressPublic": {
+              "type": "boolean"
+            },
+            "currency": {
+              "type": "string"
+            },
+            "language": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "state",
+            "lastDay",
+            "name",
+            "type",
+            "offers",
+            "country",
+            "locality",
+            "neighbourhood",
+            "isAddressPublic",
+            "currency",
+            "language",
+            "tags"
+          ]
+        }
+      },
+      "required": [
+        "branchId",
+        "changedAt",
+        "branch"
+      ]
+    }
+  },
+  "frappe.branches.branch.closed.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "branchId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "closedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "branch": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "type": "string"
+            },
+            "lastDay": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            },
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "offers": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "country": {
+              "type": "string"
+            },
+            "locality": {
+              "type": "string"
+            },
+            "neighbourhood": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "isAddressPublic": {
+              "type": "boolean"
+            },
+            "currency": {
+              "type": "string"
+            },
+            "language": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "state",
+            "lastDay",
+            "name",
+            "type",
+            "offers",
+            "country",
+            "locality",
+            "neighbourhood",
+            "isAddressPublic",
+            "currency",
+            "language",
+            "tags"
+          ]
+        }
+      },
+      "required": [
+        "branchId",
+        "closedAt",
+        "branch"
+      ]
+    }
+  },
+  "frappe.branches.branch.last_day_changed.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "branchId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "changedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "branch": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "type": "string"
+            },
+            "lastDay": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            },
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "offers": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "country": {
+              "type": "string"
+            },
+            "locality": {
+              "type": "string"
+            },
+            "neighbourhood": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "isAddressPublic": {
+              "type": "boolean"
+            },
+            "currency": {
+              "type": "string"
+            },
+            "language": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "state",
+            "lastDay",
+            "name",
+            "type",
+            "offers",
+            "country",
+            "locality",
+            "neighbourhood",
+            "isAddressPublic",
+            "currency",
+            "language",
+            "tags"
+          ]
+        }
+      },
+      "required": [
+        "branchId",
+        "changedAt",
+        "branch"
+      ]
+    }
+  },
+  "frappe.branches.branch.launched.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "branchId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "launchedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "branch": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "type": "string"
+            },
+            "lastDay": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            },
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "offers": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "country": {
+              "type": "string"
+            },
+            "locality": {
+              "type": "string"
+            },
+            "neighbourhood": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "isAddressPublic": {
+              "type": "boolean"
+            },
+            "currency": {
+              "type": "string"
+            },
+            "language": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "state",
+            "lastDay",
+            "name",
+            "type",
+            "offers",
+            "country",
+            "locality",
+            "neighbourhood",
+            "isAddressPublic",
+            "currency",
+            "language",
+            "tags"
+          ]
+        }
+      },
+      "required": [
+        "branchId",
+        "launchedAt",
+        "branch"
+      ]
+    }
+  },
+  "frappe.branches.schedule.changed.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "branchId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "changedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "schedule": {
+          "type": "object",
+          "properties": {
+            "dayRules": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "timeZone": {
+                    "type": "string"
+                  },
+                  "endsAt": {
+                    "type": "string",
+                    "format": "time"
+                  }
+                },
+                "required": [
+                  "from",
+                  "timeZone",
+                  "endsAt"
+                ]
+              }
+            },
+            "hours": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "week": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "day": {
+                        "type": "string"
+                      },
+                      "isAllDay": {
+                        "type": "boolean"
+                      },
+                      "shifts": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "type": "string",
+                              "format": "time"
+                            },
+                            "to": {
+                              "type": "string",
+                              "format": "time"
+                            }
+                          },
+                          "required": [
+                            "from",
+                            "to"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "day",
+                      "isAllDay",
+                      "shifts"
+                    ]
+                  }
+                },
+                "lastOrderMinutes": {
+                  "type": "integer"
+                },
+                "services": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "service": {
+                        "type": "string"
+                      },
+                      "week": {
+                        "type": [
+                          "array",
+                          "null"
+                        ],
+                        "items": {
+                          "$ref": "#/properties/schedule/properties/hours/properties/week/items"
+                        }
+                      },
+                      "lastOrderMinutes": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "service",
+                      "week",
+                      "lastOrderMinutes"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "week",
+                "lastOrderMinutes",
+                "services"
+              ]
+            }
+          },
+          "required": [
+            "dayRules",
+            "hours"
+          ]
+        }
+      },
+      "required": [
+        "branchId",
+        "changedAt",
+        "schedule"
+      ]
+    }
+  },
   "frappe.businesses.business.archived.v1": {
     "kind": "event",
     "schema": {

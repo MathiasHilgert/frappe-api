@@ -110,4 +110,38 @@ public sealed class ShortOpeningTests
 
         await Assert.That(Of(hours).Accepts(hours).IsFailure).IsTrue();
     }
+
+    /// <summary>A short shift after an opening of the moment is measured alone, in the middle of a day and at its limit.</summary>
+    [Test]
+    [Arguments("12:00-12:20", "2026-12-29 10:00", "2026-12-29 12:00", "2026-12-29 12:10", "12-29 12:20")]
+    [Arguments("05:00-05:20", "2026-12-29 03:00", "2026-12-29 05:00", "2026-12-29 05:10", "12-29 05:20")]
+    public async Task ShortShift_AfterALongExtraOpening_IsMeasuredAlone(
+        string shift,
+        string from,
+        string until,
+        string at,
+        string end
+    )
+    {
+        var timetable = Of(HoursOf(Day(shift), lastOrder: 30)) with { Live = [Opened(from, until)] };
+
+        await Assert.That(timetable.Ask(at).Branch.Say()).IsEqualTo($"open until {end}, orders until {end} (Week)");
+    }
+
+    /// <summary>Whoever extends a night for less than the margin wants to sell, also when the day of work ends in between.</summary>
+    [Test]
+    [Arguments("10:00-12:00", "2026-12-29 12:00", "2026-12-29 12:20", "2026-12-29 12:10", "12-29 12:20")]
+    [Arguments("19:00-05:00", "2026-12-29 05:00", "2026-12-29 05:20", "2026-12-29 05:10", "12-29 05:20")]
+    public async Task ShortExtension_TakesOrdersUntilItCloses(
+        string shift,
+        string from,
+        string until,
+        string at,
+        string end
+    )
+    {
+        var timetable = Of(HoursOf(Day(shift), lastOrder: 30)) with { Live = [Opened(from, until)] };
+
+        await Assert.That(timetable.Ask(at).Branch.Say()).IsEqualTo($"open until {end}, orders until {end} (Live)");
+    }
 }
