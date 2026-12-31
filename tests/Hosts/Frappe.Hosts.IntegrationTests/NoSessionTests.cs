@@ -35,8 +35,13 @@ public sealed class NoSessionTests(HostsApp app)
         ("{}", "application/json; charset=nope"),
     ];
 
+    /// <summary>
+    /// It asks more than a thousand times. What is counted in the shared store is of every host here, and the others would
+    /// be refused for it, so this one counts alone.
+    /// </summary>
     private static readonly Dictionary<string, string?> NoLimit = new(StringComparer.Ordinal)
     {
+        ["Cache:ConnectionString"] = "127.0.0.1:1",
         ["Api:DefaultRateLimit:PermitLimit"] = "100000",
         ["Api:StrictRateLimit:PermitLimit"] = "100000",
         ["Api:StrictRateLimit:HourlyPermitLimit"] = "100000",
