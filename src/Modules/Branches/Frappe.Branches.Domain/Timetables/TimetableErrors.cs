@@ -20,6 +20,7 @@ internal static class TimetableErrors
     public const string DayEndCrossesCode = "branches.schedule.day_end_crosses";
     public const string DayEndTooLateCode = "branches.schedule.day_end_too_late";
     public const string ServicesMissingCode = "branches.schedule.services_missing";
+    public const string LoadedWithoutServicesCode = "branches.schedule.loaded_without_services";
     public const string MomentOutsideCode = "branches.schedule.moment_outside";
     public const string MomentRepeatedCode = "branches.schedule.moment_repeated";
     public const string MomentWithNoDaysCode = "branches.schedule.moment_has_no_days";
@@ -232,6 +233,16 @@ internal static class TimetableErrors
             ServicesMissingCode,
             $"These have hours of their own, so they have to be said for these days too: {string.Join(", ", services.Select(ServiceCode.Of))}."
         );
+
+    /// <summary>The other way round: the week changes, and what was loaded before it does not say them. It names each one.</summary>
+    public static Error LoadedWithoutServices(IEnumerable<(string Days, List<Service> Missing)> loaded)
+    {
+        var each = loaded.Select(one => $"{one.Days} ({string.Join(", ", one.Missing.Select(ServiceCode.Of))})");
+        return Error.BusinessRule(
+            LoadedWithoutServicesCode,
+            $"These do not say the hours of what has its own in that week. Say them there first: {string.Join("; ", each)}."
+        );
+    }
 
     /// <summary>In the small hours it says of which night they are, which is what was mistaken most of the time.</summary>
     public static Error MomentOutside(Moment moment, DayOfWeek day, DayLimits limits)

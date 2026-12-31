@@ -305,6 +305,30 @@ internal sealed record Timetable(
     }
 
     /// <summary>
+    /// Whether the dates and periods from a day on still say every way of serving that has hours of its own: one that got them later would
+    /// be served at the hours of the branch.
+    /// </summary>
+    public Result StillSaysEveryService(DateOnly today)
+    {
+        var dates =
+            from date in Dates.Values
+            where date.Day >= today && !date.Plan.IsClosed
+            orderby date.Day
+            let missing = MissingFrom(new(date.Day, date.Day), date.Plan.Services.Keys)
+            where missing.Count > 0
+            select (Days: Text(date.Day), missing);
+        var periods =
+            from period in Periods
+            where period.Hours is not null && !(period.LastDay < today)
+            orderby period.FirstDay
+            let missing = MissingFrom(period.Days, period.Hours!.WithTheirOwn)
+            where missing.Count > 0
+            select (Days: $"{Text(period.FirstDay)} to {Text(period.LastDay!.Value)}", missing);
+        List<(string Days, List<Service> Missing)> left = [.. dates, .. periods];
+        return left.Count == 0 ? Result.Success : TimetableErrors.LoadedWithoutServices(left);
+    }
+
+    /// <summary>
     /// Whether the day of work may follow another rule from a day on. One that would cut something that is still to come names
     /// it, and says where it was loaded.
     /// </summary>
