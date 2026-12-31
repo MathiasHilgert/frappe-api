@@ -208,6 +208,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | Nobody sends more than five invitations a day to a mailbox, however they write its address, nor more than a hundred in all | `InvitationAllowanceTests`, `MailboxTests`, `RetriedInvitationTests` |
 | A mail is whole in one language and says which one: English when nobody wrote the one of whoever reads it | `OwnerInvitationMailTests` |
 | Whoever invites is not told whether the address has an account | `InvitationTests.WhoeverInvites_IsNotToldWhetherTheAddressHasAnAccount` |
+| What a mail tells to every owner of a business, or to whoever invited somebody, goes to none who left before it does | `MailOfWhoeverLeftTests` |
 | A mail about a branch goes only to who owns its business when it leaves, and only while nothing was decided after what it tells | `BranchClosedComposerTests.WhoeverIsNoOwnerAnyMore_IsToldNothing`, `BranchClosedComposerTests.LastDay_IsToldOnce_WhenItIsTakenBackAndChosenAgain`, `BranchClosedComposerTests.LastDayTakenBack_IsNotTold_OnceItWasClosedAndOpenedAgain` |
 | A name that looks like an address on the web is never a link in a mail | `UnlinkedTests`, `InvitationTests.NameThatLooksLikeALink_IsOnlyTextInTheMail` |
 | Whoever stops being an owner is out with their next request, and nobody is kept in by a business that is closing or suspended | `OwnersTests` |

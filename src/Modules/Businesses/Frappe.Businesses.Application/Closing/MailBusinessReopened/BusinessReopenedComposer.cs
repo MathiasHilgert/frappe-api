@@ -16,7 +16,7 @@ internal sealed class BusinessReopenedComposer(OwnerMails mails, IConsoleLinks c
         CancellationToken cancellationToken
     )
     {
-        var found = await mails.ToAsync(
+        var found = await mails.ToOwnerAsync(
             new(notification.PersonId),
             new(notification.ReopenedBy ?? notification.PersonId),
             cancellationToken

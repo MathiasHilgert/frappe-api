@@ -196,9 +196,9 @@ internal sealed class Itinerary(List<Stop> stops)
     }
 
     /// <summary>
-    /// Whether another of its kind may be loaded. The weekly ones that end today are counted apart: one of them may be what
-    /// is left for tonight of one that goes on. What is left for tonight of a single one is not counted, since the one that
-    /// was moved is.
+    /// Whether another of its kind may be loaded. The weekly ones that end today are counted apart: one of them may be
+    /// what is left for tonight of one that goes on. What is left for tonight of a single one is not counted, since the
+    /// one that was moved is.
     /// </summary>
     private static bool HasRoomFor(Stop stop, Stop[] others, Timetable timetable, DateTimeOffset now)
     {

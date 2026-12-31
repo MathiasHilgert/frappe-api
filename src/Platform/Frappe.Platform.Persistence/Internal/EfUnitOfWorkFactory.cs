@@ -149,12 +149,13 @@ internal sealed class EfUnitOfWorkFactory(
         public ValueTask DisposeAsync() => RollbackAsync(CancellationToken.None);
 
         /// <summary>
-        /// Writes what was changed. The audit has one entry for the whole unit of work, so what a part changed waits for it.
+        /// Writes what was changed. The audit has one entry for the whole unit of work, so what a part changed waits
+        /// for it.
         /// </summary>
         private async ValueTask<Error?> FlushAsync(bool isPart, CancellationToken cancellationToken)
         {
-            // The entities are compared once, here. Every read of a change tracker below would compare all of them again,
-            // and nothing changes them from now on.
+            // The entities are compared once, here. Every read of a change tracker below would compare all of them
+            // again, and nothing changes them from now on.
             using var compared = new ComparedOnce(connection.Contexts);
 
             // Before the save, which makes the change tracker forget a deleted aggregate and what it raised.

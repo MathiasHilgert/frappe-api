@@ -217,7 +217,8 @@ internal sealed record Timetable(
     }
 
     /// <summary>
-    /// Whether a stop has no day left, though it was said to end later. One whose days are cancelled has: they may come back.
+    /// Whether a stop has no day left, though it was said to end later. One whose days are cancelled has: they may come
+    /// back.
     /// </summary>
     public bool IsDone(Stop stop, DateTimeOffset now)
     {

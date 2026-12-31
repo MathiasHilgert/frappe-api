@@ -16,7 +16,7 @@ internal sealed class BusinessSuspendedComposer(OwnerMails mails, IConsoleLinks 
     )
     {
         PersonId reader = new(notification.PersonId);
-        var found = await mails.ToAsync(reader, reader, cancellationToken);
+        var found = await mails.ToOwnerAsync(reader, reader, cancellationToken);
         if (found.IsFailure)
             return found.Error;
 

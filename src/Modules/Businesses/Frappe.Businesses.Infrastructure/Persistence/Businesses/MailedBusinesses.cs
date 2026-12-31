@@ -19,6 +19,7 @@ internal sealed class MailedBusinesses(BusinessesDbContext context) : IMailedBus
                 card.Language,
                 new(business.ClosedAt, business.ClosesOn, business.SuspendedAt, business.ArchivedAt, business.ErasedAt),
                 business.PrimaryOwnerId,
+                business.Owners.Select(owner => owner.PersonId).ToList(),
                 OwnershipTransferOffer.Of(
                     business.TransferOfferId,
                     business.TransferOfferedTo,
