@@ -270,6 +270,39 @@ public sealed class MessageTriggerTests
     }
 
     [Test]
+    public async Task UnitOfWorkState_OfAnExternalEffect_IsActiveOnlyInsideEachUnitOfWorkItOpens()
+    {
+        await using var harness = new PipelineHarness();
+        List<bool> seen = [];
+
+        await harness.Pipeline.RunAsync(
+            ExternalEffect(),
+            async (scope, token) =>
+            {
+                var state = scope.Services.GetRequiredService<IUnitOfWorkState>();
+                seen.Add(state.IsActive);
+                var result = await scope
+                    .Services.GetRequiredService<IUnitOfWorkScope>()
+                    .RunAsync(
+                        _ =>
+                        {
+                            seen.Add(state.IsActive);
+                            return ValueTask.FromResult(Result.Success);
+                        },
+                        writesInbox: false,
+                        token
+                    );
+                seen.Add(state.IsActive);
+                return result;
+            },
+            value => TriggerVerdict.Of(value),
+            CancellationToken.None
+        );
+
+        await Assert.That(seen).IsEquivalentTo([false, true, false], CollectionOrdering.Matching);
+    }
+
+    [Test]
     public async Task UnitOfWorkScope_InsideAnOrdinaryHandler_IsRejected()
     {
         await using var harness = new PipelineHarness();

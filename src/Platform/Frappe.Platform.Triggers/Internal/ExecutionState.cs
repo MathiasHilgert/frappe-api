@@ -18,7 +18,8 @@ internal sealed partial class ExecutionState(ILogger<ExecutionState> logger)
         ITriggerContext,
         IAuditNote,
         IOncePerRun,
-        ICurrentRequestKey
+        ICurrentRequestKey,
+        IUnitOfWorkState
 {
     private readonly List<Func<CancellationToken, ValueTask>> _afterCommit = [];
     private readonly List<AuditSubject> _subjects = [];
@@ -48,6 +49,8 @@ internal sealed partial class ExecutionState(ILogger<ExecutionState> logger)
     public TenantId? TenantId => _principal?.TenantId;
 
     public IUnitOfWorkSession? Session { get; private set; }
+
+    bool IUnitOfWorkState.IsActive => Session is not null;
 
     public InboxKey? InboxKey { get; set; }
 

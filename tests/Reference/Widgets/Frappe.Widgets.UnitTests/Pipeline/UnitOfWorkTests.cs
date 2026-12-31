@@ -437,4 +437,27 @@ public sealed class UnitOfWorkTests
 
         await Assert.That(hasRun).IsTrue();
     }
+
+    [Test]
+    public async Task UnitOfWorkState_IsActiveInAnOrdinaryHandler_AndNoLongerOnceTheRunIsOver()
+    {
+        await using var harness = new PipelineHarness();
+        IUnitOfWorkState? state = null;
+        var isActiveInside = false;
+
+        await harness.Pipeline.RunAsync(
+            PipelineHarness.Invocation<AssembleWidget, AssembleWidgetHandler>(),
+            (scope, _) =>
+            {
+                state = scope.Services.GetRequiredService<IUnitOfWorkState>();
+                isActiveInside = state.IsActive;
+                return ValueTask.FromResult(Result.Success);
+            },
+            value => TriggerVerdict.Of(value),
+            CancellationToken.None
+        );
+
+        await Assert.That(isActiveInside).IsTrue();
+        await Assert.That(state!.IsActive).IsFalse();
+    }
 }
