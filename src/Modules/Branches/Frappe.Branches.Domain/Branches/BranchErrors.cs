@@ -31,6 +31,7 @@ internal static class BranchErrors
     public const string PointIsFarCode = "branches.branch.point_is_far";
     public const string PointIsAnotherPlaceCode = "branches.branch.point_is_another_place";
     public const string NoAddressCode = "branches.address.missing";
+    public const string AddressSourceUnknownCode = "branches.address.source_unknown";
     public const string HasStopsCode = "branches.address.has_stops";
     public const string NoDescriptionCode = "branches.description.missing";
     public const string UnreadLanguageCode = "branches.description.unread_language";
@@ -91,6 +92,11 @@ internal static class BranchErrors
     public static readonly Error OtherCountry = Error.BusinessRule(
         OtherCountryCode,
         "A branch stays in its country: create another one there."
+    );
+
+    public static readonly Error AddressSourceUnknown = Error.Validation(
+        AddressSourceUnknownCode,
+        "An address was found by search or byHand, and only one of them."
     );
 
     public static readonly Error NoAddress = Error.BusinessRule(NoAddressCode, "The branch has no address yet.");

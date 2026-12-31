@@ -17,7 +17,8 @@ internal sealed record AcceptLegalDocumentRequest(
     public Result<Command> ToCommand()
     {
         var v = new RequestValidator();
+        var document = v.Field("document", Enum.IsDefined(Document) ? Result.Of(Document) : LegalErrors.Unknown);
         var version = v.Field("version", DocumentVersion.Create(Version));
-        return v.Build(() => new Command(Document, version));
+        return v.Build(() => new Command(document, version));
     }
 }

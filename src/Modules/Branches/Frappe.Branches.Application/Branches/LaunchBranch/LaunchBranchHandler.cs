@@ -47,7 +47,7 @@ internal sealed class LaunchBranchHandler(
             return launched;
 
         schedule.Launch(now);
-        await answers.TellAsync(schedule, today, now, cancellationToken);
+        await answers.TellAsync(schedule, schedule.AsTimetable(type.HasStops).DayOf(now), now, cancellationToken);
         var asked = await answers.FollowItsCityAsync(new(branch, schedule, type.HasStops), now, cancellationToken);
         if (asked.IsFailure)
             return asked;

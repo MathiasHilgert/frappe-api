@@ -21,6 +21,9 @@
   <data name="branches.address.missing" xml:space="preserve">
     <value>La sucursal no tiene dirección</value>
   </data>
+  <data name="branches.address.source_unknown" xml:space="preserve">
+    <value>No queda claro cómo se encontró la dirección</value>
+  </data>
   <data name="branches.branch.closed_for_good" xml:space="preserve">
     <value>La sucursal está cerrada definitivamente</value>
   </data>
@@ -230,6 +233,9 @@
   </data>
   <data name="branches.schedule.last_order_invalid" xml:space="preserve">
     <value>El último pedido antes del cierre no es válido</value>
+  </data>
+  <data name="branches.schedule.loaded_without_services" xml:space="preserve">
+    <value>A algo ya cargado le faltan los horarios de una forma de servir</value>
   </data>
   <data name="branches.schedule.moment_has_no_days" xml:space="preserve">
     <value>Los días de un momento del día no son válidos</value>

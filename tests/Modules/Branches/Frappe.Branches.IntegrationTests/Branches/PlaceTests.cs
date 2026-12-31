@@ -124,6 +124,33 @@ public sealed class PlaceTests(BranchesApp app)
         await Assert.That(await nowhere.ProblemAsync()).Contains("branches.locality.unknown");
     }
 
+    /// <summary>Read as one that was written, it would be kept without the point that the search says.</summary>
+    [Test]
+    public async Task AddressFoundInTwoWaysAtOnce_IsRefused()
+    {
+        using var client = app.Owner(await app.NewTenantAsync());
+        var branch = await client.NewAsync();
+
+        using var refused = await client.ActAsync(
+            HttpMethod.Put,
+            branch,
+            "address",
+            new
+            {
+                locality = BranchSteps.BuenosAires,
+                street = "Honduras",
+                number = "5500",
+                foundBy = "search, byHand",
+            }
+        );
+
+        await Assert.That(refused.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert
+            .That(await refused.ProblemAsync())
+            .Contains("branches.address.source_unknown")
+            .And.Contains("\"field\":\"foundBy\"");
+    }
+
     /// <summary>Half a point would be one in the sea, off the coast of Africa.</summary>
     [Test]
     [Arguments("""{"locality":"AR-02000010","street":"a","number":"1","foundBy":"search","point":{}}""")]

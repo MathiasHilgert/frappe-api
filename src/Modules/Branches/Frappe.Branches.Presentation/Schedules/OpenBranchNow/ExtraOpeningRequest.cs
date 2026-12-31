@@ -22,7 +22,8 @@ internal sealed record ExtraOpeningRequest(
     public Result<Command> ToCommand(BranchId id)
     {
         var v = new RequestValidator();
+        var service = v.Field("service", Enum.IsDefined(Service) ? Result.Of(Service) : ServiceCode.Unknown);
         var until = v.Field("until", Instant.ReadEnd(Minutes, Until, RestOfDay));
-        return v.Build(() => new Command(id, Service, until));
+        return v.Build(() => new Command(id, service, until));
     }
 }

@@ -229,9 +229,14 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         if (isInService && !hours.OpensFor(offers))
             return BranchErrors.RequiredInService;
 
-        TakeNextHours(AsTimetable(hasStops).DayOf(now));
+        var today = AsTimetable(hasStops).DayOf(now);
+        TakeNextHours(today);
         if (hours.Equals(Hours))
             return Result.Success;
+
+        var loaded = (AsTimetable(hasStops) with { Hours = hours }).StillSaysEveryService(today);
+        if (loaded.IsFailure)
+            return loaded;
 
         Hours = hours;
         Tell(isInService, now);
@@ -277,6 +282,10 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         if (goesOn.IsFailure)
             return goesOn;
 
+        var loaded = (AsTimetable(hasStops) with { Next = next }).StillSaysEveryService(today);
+        if (loaded.IsFailure)
+            return loaded;
+
         (NextHours, NextHoursFrom) = (next.Hours, next.From);
         Tell(isInService, now);
         return Result.Success;
@@ -288,7 +297,8 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     /// <param name="now">The instant.</param>
     public Result UnplanNext(bool isInService, IReadOnlyCollection<Service> offers, DateTimeOffset now)
     {
-        TakeNextHours(AsTimetable(hasStops: false).DayOf(now));
+        var today = AsTimetable(hasStops: false).DayOf(now);
+        TakeNextHours(today);
         if (NextHours is null)
             return Result.Success;
 
@@ -298,6 +308,10 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         var accepted = AcceptsTheWeekThatComesBack(now);
         if (accepted.IsFailure)
             return accepted;
+
+        var loaded = (AsTimetable(hasStops: false) with { Next = null }).StillSaysEveryService(today);
+        if (loaded.IsFailure)
+            return loaded;
 
         (NextHours, NextHoursFrom) = (null, null);
         Tell(isInService, now);

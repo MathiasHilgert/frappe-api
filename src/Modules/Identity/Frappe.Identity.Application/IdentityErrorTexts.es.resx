@@ -57,6 +57,9 @@
   <data name="identity.legal_document.outdated" xml:space="preserve">
     <value>Esta no es la versión vigente del documento</value>
   </data>
+  <data name="identity.legal_document.unknown" xml:space="preserve">
+    <value>No queda claro de qué documento se trata</value>
+  </data>
   <data name="identity.operator_note.invalid" xml:space="preserve">
     <value>Falta la nota o es demasiado larga</value>
   </data>

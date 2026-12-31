@@ -21,6 +21,9 @@
   <data name="branches.address.missing" xml:space="preserve">
     <value>The branch has no address</value>
   </data>
+  <data name="branches.address.source_unknown" xml:space="preserve">
+    <value>It is not clear how the address was found</value>
+  </data>
   <data name="branches.branch.closed_for_good" xml:space="preserve">
     <value>The branch is closed for good</value>
   </data>
@@ -230,6 +233,9 @@
   </data>
   <data name="branches.schedule.last_order_invalid" xml:space="preserve">
     <value>The last order before closing is not valid</value>
+  </data>
+  <data name="branches.schedule.loaded_without_services" xml:space="preserve">
+    <value>Something already loaded lacks the hours of a way of serving</value>
   </data>
   <data name="branches.schedule.moment_has_no_days" xml:space="preserve">
     <value>The days of a moment of the day are not valid</value>
