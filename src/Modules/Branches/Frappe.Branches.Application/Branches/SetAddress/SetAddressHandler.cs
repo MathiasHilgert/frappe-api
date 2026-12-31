@@ -54,7 +54,7 @@ internal sealed class SetAddressHandler(
         if (branch.FirstLaunchedAt is null)
             schedule.StartIn(place.Value.Zone);
         else
-            schedule.MoveTo(place.Value.Zone, isInService: false, time.GetKeptNow());
+            schedule.MoveTo(place.Value.Zone, isInService: false, time.GetUtcNow());
 
         // It may have answered for the holidays of the other city already.
         return before == locality

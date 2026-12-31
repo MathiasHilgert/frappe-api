@@ -84,7 +84,7 @@ internal sealed class ConvertBranchHandler(
         CancellationToken cancellationToken
     )
     {
-        var (first, now) = (command.FirstStop!, time.GetKeptNow());
+        var (first, now) = (command.FirstStop!, time.GetUtcNow());
         var city = await stops.AcceptAsync(branch, schedule, first, command.ConfirmsDistance, now, cancellationToken);
         if (city.IsFailure)
             return city.Error;
@@ -122,7 +122,7 @@ internal sealed class ConvertBranchHandler(
         if (await moments.RefusalOfAsync(hours, schedule, cancellationToken) is { } refused)
             return refused;
 
-        var now = time.GetKeptNow();
+        var now = time.GetUtcNow();
         if (!command.Confirms && schedule.StopsAhead(now) is { Count: > 0 } lost)
             return BranchErrors.StopsAreLost(lost.Count);
 

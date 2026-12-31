@@ -29,7 +29,7 @@ internal sealed class ScheduleGroups(HeldSchedules schedules, ICurrentLocale cur
         ArgumentNullException.ThrowIfNull(load);
 
         // Now is when they are all held: whoever was changing one of them is done.
-        var now = time.GetKeptNow();
+        var now = time.GetUtcNow();
         return new([.. branches.Select(id => ResultOf(id, held[id], one => load(one, now)))]);
     }
 

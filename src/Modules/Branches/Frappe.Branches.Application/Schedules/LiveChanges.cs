@@ -26,7 +26,7 @@ internal sealed class LiveChanges(HeldSchedules schedules, TimeProvider time)
         var timetable = schedule.AsTimetable(hasStops);
 
         // As the database keeps it. A second would not do: of two things done in the same one, the last one wins.
-        var now = time.GetKeptNow();
+        var now = time.GetUtcNow();
         var today = timetable.DayOf(now);
         if (stored.Life.StateOn(today) is not BranchState.InService)
             return BranchErrors.NotInService;

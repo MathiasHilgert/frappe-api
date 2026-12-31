@@ -18,6 +18,7 @@ using Frappe.Platform.Persistence.Internal.Scheduling;
 using Frappe.Platform.Persistence.Internal.Tenancy;
 using Frappe.Platform.Persistence.Internal.Webhooks;
 using Frappe.Platform.Persistence.Migrations;
+using Frappe.Platform.Primitives;
 using Frappe.Platform.Scheduling;
 using Frappe.Platform.Triggers;
 using Microsoft.AspNetCore.DataProtection;
@@ -70,7 +71,7 @@ public static class PersistenceServiceCollectionExtensions
         services.AddWebhooks(configuration);
         services.AddDependency<PostgresHealthCheck>("postgresql", Criticality.Critical);
 
-        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton(KeptTime.Instance);
         services.TryAddSingleton(Connections);
         services.TryAddSingleton<PersonalDataProtector>();
         services.TryAddSingleton<ConstraintErrorMap>();

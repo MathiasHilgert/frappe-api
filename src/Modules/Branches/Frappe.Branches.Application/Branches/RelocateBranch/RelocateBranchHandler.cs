@@ -54,7 +54,7 @@ internal sealed class RelocateBranchHandler(
 
         // It goes with its branch, whose row is held. Somebody may have been pausing it: what is told is from now on.
         var schedule = (await schedules.HoldAsync(branch.Id, cancellationToken))!;
-        schedule.MoveTo(place.Value.Zone, isInService: true, time.GetKeptNow());
+        schedule.MoveTo(place.Value.Zone, isInService: true, time.GetUtcNow());
         if (isThere)
             return Result.Success;
 
