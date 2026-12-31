@@ -21,6 +21,9 @@
   <data name="branches.address.missing" xml:space="preserve">
     <value>The branch has no address</value>
   </data>
+  <data name="branches.address.source_unknown" xml:space="preserve">
+    <value>It is not clear how the address was found</value>
+  </data>
   <data name="branches.branch.closed_for_good" xml:space="preserve">
     <value>The branch is closed for good</value>
   </data>

@@ -21,6 +21,9 @@
   <data name="branches.address.missing" xml:space="preserve">
     <value>La sucursal no tiene dirección</value>
   </data>
+  <data name="branches.address.source_unknown" xml:space="preserve">
+    <value>No queda claro cómo se encontró la dirección</value>
+  </data>
   <data name="branches.branch.closed_for_good" xml:space="preserve">
     <value>La sucursal está cerrada definitivamente</value>
   </data>

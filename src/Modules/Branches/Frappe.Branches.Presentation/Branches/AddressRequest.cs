@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Frappe.Branches.Domain.Branches;
 using Frappe.Branches.Domain.Places;
 using Frappe.Platform.Http;
 using Frappe.Platform.Primitives;
@@ -41,7 +42,7 @@ internal sealed record AddressRequest(
             Piece("floor", Floor, AddressLine.MaxFloor),
             Piece("insideOf", InsideOf, AddressLine.MaxInsideOf),
             ReadPoint(),
-            FoundBy
+            v.Field("foundBy", Enum.IsDefined(FoundBy) ? Result.Of(FoundBy) : BranchErrors.AddressSourceUnknown)
         );
         return v.Build(() => new ReadAddress(Address.Of(draft), locality, ConfirmsDistance));
 

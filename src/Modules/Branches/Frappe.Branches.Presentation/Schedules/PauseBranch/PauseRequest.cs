@@ -25,8 +25,9 @@ internal sealed record PauseRequest(
     public Result<Command> ToCommand(BranchId id)
     {
         var v = new RequestValidator();
+        var service = v.Field("service", Enum.IsDefined(Service) ? Result.Of(Service) : ServiceCode.Unknown);
         var until = v.Field("until", Instant.ReadEnd(Minutes, Until, RestOfDay));
         ClosingReasonCode? reason = Reason is null ? null : v.Field("reason", ClosingReasonCode.Create(Reason));
-        return v.Build(() => new Command(id, Service, until, reason));
+        return v.Build(() => new Command(id, service, until, reason));
     }
 }
