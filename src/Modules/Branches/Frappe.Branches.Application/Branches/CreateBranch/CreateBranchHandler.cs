@@ -97,7 +97,7 @@ internal sealed class CreateBranchHandler(
         CancellationToken cancellationToken
     )
     {
-        var ended = await days.SettleEndedAsync(now, cancellationToken);
+        var ended = await days.SettleEveryEndedAsync(now, cancellationToken);
         if (ended.IsFailure)
             return ended.Error;
 

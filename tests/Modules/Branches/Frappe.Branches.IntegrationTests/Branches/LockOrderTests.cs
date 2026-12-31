@@ -137,6 +137,47 @@ public sealed class LockOrderTests(HolidaysApp app)
         }
     }
 
+    /// <summary>
+    /// Whoever takes a name writes down every branch that ended, so two who do it at once meet at the same rows: the second
+    /// waits for the first, and is not told that the name is taken.
+    /// </summary>
+    [Test]
+    [Arguments("renamed")]
+    [Arguments("reopened")]
+    [Arguments("created")]
+    public async Task NameOfABranchThatEnded_IsWaitedFor_WhileSomebodyHoldsIt(string act)
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        var ended = await client.WorkingAsync("Palermo");
+        var other = await client.NewAsync("Otra");
+        await app.ExecuteAsOwnerAsync(
+            $"UPDATE branches.branches SET last_day = current_date - 3, closing_reason = 'sold' WHERE id = '{ended.Id()}'"
+        );
+        if (act is "reopened")
+            await app.CloseForGoodAsync(other.Id());
+
+        var read = await client.JsonAsync($"branches/{other.Id()}");
+        await using Gate gate = new(app.OwnerConnectionString);
+        await gate.HoldAsync("SELECT 1 FROM branches.branches WHERE id = $1 FOR NO KEY UPDATE", ended.Id());
+        var taking = TakeAsync();
+        await WaitingAsync(1, "0 seconds");
+        await gate.ReleaseAsync();
+
+        await Assert.That((int)await taking).IsBetween(200, 204);
+
+        async Task<HttpStatusCode> TakeAsync()
+        {
+            using var taken = act switch
+            {
+                "renamed" => await client.EditAsync(read, new { name = "Palermo" }),
+                "reopened" => await client.ActAsync(HttpMethod.Post, read, "reopening", new { name = "Palermo" }),
+                _ => await client.CreateAsync("Palermo"),
+            };
+            return taken.StatusCode;
+        }
+    }
+
     /// <summary>Several are held in the order of their ids.</summary>
     private static (JsonElement First, JsonElement Last) InOrder(JsonElement one, JsonElement other) =>
         one.Id().CompareTo(other.Id()) < 0 ? (one, other) : (other, one);

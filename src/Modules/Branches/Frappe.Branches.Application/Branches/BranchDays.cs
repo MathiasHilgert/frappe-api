@@ -58,12 +58,18 @@ internal sealed class BranchDays(
     }
 
     /// <summary>
-    /// The same of every one whose last day ended, but the ones that somebody holds. It says how many there were: their
-    /// names and their places are free, though nobody wrote it down until now. It is for whoever expects no version of
-    /// a branch.
+    /// The same of every one whose last day ended, but the ones that somebody holds, which wait for the next time. It says
+    /// how many there were. It is for whoever expects no version of a branch.
     /// </summary>
     public ValueTask<Result<int>> SettleEndedAsync(DateTimeOffset now, CancellationToken cancellationToken) =>
-        SettleEndedAsync(but: null, now, cancellationToken);
+        SettleEndedAsync(but: null, waits: false, now, cancellationToken);
+
+    /// <summary>
+    /// The same for one that is about to be created. It waits for whoever holds one of them: they may be writing down the
+    /// very one whose name it takes.
+    /// </summary>
+    public ValueTask<Result<int>> SettleEveryEndedAsync(DateTimeOffset now, CancellationToken cancellationToken) =>
+        SettleEndedAsync(but: null, waits: true, now, cancellationToken);
 
     /// <summary>
     /// The same of the others, for one that is about to take a name or a place: it is written before what that one
@@ -75,7 +81,7 @@ internal sealed class BranchDays(
         CancellationToken cancellationToken
     )
     {
-        var settled = await first.RunAsync(token => SettleEndedAsync(one, now, token), cancellationToken);
+        var settled = await first.RunAsync(token => SettleEndedAsync(one, waits: true, now, token), cancellationToken);
         return settled.IsFailure ? settled.Error : Result.Success;
     }
 
@@ -84,13 +90,14 @@ internal sealed class BranchDays(
 
     private async ValueTask<Result<int>> SettleEndedAsync(
         BranchId? but,
+        bool waits,
         DateTimeOffset now,
         CancellationToken cancellationToken
     )
     {
         // Nowhere is it a later day than one after the one of UTC, and that one has not ended there.
         var today = DateOnly.FromDateTime(now.UtcDateTime);
-        var ending = await repository.HoldEndingAsync(today, but, BatchSize, cancellationToken);
+        var ending = await repository.HoldEndingAsync(today, but, BatchSize, waits, cancellationToken);
         if (ending.Count == 0)
             return 0;
 
