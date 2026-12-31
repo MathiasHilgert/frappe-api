@@ -240,7 +240,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | Heavy work goes a few messages at a time, and holds up no other | `MessageCatalogTests.Subscriber_SaysHowManyItHandlesAtOnce`, `UsePictureTests.ManyPicturesAtOnce_ArePreparedFourAtATime` |
 | A message the stream can never take is set aside, and the ones behind it arrive | `FaultInjectionTests.MessageTheStreamCanNeverTake_IsSetAside_AndTheOnesBehindItArrive` |
 | Work that a deadlock ends is run again, and leaves one change, one entry in the audit, one message and one count | `DeadlockTests` |
-| Nobody waits without end for what somebody else is changing: it is not run again, whoever asked is told to come back, and the same request works later | `WaitedTooLongTests`, `UnitOfWorkTests.RunThatWaitsInVain_IsNotRunAgain_AndSaysToComeBack` |
+| Nobody waits without end for what somebody else is changing: it is not run again, whoever asked is told to come back, and the same request works later | `WaitedTooLongTests`, `SaveOfSeveralTests`, `UnitOfWorkTests.RunThatWaitsInVain_IsNotRunAgain_AndSaysToComeBack` |
 | Transient failures retry the whole schedule; permanent ones go straight to the dead letters | `MessagingTests.CodeDeclaredRetryable_IsRetriedTheWholeSchedule_ThenDeadLetteredWithItsCode`, `MessagingTests.UnexpectedException_OnEveryDelivery_DeadLettersAfterSixDeliveries`, `MessagingTests.DomainError_IsTerminatedOnTheFirstDelivery_AndDeadLetteredWithItsCode` |
 | A subscriber names only error codes that exist | `FRAPPE1007` |
 | An older snapshot that arrives late is dropped | `MessagingTests.LatestStateOnly_DropsAnOlderSnapshot_ButProcessesEqualReplayedAndUnversionedOnes` |

@@ -1,6 +1,5 @@
 using System.Net;
 using System.Text.Json;
-using Npgsql;
 
 namespace Frappe.Widgets.IntegrationTests;
 
@@ -28,7 +27,7 @@ public sealed class WaitedTooLongTests(ImpatientApp app)
         using var created = await client.PostOnceAsync("widgets", Sprocket);
         var id = await created.Content.ReadFromJsonAsync<Guid>();
 
-        await using (await Rival.HoldAsync(app, $"SELECT 1 FROM widgets.widgets WHERE id = '{id}' FOR UPDATE"))
+        await using (await Holder.HoldAsync(app, $"SELECT 1 FROM widgets.widgets WHERE id = '{id}' FOR UPDATE"))
         {
             using var refused = await ArchiveAsync(client, id).WaitAsync(Patience);
             await IsToldToComeBackAsync(refused);
@@ -46,7 +45,7 @@ public sealed class WaitedTooLongTests(ImpatientApp app)
         var id = await client.AssembleAsync();
         var runs = 0;
 
-        await using var rival = await Rival.HoldAsync(
+        await using var holder = await Holder.HoldAsync(
             app,
             $"SELECT 1 FROM widgets.widgets WHERE id = '{id.Value}' FOR UPDATE"
         );
@@ -68,7 +67,7 @@ public sealed class WaitedTooLongTests(ImpatientApp app)
     {
         using var client = app.HttpFor(await app.NewTenantAsync(), WidgetsClient.Permissions);
 
-        await using (await Rival.HoldAsync(app, "LOCK TABLE widgets.widgets IN SHARE MODE"))
+        await using (await Holder.HoldAsync(app, "LOCK TABLE widgets.widgets IN SHARE MODE"))
         {
             using var refused = await CreateAsync(client).WaitAsync(Patience);
             await IsToldToComeBackAsync(refused);
@@ -100,27 +99,5 @@ public sealed class WaitedTooLongTests(ImpatientApp app)
         };
         request.Headers.Add("Idempotency-Key", "held");
         return await client.SendAsync(request);
-    }
-
-    /// <summary>Somebody else, who holds something until they are disposed.</summary>
-    private sealed class Rival : IAsyncDisposable
-    {
-        private readonly NpgsqlConnection _connection;
-
-        private Rival(string connectionString) => _connection = new(connectionString);
-
-        public static async Task<Rival> HoldAsync(ImpatientApp app, string statement)
-        {
-            Rival rival = new(app.OwnerConnectionString);
-            await rival._connection.OpenAsync();
-            await rival._connection.BeginTransactionAsync();
-#pragma warning disable CA2100 // Every caller writes the statement, with an id of its own at most.
-            await using NpgsqlCommand hold = new(statement, rival._connection);
-#pragma warning restore CA2100
-            await hold.ExecuteNonQueryAsync();
-            return rival;
-        }
-
-        public ValueTask DisposeAsync() => _connection.DisposeAsync();
     }
 }

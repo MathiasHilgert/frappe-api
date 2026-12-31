@@ -7,8 +7,8 @@ namespace Frappe.Platform.Persistence.Internal;
 
 /// <summary>
 /// The only retry layer for database work. It re-runs the whole trigger on a failure PostgreSQL or the network
-/// reports as transient (a lost connection, a serialization failure, a deadlock), with exponential backoff. One that
-/// PostgreSQL stopped because it took too long is not run again: it would wait as long once more.
+/// reports as transient (a lost connection, a serialization failure, a deadlock), with exponential backoff. One whose
+/// time ran out is not run again: it would wait as long once more.
 /// </summary>
 internal sealed class PostgresRetryStrategy(IOptions<PersistenceOptions> options, TimeProvider time)
     : ITriggerRetryStrategy
@@ -40,7 +40,7 @@ internal sealed class PostgresRetryStrategy(IOptions<PersistenceOptions> options
             {
                 return await attempt(number, cancellationToken);
             }
-            catch (Exception exception) when (WasStopped(exception))
+            catch (Exception exception) when (RanOutOfTime(exception))
             {
                 throw new WaitedTooLongException(exception);
             }
@@ -56,10 +56,11 @@ internal sealed class PostgresRetryStrategy(IOptions<PersistenceOptions> options
     }
 
     /// <summary>
-    /// Whether a statement took all the time that it may. PostgreSQL says the same of one that somebody cancelled, and
-    /// that one comes inside of a cancellation.
+    /// Whether PostgreSQL stopped a statement that took all the time it may, or the connection gave up: on its turn to be
+    /// opened, or on what was sent together, since each statement of a save has its own time. PostgreSQL says the same of
+    /// one that somebody cancelled, and that one comes inside of a cancellation.
     /// </summary>
-    private static bool WasStopped(Exception exception)
+    private static bool RanOutOfTime(Exception exception)
     {
         for (
             var current = exception;
@@ -67,7 +68,11 @@ internal sealed class PostgresRetryStrategy(IOptions<PersistenceOptions> options
             current = current.InnerException
         )
         {
-            if (current is PostgresException { SqlState: PostgresErrorCodes.QueryCanceled })
+            if (
+                current
+                is PostgresException { SqlState: PostgresErrorCodes.QueryCanceled }
+                    or NpgsqlException { InnerException: TimeoutException }
+            )
                 return true;
         }
 
