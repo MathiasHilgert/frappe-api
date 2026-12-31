@@ -7,7 +7,11 @@ public sealed class MigratorOptions
 {
     public const string Section = "Migrator";
 
-    /// <summary>The connection string of the owner role, which creates schemas and tables. Runtime hosts never have it.</summary>
+    /// <summary>
+    /// The connection string of the owner role, which creates schemas and tables. Runtime hosts never have it. The role is a superuser or
+    /// has <c>BYPASSRLS</c>: a migration that checks the rows there are, such as one that validates a foreign key between tables of tenants,
+    /// has to see them all, and stops with an error of PostgreSQL when a policy would hide some.
+    /// </summary>
     [Required]
     public string ConnectionString { get; set; } = string.Empty;
 
