@@ -23,8 +23,12 @@ public sealed class GetBusinessTests(BusinessesApp app)
         await Assert.That(CodeOf(await refused.JsonAsync())).IsEqualTo(CodeOf(await none.JsonAsync()));
     }
 
-    /// <summary>The alert compares the reads that failed with these: without them, one that failed would wake somebody up.</summary>
+    /// <summary>
+    /// The alert compares the reads that failed with these: without them, one that failed would wake somebody up. It
+    /// listens to the whole process, where every other test reads who owns a business, so it runs alone.
+    /// </summary>
     [Test]
+    [NotInParallel]
     public async Task ReadOfWhoOwnsIt_IsCountedAsAnswered()
     {
         var business = await app.NewBusinessAsync(_person);
