@@ -97,6 +97,33 @@ public sealed class SettleBranchesTests(BranchesApp app)
             .IsEqualTo(2);
     }
 
+    /// <summary>A business that was given a higher maximum may end more of them in a day than most ever have.</summary>
+    [Test]
+    public async Task EveryBranchThatEnded_IsClosedInOneRun_AndEachOwnerIsToldOnceOfEach()
+    {
+        const int many = 60;
+        var business = await app.NewTenantAsync();
+        app.Businesses.Owned(
+            business,
+            app.People.Register("Martín", "Gómez", "es-AR").Id,
+            app.People.Register("Juana", "Pérez", "en").Id
+        );
+        using var client = app.Owner(business);
+        await app.EndedLikeAsync((await client.WorkingAsync("Sigue")).Id(), many);
+
+        await RunAsync();
+        await FrappeApp.WaitUntilAsync(async () => await ClosedAsync(business) > 0, "the ones that ended");
+
+        await Assert.That(await ClosedAsync(business)).IsEqualTo(many);
+        await Assert
+            .That(
+                await app.ScalarAsOwnerAsync<long>(
+                    $"SELECT count(*) FROM branches.outbox_messages WHERE tenant_id = '{business}' AND subject LIKE '%branch_ended%'"
+                )
+            )
+            .IsEqualTo(many * 2);
+    }
+
     /// <summary>
     /// One that somebody holds is left for the next tick, and stops neither the others nor another business.
     /// </summary>

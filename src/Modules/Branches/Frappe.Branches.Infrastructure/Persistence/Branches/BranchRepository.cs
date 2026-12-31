@@ -20,7 +20,6 @@ internal sealed class BranchRepository(BranchesDbContext context) : IBranchRepos
     public async Task<IReadOnlyList<Branch>> HoldEndingAsync(
         DateOnly day,
         BranchId? but,
-        int take,
         bool waits,
         CancellationToken cancellationToken
     )
@@ -32,7 +31,7 @@ internal sealed class BranchRepository(BranchesDbContext context) : IBranchRepos
                     $"""
                     SELECT * FROM branches.branches
                     WHERE last_day <= {day} AND closed_for_good_at IS NULL AND id <> {other}
-                    ORDER BY last_day, id LIMIT {take} FOR NO KEY UPDATE
+                    ORDER BY last_day, id FOR NO KEY UPDATE
                     """
                 )
                 .ToListAsync(cancellationToken);
@@ -42,7 +41,7 @@ internal sealed class BranchRepository(BranchesDbContext context) : IBranchRepos
                 $"""
                 SELECT * FROM branches.branches
                 WHERE last_day <= {day} AND closed_for_good_at IS NULL AND id <> {other}
-                ORDER BY last_day, id LIMIT {take} FOR NO KEY UPDATE SKIP LOCKED
+                ORDER BY last_day, id FOR NO KEY UPDATE SKIP LOCKED
                 """
             )
             .ToListAsync(cancellationToken);

@@ -278,6 +278,29 @@ internal static class BranchSteps
             """
         );
 
+    /// <summary>
+    /// So many more like one that works, whose last day ended four days ago and nobody wrote down. What is encrypted is of
+    /// its row alone, so they have none of it.
+    /// </summary>
+    public static Task EndedLikeAsync(this BranchesApp app, Guid branch, int many) =>
+        app.ExecuteAsOwnerAsync(
+            $"""
+            INSERT INTO branches.branches
+            SELECT (jsonb_populate_record(one, jsonb_build_object('id', gen_random_uuid(), 'name', 'B' || n, 'folded_name', 'b' || n,
+                'last_day', current_date - 4, 'closing_reason', 'sold',
+                'address', NULL, 'phone', NULL, 'whatsapp', NULL, 'email', NULL))).*
+            FROM branches.branches AS one, generate_series(1, {many}) AS n WHERE one.id = '{branch}';
+            INSERT INTO branches.schedules
+            SELECT (jsonb_populate_record(one, jsonb_build_object('id', other.id))).*
+            FROM branches.schedules AS one JOIN branches.branches AS other USING (tenant_id)
+            WHERE one.id = '{branch}' AND other.id NOT IN (SELECT id FROM branches.schedules);
+            INSERT INTO branches.day_rules
+            SELECT (jsonb_populate_record(rule, jsonb_build_object('schedule_id', schedule.id))).*
+            FROM branches.day_rules AS rule JOIN branches.schedules AS schedule USING (tenant_id)
+            WHERE rule.schedule_id = '{branch}' AND schedule.id NOT IN (SELECT schedule_id FROM branches.day_rules)
+            """
+        );
+
     public static Guid Id(this JsonElement branch) => branch.GetProperty("id").GetGuid();
 
     public static string Text(this JsonElement element, string property) => element.GetProperty(property).GetString()!;
