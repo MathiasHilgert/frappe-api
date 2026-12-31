@@ -274,20 +274,9 @@ public sealed class MomentTests
     {
         var schedule = Schedule.Of(BranchId(), BuenosAires, Noon);
         var hours = HoursOf(Day("09:00-13:00"));
-        Must(schedule.Plan(hours, hasStops: false, isInService: true, EveryService, Noon));
-        Must(schedule.Plan(hours, hasStops: false, isInService: true, EveryService, Noon));
-        Must(
-            schedule.Plan(
-                hours with
-                {
-                    Moments = [Lunch("12:00-13:00")],
-                },
-                hasStops: false,
-                isInService: true,
-                EveryService,
-                Noon
-            )
-        );
+        Must(schedule.Plan(hours, WorkingBranch, EveryService, Noon));
+        Must(schedule.Plan(hours, WorkingBranch, EveryService, Noon));
+        Must(schedule.Plan(hours with { Moments = [Lunch("12:00-13:00")] }, WorkingBranch, EveryService, Noon));
 
         var told = schedule.Events().OfType<Domain.Schedules.Events.ScheduleChanged>().ToList();
         var heard = new Application.Schedules.ScheduleChangedPublisher().Map(told[^1]).Schedule.Hours!.Moments.Single();

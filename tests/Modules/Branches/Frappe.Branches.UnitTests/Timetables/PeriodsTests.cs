@@ -80,25 +80,13 @@ public sealed class PeriodsTests
         var later = At("2027-02-15 12:00");
 
         Must(
-            schedule.Load(
-                Same(holidays, "2027-02-10", "2027-02-17"),
-                Loading.LeavesWhatThereIs,
-                hasStops: false,
-                isInService: true,
-                later
-            )
+            schedule.Load(Same(holidays, "2027-02-10", "2027-02-17"), Loading.LeavesWhatThereIs, WorkingBranch, later)
         );
         await Assert.That(Written(schedule)).IsEqualTo("2027-02-10..2027-02-17");
         await Assert
             .That(
                 schedule
-                    .Load(
-                        Same(holidays, "2027-02-12", "2027-02-17"),
-                        Loading.LeavesWhatThereIs,
-                        hasStops: false,
-                        isInService: true,
-                        later
-                    )
+                    .Load(Same(holidays, "2027-02-12", "2027-02-17"), Loading.LeavesWhatThereIs, WorkingBranch, later)
                     .Error
             )
             .IsEqualTo(TimetableErrors.PeriodPassed);
@@ -143,8 +131,7 @@ public sealed class PeriodsTests
             schedule.Load(
                 ClosedFrom("2028-06-01", last: null),
                 Loading.LeavesWhatThereIs,
-                hasStops: false,
-                isInService: true,
+                WorkingBranch,
                 At("2027-06-30 12:00")
             )
         );
@@ -233,10 +220,8 @@ public sealed class PeriodsTests
     {
         var schedule = Schedule.Of(BranchId.New(), BuenosAires, At("2027-01-04 12:00"));
         var hours = HoursOf(Day("09:00-13:00"));
-        Must(schedule.Plan(HoursOf(DayHours.Closed), hasStops: false, isInService: false, EveryService, Noon));
-        Must(
-            schedule.PlanNext(new(hours, Date("2027-02-11")), hasStops: false, isInService: false, EveryService, Noon)
-        );
+        Must(schedule.Plan(HoursOf(DayHours.Closed), BranchInPreparation, EveryService, Noon));
+        Must(schedule.PlanNext(new(hours, Date("2027-02-11")), BranchInPreparation, EveryService, Noon));
 
         await Assert.That(schedule.OpensFor(EveryService, Date("2027-02-10"))).IsFalse();
         await Assert.That(schedule.OpensFor(EveryService, Date("2027-02-11"))).IsTrue();
@@ -251,9 +236,9 @@ public sealed class PeriodsTests
     public async Task HoursThatNoLongerFitTheirDay_DoNotComeBack()
     {
         var schedule = Schedule.Of(BranchId.New(), BuenosAires, At("2027-01-04 12:00"));
-        Must(schedule.Plan(HoursOf(Day("06:00-12:00")), hasStops: false, isInService: true, EveryService, Noon));
+        Must(schedule.Plan(HoursOf(Day("06:00-12:00")), WorkingBranch, EveryService, Noon));
         Must(PlanNext(schedule, new(HoursOf(Day("11:00-23:00")), Date("2027-02-11"))));
-        Must(schedule.EndDayAt(new(10, 0), hasStops: false, isInService: true, Noon));
+        Must(schedule.EndDayAt(new(10, 0), WorkingBranch, Noon));
 
         var refused = schedule.UnplanNext(isInService: true, EveryService, Noon);
 
@@ -270,8 +255,8 @@ public sealed class PeriodsTests
         {
             Moments = [Moment.Create(new("breakfast"), [DayOfWeek.Monday], Shift("04:00-08:00")).Value],
         };
-        Must(schedule.EndDayAt(new(3, 0), hasStops: false, isInService: true, Noon));
-        Must(schedule.Plan(hours, hasStops: false, isInService: true, EveryService, Noon));
+        Must(schedule.EndDayAt(new(3, 0), WorkingBranch, Noon));
+        Must(schedule.Plan(hours, WorkingBranch, EveryService, Noon));
         Must(PlanNext(schedule, new(HoursOf(Day("12:00-23:00")), Date("2027-03-01"))));
 
         Must(schedule.UnplanNext(isInService: true, EveryService, Noon));
@@ -285,9 +270,9 @@ public sealed class PeriodsTests
     {
         var schedule = Schedule.Of(BranchId.New(), BuenosAires, At("2027-01-04 12:00"));
         var (hours, next) = (HoursOf(Day("20:00-03:00")), HoursOf(Day("12:00-23:00")));
-        Must(schedule.Plan(hours, hasStops: false, isInService: true, EveryService, Noon));
+        Must(schedule.Plan(hours, WorkingBranch, EveryService, Noon));
         Must(PlanNext(schedule, new(next, Date("2027-02-11"))));
-        Must(schedule.EndDayAt(new(2, 0), hasStops: false, isInService: true, Noon));
+        Must(schedule.EndDayAt(new(2, 0), WorkingBranch, Noon));
 
         var refused = PlanNext(schedule, new(next, Date("2027-03-01")));
         var others = PlanNext(schedule, new(HoursOf(Day("12:00-22:00")), Date("2027-02-11")));
@@ -305,9 +290,9 @@ public sealed class PeriodsTests
         {
             Moments = [Moment.Create(new("breakfast"), [DayOfWeek.Thursday], Shift("06:00-10:00")).Value],
         };
-        Must(schedule.Plan(hours, hasStops: false, isInService: true, EveryService, Noon));
+        Must(schedule.Plan(hours, WorkingBranch, EveryService, Noon));
         Must(PlanNext(schedule, new(HoursOf(Day("12:00-23:00")), Date("2027-02-11"))));
-        Must(schedule.EndDayAt(new(11, 0), hasStops: false, isInService: true, Noon));
+        Must(schedule.EndDayAt(new(11, 0), WorkingBranch, Noon));
 
         var refused = schedule.UnplanNext(isInService: true, EveryService, Noon);
 
@@ -320,26 +305,19 @@ public sealed class PeriodsTests
     {
         var schedule = Schedule.Of(BranchId.New(), BuenosAires, At("2027-01-04 12:00"));
         var before = At("2027-02-09 12:00");
-        Must(schedule.Plan(HoursOf(Day("11:00-20:00")), hasStops: false, isInService: true, EveryService, before));
-        Must(schedule.EndDayAt(new(10, 0), hasStops: false, isInService: true, before));
+        Must(schedule.Plan(HoursOf(Day("11:00-20:00")), WorkingBranch, EveryService, before));
+        Must(schedule.EndDayAt(new(10, 0), WorkingBranch, before));
         Must(
             schedule.Load(
                 TimetableBuilder.On("2027-02-10", Day("06:00-12:00")),
                 Loading.Replaces,
-                hasStops: false,
-                isInService: true,
+                WorkingBranch,
                 before
             )
         );
         var later = At("2027-02-20 12:00");
         Must(
-            schedule.PlanNext(
-                new(HoursOf(Day("12:00-23:00")), Date("2027-02-25")),
-                hasStops: false,
-                isInService: true,
-                EveryService,
-                later
-            )
+            schedule.PlanNext(new(HoursOf(Day("12:00-23:00")), Date("2027-02-25")), WorkingBranch, EveryService, later)
         );
 
         var taken = schedule.UnplanNext(isInService: true, EveryService, later);
@@ -370,8 +348,7 @@ public sealed class PeriodsTests
         var moved = schedule.Load(
             Same(holidays, "2027-02-18", "2027-02-25"),
             Loading.Replaces,
-            hasStops: false,
-            isInService: true,
+            WorkingBranch,
             At("2027-02-15 12:00")
         );
 
@@ -402,9 +379,9 @@ public sealed class PeriodsTests
         var other = Working();
         var next = HoursOf(Day("20:00-02:00"));
         Must(PlanNext(other, new(next, Date("2027-03-01"))));
-        Must(other.EndDayAt(Time("06:00"), hasStops: false, isInService: true, Noon));
+        Must(other.EndDayAt(Time("06:00"), WorkingBranch, Noon));
         Must(Put(other, ClosedFrom("2027-02-20", "2027-02-25")));
-        Must(other.Load(ClosedOn("2027-02-27"), Loading.Replaces, hasStops: false, isInService: true, Noon));
+        Must(other.Load(ClosedOn("2027-02-27"), Loading.Replaces, WorkingBranch, Noon));
         Must(other.Change(Paused("2027-02-10 12:00", "2027-02-10 13:00"), hasStops: false, Noon));
 
         var like = Schedule.Like(other, BranchId.New(), BuenosAires, At(at));
@@ -419,7 +396,7 @@ public sealed class PeriodsTests
     private static Schedule Working()
     {
         var schedule = Schedule.Of(BranchId.New(), BuenosAires, At("2027-01-04 12:00"));
-        Must(schedule.Plan(HoursOf(Day("09:00-13:00")), hasStops: false, isInService: false, EveryService, Noon));
+        Must(schedule.Plan(HoursOf(Day("09:00-13:00")), BranchInPreparation, EveryService, Noon));
         return schedule;
     }
 
@@ -427,10 +404,10 @@ public sealed class PeriodsTests
         Schedule schedule,
         Period period,
         Loading loading = Loading.LeavesWhatThereIs
-    ) => schedule.Load(period, loading, hasStops: false, isInService: true, Noon);
+    ) => schedule.Load(period, loading, WorkingBranch, Noon);
 
     private static Platform.Primitives.Result PlanNext(Schedule schedule, NextHours next) =>
-        schedule.PlanNext(next, hasStops: false, isInService: true, EveryService, Noon);
+        schedule.PlanNext(next, WorkingBranch, EveryService, Noon);
 
     private static Period Same(Period period, string first, string last) =>
         Period.Create(period.Id, Date(first), Date(last), hours: null).Value;

@@ -179,8 +179,7 @@ public sealed class StopPutBackTests
 
     private static bool IsOpen(Schedule truck, string at) => truck.AsTimetable(hasStops: true).Ask(at).Branch.IsOpen;
 
-    private static Result Load(Schedule truck, Stop stop, DateTimeOffset now) =>
-        truck.Load(stop, hasStops: true, isInService: true, now);
+    private static Result Load(Schedule truck, Stop stop, DateTimeOffset now) => truck.Load(stop, WorkingTruck, now);
 
     private static Schedule TruckWith(Stop stop)
     {

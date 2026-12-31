@@ -132,7 +132,14 @@ internal sealed class ConvertBranchHandler(
             return converted;
 
         var hasWorked = branch.FirstLaunchedAt is not null;
-        var stays = schedule.StayAt(hours, place.Value.Zone, hasWorked, IsInService(branch), branch.Offers, now);
+        var stays = schedule.StayAt(
+            hours,
+            place.Value.Zone,
+            hasWorked,
+            new() { HasStops = false, IsInService = IsInService(branch) },
+            branch.Offers,
+            now
+        );
         if (stays.IsFailure)
             return stays;
 

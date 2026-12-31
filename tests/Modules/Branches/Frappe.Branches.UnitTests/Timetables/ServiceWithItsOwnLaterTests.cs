@@ -46,13 +46,7 @@ public sealed class ServiceWithItsOwnLaterTests
     {
         var schedule = Loaded(Usual, On("2027-02-12", Day("10:00-17:00")));
 
-        var planned = schedule.PlanNext(
-            new(WithDelivery, Date(from)),
-            hasStops: false,
-            isInService: true,
-            EveryService,
-            Now
-        );
+        var planned = schedule.PlanNext(new(WithDelivery, Date(from)), WorkingBranch, EveryService, Now);
 
         await Assert.That(planned.IsSuccess).IsEqualTo(isTaken);
     }
@@ -62,7 +56,7 @@ public sealed class ServiceWithItsOwnLaterTests
     public async Task NextHours_AreNotTakenAway_WhenADateWasLoadedForThem()
     {
         var schedule = Loaded(WithDelivery);
-        Must(schedule.PlanNext(new(Usual, Date("2027-02-10")), hasStops: false, isInService: true, EveryService, Now));
+        Must(schedule.PlanNext(new(Usual, Date("2027-02-10")), WorkingBranch, EveryService, Now));
         Must(Load(schedule, On("2027-02-12", Day("10:00-17:00"))));
 
         var refused = schedule.UnplanNext(isInService: true, EveryService, Now);
@@ -101,13 +95,7 @@ public sealed class ServiceWithItsOwnLaterTests
         var schedule = Loaded(Usual);
         Must(Load(schedule, Between("2027-02-09", "2027-02-10")));
 
-        var planned = schedule.Plan(
-            WithDelivery,
-            hasStops: false,
-            isInService: true,
-            EveryService,
-            At($"{today} 13:00")
-        );
+        var planned = schedule.Plan(WithDelivery, WorkingBranch, EveryService, At($"{today} 13:00"));
 
         await Assert.That(planned.IsSuccess).IsEqualTo(isTaken);
     }
@@ -117,7 +105,7 @@ public sealed class ServiceWithItsOwnLaterTests
     public async Task Week_DoesNotLookAtTheDaysOfTheNextHours()
     {
         var schedule = Loaded(Usual, On("2027-02-12", Day("10:00-17:00")));
-        Must(schedule.PlanNext(new(Usual, Date("2027-02-10")), hasStops: false, isInService: true, EveryService, Now));
+        Must(schedule.PlanNext(new(Usual, Date("2027-02-10")), WorkingBranch, EveryService, Now));
 
         await Assert.That(Plan(schedule, WithDelivery).IsSuccess).IsTrue();
     }
@@ -139,13 +127,7 @@ public sealed class ServiceWithItsOwnLaterTests
     {
         var schedule = Loaded(Usual, On("2027-02-12", DayHours.Closed), On("2027-02-08", Day("10:00-17:00")));
 
-        var planned = schedule.Plan(
-            WithDelivery,
-            hasStops: false,
-            isInService: true,
-            EveryService,
-            At("2027-02-09 13:00")
-        );
+        var planned = schedule.Plan(WithDelivery, WorkingBranch, EveryService, At("2027-02-09 13:00"));
 
         await Assert.That(planned.IsSuccess).IsTrue();
     }
@@ -164,11 +146,11 @@ public sealed class ServiceWithItsOwnLaterTests
         Period.Create(PeriodId.New(), Date(first), Date(last), HoursOf(Day("10:00-17:00"), delivery)).Value;
 
     private static Result Plan(Schedule schedule, Hours hours) =>
-        schedule.Plan(hours, hasStops: false, isInService: true, EveryService, Now);
+        schedule.Plan(hours, WorkingBranch, EveryService, Now);
 
     private static Result Load(Schedule schedule, Period period) =>
-        schedule.Load(period, Loading.Replaces, hasStops: false, isInService: true, Now);
+        schedule.Load(period, Loading.Replaces, WorkingBranch, Now);
 
     private static Result Load(Schedule schedule, SpecialDate date) =>
-        schedule.Load(date, Loading.Replaces, hasStops: false, isInService: true, Now);
+        schedule.Load(date, Loading.Replaces, WorkingBranch, Now);
 }

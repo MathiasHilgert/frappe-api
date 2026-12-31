@@ -368,15 +368,7 @@ public sealed class SameMomentTests
         {
             Branch = Working();
             Schedule = Schedule.Of(Branch.Id, BuenosAires, BranchBuilder.Now);
-            Must(
-                Schedule.Plan(
-                    HoursOf(Day("19:00-01:00")),
-                    hasStops: false,
-                    isInService: false,
-                    EveryService,
-                    BranchBuilder.Now
-                )
-            );
+            Must(Schedule.Plan(HoursOf(Day("19:00-01:00")), BranchInPreparation, EveryService, BranchBuilder.Now));
         }
 
         /// <summary>The same rows, seen from another server.</summary>

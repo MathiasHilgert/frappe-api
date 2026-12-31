@@ -2,6 +2,7 @@ using System.Globalization;
 using Frappe.Branches.Domain.Branches;
 using Frappe.Branches.Domain.Openings;
 using Frappe.Branches.Domain.Places;
+using Frappe.Branches.Domain.Schedules;
 using Frappe.Branches.Domain.Timetables;
 
 namespace Frappe.Branches.UnitTests;
@@ -14,6 +15,12 @@ internal static class TimetableBuilder
 {
     public static readonly LocalZone BuenosAires = LocalZone.Create("America/Argentina/Buenos_Aires").Value;
     public static readonly LocalZone NewYork = LocalZone.Create("America/New_York").Value;
+
+    /// <summary>What a schedule is asked for: of a branch or of a food truck, that works or is being prepared.</summary>
+    public static readonly ScheduledBranch WorkingBranch = new() { HasStops = false, IsInService = true };
+    public static readonly ScheduledBranch BranchInPreparation = new() { HasStops = false, IsInService = false };
+    public static readonly ScheduledBranch WorkingTruck = new() { HasStops = true, IsInService = true };
+    public static readonly ScheduledBranch TruckInPreparation = new() { HasStops = true, IsInService = false };
 
     public static readonly IReadOnlySet<Service> EveryService = Enum.GetValues<Service>().ToHashSet();
 

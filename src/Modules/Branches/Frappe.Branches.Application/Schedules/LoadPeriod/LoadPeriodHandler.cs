@@ -14,8 +14,7 @@ internal sealed class LoadPeriodHandler(ScheduleGroups groups, ClosingReasons re
         // Each branch has its own: changing one never changes the others.
         return await groups.EachAsync(
             command.BranchIds,
-            (held, now) =>
-                held.Schedule.Load(command.Period.ForAnother(), command.Loading, held.HasStops, held.IsInService, now),
+            (held, now) => held.Schedule.Load(command.Period.ForAnother(), command.Loading, held.Scheduled, now),
             cancellationToken
         );
     }

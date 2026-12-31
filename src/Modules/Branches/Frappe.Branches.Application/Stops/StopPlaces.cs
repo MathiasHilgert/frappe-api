@@ -60,7 +60,7 @@ internal sealed class StopPlaces(BranchPlaces places)
         if (city.IsFailure)
             return city;
 
-        var loaded = held.Schedule.Load(stop, held.HasStops, held.IsInService, now);
+        var loaded = held.Schedule.Load(stop, held.Scheduled, now);
         return loaded.IsFailure ? loaded.Error : city;
     }
 }

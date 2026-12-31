@@ -11,4 +11,7 @@ internal sealed record HeldSchedule(Schedule Schedule, bool HasStops, Branch Bra
 {
     /// <summary>Whether its branch works, so it keeps hours on some day.</summary>
     public bool IsInService => Branch.Life.State is BranchState.InService;
+
+    /// <summary>Its branch, as the rules of the schedule ask for it.</summary>
+    public ScheduledBranch Scheduled => new() { HasStops = HasStops, IsInService = IsInService };
 }

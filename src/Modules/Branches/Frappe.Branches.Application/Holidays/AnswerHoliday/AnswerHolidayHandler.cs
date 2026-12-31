@@ -35,14 +35,7 @@ internal sealed class AnswerHolidayHandler(
             if (!kept.Value.IsKept(holiday, one.Branch.Locality))
                 return HolidayErrors.Unknown;
 
-            var loaded = one.Schedule.Answer(
-                holiday,
-                command.Plan,
-                command.Loading,
-                one.HasStops,
-                one.IsInService,
-                now
-            );
+            var loaded = one.Schedule.Answer(holiday, command.Plan, command.Loading, one.Scheduled, now);
             if (loaded.IsFailure)
                 return loaded;
 

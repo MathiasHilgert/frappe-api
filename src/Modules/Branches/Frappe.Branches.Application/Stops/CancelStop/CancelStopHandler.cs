@@ -17,7 +17,7 @@ internal sealed class CancelStopHandler(HeldSchedules schedules, TimeProvider ti
             command.StopId,
             command.Date,
             isCancelled: true,
-            held.Value.IsInService,
+            held.Value.Scheduled,
             time.GetUtcNow()
         );
     }

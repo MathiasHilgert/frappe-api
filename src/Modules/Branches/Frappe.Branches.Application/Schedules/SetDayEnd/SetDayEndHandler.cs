@@ -11,7 +11,6 @@ internal sealed class SetDayEndHandler(HeldSchedules schedules, TimeProvider tim
         if (held.IsFailure)
             return held.Error;
 
-        var (schedule, hasStops, _) = held.Value;
-        return schedule.EndDayAt(command.EndsAt, hasStops, held.Value.IsInService, time.GetUtcNow());
+        return held.Value.Schedule.EndDayAt(command.EndsAt, held.Value.Scheduled, time.GetUtcNow());
     }
 }

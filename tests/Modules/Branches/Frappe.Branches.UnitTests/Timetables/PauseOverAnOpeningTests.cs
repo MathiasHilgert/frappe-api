@@ -47,9 +47,9 @@ public sealed class PauseOverAnOpeningTests
         Must(schedule.Change(opening, hasStops: false, Two));
         Must(schedule.Change(pause, hasStops: false, Three));
 
-        Must(schedule.End(pause.Id, isOpen: false, hasStops: false, At("2027-02-10 15:10")));
+        Must(schedule.End(pause.Id, isOpen: false, WorkingBranch, At("2027-02-10 15:10")));
         var after = IsOpen(schedule, "2027-02-10 15:20");
-        Must(schedule.End(opening.Id, isOpen: true, hasStops: false, At("2027-02-10 15:30")));
+        Must(schedule.End(opening.Id, isOpen: true, WorkingBranch, At("2027-02-10 15:30")));
 
         await Assert.That(after).IsTrue();
         await Assert.That(IsOpen(schedule, "2027-02-10 15:30")).IsFalse();
@@ -80,7 +80,7 @@ public sealed class PauseOverAnOpeningTests
     private static Schedule Working()
     {
         var schedule = Schedule.Of(BranchId.New(), BuenosAires, Now);
-        Must(schedule.Plan(TimetableBuilder.Palermo.Hours!, hasStops: false, isInService: true, [Service.EatIn], Now));
+        Must(schedule.Plan(TimetableBuilder.Palermo.Hours!, WorkingBranch, [Service.EatIn], Now));
         return schedule;
     }
 }

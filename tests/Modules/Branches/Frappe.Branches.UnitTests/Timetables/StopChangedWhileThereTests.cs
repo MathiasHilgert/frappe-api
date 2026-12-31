@@ -42,7 +42,7 @@ public sealed class StopChangedWhileThereTests
     {
         var (stop, noon) = (Every(DayOfWeek.Tuesday, "2027-02-09"), Tuesdays("2027-02-09", "12:00-14:00"));
         var truck = TruckWith(stop);
-        Must(truck.Load(noon, hasStops: true, isInService: true, At("2027-02-09 08:00")));
+        Must(truck.Load(noon, WorkingTruck, At("2027-02-09 08:00")));
         Must(truck.Change(Opened("2027-02-16 16:30", "2027-02-16 18:00"), hasStops: true, At("2027-02-16 16:30")));
         Must(truck.Change(Paused("2027-02-16 16:35", "2027-02-16 16:50"), hasStops: true, At("2027-02-16 16:35")));
 
@@ -74,14 +74,7 @@ public sealed class StopChangedWhileThereTests
         var stop = Every(DayOfWeek.Tuesday, "2027-02-09");
         var truck = TruckWith(stop);
 
-        Must(
-            truck.Load(
-                Every(DayOfWeek.Friday, "2027-02-09", stop.Id),
-                hasStops: true,
-                isInService: true,
-                At("2027-02-16 12:00")
-            )
-        );
+        Must(truck.Load(Every(DayOfWeek.Friday, "2027-02-09", stop.Id), WorkingTruck, At("2027-02-16 12:00")));
 
         await Assert.That(IsOpen(truck, "2027-02-16 20:00")).IsFalse();
         await Assert.That(IsOpen(truck, "2027-02-19 20:00")).IsTrue();
@@ -117,21 +110,9 @@ public sealed class StopChangedWhileThereTests
             what switch
             {
                 "the stop is deleted" => truck.Unload(stop.Id, isInService: true, soon),
-                "today is cancelled" => truck.Cancel(stop.Id, Today, isCancelled: true, isInService: true, soon),
-                "the day is closed" => truck.Load(
-                    ClosedOn("2027-02-16"),
-                    Loading.Replaces,
-                    hasStops: true,
-                    isInService: true,
-                    soon
-                ),
-                _ => truck.Load(
-                    ClosedFrom("2027-02-16", "2027-02-17"),
-                    Loading.Replaces,
-                    hasStops: true,
-                    isInService: true,
-                    soon
-                ),
+                "today is cancelled" => truck.Cancel(stop.Id, Today, isCancelled: true, WorkingTruck, soon),
+                "the day is closed" => truck.Load(ClosedOn("2027-02-16"), Loading.Replaces, WorkingTruck, soon),
+                _ => truck.Load(ClosedFrom("2027-02-16", "2027-02-17"), Loading.Replaces, WorkingTruck, soon),
             }
         );
 
@@ -145,7 +126,7 @@ public sealed class StopChangedWhileThereTests
     {
         var (stop, noon) = (Every(DayOfWeek.Tuesday, "2027-02-09"), Tuesdays("2027-02-09", "12:00-14:00"));
         var truck = TruckWith(stop);
-        Must(truck.Load(noon, hasStops: true, isInService: true, At("2027-02-09 08:00")));
+        Must(truck.Load(noon, WorkingTruck, At("2027-02-09 08:00")));
         var before = At("2027-02-16 16:30");
         Must(truck.Change(Opened("2027-02-16 16:30", "2027-02-16 18:00"), hasStops: true, before));
         Must(truck.Change(Paused("2027-02-16 16:30", "2027-02-16 17:00", Service.Pickup), hasStops: true, before));
@@ -162,13 +143,12 @@ public sealed class StopChangedWhileThereTests
     private static Stop Every(DayOfWeek day, string first, StopId? id = null, StopSpot? spot = null) =>
         Stop.Weekly(id ?? StopId.New(), day, Date(first), lastDay: null, Shift("17:00-23:30"), spot ?? Square).Value;
 
-    private static Result Load(Schedule truck, Stop stop) =>
-        truck.Load(stop, hasStops: true, isInService: true, Evening);
+    private static Result Load(Schedule truck, Stop stop) => truck.Load(stop, WorkingTruck, Evening);
 
     private static Schedule TruckWith(Stop stop)
     {
         var truck = Schedule.Of(BranchId.New(), BuenosAires, At("2027-01-04 12:00"));
-        Must(truck.Load(stop, hasStops: true, isInService: true, At("2027-02-09 08:00")));
+        Must(truck.Load(stop, WorkingTruck, At("2027-02-09 08:00")));
         return truck;
     }
 }

@@ -83,12 +83,12 @@ public sealed class StopTests
         var tuesdays = WeeklyFrom(DayOfWeek.Tuesday, "2027-02-10", last: null, "12:00-15:00");
         Must(Put(truck, tuesdays));
 
-        Must(truck.Cancel(tuesdays.Id, Date("2027-02-16"), isCancelled: true, isInService: true, Noon));
+        Must(truck.Cancel(tuesdays.Id, Date("2027-02-16"), isCancelled: true, WorkingTruck, Noon));
         var party = Once("2027-02-16", "13:00-18:00");
         Must(Put(truck, party));
-        var back = truck.Cancel(tuesdays.Id, Date("2027-02-16"), isCancelled: false, isInService: true, Noon);
+        var back = truck.Cancel(tuesdays.Id, Date("2027-02-16"), isCancelled: false, WorkingTruck, Noon);
         Must(truck.Unload(party.Id, isInService: true, Noon));
-        Must(truck.Cancel(tuesdays.Id, Date("2027-02-16"), isCancelled: false, isInService: true, Noon));
+        Must(truck.Cancel(tuesdays.Id, Date("2027-02-16"), isCancelled: false, WorkingTruck, Noon));
 
         await Assert.That(back.Error).IsEqualTo(StopErrors.Overlaps);
         await Assert.That(truck.Stops.Single().Cancelled).IsEmpty();
@@ -110,8 +110,7 @@ public sealed class StopTests
         await Assert.That(Cancel(once.Id, "2027-02-12").Error).IsEqualTo(StopErrors.NotOnThatDay);
         await Assert.That(Cancel(StopId.New(), "2027-02-16").Error).IsEqualTo(StopErrors.NotFound);
 
-        Result Cancel(StopId id, string which) =>
-            truck.Cancel(id, Date(which), isCancelled: true, isInService: true, Noon);
+        Result Cancel(StopId id, string which) => truck.Cancel(id, Date(which), isCancelled: true, WorkingTruck, Noon);
     }
 
     /// <summary>It is said with the day it began. What passed stays as it was, and so do the days that somebody cancelled.</summary>
@@ -121,8 +120,8 @@ public sealed class StopTests
         var truck = Truck();
         var tuesdays = WeeklyFrom(DayOfWeek.Tuesday, "2027-02-10", last: null, "12:00-15:00");
         Must(Put(truck, tuesdays));
-        Must(truck.Cancel(tuesdays.Id, Date("2027-02-16"), isCancelled: true, isInService: true, Noon));
-        Must(truck.Cancel(tuesdays.Id, Date("2027-03-02"), isCancelled: true, isInService: true, Noon));
+        Must(truck.Cancel(tuesdays.Id, Date("2027-02-16"), isCancelled: true, WorkingTruck, Noon));
+        Must(truck.Cancel(tuesdays.Id, Date("2027-03-02"), isCancelled: true, WorkingTruck, Noon));
         var later = At("2027-02-27 12:00");
 
         var moved = Put(truck, Same("2027-03-03", "19:00-23:00"), later);
@@ -215,7 +214,7 @@ public sealed class StopTests
     {
         var refused = Schedule
             .Of(BranchId.New(), BuenosAires, Noon)
-            .Load(Once("2027-02-12", "12:00-15:00"), hasStops: false, isInService: true, Noon);
+            .Load(Once("2027-02-12", "12:00-15:00"), WorkingBranch, Noon);
 
         await Assert.That(refused.Error).IsEqualTo(StopErrors.NotAFoodTruck);
     }
@@ -265,7 +264,7 @@ public sealed class StopTests
     {
         var truck = Truck();
         Must(Put(truck, Once("2027-02-10", "12:00-15:00")));
-        Must(truck.Load(ClosedOn("2027-02-10"), Loading.Replaces, hasStops: true, isInService: true, Noon));
+        Must(truck.Load(ClosedOn("2027-02-10"), Loading.Replaces, WorkingTruck, Noon));
 
         var opened = truck.Change(
             Opened("2027-02-10 13:00", "2027-02-10 16:00"),
@@ -302,13 +301,13 @@ public sealed class StopTests
     {
         var schedule = Schedule.Of(BranchId.New(), BuenosAires, At("2027-01-04 12:00"));
         var hours = HoursOf(Day("09:00-23:00"));
-        Must(schedule.Plan(hours, hasStops: false, isInService: true, EveryService, Noon));
-        Must(schedule.PlanNext(new(hours, Date("2027-05-01")), hasStops: false, isInService: true, EveryService, Noon));
+        Must(schedule.Plan(hours, WorkingBranch, EveryService, Noon));
+        Must(schedule.PlanNext(new(hours, Date("2027-05-01")), WorkingBranch, EveryService, Noon));
         foreach (var date in new[] { ClosedOn("2027-02-13"), On("2027-02-14", Day("10:00-12:00")) })
-            Must(schedule.Load(date, Loading.Replaces, hasStops: false, isInService: true, Noon));
+            Must(schedule.Load(date, Loading.Replaces, WorkingBranch, Noon));
         var open = Period.Create(PeriodId.New(), Date("2027-04-01"), Date("2027-04-03"), hours).Value;
         foreach (var period in new[] { ClosedFrom("2027-03-01", "2027-03-05"), open })
-            Must(schedule.Load(period, Loading.LeavesWhatThereIs, hasStops: false, isInService: true, Noon));
+            Must(schedule.Load(period, Loading.LeavesWhatThereIs, WorkingBranch, Noon));
         Must(schedule.Change(Opened("2027-02-10 12:00", "2027-02-10 23:30"), hasStops: false, Noon));
 
         var first = Once("2027-02-12", "12:00-15:00");
@@ -336,7 +335,7 @@ public sealed class StopTests
         var cordoba = LocalZone.Create("America/Argentina/Cordoba").Value;
         var hours = HoursOf(Day("09:00-13:00"));
 
-        Must(truck.StayAt(hours, cordoba, hasWorked: true, isInService: true, EveryService, Noon));
+        Must(truck.StayAt(hours, cordoba, hasWorked: true, WorkingBranch, EveryService, Noon));
 
         await Assert
             .That(string.Join(", ", truck.Stops.Select(stop => $"{stop.FirstDay:MM-dd} to {stop.LastDay:MM-dd}")))
@@ -350,7 +349,7 @@ public sealed class StopTests
     public async Task FoodTruckInService_DoesNotStayWhereItNeverOpens()
     {
         var closed = Truck()
-            .StayAt(HoursOf(DayHours.Closed), BuenosAires, hasWorked: true, isInService: true, EveryService, Noon);
+            .StayAt(HoursOf(DayHours.Closed), BuenosAires, hasWorked: true, WorkingBranch, EveryService, Noon);
 
         await Assert.That(closed.Error).IsEqualTo(BranchErrors.RequiredInService);
     }
@@ -363,7 +362,14 @@ public sealed class StopTests
         var newYork = TimetableBuilder.NewYork;
 
         Must(
-            truck.StayAt(HoursOf(Day("09:00-13:00")), newYork, hasWorked: false, isInService: false, EveryService, Noon)
+            truck.StayAt(
+                HoursOf(Day("09:00-13:00")),
+                newYork,
+                hasWorked: false,
+                BranchInPreparation,
+                EveryService,
+                Noon
+            )
         );
 
         await Assert.That(truck.AsTimetable(hasStops: false).ZoneOf(Today)).IsEqualTo(newYork);
@@ -430,7 +436,7 @@ public sealed class StopTests
         ).Value;
         Must(Put(truck, tuesdays));
         Must(Put(truck, Once("2027-02-12", "12:00-15:00")));
-        Must(truck.Cancel(tuesdays.Id, Date("2027-02-16"), isCancelled: true, isInService: true, Noon));
+        Must(truck.Cancel(tuesdays.Id, Date("2027-02-16"), isCancelled: true, WorkingTruck, Noon));
 
         var told = truck.Events().OfType<ScheduleChanged>().Last();
         var stops = new ScheduleChangedPublisher().Map(told).Schedule.Stops;
@@ -465,5 +471,5 @@ public sealed class StopTests
     private static Schedule Truck() => Schedule.Of(BranchId.New(), BuenosAires, At("2027-01-04 12:00"));
 
     private static Result Put(Schedule truck, Stop stop, DateTimeOffset? now = null) =>
-        truck.Load(stop, hasStops: true, isInService: true, now ?? Noon);
+        truck.Load(stop, WorkingTruck, now ?? Noon);
 }

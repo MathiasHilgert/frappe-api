@@ -18,7 +18,7 @@ public sealed class HiddenStopTests
     public async Task Place_IsHidden_WhereverItIsWritten()
     {
         var (truck, stop) = TruckWithTuesdays();
-        Must(truck.Load(Tuesdays(stop.Id, "2027-02-09", "10:00-12:00", isPublic: true), true, true, Now));
+        Must(truck.Load(Tuesdays(stop.Id, "2027-02-09", "10:00-12:00", isPublic: true), WorkingTruck, Now));
 
         Must(truck.HideStop(stop.Id, isHeardOf: true, Now));
         var told = truck.Events().OfType<ScheduleChanged>().Count();
@@ -39,7 +39,7 @@ public sealed class HiddenStopTests
         var once = Once("2027-02-16", "17:00-23:30");
         var truck = TruckWith(once);
 
-        Must(truck.Load(Tuesdays(once.Id, "2027-02-16", "10:00-12:00", isPublic: !isAtOnce), true, true, Now));
+        Must(truck.Load(Tuesdays(once.Id, "2027-02-16", "10:00-12:00", isPublic: !isAtOnce), WorkingTruck, Now));
         Must(truck.HideStop(once.Id, isHeardOf: true, Now));
 
         await AssertAllAreHiddenAsync(truck);
@@ -52,7 +52,7 @@ public sealed class HiddenStopTests
         var (truck, stop) = TruckWithTuesdays();
         var corrected = Square with { Place = StopPlace.Of("Casa", "Gorriti 4102", point: null) };
         var said = Stop.Weekly(stop.Id, DayOfWeek.Tuesday, stop.FirstDay, null, Shift("10:00-12:00"), corrected).Value;
-        Must(truck.Load(said, hasStops: true, isInService: true, Now));
+        Must(truck.Load(said, WorkingTruck, Now));
 
         Must(truck.HideStop(stop.Id, isHeardOf: true, Now));
 
@@ -64,7 +64,7 @@ public sealed class HiddenStopTests
     public async Task PieceOfTonight_HidesTheOneThatGoesOn()
     {
         var (truck, stop) = TruckWithTuesdays();
-        Must(truck.Load(Tuesdays(stop.Id, "2027-02-09", "10:00-12:00", isPublic: true), true, true, Now));
+        Must(truck.Load(Tuesdays(stop.Id, "2027-02-09", "10:00-12:00", isPublic: true), WorkingTruck, Now));
 
         Must(truck.HideStop(truck.Stops.Single(one => one.Id != stop.Id).Id, isHeardOf: true, Now));
 
@@ -76,7 +76,7 @@ public sealed class HiddenStopTests
     public async Task PieceThatIsSaidAgain_IsHiddenWithItsStop()
     {
         var (truck, stop) = TruckWithTuesdays();
-        Must(truck.Load(Tuesdays(stop.Id, "2027-02-09", "10:00-12:00", isPublic: true), true, true, Now));
+        Must(truck.Load(Tuesdays(stop.Id, "2027-02-09", "10:00-12:00", isPublic: true), WorkingTruck, Now));
         var tonight = truck.Stops.Single(one => one.Id != stop.Id);
         var elsewhere = Square with { Place = StopPlace.Of("Casa", "Gorriti 4102", point: null) };
         var later = Stop.Weekly(
@@ -87,7 +87,7 @@ public sealed class HiddenStopTests
             Shift("17:00-23:45"),
             elsewhere
         );
-        Must(truck.Load(later.Value, hasStops: true, isInService: true, Now));
+        Must(truck.Load(later.Value, WorkingTruck, Now));
 
         Must(truck.HideStop(stop.Id, isHeardOf: true, Now));
 
@@ -101,14 +101,18 @@ public sealed class HiddenStopTests
     public async Task HiddenStop_WhosePieceWasShown_IsHiddenAgain(bool isOnItsOwn)
     {
         var (truck, stop) = TruckWithTuesdays();
-        Must(truck.Load(Tuesdays(stop.Id, "2027-02-09", "10:00-12:00", isPublic: false), true, true, Now));
+        Must(truck.Load(Tuesdays(stop.Id, "2027-02-09", "10:00-12:00", isPublic: false), WorkingTruck, Now));
         var (tonight, going) = (
             truck.Stops.Single(one => one.Id != stop.Id),
             truck.Stops.Single(one => one.Id == stop.Id)
         );
         Must(truck.PublishStop(tonight.Id, isInService: true, Now));
 
-        Must(isOnItsOwn ? truck.HideStop(stop.Id, true, Now) : truck.Load(going, hasStops: true, true, Now));
+        Must(
+            isOnItsOwn
+                ? truck.HideStop(stop.Id, true, Now)
+                : truck.Load(going, WorkingTruck, Now)
+        );
 
         await AssertAllAreHiddenAsync(truck);
     }
@@ -118,7 +122,7 @@ public sealed class HiddenStopTests
     public async Task StopThatWasDeleted_IsHidden_WhereItIsStillWritten()
     {
         var (truck, stop) = TruckWithTuesdays();
-        Must(truck.Load(Tuesdays(stop.Id, "2027-02-09", "10:00-12:00", isPublic: true), true, true, Now));
+        Must(truck.Load(Tuesdays(stop.Id, "2027-02-09", "10:00-12:00", isPublic: true), WorkingTruck, Now));
         Must(truck.Unload(stop.Id, isInService: true, Now));
 
         Must(truck.HideStop(stop.Id, isHeardOf: true, Now));
@@ -132,10 +136,10 @@ public sealed class HiddenStopTests
     {
         var (truck, stop) = TruckWithTuesdays();
         var other = Once("2027-02-16", "12:00-15:00");
-        Must(truck.Load(other, hasStops: true, isInService: true, At("2027-02-16 08:00")));
+        Must(truck.Load(other, WorkingTruck, At("2027-02-16 08:00")));
         var elsewhere = Square with { Place = StopPlace.Of("Casa", "Gorriti 4102", point: null) };
         var moved = Stop.Weekly(stop.Id, DayOfWeek.Tuesday, stop.FirstDay, null, Shift("17:00-23:30"), elsewhere).Value;
-        Must(truck.Load(moved, hasStops: true, isInService: true, At("2027-02-16 08:00")));
+        Must(truck.Load(moved, WorkingTruck, At("2027-02-16 08:00")));
         Must(truck.HideStop(stop.Id, isHeardOf: true, At("2027-02-16 08:00")));
 
         await Assert.That(truck.Stops.Single(one => one.Id == other.Id).IsPublic).IsTrue();
@@ -147,7 +151,7 @@ public sealed class HiddenStopTests
     {
         var truck = Schedule.Of(BranchId.New(), BuenosAires, At("2027-01-04 12:00"));
         var stop = Once("2027-02-10", "12:00-15:00");
-        Must(truck.Load(stop, hasStops: true, isInService: true, At("2027-02-10 08:00")));
+        Must(truck.Load(stop, WorkingTruck, At("2027-02-10 08:00")));
 
         Must(truck.HideStop(stop.Id, isHeardOf: true, Now));
 
@@ -162,7 +166,7 @@ public sealed class HiddenStopTests
         var (truck, stop) = TruckWithTuesdays();
         Must(truck.HideStop(stop.Id, isHeardOf: true, Now));
 
-        var byTheWay = truck.Load(Tuesdays(stop.Id, "2027-02-09", "17:00-23:00", isPublic: true), true, true, Now);
+        var byTheWay = truck.Load(Tuesdays(stop.Id, "2027-02-09", "17:00-23:00", isPublic: true), WorkingTruck, Now);
         Must(truck.PublishStop(stop.Id, isInService: true, Now));
         var told = truck.Events().OfType<ScheduleChanged>().Count();
         Must(truck.PublishStop(stop.Id, isInService: true, Now));
@@ -188,7 +192,7 @@ public sealed class HiddenStopTests
     private static Schedule TruckWith(Stop stop)
     {
         var truck = Schedule.Of(BranchId.New(), BuenosAires, At("2027-01-04 12:00"));
-        Must(truck.Load(stop, hasStops: true, isInService: true, At("2027-02-09 08:00")));
+        Must(truck.Load(stop, WorkingTruck, At("2027-02-09 08:00")));
         return truck;
     }
 

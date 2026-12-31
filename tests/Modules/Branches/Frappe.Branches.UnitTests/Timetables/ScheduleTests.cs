@@ -93,7 +93,7 @@ public sealed class ScheduleTests
     {
         var schedule = Schedule.Of(BranchId.New(), BuenosAires, At("2027-01-04 12:00"));
 
-        var result = schedule.EndDayAt(Time(end), hasStops: false, isInService: true, At("2027-02-10 12:00"));
+        var result = schedule.EndDayAt(Time(end), WorkingBranch, At("2027-02-10 12:00"));
 
         await Assert.That(result.IsSuccess).IsEqualTo(isTaken);
         if (!isTaken)
@@ -106,7 +106,7 @@ public sealed class ScheduleTests
     {
         var schedule = Schedule.Of(BranchId.New(), BuenosAires, At("2027-01-04 12:00"));
 
-        Must(schedule.EndDayAt(Time("07:00"), hasStops: false, isInService: true, At("2027-02-10 23:00")));
+        Must(schedule.EndDayAt(Time("07:00"), WorkingBranch, At("2027-02-10 23:00")));
         await Assert
             .That(
                 schedule.Rules.SequenceEqual([
@@ -117,7 +117,7 @@ public sealed class ScheduleTests
             .IsTrue();
         await Assert.That(schedule.Events()).Count().IsEqualTo(1);
 
-        Must(schedule.EndDayAt(Time("05:00"), hasStops: false, isInService: true, At("2027-02-10 23:30")));
+        Must(schedule.EndDayAt(Time("05:00"), WorkingBranch, At("2027-02-10 23:30")));
         await Assert.That(schedule.Rules).Count().IsEqualTo(1);
     }
 
@@ -126,9 +126,9 @@ public sealed class ScheduleTests
     {
         var schedule = Schedule.Of(BranchId.New(), BuenosAires, At("2027-01-04 12:00"));
 
-        Must(schedule.EndDayAt(Time("07:00"), hasStops: false, isInService: true, At("2027-02-10 12:00")));
+        Must(schedule.EndDayAt(Time("07:00"), WorkingBranch, At("2027-02-10 12:00")));
         schedule.MoveTo(NewYork, isInService: true, At("2027-02-10 13:00"));
-        Must(schedule.EndDayAt(Time("06:00"), hasStops: false, isInService: true, At("2027-02-10 14:00")));
+        Must(schedule.EndDayAt(Time("06:00"), WorkingBranch, At("2027-02-10 14:00")));
 
         await Assert.That(schedule.Rules).Count().IsEqualTo(2);
         await Assert.That(schedule.Rules[^1]).IsEqualTo(new DayRule(Date("2027-02-11"), NewYork, Time("06:00")));
@@ -138,17 +138,9 @@ public sealed class ScheduleTests
     public async Task EndOfTheDay_ThatCutsAShift_IsRefused_AndChangesNothing()
     {
         var schedule = Schedule.Of(BranchId.New(), BuenosAires, At("2027-01-04 12:00"));
-        Must(
-            schedule.Plan(
-                HoursOf(Day("20:00-04:00")),
-                hasStops: false,
-                isInService: false,
-                EveryService,
-                At("2027-01-04 12:00")
-            )
-        );
+        Must(schedule.Plan(HoursOf(Day("20:00-04:00")), BranchInPreparation, EveryService, At("2027-01-04 12:00")));
 
-        var refused = schedule.EndDayAt(Time("03:00"), hasStops: false, isInService: true, At("2027-02-10 12:00"));
+        var refused = schedule.EndDayAt(Time("03:00"), WorkingBranch, At("2027-02-10 12:00"));
 
         await Assert.That(refused.Error.Code).IsEqualTo(TimetableErrors.DayEndCrossesCode);
         await Assert.That(schedule.Rules).Count().IsEqualTo(1);
@@ -159,24 +151,8 @@ public sealed class ScheduleTests
     {
         var schedule = Schedule.Of(BranchId.New(), BuenosAires, At("2027-01-04 12:00"));
 
-        Must(
-            schedule.Plan(
-                HoursOf(Day("09:00-13:00")),
-                hasStops: false,
-                isInService: true,
-                EveryService,
-                At("2027-01-04 12:00")
-            )
-        );
-        Must(
-            schedule.Plan(
-                HoursOf(Day("09:00-13:00")),
-                hasStops: false,
-                isInService: true,
-                EveryService,
-                At("2027-01-04 12:00")
-            )
-        );
+        Must(schedule.Plan(HoursOf(Day("09:00-13:00")), WorkingBranch, EveryService, At("2027-01-04 12:00")));
+        Must(schedule.Plan(HoursOf(Day("09:00-13:00")), WorkingBranch, EveryService, At("2027-01-04 12:00")));
 
         await Assert.That(schedule.Hours).IsEqualTo(HoursOf(Day("09:00-13:00")));
         await Assert.That(schedule.Events()).Count().IsEqualTo(1);
@@ -189,16 +165,15 @@ public sealed class ScheduleTests
         var schedule = Schedule.Of(BranchId.New(), BuenosAires, At("2027-01-04 12:00"));
         var closed = HoursOf(DayHours.Closed);
 
-        var refused = schedule.Plan(closed, hasStops: false, isInService: true, EveryService, At("2027-01-04 12:00"));
+        var refused = schedule.Plan(closed, WorkingBranch, EveryService, At("2027-01-04 12:00"));
 
         await Assert.That(refused.Error).IsEqualTo(BranchErrors.RequiredInService);
-        Must(schedule.Plan(closed, hasStops: false, isInService: false, EveryService, At("2027-01-04 12:00")));
+        Must(schedule.Plan(closed, BranchInPreparation, EveryService, At("2027-01-04 12:00")));
         await Assert.That(schedule.OpensFor(EveryService, Date("2027-01-04"))).IsFalse();
         Must(
             schedule.Plan(
                 HoursOf(DayHours.Closed, delivery: Day("19:00-23:00")),
-                hasStops: false,
-                isInService: true,
+                WorkingBranch,
                 EveryService,
                 At("2027-01-04 12:00")
             )
@@ -213,8 +188,7 @@ public sealed class ScheduleTests
 
         var refused = schedule.Plan(
             HoursOf(Day("09:00-13:00")),
-            hasStops: true,
-            isInService: false,
+            TruckInPreparation,
             EveryService,
             At("2027-01-04 12:00")
         );
@@ -241,8 +215,8 @@ public sealed class ScheduleTests
         var now = At("2027-01-04 12:00");
         var hours = HoursOf(Day("09:00-13:00"));
         var schedule = Schedule.Of(BranchId.New(), BuenosAires, now);
-        Must(schedule.Plan(hours, hasStops: false, isInService: false, EveryService, now));
-        Must(schedule.EndDayAt(Time("06:00"), hasStops: false, isInService: false, now));
+        Must(schedule.Plan(hours, BranchInPreparation, EveryService, now));
+        Must(schedule.EndDayAt(Time("06:00"), BranchInPreparation, now));
         await Assert.That(schedule.Events()).IsEmpty();
 
         schedule.Launch(now);
@@ -266,24 +240,14 @@ public sealed class ScheduleTests
     )
     {
         var schedule = Schedule.Of(BranchId.New(), BuenosAires, At("2026-12-01 12:00"));
-        Must(
-            schedule.Plan(
-                HoursOf(Day("09:00-23:00")),
-                hasStops: false,
-                isInService: true,
-                EveryService,
-                At("2026-12-01 12:00")
-            )
-        );
+        Must(schedule.Plan(HoursOf(Day("09:00-23:00")), WorkingBranch, EveryService, At("2026-12-01 12:00")));
         var closed = ClosedFrom("2026-12-20", "2026-12-31");
-        Must(
-            schedule.Load(closed, Loading.LeavesWhatThereIs, hasStops: false, isInService: true, At("2026-12-10 12:00"))
-        );
+        Must(schedule.Load(closed, Loading.LeavesWhatThereIs, WorkingBranch, At("2026-12-10 12:00")));
         var said = Period
             .Create(closed.Id, closed.FirstDay, Date(last), opens ? HoursOf(Day("10:00-14:00")) : null)
             .Value;
 
-        Must(schedule.Load(said, Loading.LeavesWhatThereIs, hasStops: false, isInService: true, At(now)));
+        Must(schedule.Load(said, Loading.LeavesWhatThereIs, WorkingBranch, At(now)));
 
         await Assert
             .That(
@@ -312,8 +276,8 @@ public sealed class ScheduleTests
 
         foreach (var schedule in new[] { one, other })
         {
-            Must(schedule.Load(date, Loading.LeavesWhatThereIs, hasStops: false, isInService: true, now));
-            Must(schedule.Load(period, Loading.LeavesWhatThereIs, hasStops: false, isInService: true, now));
+            Must(schedule.Load(date, Loading.LeavesWhatThereIs, WorkingBranch, now));
+            Must(schedule.Load(period, Loading.LeavesWhatThereIs, WorkingBranch, now));
         }
 
         await Assert.That(one.Dates.Single()).IsEqualTo(other.Dates.Single());

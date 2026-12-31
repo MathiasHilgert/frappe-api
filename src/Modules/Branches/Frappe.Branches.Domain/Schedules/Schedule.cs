@@ -209,56 +209,47 @@ internal sealed class Schedule : AggregateRoot<BranchId>
 
     /// <summary>The normal week from now on, whole.</summary>
     /// <param name="hours">The week.</param>
-    /// <param name="hasStops">Whether it is of a food truck, which has none.</param>
-    /// <param name="isInService">Whether its branch works, so it keeps hours on some day.</param>
+    /// <param name="branch">What its branch is.</param>
     /// <param name="offers">The ways its branch serves.</param>
     /// <param name="now">The instant.</param>
-    public Result Plan(
-        Hours hours,
-        bool hasStops,
-        bool isInService,
-        IReadOnlyCollection<Service> offers,
-        DateTimeOffset now
-    )
+    public Result Plan(Hours hours, ScheduledBranch branch, IReadOnlyCollection<Service> offers, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(hours);
-        var accepted = AsTimetable(hasStops).Accepts(hours);
+        var accepted = AsTimetable(branch.HasStops).Accepts(hours);
         if (accepted.IsFailure)
             return accepted;
 
-        if (isInService && !hours.OpensFor(offers))
+        if (branch.IsInService && !hours.OpensFor(offers))
             return BranchErrors.RequiredInService;
 
-        var today = AsTimetable(hasStops).DayOf(now);
+        var today = AsTimetable(branch.HasStops).DayOf(now);
         TakeNextHours(today);
         if (hours.Equals(Hours))
             return Result.Success;
 
-        var loaded = (AsTimetable(hasStops) with { Hours = hours }).StillSaysEveryService(today);
+        var loaded = (AsTimetable(branch.HasStops) with { Hours = hours }).StillSaysEveryService(today);
         if (loaded.IsFailure)
             return loaded;
 
         Hours = hours;
-        Tell(isInService, now);
+        Tell(branch.IsInService, now);
         return Result.Success;
     }
 
     /// <summary>The normal week from a day to come on. There is one at a time: these take the place of the ones there were.</summary>
     /// <param name="next">The week, and its first day.</param>
-    /// <param name="hasStops">Whether it is of a food truck, which has none.</param>
-    /// <param name="isInService">Whether its branch works, so it keeps hours on some day.</param>
+    /// <param name="branch">What its branch is.</param>
     /// <param name="offers">The ways its branch serves.</param>
     /// <param name="now">The instant.</param>
     public Result PlanNext(
         NextHours next,
-        bool hasStops,
-        bool isInService,
+        ScheduledBranch branch,
         IReadOnlyCollection<Service> offers,
         DateTimeOffset now
     )
     {
         ArgumentNullException.ThrowIfNull(next);
-        var timetable = AsTimetable(hasStops);
+        var timetable = AsTimetable(branch.HasStops);
         var today = timetable.DayOf(now);
         if (next.From <= today)
             return TimetableErrors.NextHoursNotAhead;
@@ -270,7 +261,7 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         if (accepted.IsFailure)
             return accepted;
 
-        if (isInService && !next.Hours.OpensFor(offers))
+        if (branch.IsInService && !next.Hours.OpensFor(offers))
             return BranchErrors.RequiredInService;
 
         TakeNextHours(today);
@@ -282,12 +273,12 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         if (goesOn.IsFailure)
             return goesOn;
 
-        var loaded = (AsTimetable(hasStops) with { Next = next }).StillSaysEveryService(today);
+        var loaded = (AsTimetable(branch.HasStops) with { Next = next }).StillSaysEveryService(today);
         if (loaded.IsFailure)
             return loaded;
 
         (NextHours, NextHoursFrom) = (next.Hours, next.From);
-        Tell(isInService, now);
+        Tell(branch.IsInService, now);
         return Result.Success;
     }
 
@@ -319,7 +310,7 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     }
 
     /// <summary>The hour its day of work ends, from the next one on: what is sold tonight is of the day it was going to be of.</summary>
-    public Result EndDayAt(TimeOnly end, bool hasStops, bool isInService, DateTimeOffset now)
+    public Result EndDayAt(TimeOnly end, ScheduledBranch branch, DateTimeOffset now)
     {
         if (end > DayRule.LatestEnd)
             return TimetableErrors.DayEndTooLate;
@@ -327,27 +318,26 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         if (end == LastRule.EndsAt)
             return Result.Success;
 
-        var timetable = AsTimetable(hasStops);
+        var timetable = AsTimetable(branch.HasStops);
         DayRule rule = new(timetable.DayOf(now).AddDays(1), Zone, end);
         var accepted = timetable.Accepts(rule);
         if (accepted.IsFailure)
             return accepted;
 
         Follow(rule.From, rule.Zone, rule.EndsAt);
-        Tell(isInService, now);
+        Tell(branch.IsInService, now);
         return Result.Success;
     }
 
     /// <summary>Says what a day is like, whole.</summary>
     /// <param name="date">The day and its plan.</param>
     /// <param name="loading">What is done with what was said of it before.</param>
-    /// <param name="hasStops">Whether it is of a food truck, which a date only closes.</param>
-    /// <param name="isInService">Whether its branch works, so others hear of it.</param>
+    /// <param name="branch">What its branch is.</param>
     /// <param name="now">The instant.</param>
-    public Result Load(SpecialDate date, Loading loading, bool hasStops, bool isInService, DateTimeOffset now)
+    public Result Load(SpecialDate date, Loading loading, ScheduledBranch branch, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(date);
-        var timetable = AsTimetable(hasStops);
+        var timetable = AsTimetable(branch.HasStops);
         var today = timetable.DayOf(now);
         if (date.Day < today)
             return TimetableErrors.DatePassed;
@@ -373,8 +363,8 @@ internal sealed class Schedule : AggregateRoot<BranchId>
 
         // The same date is loaded for several branches, and each keeps its own.
         _dates.Add(date with { });
-        EndOpeningsWithNoStop(hasStops, now);
-        Tell(isInService, now);
+        EndOpeningsWithNoStop(branch.HasStops, now);
+        Tell(branch.IsInService, now);
         return Result.Success;
     }
 
@@ -396,20 +386,12 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     /// <param name="holiday">The holiday.</param>
     /// <param name="plan">What is open on it; none for "as usual".</param>
     /// <param name="loading">What is done with a day that somebody loaded by hand, or for another holiday.</param>
-    /// <param name="hasStops">Whether it is of a food truck, which a holiday only closes.</param>
-    /// <param name="isInService">Whether its branch works, so others hear of it.</param>
+    /// <param name="branch">What its branch is.</param>
     /// <param name="now">The instant.</param>
-    public Result Answer(
-        Holiday holiday,
-        DayPlan? plan,
-        Loading loading,
-        bool hasStops,
-        bool isInService,
-        DateTimeOffset now
-    )
+    public Result Answer(Holiday holiday, DayPlan? plan, Loading loading, ScheduledBranch branch, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(holiday);
-        if (holiday.Day < AsTimetable(hasStops).DayOf(now))
+        if (holiday.Day < AsTimetable(branch.HasStops).DayOf(now))
             return TimetableErrors.DatePassed;
 
         // What somebody loaded by hand, or for another holiday of that day, is not lost without being told.
@@ -418,10 +400,10 @@ internal sealed class Schedule : AggregateRoot<BranchId>
             return TimetableErrors.AlreadyLoaded;
 
         if (plan is null)
-            return Unload(holiday.Day, isInService, now);
+            return Unload(holiday.Day, branch.IsInService, now);
 
         SpecialDate date = new(holiday.Day, plan) { Calendar = holiday.Calendar, HolidayKey = holiday.Key };
-        return Load(date, Loading.Replaces, hasStops, isInService, now);
+        return Load(date, Loading.Replaces, branch, now);
     }
 
     /// <summary>
@@ -482,13 +464,12 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     /// </summary>
     /// <param name="period">The days and their hours.</param>
     /// <param name="loading">What is done with the other periods of those days.</param>
-    /// <param name="hasStops">Whether it is of a food truck, which a period only closes.</param>
-    /// <param name="isInService">Whether its branch works, so others hear of it.</param>
+    /// <param name="branch">What its branch is.</param>
     /// <param name="now">The instant.</param>
-    public Result Load(Period period, Loading loading, bool hasStops, bool isInService, DateTimeOffset now)
+    public Result Load(Period period, Loading loading, ScheduledBranch branch, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(period);
-        var timetable = AsTimetable(hasStops);
+        var timetable = AsTimetable(branch.HasStops);
         var today = timetable.DayOf(now);
         var before = _periods.Find(one => one.Id == period.Id);
 
@@ -526,8 +507,8 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         _periods.AddRange(
             left.Where(one => !(one.LastDay < today.AddDays(-DaysOfWhatPassed))).OrderBy(one => one.FirstDay)
         );
-        EndOpeningsWithNoStop(hasStops, now);
-        Tell(isInService, now);
+        EndOpeningsWithNoStop(branch.HasStops, now);
+        Tell(branch.IsInService, now);
         if (period.LastDay is null && before is not { LastDay: null })
             Raise(new ScheduleClosedWithoutEnd(Id, now));
 
@@ -566,20 +547,19 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     /// stay so while it still goes on them.
     /// </summary>
     /// <param name="stop">The stop.</param>
-    /// <param name="hasStops">Whether it is of a food truck.</param>
-    /// <param name="isInService">Whether its branch works, so others hear of it.</param>
+    /// <param name="branch">What its branch is.</param>
     /// <param name="now">The instant.</param>
-    public Result Load(Stop stop, bool hasStops, bool isInService, DateTimeOffset now)
+    public Result Load(Stop stop, ScheduledBranch branch, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(stop);
-        if (!hasStops)
+        if (!branch.HasStops)
             return StopErrors.NotAFoodTruck;
 
-        var timetable = AsTimetable(hasStops);
+        var timetable = AsTimetable(branch.HasStops);
         var today = timetable.DayOf(now);
         var before = _stops.Find(one => one.Id == stop.Id);
 
-        if (before is not null && OnlyHides(stop, before, isInService, now))
+        if (before is not null && OnlyHides(stop, before, branch.IsInService, now))
             return Result.Success;
 
         var tonight = LeftForTonight(stop, timetable, now);
@@ -625,8 +605,8 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         if (!loaded.IsPublic)
             HideWhereItWas(loaded, before, now);
 
-        EndOpeningsWithNoStop(hasStops, now);
-        Tell(isInService, now);
+        EndOpeningsWithNoStop(branch.HasStops, now);
+        Tell(branch.IsInService, now);
         return Result.Success;
     }
 
@@ -685,7 +665,7 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     }
 
     /// <summary>It does not go one day of a weekly stop, or goes again. Another one may have been loaded there meanwhile.</summary>
-    public Result Cancel(StopId id, DateOnly day, bool isCancelled, bool isInService, DateTimeOffset now)
+    public Result Cancel(StopId id, DateOnly day, bool isCancelled, ScheduledBranch branch, DateTimeOffset now)
     {
         if (_stops.Find(stop => stop.Id == id) is not { } stop)
             return StopErrors.NotFound;
@@ -710,7 +690,7 @@ internal sealed class Schedule : AggregateRoot<BranchId>
 
         Replace(stop, changed, today);
         EndOpeningsWithNoStop(hasStops: true, now);
-        Tell(isInService, now);
+        Tell(branch.IsInService, now);
         return Result.Success;
     }
 
@@ -725,7 +705,7 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         _dates.RemoveAll(date => !date.Plan.IsClosed);
         _periods.RemoveAll(period => period.Hours is not null);
         EndWhere(change => change.IsOpen, now);
-        return Load(first, hasStops: true, isInService, now);
+        return Load(first, new ScheduledBranch { HasStops = true, IsInService = isInService }, now);
     }
 
     /// <summary>
@@ -734,14 +714,14 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     /// <param name="hours">The normal week.</param>
     /// <param name="zone">The one of its city.</param>
     /// <param name="hasWorked">Whether it worked before: the days it did keep the zone they had.</param>
-    /// <param name="isInService">Whether it works, so it keeps hours on some day and others hear of it.</param>
+    /// <param name="branch">What it is from now on.</param>
     /// <param name="offers">The ways it serves.</param>
     /// <param name="now">The instant.</param>
     public Result StayAt(
         Hours hours,
         LocalZone zone,
         bool hasWorked,
-        bool isInService,
+        ScheduledBranch branch,
         IReadOnlyCollection<Service> offers,
         DateTimeOffset now
     )
@@ -757,7 +737,7 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         else if (Zone != zone)
             Follow(today.AddDays(1), zone, LastRule.EndsAt);
 
-        return Plan(hours, hasStops: false, isInService, offers, now);
+        return Plan(hours, branch, offers, now);
     }
 
     /// <summary>
@@ -803,16 +783,16 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     /// <summary>Ends a pause, or an extra opening, before its time. One that is over already stays as it was.</summary>
     /// <param name="id">What ends.</param>
     /// <param name="isOpen">Whether it is an opening.</param>
-    /// <param name="hasStops">Whether it is of a food truck, whose other openings may have been there only by this one.</param>
+    /// <param name="branch">What its branch is: the other openings of a food truck may have been there only by this one.</param>
     /// <param name="now">The instant.</param>
-    public Result End(LiveChangeId id, bool isOpen, bool hasStops, DateTimeOffset now)
+    public Result End(LiveChangeId id, bool isOpen, ScheduledBranch branch, DateTimeOffset now)
     {
         if (!_live.Exists(change => change.Id == id && change.IsOpen == isOpen))
             return TimetableErrors.LiveNotFound;
 
         if (EndWhere(change => change.Id == id, now))
         {
-            EndOpeningsWithNoStop(hasStops, now);
+            EndOpeningsWithNoStop(branch.HasStops, now);
             Raise(new ScheduleLiveChanged(Id, now, FactsAt(now)));
         }
 

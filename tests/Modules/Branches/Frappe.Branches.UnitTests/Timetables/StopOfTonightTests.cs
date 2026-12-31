@@ -136,13 +136,12 @@ public sealed class StopOfTonightTests
     private static Result Put(Schedule truck, Stop stop, string shift, StopSpot spot) =>
         Load(truck, Tuesdays("2027-02-09", null, shift, stop.Id, spot));
 
-    private static Result Load(Schedule truck, Stop stop) =>
-        truck.Load(stop, hasStops: true, isInService: true, Evening);
+    private static Result Load(Schedule truck, Stop stop) => truck.Load(stop, WorkingTruck, Evening);
 
     private static Schedule TruckWith(Stop stop)
     {
         var truck = Schedule.Of(BranchId.New(), BuenosAires, At("2027-01-04 12:00"));
-        Must(truck.Load(stop, hasStops: true, isInService: true, At("2027-02-09 08:00")));
+        Must(truck.Load(stop, WorkingTruck, At("2027-02-09 08:00")));
         return truck;
     }
 }

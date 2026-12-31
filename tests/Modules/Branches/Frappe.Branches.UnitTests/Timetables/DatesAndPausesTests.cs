@@ -21,7 +21,7 @@ public sealed class DatesAndPausesTests
     [Arguments("2029-02-11", "branches.schedule.date_too_far")]
     public async Task Date_IsLoadedFromTodayOn_AndNotTooFar(string day, string? refused)
     {
-        var result = Working().Load(ClosedOn(day), Loading.Replaces, hasStops: false, isInService: true, Noon);
+        var result = Working().Load(ClosedOn(day), Loading.Replaces, WorkingBranch, Noon);
 
         await Assert.That(result.IsFailure ? result.Error.Code : null).IsEqualTo(refused);
     }
@@ -33,11 +33,7 @@ public sealed class DatesAndPausesTests
         var night = At("2027-02-11 02:00");
 
         await Assert
-            .That(
-                Working()
-                    .Load(ClosedOn("2027-02-10"), Loading.Replaces, hasStops: false, isInService: true, night)
-                    .IsSuccess
-            )
+            .That(Working().Load(ClosedOn("2027-02-10"), Loading.Replaces, WorkingBranch, night).IsSuccess)
             .IsTrue();
         await Assert
             .That(Working().Unload(Date("2027-02-09"), isInService: true, night).Error)
@@ -49,12 +45,12 @@ public sealed class DatesAndPausesTests
     {
         var schedule = Working();
 
-        Must(schedule.Load(ClosedOn("2027-02-14"), Loading.Replaces, hasStops: false, isInService: true, Noon));
-        Must(schedule.Load(ClosedOn("2027-02-14"), Loading.Replaces, hasStops: false, isInService: true, Noon));
+        Must(schedule.Load(ClosedOn("2027-02-14"), Loading.Replaces, WorkingBranch, Noon));
+        Must(schedule.Load(ClosedOn("2027-02-14"), Loading.Replaces, WorkingBranch, Noon));
         await Assert.That(schedule.Events().OfType<ScheduleChanged>()).Count().IsEqualTo(1);
 
         var party = On("2027-02-14", Day("20:00-02:00"), delivery: DayHours.Closed);
-        Must(schedule.Load(party, Loading.Replaces, hasStops: false, isInService: true, Noon));
+        Must(schedule.Load(party, Loading.Replaces, WorkingBranch, Noon));
         await Assert.That(schedule.Dates.Single()).IsEqualTo(party);
         await Assert.That(schedule.Events().OfType<ScheduleChanged>().Last().Schedule.Dates.Single()).IsEqualTo(party);
 
@@ -69,33 +65,22 @@ public sealed class DatesAndPausesTests
     {
         var schedule = Working();
         var before = At("2026-12-01 12:00");
-        Must(schedule.Load(ClosedOn("2026-12-01"), Loading.Replaces, hasStops: false, isInService: true, before));
+        Must(schedule.Load(ClosedOn("2026-12-01"), Loading.Replaces, WorkingBranch, before));
         foreach (var day in Enumerable.Range(0, Schedule.MaxDates))
             Must(
                 schedule.Load(
                     new SpecialDate(Date("2027-02-10").AddDays(day), DayPlan.Closed),
                     Loading.Replaces,
-                    hasStops: false,
-                    isInService: true,
+                    WorkingBranch,
                     Noon
                 )
             );
 
         await Assert.That(schedule.Dates).Count().IsEqualTo(Schedule.MaxDates);
         await Assert
-            .That(
-                schedule.Load(ClosedOn("2028-01-01"), Loading.Replaces, hasStops: false, isInService: true, Noon).Error
-            )
+            .That(schedule.Load(ClosedOn("2028-01-01"), Loading.Replaces, WorkingBranch, Noon).Error)
             .IsEqualTo(TimetableErrors.TooManyDates);
-        Must(
-            schedule.Load(
-                On("2027-02-10", Day("09:00-13:00")),
-                Loading.Replaces,
-                hasStops: false,
-                isInService: true,
-                Noon
-            )
-        );
+        Must(schedule.Load(On("2027-02-10", Day("09:00-13:00")), Loading.Replaces, WorkingBranch, Noon));
     }
 
     [Test]
@@ -147,17 +132,17 @@ public sealed class DatesAndPausesTests
         Must(schedule.Change(second, hasStops: false, At("2027-02-10 12:30")));
         var told = schedule.Events().Count;
 
-        Must(schedule.End(first.Id, isOpen: false, hasStops: false, At("2027-02-10 12:45")));
+        Must(schedule.End(first.Id, isOpen: false, WorkingBranch, At("2027-02-10 12:45")));
         await Assert.That(schedule.Live.Single(change => change.Id == second.Id).EndedAt).IsNull();
         await Assert.That(schedule.Events()).Count().IsEqualTo(told);
 
-        Must(schedule.End(second.Id, isOpen: false, hasStops: false, At("2027-02-10 12:50")));
+        Must(schedule.End(second.Id, isOpen: false, WorkingBranch, At("2027-02-10 12:50")));
         await Assert.That(schedule.Live.Single(change => change.Id == second.Id).End).IsEqualTo(At("2027-02-10 12:50"));
         await Assert
-            .That(schedule.End(second.Id, isOpen: true, hasStops: false, Noon).Error)
+            .That(schedule.End(second.Id, isOpen: true, WorkingBranch, Noon).Error)
             .IsEqualTo(TimetableErrors.LiveNotFound);
         await Assert
-            .That(schedule.End(LiveChangeId.New(), isOpen: false, hasStops: false, Noon).Error)
+            .That(schedule.End(LiveChangeId.New(), isOpen: false, WorkingBranch, Noon).Error)
             .IsEqualTo(TimetableErrors.LiveNotFound);
     }
 
@@ -330,15 +315,7 @@ public sealed class DatesAndPausesTests
     private static Schedule Working()
     {
         var schedule = Schedule.Of(BranchId.New(), BuenosAires, At("2027-01-04 12:00"));
-        Must(
-            schedule.Plan(
-                HoursOf(Day("09:00-13:00", "19:00-01:00")),
-                hasStops: false,
-                isInService: false,
-                EveryService,
-                Noon
-            )
-        );
+        Must(schedule.Plan(HoursOf(Day("09:00-13:00", "19:00-01:00")), BranchInPreparation, EveryService, Noon));
         return schedule;
     }
 }
