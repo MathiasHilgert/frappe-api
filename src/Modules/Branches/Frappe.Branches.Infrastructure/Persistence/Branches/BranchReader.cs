@@ -1,0 +1,51 @@
+using Frappe.Branches.Application.Branches;
+using Frappe.Branches.Application.Ports;
+using Frappe.Branches.Domain.Branches;
+using Microsoft.EntityFrameworkCore;
+
+namespace Frappe.Branches.Infrastructure.Persistence.Branches;
+
+/// <summary>
+/// One statement, so a branch, its schedule and what its type is are of the same moment: somebody may be deleting it. Row-level
+/// security scopes it to the business of the work.
+/// </summary>
+internal sealed class BranchReader(BranchesDbContext context) : IBranchReader
+{
+    /// <summary>
+    /// Names are in the order a person expects, whatever the database was created with: <c>Ábaco</c> comes before <c>bar</c>,
+    /// and <c>Zorba</c> after both.
+    /// </summary>
+    private const string ByName = "und-x-icu";
+
+    public Task<StoredBranch?> FindAsync(BranchId id, CancellationToken cancellationToken) =>
+        Whole(context.Branches.Where(branch => branch.Id == id)).SingleOrDefaultAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<StoredBranch>> ListAsync(
+        bool areClosedForGood,
+        BranchId? after,
+        int take,
+        CancellationToken cancellationToken
+    )
+    {
+        var page = context.Branches.FromSql(
+            $"""
+            SELECT * FROM branches.branches
+            WHERE (closed_for_good_at IS NOT NULL) = {areClosedForGood}
+              AND ({after?.Value}::uuid IS NULL OR (name COLLATE "und-x-icu", id) > (
+                  SELECT last.name, last.id FROM branches.branches AS last WHERE last.id = {after?.Value}
+              ))
+            ORDER BY name COLLATE "und-x-icu", id
+            LIMIT {take}
+            """
+        );
+        return await Whole(page).ToListAsync(cancellationToken);
+    }
+
+    /// <summary>In their order, which a page does not keep once it is joined.</summary>
+    private IQueryable<StoredBranch> Whole(IQueryable<Branch> branches) =>
+        from branch in branches.AsNoTracking()
+        join schedule in context.Schedules.AsNoTracking() on branch.Id equals schedule.Id
+        join type in context.Types.AsNoTracking() on branch.Type equals type.Id
+        orderby EF.Functions.Collate((string)(object)branch.Name, ByName), branch.Id
+        select new StoredBranch(branch, schedule, type.HasStops);
+}

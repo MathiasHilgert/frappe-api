@@ -4,6 +4,7 @@ namespace Frappe.Geo.Domain.Localities;
 
 internal static class LocalityErrors
 {
+    public const string TooManyCode = "geo.locality.too_many";
     public const string NotFoundCode = "geo.locality.not_found";
 
     /// <summary>Says nothing of the code: it is the caller's own text.</summary>
@@ -16,4 +17,6 @@ internal static class LocalityErrors
     /// </summary>
     public static Error NotFoundAs(string parameter) =>
         Error.NotFound(NotFoundCode, $"No locality of this country has the code given as '{parameter}'.");
+
+    public static Error TooMany(int most) => Error.Validation(TooManyCode, $"Up to {most} places are named at once.");
 }

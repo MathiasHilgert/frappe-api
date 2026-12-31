@@ -51,4 +51,7 @@
   <data name="resource.holiday_calendar" xml:space="preserve">
     <value>Calendar of holidays</value>
   </data>
+  <data name="action.list_locality_names" xml:space="preserve">
+    <value>Read the names of some places</value>
+  </data>
 </root>

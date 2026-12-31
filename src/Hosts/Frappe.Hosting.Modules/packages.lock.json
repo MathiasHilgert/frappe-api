@@ -203,6 +203,8 @@
         "dependencies": {
           "Frappe.Branches.Contracts": "[1.0.0, )",
           "Frappe.Branches.Domain": "[1.0.0, )",
+          "Frappe.Businesses.Contracts": "[1.0.0, )",
+          "Frappe.Geo.Contracts": "[1.0.0, )",
           "Frappe.Platform.Application.Abstractions": "[1.0.0, )"
         }
       },

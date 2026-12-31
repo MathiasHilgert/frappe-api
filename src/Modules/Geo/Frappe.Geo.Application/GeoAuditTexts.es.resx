@@ -51,4 +51,7 @@
   <data name="resource.holiday_calendar" xml:space="preserve">
     <value>Calendario de feriados</value>
   </data>
+  <data name="action.list_locality_names" xml:space="preserve">
+    <value>Leer los nombres de unas localidades</value>
+  </data>
 </root>

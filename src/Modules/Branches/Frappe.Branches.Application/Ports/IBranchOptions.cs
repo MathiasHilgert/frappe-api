@@ -1,0 +1,16 @@
+using Frappe.Branches.Application.Options;
+using Frappe.Branches.Domain.Options;
+
+namespace Frappe.Branches.Application.Ports;
+
+internal interface IBranchOptions
+{
+    /// <summary>What is on offer of the four lists, in their order.</summary>
+    Task<StoredOptions> ReadAsync(CancellationToken cancellationToken);
+
+    /// <summary>A type of branch, also one that nobody chooses any more; none when there never was one.</summary>
+    Task<BranchType?> FindTypeAsync(BranchTypeCode code, CancellationToken cancellationToken);
+
+    /// <summary>Which of these tags are on offer.</summary>
+    Task<IReadOnlySet<TagCode>> OfferedAsync(IReadOnlyCollection<TagCode> tags, CancellationToken cancellationToken);
+}

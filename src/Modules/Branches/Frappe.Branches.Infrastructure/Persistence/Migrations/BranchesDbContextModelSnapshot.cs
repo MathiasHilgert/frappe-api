@@ -16,7 +16,7 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229053314_Initial";
+    public override string LastMigrationId => "20261229071515_Branches";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,6 +27,379 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("Frappe.Branches.Domain.Branches.Branch", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset?>("ClosedForGoodAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("closed_for_good_at");
+
+                b.Property<string>("ClosingReason")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("closing_reason");
+
+                b.Property<string>("Country")
+                    .IsRequired()
+                    .HasMaxLength(2)
+                    .HasColumnType("character varying(2)")
+                    .HasColumnName("country");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("CreatedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("created_by");
+
+                b.Property<string>("Currency")
+                    .IsRequired()
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)")
+                    .HasColumnName("currency");
+
+                b.Property<DateTimeOffset?>("FirstLaunchedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("first_launched_at");
+
+                b.Property<string>("FoldedName")
+                    .IsRequired()
+                    .HasMaxLength(240)
+                    .HasColumnType("character varying(240)")
+                    .HasColumnName("folded_name");
+
+                b.Property<bool>("IsAddressPublic")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_address_public");
+
+                b.Property<string>("Language")
+                    .IsRequired()
+                    .HasMaxLength(35)
+                    .HasColumnType("character varying(35)")
+                    .HasColumnName("language");
+
+                b.Property<DateOnly?>("LastDay")
+                    .HasColumnType("date")
+                    .HasColumnName("last_day");
+
+                b.Property<DateTimeOffset?>("LaunchedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("launched_at");
+
+                b.Property<string>("Locality")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("locality_code");
+
+                b.Property<DateTimeOffset>("ModifiedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("modified_at");
+
+                b.Property<string>("ModifiedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("modified_by");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("character varying(80)")
+                    .HasColumnName("name");
+
+                b.PrimitiveCollection<string[]>("Offers")
+                    .IsRequired()
+                    .HasColumnType("character varying(10)[]")
+                    .HasColumnName("offers");
+
+                b.PrimitiveCollection<string[]>("Tags")
+                    .IsRequired()
+                    .HasColumnType("character varying(40)[]")
+                    .HasColumnName("tags");
+
+                b.Property<Guid>("TenantId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("type");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_branches");
+
+                b.HasAlternateKey("TenantId", "Id")
+                    .HasName("ak_branches_tenant_id_id");
+
+                b.HasIndex("ClosingReason")
+                    .HasDatabaseName("ix_branches_closing_reason");
+
+                b.HasIndex("LastDay")
+                    .HasDatabaseName("ix_branches_last_day")
+                    .HasFilter("last_day IS NOT NULL AND closed_for_good_at IS NULL");
+
+                b.HasIndex("Type")
+                    .HasDatabaseName("ix_branches_type");
+
+                b.HasIndex("TenantId", "FoldedName")
+                    .IsUnique()
+                    .HasDatabaseName("ix_branches_name")
+                    .HasFilter("closed_for_good_at IS NULL");
+
+                b.ToTable("branches", "branches", t =>
+                    {
+                        t.HasCheckConstraint("ck_branches_launched", "launched_at IS NULL OR first_launched_at IS NOT NULL");
+
+                        t.HasCheckConstraint("ck_branches_offers", "launched_at IS NULL OR cardinality(offers) > 0");
+
+                        t.HasCheckConstraint("ck_branches_reason", "(closing_reason IS NULL) = (closed_for_good_at IS NULL AND last_day IS NULL)");
+                    });
+            });
+
+        modelBuilder.Entity("Frappe.Branches.Domain.Options.BranchType", b =>
+            {
+                b.Property<string>("Id")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("id");
+
+                b.Property<string>("Description")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("description");
+
+                b.Property<bool>("HasStops")
+                    .HasColumnType("boolean")
+                    .HasColumnName("has_stops");
+
+                b.Property<bool>("IsRetired")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_retired");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("name");
+
+                b.Property<int>("Position")
+                    .HasColumnType("integer")
+                    .HasColumnName("position");
+
+                b.PrimitiveCollection<string[]>("Proposes")
+                    .IsRequired()
+                    .HasColumnType("character varying(10)[]")
+                    .HasColumnName("proposes");
+
+                b.Property<bool>("ShowsAddress")
+                    .HasColumnType("boolean")
+                    .HasColumnName("shows_address");
+
+                b.HasKey("Id")
+                    .HasName("pk_branch_types");
+
+                b.ToTable("branch_types", "branches");
+
+                b.HasAnnotation("Frappe:GlobalAccess", "ReadOnly");
+            });
+
+        modelBuilder.Entity("Frappe.Branches.Domain.Options.ClosingReason", b =>
+            {
+                b.Property<string>("Id")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("id");
+
+                b.Property<bool>("IsForGood")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_for_good");
+
+                b.Property<bool>("IsRetired")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_retired");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("name");
+
+                b.Property<int>("Position")
+                    .HasColumnType("integer")
+                    .HasColumnName("position");
+
+                b.HasKey("Id")
+                    .HasName("pk_closing_reasons");
+
+                b.ToTable("closing_reasons", "branches");
+
+                b.HasAnnotation("Frappe:GlobalAccess", "ReadOnly");
+            });
+
+        modelBuilder.Entity("Frappe.Branches.Domain.Options.DayMoment", b =>
+            {
+                b.Property<string>("Id")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("id");
+
+                b.Property<bool>("IsRetired")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_retired");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("name");
+
+                b.Property<int>("Position")
+                    .HasColumnType("integer")
+                    .HasColumnName("position");
+
+                b.HasKey("Id")
+                    .HasName("pk_day_moments");
+
+                b.ToTable("day_moments", "branches");
+
+                b.HasAnnotation("Frappe:GlobalAccess", "ReadOnly");
+            });
+
+        modelBuilder.Entity("Frappe.Branches.Domain.Options.Tag", b =>
+            {
+                b.Property<string>("Id")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("id");
+
+                b.Property<string>("Group")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("tag_group");
+
+                b.Property<bool>("IsRetired")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_retired");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("name");
+
+                b.Property<int>("Position")
+                    .HasColumnType("integer")
+                    .HasColumnName("position");
+
+                b.HasKey("Id")
+                    .HasName("pk_tags");
+
+                b.ToTable("tags", "branches");
+
+                b.HasAnnotation("Frappe:GlobalAccess", "ReadOnly");
+            });
+
+        modelBuilder.Entity("Frappe.Branches.Domain.Rosters.Roster", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("CreatedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("created_by");
+
+                b.Property<DateTimeOffset>("ModifiedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("modified_at");
+
+                b.Property<string>("ModifiedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("modified_by");
+
+                b.Property<int?>("RaisedTo")
+                    .HasColumnType("integer")
+                    .HasColumnName("raised_to");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_rosters");
+
+                b.ToTable("rosters", "branches", t =>
+                    {
+                        t.HasCheckConstraint("ck_rosters_of_its_business", "id = tenant_id");
+
+                        t.HasCheckConstraint("ck_rosters_raised", "raised_to BETWEEN 51 AND 500");
+                    });
+            });
+
+        modelBuilder.Entity("Frappe.Branches.Domain.Schedules.Schedule", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("CreatedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("created_by");
+
+                b.Property<DateTimeOffset>("ModifiedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("modified_at");
+
+                b.Property<string>("ModifiedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("modified_by");
+
+                b.Property<Guid>("TenantId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_schedules");
+
+                b.HasAlternateKey("TenantId", "Id")
+                    .HasName("ak_schedules_tenant_id_id");
+
+                b.ToTable("schedules", "branches");
+            });
 
         modelBuilder.Entity("Frappe.Platform.Persistence.Internal.Messaging.InboxRow", b =>
             {
@@ -237,6 +610,74 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_webhook_inbox_received_at");
 
                 b.ToTable("webhook_inbox", "branches");
+            });
+
+        modelBuilder.Entity("Frappe.Branches.Domain.Branches.Branch", b =>
+            {
+                b.HasOne("Frappe.Branches.Domain.Options.ClosingReason", null)
+                    .WithMany()
+                    .HasForeignKey("ClosingReason")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_branches_closing_reasons_closing_reason");
+
+                b.HasOne("Frappe.Branches.Domain.Options.BranchType", null)
+                    .WithMany()
+                    .HasForeignKey("Type")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_branches_branch_types_type");
+            });
+
+        modelBuilder.Entity("Frappe.Branches.Domain.Schedules.Schedule", b =>
+            {
+                b.HasOne("Frappe.Branches.Domain.Branches.Branch", null)
+                    .WithOne()
+                    .HasForeignKey("Frappe.Branches.Domain.Schedules.Schedule", "TenantId", "Id")
+                    .HasPrincipalKey("Frappe.Branches.Domain.Branches.Branch", "TenantId", "Id")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_schedules_branches_tenant_id_id");
+
+                b.OwnsMany("Frappe.Branches.Domain.Timetables.DayRule", "Rules", b1 =>
+                    {
+                        b1.Property<Guid>("schedule_id")
+                            .HasColumnType("uuid")
+                            .HasColumnName("schedule_id");
+
+                        b1.Property<DateOnly>("From")
+                            .HasColumnType("date")
+                            .HasColumnName("from_day");
+
+                        b1.Property<TimeOnly>("EndsAt")
+                            .HasColumnType("time without time zone")
+                            .HasColumnName("ends_at");
+
+                        b1.Property<Guid>("TenantId")
+                            .ValueGeneratedOnAdd()
+                            .HasColumnType("uuid")
+                            .HasColumnName("tenant_id");
+
+                        b1.Property<string>("Zone")
+                            .IsRequired()
+                            .HasMaxLength(64)
+                            .HasColumnType("character varying(64)")
+                            .HasColumnName("time_zone");
+
+                        b1.HasKey("schedule_id", "From")
+                            .HasName("pk_day_rules");
+
+                        b1.HasIndex("TenantId", "schedule_id")
+                            .HasDatabaseName("ix_day_rules_tenant_id_schedule_id");
+
+                        b1.ToTable("day_rules", "branches");
+
+                        b1.WithOwner()
+                            .HasForeignKey("TenantId", "schedule_id")
+                            .HasPrincipalKey("TenantId", "Id")
+                            .HasConstraintName("fk_day_rules_schedules_tenant_id_schedule_id");
+                    });
+
+                b.Navigation("Rules");
             });
 #pragma warning restore 612, 618
     }

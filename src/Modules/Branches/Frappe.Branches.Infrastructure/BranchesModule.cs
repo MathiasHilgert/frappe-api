@@ -1,9 +1,17 @@
+using Frappe.Branches.Application.Branches;
+using Frappe.Branches.Application.Options;
+using Frappe.Branches.Application.Ports;
 using Frappe.Branches.Infrastructure.Persistence;
+using Frappe.Branches.Infrastructure.Persistence.Branches;
+using Frappe.Branches.Infrastructure.Persistence.Options;
 using Frappe.Platform.Modules;
 using Frappe.Platform.Persistence;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Frappe.Branches.Infrastructure;
 
+/// <summary>The places where a business serves: what each one is, where, when it is open and how it lives.</summary>
 public sealed class BranchesModule : IModule
 {
     public string Name => "branches";
@@ -12,5 +20,10 @@ public sealed class BranchesModule : IModule
     {
         ArgumentNullException.ThrowIfNull(module);
         module.AddDbContext<BranchesDbContext>();
+        module.Services.TryAddScoped<IBranchReader, BranchReader>();
+        module.Services.TryAddScoped<IBranchOptions, BranchOptions>();
+        module.Services.TryAddScoped<BranchCatalogue>();
+        module.Services.TryAddScoped<BranchPresenter>();
+        module.Services.TryAddScoped<BranchPlaces>();
     }
 }

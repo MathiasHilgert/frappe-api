@@ -3,6 +3,7 @@ using Frappe.Geo.Application.Divisions.GetDivision;
 using Frappe.Geo.Application.Holidays.ListHolidays;
 using Frappe.Geo.Application.Languages.ListLanguages;
 using Frappe.Geo.Application.Localities.GetLocality;
+using Frappe.Geo.Application.Localities.ListLocalityNames;
 using Frappe.Geo.Application.Places;
 using Frappe.Geo.Contracts;
 using Frappe.Geo.Domain.Countries;
@@ -19,6 +20,7 @@ internal sealed class GeoFacade(
     IQueryHandler<GetCountry, Result<CountryDetails>> countries,
     IQueryHandler<GetDivision, Result<DivisionDetails>> divisions,
     IQueryHandler<GetLocality, Result<LocalityDetails>> localities,
+    IQueryHandler<ListLocalityNames, Result<LocalityNames>> names,
     IQueryHandler<ListLanguages, Result<OffsetPage<LanguageSummary>>> languages,
     IQueryHandler<ListHolidays, Result<HolidayList>> holidays
 ) : IGeoFacade
@@ -96,6 +98,23 @@ internal sealed class GeoFacade(
             locality.TimeZone,
             locality.IsRetired
         );
+    }
+
+    public async ValueTask<Result<IReadOnlyList<GeoLocalityReference>>> ListLocalityNamesAsync(
+        IReadOnlyList<string> codes,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(codes);
+        var found = await names.Handle(new([.. codes.Select(LocalityCode.From)]), cancellationToken);
+        if (found.IsFailure)
+            return found.Error;
+
+        GeoLocalityReference[] named =
+        [
+            .. found.Value.Localities.Select(one => new GeoLocalityReference(one.Code, one.Name)),
+        ];
+        return named;
     }
 
     public async ValueTask<Result<IReadOnlyList<GeoLanguage>>> ListLanguagesAsync(CancellationToken cancellationToken)

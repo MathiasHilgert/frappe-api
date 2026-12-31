@@ -9,5 +9,8 @@
     <ProjectReference Include="..\..\..\..\src\Modules\Branches\Frappe.Branches.Domain\Frappe.Branches.Domain.csproj" />
     <ProjectReference Include="..\..\..\..\src\Modules\Branches\Frappe.Branches.Infrastructure\Frappe.Branches.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\..\src\Modules\Branches\Frappe.Branches.Presentation\Frappe.Branches.Presentation.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Businesses\Frappe.Businesses.Contracts\Frappe.Businesses.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Geo\Frappe.Geo.Infrastructure\Frappe.Geo.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Geo\Frappe.Geo.Presentation\Frappe.Geo.Presentation.csproj" />
   </ItemGroup>
 </Project>

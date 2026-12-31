@@ -1,0 +1,568 @@
+{
+  "types": [
+    {
+      "code": "dining_room",
+      "name": {
+        "de": "Lokal mit Sitzplätzen",
+        "en": "Dining room",
+        "es": "Salón",
+        "fr": "Restaurant avec salle",
+        "it": "Locale con sala",
+        "pt": "Salão"
+      },
+      "description": {
+        "de": "Gäste setzen sich an den Tisch und essen im Lokal.",
+        "en": "Guests take a table and eat in.",
+        "es": "La gente se sienta a una mesa y come en el local.",
+        "fr": "Les clients s’installent à table et mangent sur place.",
+        "it": "I clienti si siedono a un tavolo e mangiano nel locale.",
+        "pt": "As pessoas sentam-se à mesa e comem no local.",
+        "pt-BR": "As pessoas se sentam à mesa e comem no local."
+      },
+      "proposes": [
+        "eatIn",
+        "pickup"
+      ],
+      "showsAddress": true,
+      "hasStops": false
+    },
+    {
+      "code": "takeaway",
+      "name": {
+        "de": "Zum Mitnehmen",
+        "en": "Takeaway",
+        "es": "Para llevar",
+        "fr": "À emporter",
+        "it": "Da asporto",
+        "pt": "Para levar",
+        "pt-BR": "Para viagem"
+      },
+      "description": {
+        "de": "Es gibt eine Theke: bestellen, abholen, fertig.",
+        "en": "There is a counter: order, pick up and go.",
+        "es": "Hay un mostrador: se pide, se retira y listo.",
+        "fr": "Un comptoir : on commande, on récupère et c’est prêt.",
+        "it": "C’è un bancone: si ordina, si ritira e via.",
+        "pt": "Há um balcão: pede-se, levanta-se e pronto.",
+        "pt-BR": "Tem um balcão: pediu, retirou, pronto."
+      },
+      "proposes": [
+        "pickup"
+      ],
+      "showsAddress": true,
+      "hasStops": false
+    },
+    {
+      "code": "stand",
+      "name": {
+        "de": "Stand",
+        "en": "Stand",
+        "es": "Puesto",
+        "fr": "Stand",
+        "it": "Chiosco",
+        "pt": "Banca",
+        "pt-BR": "Quiosque"
+      },
+      "description": {
+        "de": "Ein fester Platz in einem Einkaufszentrum, auf einem Markt oder einer Messe.",
+        "en": "A fixed spot in a mall, a market or a fair.",
+        "es": "Un lugar fijo dentro de un centro comercial, un mercado o una feria.",
+        "es-AR": "Un lugar fijo dentro de un shopping, un mercado o una feria.",
+        "fr": "Un emplacement fixe dans un centre commercial, un marché ou une foire.",
+        "it": "Uno spazio fisso in un centro commerciale, un mercato o una fiera.",
+        "pt": "Um lugar fixo num centro comercial, num mercado ou numa feira.",
+        "pt-BR": "Um ponto fixo em um shopping, um mercado ou uma feira."
+      },
+      "proposes": [
+        "pickup"
+      ],
+      "showsAddress": true,
+      "hasStops": false
+    },
+    {
+      "code": "food_truck",
+      "name": {
+        "de": "Foodtruck",
+        "en": "Food truck",
+        "es": "Food truck",
+        "fr": "Food truck",
+        "it": "Food truck",
+        "pt": "Food truck"
+      },
+      "description": {
+        "de": "Er ist unterwegs: Er hat Stopps statt einer festen Adresse.",
+        "en": "It moves around: it has stops instead of a fixed address.",
+        "es": "Se mueve: tiene paradas en lugar de una dirección fija.",
+        "fr": "Il se déplace : il a des arrêts au lieu d’une adresse fixe.",
+        "it": "Si sposta: ha delle fermate invece di un indirizzo fisso.",
+        "pt": "Move-se: tem paragens em vez de uma morada fixa.",
+        "pt-BR": "Ele se move: tem paradas em vez de um endereço fixo."
+      },
+      "proposes": [
+        "pickup"
+      ],
+      "showsAddress": true,
+      "hasStops": true
+    },
+    {
+      "code": "delivery_kitchen",
+      "name": {
+        "de": "Lieferküche",
+        "en": "Delivery kitchen",
+        "es": "Cocina de reparto",
+        "es-AR": "Cocina de delivery",
+        "fr": "Cuisine de livraison",
+        "it": "Cucina per consegne",
+        "pt": "Cozinha de entregas",
+        "pt-BR": "Cozinha de delivery"
+      },
+      "description": {
+        "de": "Hier wird nur für die Lieferung gekocht, ohne Gäste vor Ort.",
+        "en": "It only cooks for delivery, with no guests on the premises.",
+        "es": "Solo cocina para enviar, sin clientes en el lugar.",
+        "fr": "Elle ne cuisine que pour la livraison, sans clients sur place.",
+        "it": "Cucina solo per le consegne, senza clienti sul posto.",
+        "pt": "Só cozinha para entregas, sem clientes no local.",
+        "pt-BR": "Só cozinha para entrega, sem clientes no local."
+      },
+      "proposes": [
+        "delivery"
+      ],
+      "showsAddress": false,
+      "hasStops": false
+    },
+    {
+      "code": "other",
+      "name": {
+        "de": "Andere",
+        "en": "Other",
+        "es": "Otro",
+        "fr": "Autre",
+        "it": "Altro",
+        "pt": "Outro"
+      },
+      "description": {
+        "de": "Etwas anderes: Du sagst, wie dort bedient wird.",
+        "en": "Something else: you say how it serves.",
+        "es": "Otra cosa: tú dices cómo atiende.",
+        "es-AR": "Otra cosa: vos decís cómo atiende.",
+        "fr": "Autre chose : à vous de dire comment on y sert.",
+        "it": "Qualcos’altro: dici tu come si viene serviti.",
+        "pt": "Outra coisa: tu dizes como atende.",
+        "pt-BR": "Outra coisa: você diz como atende."
+      },
+      "proposes": [],
+      "showsAddress": true,
+      "hasStops": false
+    }
+  ],
+  "tags": [
+    {
+      "code": "patio",
+      "group": "space",
+      "name": {
+        "de": "Innenhof",
+        "en": "Patio",
+        "es": "Patio",
+        "fr": "Patio",
+        "it": "Cortile",
+        "pt": "Pátio"
+      }
+    },
+    {
+      "code": "rooftop_terrace",
+      "group": "space",
+      "name": {
+        "de": "Dachterrasse",
+        "en": "Rooftop terrace",
+        "es": "Terraza",
+        "fr": "Terrasse sur le toit",
+        "it": "Terrazza sul tetto",
+        "pt": "Terraço"
+      }
+    },
+    {
+      "code": "pavement_tables",
+      "group": "space",
+      "name": {
+        "de": "Tische auf dem Gehweg",
+        "en": "Pavement tables",
+        "es": "Mesas en la acera",
+        "es-AR": "Mesas en la vereda",
+        "fr": "Tables en terrasse sur le trottoir",
+        "it": "Tavoli sul marciapiede",
+        "pt": "Mesas no passeio",
+        "pt-BR": "Mesas na calçada"
+      }
+    },
+    {
+      "code": "private_room",
+      "group": "space",
+      "name": {
+        "de": "Separater Raum",
+        "en": "Private room",
+        "es": "Salón privado",
+        "fr": "Salon privé",
+        "it": "Sala privata",
+        "pt": "Sala privada"
+      }
+    },
+    {
+      "code": "parking",
+      "group": "space",
+      "name": {
+        "de": "Parkplatz",
+        "en": "Parking",
+        "es": "Estacionamiento",
+        "fr": "Parking",
+        "it": "Parcheggio",
+        "pt": "Estacionamento"
+      }
+    },
+    {
+      "code": "play_area",
+      "group": "space",
+      "name": {
+        "de": "Spielbereich für Kinder",
+        "en": "Play area for children",
+        "es": "Juegos para niños",
+        "es-AR": "Juegos para chicos",
+        "fr": "Aire de jeux pour enfants",
+        "it": "Area giochi per bambini",
+        "pt": "Espaço infantil"
+      }
+    },
+    {
+      "code": "wifi",
+      "group": "comforts",
+      "name": {
+        "de": "WLAN",
+        "en": "Wi-Fi",
+        "es": "Wifi",
+        "fr": "Wi-Fi",
+        "it": "Wi-Fi",
+        "pt": "Wi-Fi"
+      }
+    },
+    {
+      "code": "air_conditioning",
+      "group": "comforts",
+      "name": {
+        "de": "Klimaanlage",
+        "en": "Air conditioning",
+        "es": "Aire acondicionado",
+        "fr": "Climatisation",
+        "it": "Aria condizionata",
+        "pt": "Ar condicionado",
+        "pt-BR": "Ar-condicionado"
+      }
+    },
+    {
+      "code": "sockets",
+      "group": "comforts",
+      "name": {
+        "de": "Steckdosen",
+        "en": "Power sockets",
+        "es": "Enchufes",
+        "fr": "Prises électriques",
+        "it": "Prese elettriche",
+        "pt": "Tomadas"
+      }
+    },
+    {
+      "code": "high_chairs",
+      "group": "comforts",
+      "name": {
+        "de": "Hochstühle",
+        "en": "High chairs",
+        "es": "Sillas para bebés",
+        "fr": "Chaises hautes",
+        "it": "Seggioloni",
+        "pt": "Cadeiras para bebés",
+        "pt-BR": "Cadeirões para bebês"
+      }
+    },
+    {
+      "code": "changing_table",
+      "group": "comforts",
+      "name": {
+        "de": "Wickeltisch",
+        "en": "Changing table",
+        "es": "Cambiador",
+        "fr": "Table à langer",
+        "it": "Fasciatoio",
+        "pt": "Fraldário"
+      }
+    },
+    {
+      "code": "step_free_entrance",
+      "group": "accessibility",
+      "name": {
+        "de": "Stufenloser Eingang",
+        "en": "Step-free entrance",
+        "es": "Entrada sin escalones",
+        "fr": "Entrée sans marches",
+        "it": "Ingresso senza gradini",
+        "pt": "Entrada sem degraus"
+      }
+    },
+    {
+      "code": "accessible_toilet",
+      "group": "accessibility",
+      "name": {
+        "de": "Barrierefreie Toilette",
+        "en": "Accessible toilet",
+        "es": "Baño accesible",
+        "fr": "Toilettes accessibles",
+        "it": "Bagno accessibile",
+        "pt": "Casa de banho acessível",
+        "pt-BR": "Banheiro acessível"
+      }
+    },
+    {
+      "code": "live_music",
+      "group": "mood",
+      "name": {
+        "de": "Livemusik",
+        "en": "Live music",
+        "es": "Música en vivo",
+        "fr": "Musique live",
+        "it": "Musica dal vivo",
+        "pt": "Música ao vivo"
+      }
+    },
+    {
+      "code": "sport_on_screen",
+      "group": "mood",
+      "name": {
+        "de": "Sport auf der Leinwand",
+        "en": "Sport on screen",
+        "es": "Deportes en pantalla",
+        "fr": "Sport sur écran",
+        "it": "Sport sullo schermo",
+        "pt": "Desporto no ecrã",
+        "pt-BR": "Esportes na tela"
+      }
+    },
+    {
+      "code": "pets_allowed",
+      "group": "mood",
+      "name": {
+        "de": "Haustiere erlaubt",
+        "en": "Pets allowed",
+        "es": "Admite mascotas",
+        "fr": "Animaux acceptés",
+        "it": "Animali ammessi",
+        "pt": "Aceita animais",
+        "pt-BR": "Aceita pets"
+      }
+    }
+  ],
+  "moments": [
+    {
+      "code": "breakfast",
+      "name": {
+        "de": "Frühstück",
+        "en": "Breakfast",
+        "es": "Desayuno",
+        "fr": "Petit-déjeuner",
+        "it": "Colazione",
+        "pt": "Pequeno-almoço",
+        "pt-BR": "Café da manhã"
+      }
+    },
+    {
+      "code": "brunch",
+      "name": {
+        "de": "Brunch",
+        "en": "Brunch",
+        "es": "Brunch",
+        "fr": "Brunch",
+        "it": "Brunch",
+        "pt": "Brunch"
+      }
+    },
+    {
+      "code": "lunch",
+      "name": {
+        "de": "Mittagessen",
+        "en": "Lunch",
+        "es": "Almuerzo",
+        "fr": "Déjeuner",
+        "it": "Pranzo",
+        "pt": "Almoço"
+      }
+    },
+    {
+      "code": "tea",
+      "name": {
+        "de": "Nachmittagskaffee",
+        "en": "Afternoon tea",
+        "es": "Merienda",
+        "fr": "Goûter",
+        "it": "Merenda",
+        "pt": "Lanche",
+        "pt-BR": "Lanche da tarde"
+      }
+    },
+    {
+      "code": "dinner",
+      "name": {
+        "de": "Abendessen",
+        "en": "Dinner",
+        "es": "Cena",
+        "fr": "Dîner",
+        "it": "Cena",
+        "pt": "Jantar"
+      }
+    },
+    {
+      "code": "happy_hour",
+      "name": {
+        "de": "Happy Hour",
+        "en": "Happy hour",
+        "es": "Happy hour",
+        "fr": "Happy hour",
+        "it": "Happy hour",
+        "pt": "Happy hour"
+      }
+    }
+  ],
+  "reasons": [
+    {
+      "code": "vacation",
+      "isForGood": false,
+      "name": {
+        "de": "Urlaub",
+        "en": "Vacation",
+        "es": "Vacaciones",
+        "fr": "Vacances",
+        "it": "Ferie",
+        "pt": "Férias"
+      }
+    },
+    {
+      "code": "holiday",
+      "isForGood": false,
+      "name": {
+        "de": "Feiertag",
+        "en": "Holiday",
+        "es": "Feriado",
+        "fr": "Jour férié",
+        "it": "Festività",
+        "pt": "Feriado"
+      }
+    },
+    {
+      "code": "private_event",
+      "isForGood": false,
+      "name": {
+        "de": "Geschlossene Gesellschaft",
+        "en": "Private event",
+        "es": "Evento privado",
+        "fr": "Événement privé",
+        "it": "Evento privato",
+        "pt": "Evento privado"
+      }
+    },
+    {
+      "code": "works",
+      "isForGood": false,
+      "name": {
+        "de": "Umbau",
+        "en": "Building works",
+        "es": "Obras",
+        "fr": "Travaux",
+        "it": "Lavori",
+        "pt": "Obras"
+      }
+    },
+    {
+      "code": "technical_problem",
+      "isForGood": false,
+      "name": {
+        "de": "Technisches Problem",
+        "en": "Technical problem",
+        "es": "Problema técnico",
+        "fr": "Problème technique",
+        "it": "Problema tecnico",
+        "pt": "Problema técnico"
+      }
+    },
+    {
+      "code": "other",
+      "isForGood": false,
+      "name": {
+        "de": "Anderer Grund",
+        "en": "Another reason",
+        "es": "Otro motivo",
+        "fr": "Autre raison",
+        "it": "Altro motivo",
+        "pt": "Outro motivo"
+      }
+    },
+    {
+      "code": "did_not_pay",
+      "isForGood": true,
+      "name": {
+        "de": "Es hat sich nicht gelohnt",
+        "en": "It did not pay",
+        "es": "No rindió",
+        "fr": "Ce n’était pas rentable",
+        "it": "Non rendeva",
+        "pt": "Não compensou",
+        "pt-BR": "Não deu retorno"
+      }
+    },
+    {
+      "code": "sold",
+      "isForGood": true,
+      "name": {
+        "de": "Verkauft",
+        "en": "Sold",
+        "es": "Se vendió",
+        "fr": "Vendu",
+        "it": "Venduto",
+        "pt": "Vendido"
+      }
+    },
+    {
+      "code": "end_of_lease",
+      "isForGood": true,
+      "name": {
+        "de": "Ende des Mietvertrags",
+        "en": "End of the lease",
+        "es": "Terminó el alquiler",
+        "fr": "Fin du bail",
+        "it": "Fine dell’affitto",
+        "pt": "Fim do arrendamento",
+        "pt-BR": "Fim do contrato de aluguel"
+      }
+    },
+    {
+      "code": "moved_to_another_city",
+      "isForGood": true,
+      "name": {
+        "de": "Umzug in eine andere Stadt",
+        "en": "Moved to another city",
+        "es": "Se mudó a otra ciudad",
+        "fr": "Déménagement dans une autre ville",
+        "it": "Trasferita in un’altra città",
+        "pt": "Mudou-se para outra cidade",
+        "pt-BR": "Mudou para outra cidade"
+      }
+    },
+    {
+      "code": "another_reason",
+      "isForGood": true,
+      "name": {
+        "de": "Anderer Grund",
+        "en": "Another reason",
+        "es": "Otro motivo",
+        "fr": "Autre raison",
+        "it": "Altro motivo",
+        "pt": "Outro motivo"
+      }
+    }
+  ]
+}
