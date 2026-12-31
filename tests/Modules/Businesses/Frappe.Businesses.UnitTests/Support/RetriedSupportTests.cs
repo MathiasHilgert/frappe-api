@@ -25,6 +25,8 @@ public sealed class RetriedSupportTests
     private static readonly DateTimeOffset Now = BusinessBuilder.Now;
     private static readonly PersonId Juana = new(Guid.CreateVersion7());
     private static readonly PersonId Thief = new(Guid.CreateVersion7());
+    private static readonly PersonId Accomplice = new(Guid.CreateVersion7());
+    private static readonly DateTimeOffset Later = Now.AddDays(10);
 
     [Test]
     [Arguments("suspend")]
@@ -62,6 +64,19 @@ public sealed class RetriedSupportTests
         await Assert.That(another.Error.Code).IsEqualTo(BusinessErrors.NothingToUndoCode);
     }
 
+    /// <summary>Somebody had the account twice, and let somebody in each time.</summary>
+    [Test]
+    public async Task EveryTakeoverOfTheAccount_IsUndoneInOneRun()
+    {
+        World world = new("undo") { Takeovers = [new(Later, Later.AddDays(1)), new(Now, Now.AddDays(1))] };
+        world.Join(Accomplice, Later);
+
+        var undone = await world.UndoAsync();
+
+        await Assert.That(undone.Value.Out).IsEquivalentTo([Accomplice, Thief]);
+        await Assert.That(world.Business.Owners.Select(owner => owner.PersonId)).IsEquivalentTo([Juana]);
+    }
+
     [Test]
     public async Task ErasedBusiness_HasNoTakeoverToUndo_AndSaysWhy()
     {
@@ -91,22 +106,28 @@ public sealed class RetriedSupportTests
                 Business.Settle(Now.AddDays(30));
 
             if (command is "undo")
-            {
-                var email = InvitedEmail.Create("thief@example.com").Value;
-                var invitation = Business.Invite(Juana, email, isOwner: false, Now).Value;
-                BusinessBuilder.Must(Business.Accept(invitation.Id, Thief, email, Now));
-            }
+                Join(Thief, Now);
 
             Told();
         }
 
         public Business Business { get; }
 
+        /// <summary>The times that somebody else had the account, the last one first.</summary>
+        public IReadOnlyList<AccountTakeover> Takeovers { get; init; } = [new(Now, Now.AddDays(1))];
+
         /// <summary>The mails that were asked for since the last time somebody looked.</summary>
         public int Mails { get; private set; }
 
         private TestPrincipal Caller =>
             new(PrincipalKind.System, "eva", new(Business.Id.Value), new HashSet<string>(StringComparer.Ordinal));
+
+        public void Join(PersonId person, DateTimeOffset at)
+        {
+            var email = InvitedEmail.Create($"{person.Value:N}@example.com").Value;
+            var invitation = Business.Invite(Juana, email, isOwner: false, at).Value;
+            BusinessBuilder.Must(Business.Accept(invitation.Id, person, email, at));
+        }
 
         public List<IDomainEvent> Told()
         {
@@ -177,7 +198,7 @@ public sealed class RetriedSupportTests
         public ValueTask<Result<IReadOnlyList<AccountTakeover>>> ListTakeoversAsync(
             Guid personId,
             CancellationToken cancellationToken
-        ) => ValueTask.FromResult(Result.Of<IReadOnlyList<AccountTakeover>>([new(Now, Now.AddDays(1))]));
+        ) => ValueTask.FromResult(Result.Of(Takeovers));
 
         public ValueTask<Result<IReadOnlyList<IdentityPerson>>> ListPeopleAsync(
             IReadOnlyList<Guid> personIds,

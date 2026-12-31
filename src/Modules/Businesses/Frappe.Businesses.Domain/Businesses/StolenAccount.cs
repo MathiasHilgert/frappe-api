@@ -38,9 +38,9 @@ internal sealed class StolenAccount(
     }
 
     /// <summary>
-    /// What has to change in the business so that nothing of what was decided from the account is left; none when nothing is.
-    /// Whoever has it by right keeps it, also when they came in like that: its owner chose them since, with the account in
-    /// their hands.
+    /// Whose the business has to be again, and who has to be out of it; none when neither changes. Whoever has it by right
+    /// keeps it, also when they came in like that: its owner chose them since, with the account in their hands. What still
+    /// waits for an answer is not in it: <see cref="Decided"/> says it of each.
     /// </summary>
     /// <param name="current">Who the primary owner is at this moment, also after an earlier theft was undone.</param>
     /// <param name="owners">Everybody who owns it.</param>

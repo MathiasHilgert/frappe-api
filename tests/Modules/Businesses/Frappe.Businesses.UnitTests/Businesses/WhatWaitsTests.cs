@@ -91,6 +91,19 @@ public sealed class WhatWaitsTests
     }
 
     [Test]
+    public async Task CancellingOne_IsTold_AndTheOthersStillWait()
+    {
+        var business = WithTwo();
+        var cancelled = Invite(business, "cancelled@example.com", Start);
+        var waits = Invite(business, "waits@example.com", Start);
+
+        BusinessBuilder.Must(business.CancelInvitation(cancelled.Id, _juana, Start));
+
+        await Assert.That(waits.WaitsAt(Start)).IsTrue();
+        await AreTold(business, new InvitationCancelled(business.Id, cancelled.Id, Start));
+    }
+
+    [Test]
     public async Task Offering_EndsTheOfferThatWasOver()
     {
         var business = WithTwo();
@@ -147,6 +160,28 @@ public sealed class WhatWaitsTests
             new OwnerExpelled(business.Id, _thief, now),
             new OwnerExpelled(business.Id, _friend, now)
         );
+    }
+
+    /// <summary>
+    /// The thief let somebody in, and she passed the business on by right once the account was hers. Whoever has it now is not
+    /// who had it then.
+    /// </summary>
+    [Test]
+    public async Task UndoingATakeover_KnowsWhoHadItThen_ThoughAnotherHasItNow()
+    {
+        var business = WithTwo();
+        Join(business, _juana, _thief, Start.AddDays(1));
+        BusinessBuilder.Must(business.OfferTransfer(_martin, _juana, Start.AddDays(3)));
+        var transfer = business.AcceptTransfer(_martin, Start.AddDays(3)).Value;
+
+        var undone = business.UndoTakeover(
+            new(_juana, Start.AddDays(1), Start.AddDays(2), _martin, [transfer]),
+            Start.AddDays(4)
+        );
+
+        await Assert.That(undone.Value.PreviousOwnerId).IsNull();
+        await Assert.That(undone.Value.Out).IsEquivalentTo([_thief]);
+        await Assert.That(business.PrimaryOwnerId).IsEqualTo(_martin);
     }
 
     /// <summary>What was sent from the stolen account and nobody answered in time is over, and nobody took it back.</summary>
