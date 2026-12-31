@@ -259,20 +259,40 @@ public sealed class ModuleSaveInterceptorTests
     public async Task PersonalValue_ThatIsMovedToAnotherRow_IsNotSaved(bool isNewRow)
     {
         using var context = NewContext();
-        // EF Core changes the key of nothing that has parts.
-        Stall stall = new(new(1)) { Keeper = new("Ana") };
-        Store(context, stall);
-        context.Opened.Remember(stall, nameof(Stall.Keeper), CiphertextOf(context, stall)!, "Ana");
+        Kiosk kiosk = new(new(1)) { Keeper = new("Ana") };
+        context.Add(kiosk);
+        Prepare(context);
+        context.ChangeTracker.AcceptAllChanges();
+        var entry = context.Entry(kiosk);
+        var stored = (string?)entry.Property(ShadowProperties.Protected(nameof(Kiosk.Keeper))).CurrentValue;
+        context.Opened.Remember(kiosk, nameof(Kiosk.Keeper), stored!, "Ana");
 
         if (isNewRow)
         {
-            context.Entry(stall).State = EntityState.Added;
-            context.Entry(stall).Property(one => one.Id).CurrentValue = new(77);
+            entry.State = EntityState.Added;
+            entry.Property(one => one.Id).CurrentValue = new(77);
         }
         else
-            context.Entry(stall).Property(ShadowProperties.TenantId).CurrentValue = Guid.CreateVersion7();
+            entry.Property(ShadowProperties.TenantId).CurrentValue = Guid.CreateVersion7();
 
         await Assert.That(() => Prepare(context)).Throws<CryptographicException>();
+    }
+
+    /// <summary>Its parts point to it with its tenant, so that is part of a key, and EF Core changes no key.</summary>
+    [Test]
+    public async Task WhatHasParts_NeverGoesToAnotherTenant()
+    {
+        using var context = NewContext();
+        Stall stall = new(new(1));
+        Store(context, stall);
+
+        var move = () =>
+        {
+            context.Entry(stall).Property(ShadowProperties.TenantId).CurrentValue = Guid.CreateVersion7();
+            Prepare(context);
+        };
+
+        await Assert.That(move).Throws<InvalidOperationException>();
     }
 
     [Test]
@@ -409,6 +429,12 @@ public sealed class ModuleSaveInterceptorTests
         public List<Tray> Trays { get; } = [];
     }
 
+    /// <summary>It keeps something of a person, and has no parts.</summary>
+    internal sealed class Kiosk(StallId id) : AggregateRoot<StallId>(id)
+    {
+        public KeeperName? Keeper { get; set; }
+    }
+
     internal sealed class Sign
     {
         public int Width { get; set; }
@@ -426,6 +452,11 @@ public sealed class ModuleSaveInterceptorTests
         public int Number { get; set; }
 
         public int Weight { get; set; }
+    }
+
+    internal sealed class KioskConfiguration : IEntityTypeConfiguration<Kiosk>
+    {
+        public void Configure(EntityTypeBuilder<Kiosk> builder) => builder.HasKey(kiosk => kiosk.Id);
     }
 
     internal sealed class StallConfiguration : IEntityTypeConfiguration<Stall>

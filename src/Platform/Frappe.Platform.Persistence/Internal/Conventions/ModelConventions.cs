@@ -46,6 +46,9 @@ internal static class ModelConventions
                 MapSagaState(entity);
         }
 
+        foreach (var entity in modelBuilder.Model.GetEntityTypes().Where(entity => entity.GetGlobalAccess() is null))
+            CarryTheTenantInItsKeys(entity);
+
         EnsureNoTableIsBothGlobalAndOfATenant(modelBuilder);
         EnsureNoTwoPersonalValuesShareAColumn(modelBuilder);
     }
@@ -107,6 +110,75 @@ internal static class ModelConventions
         foreach (var key in entity.GetForeignKeys().Where(key => key.PrincipalEntityType.GetGlobalAccess() is not null))
             key.DeleteBehavior = DeleteBehavior.Restrict;
     }
+
+    /// <summary>
+    /// PostgreSQL looks at a foreign key without row-level security: by its id alone, a row of a tenant could hang from the
+    /// row of another. So a key between two tables of a tenant is of the tenant and the id together.
+    /// </summary>
+    private static void CarryTheTenantInItsKeys(IMutableEntityType entity)
+    {
+        // What is kept in a column of its owner has no key of its own.
+        if (entity.IsMappedToJson() || entity.FindPrimaryKey() is not { } own)
+            return;
+
+        // EF Core works out the key of a part again when what it points to changes, unless somebody said it.
+        entity.SetPrimaryKey(own.Properties);
+        var tenant = entity.FindProperty(ShadowProperties.TenantId)!;
+        foreach (var key in entity.GetForeignKeys().ToList())
+        {
+            var principal = key.PrincipalEntityType;
+            if (principal.GetGlobalAccess() is not null || key.Properties.Contains(tenant) || IsTheSameRow(key))
+                continue;
+
+            EnsureTheTenantGoesWith(key);
+            var before = key.PrincipalKey;
+            var ofPrincipal = principal.FindProperty(ShadowProperties.TenantId)!;
+            IReadOnlyList<IMutableProperty> pointedTo = [ofPrincipal, .. before.Properties];
+            key.SetProperties([tenant, .. key.Properties], principal.FindKey(pointedTo) ?? principal.AddKey(pointedTo));
+
+            // Unique in the whole table, it would tell a tenant that another one has that value.
+            if (!before.IsPrimaryKey() && !before.GetReferencingForeignKeys().Any())
+                principal.RemoveKey(before);
+
+            // Both are part of a key, which has its value from the moment the row is added.
+            GiveFromTheStart(ofPrincipal);
+            GiveFromTheStart(tenant);
+        }
+    }
+
+    private static void GiveFromTheStart(IMutableProperty tenant)
+    {
+        tenant.ValueGenerated = ValueGenerated.OnAdd;
+        tenant.SetValueGeneratorFactory((_, _) => new TenantGenerator());
+    }
+
+    /// <summary>What cannot be written with the tenant in the key is told while the model is built, and not when a row is deleted.</summary>
+    private static void EnsureTheTenantGoesWith(IMutableForeignKey key)
+    {
+        var (part, whole) = (key.DeclaringEntityType.ClrType.Name, key.PrincipalEntityType.ClrType.Name);
+        if (key.DeleteBehavior == DeleteBehavior.SetNull)
+        {
+            throw new InvalidOperationException(
+                $"{part} points to {whole} with {nameof(DeleteBehavior.SetNull)}, which would empty its tenant too: use {nameof(DeleteBehavior.ClientSetNull)}."
+            );
+        }
+
+        if (key.PrincipalEntityType.GetForeignKeys().Any(IsTheSameRow))
+        {
+            throw new InvalidOperationException(
+                $"{part} points to {whole}, which is kept in the row of its owner and has no tenant of its own there: give {whole} a table, or make {part} a part of its owner."
+            );
+        }
+    }
+
+    /// <summary>A part kept in the row of what owns it: nothing in the database points from one to the other.</summary>
+    private static bool IsTheSameRow(IMutableForeignKey key) =>
+        key.DeclaringEntityType.FindPrimaryKey()?.Properties.SequenceEqual(key.Properties) == true
+        && string.Equals(
+            key.DeclaringEntityType.GetSchemaQualifiedTableName(),
+            key.PrincipalEntityType.GetSchemaQualifiedTableName(),
+            StringComparison.Ordinal
+        );
 
     /// <summary>
     /// A referential action writes without asking for the right to: deleting a row the application may write would

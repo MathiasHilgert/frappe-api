@@ -44,6 +44,22 @@ public sealed class BusinessStatementTests(CrowdedApp app)
         await AssertIsIndexedAsync(recorder.Statements);
     }
 
+    /// <summary>Another module asks in the middle of its own work, so each answer is one read more of that work.</summary>
+    [Test]
+    public async Task Facade_AnswersEachQuestion_WithOneRead()
+    {
+        var business = await app.NewBusinessAsync(_person);
+        using var recorder = new StatementRecorder();
+
+        var facts = await app.AskAsync(business, (facade, token) => facade.GetAsync(token));
+        var owners = await app.AskAsync(business, (facade, token) => facade.ListOwnersAsync(token));
+        var logo = await app.AskAsync(business, (facade, token) => facade.GetMailLogoAsync(token));
+
+        await Assert.That(facts.IsSuccess && owners.IsSuccess && logo.IsSuccess).IsTrue();
+        await Assert.That(recorder.Statements).Count().IsEqualTo(3);
+        await AssertIsIndexedAsync(recorder.Statements);
+    }
+
     [Test]
     public async Task Listing_ReadsOnce_WhateverThereIs()
     {

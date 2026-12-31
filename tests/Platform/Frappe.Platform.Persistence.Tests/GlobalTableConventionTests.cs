@@ -68,6 +68,25 @@ public sealed class GlobalTableConventionTests
     }
 
     [Test]
+    public async Task TenantEntity_PointsToAnotherOfItsTenant_WithTheTenantInTheKey()
+    {
+        var entities = Model(model =>
+        {
+            model.Entity<Place>().OwnsMany(place => place.Aliases);
+            model.Entity<Visit>().HasOne<Place>().WithMany().HasForeignKey(visit => visit.PlaceId);
+        });
+
+        var keys = entities.SelectMany(entity => entity.GetForeignKeys()).ToList();
+        await Assert.That(keys).Count().IsEqualTo(2);
+        await Assert
+            .That(keys.TrueForAll(key => string.Equals(key.Properties[0].Name, Tenant, StringComparison.Ordinal)))
+            .IsTrue();
+        await Assert
+            .That(keys.Select(key => string.Join(',', key.PrincipalKey.Properties.Select(property => property.Name))))
+            .IsEquivalentTo(["TenantId,Id", "TenantId,Id"]);
+    }
+
+    [Test]
     public async Task ReadOnlyGlobalEntity_ThatPointsToAWritableOne_IsNeverDeletedWithIt()
     {
         var entities = Model(model =>

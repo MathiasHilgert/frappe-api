@@ -1,14 +1,16 @@
 using System.Globalization;
 using System.Text;
 
-namespace Frappe.Geo.Domain.Divisions;
+namespace Frappe.Platform.Domain;
 
 /// <summary>
 /// A name as people type it when they look for it: no accents and no capitals. What is stored and what is asked are
 /// folded the same way, so <c>cordoba</c> finds <c>Córdoba</c>.
 /// </summary>
-internal static class SearchText
+public static class SearchText
 {
+    /// <summary>The name without accents, capitals nor the spaces around it.</summary>
+    /// <param name="text">What was written.</param>
     public static string Fold(string text)
     {
         ArgumentNullException.ThrowIfNull(text);

@@ -177,7 +177,7 @@ internal static class AuditReader
             if (index.Find(above, values) is not { } parent)
             {
                 return AuditPlan.Of(above.PrincipalEntityType).IsRoot
-                    ? new(above.PrincipalEntityType, Text(above.PrincipalKey.Properties, values), PartOf(path), null)
+                    ? new(above.PrincipalEntityType, IdOf(above, values), PartOf(path), null)
                     : null;
             }
 
@@ -186,6 +186,16 @@ internal static class AuditReader
         }
 
         return new(current.Metadata, Text(plan.Key, ValuesOf(current, plan.Key)), PartOf(path), current);
+    }
+
+    /// <summary>The id a key points to. The tenant that goes with it says whose it is, and not which one.</summary>
+    private static string IdOf(IReadOnlyForeignKey above, object?[] values)
+    {
+        var id = above
+            .PrincipalKey.Properties.Zip(values)
+            .Where(part => !string.Equals(part.First.Name, ShadowProperties.TenantId, StringComparison.Ordinal))
+            .ToArray();
+        return Text([.. id.Select(part => part.First)], [.. id.Select(part => part.Second)]);
     }
 
     private static string? PartOf(List<string>? path) => path is null ? null : string.Join('/', path);

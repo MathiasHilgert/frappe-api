@@ -16,7 +16,7 @@ partial class TranslationsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226084754_OutboxClaims";
+    public override string LastMigrationId => "20261229064621_LanguagesOfTheirTenantCheck";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -299,6 +299,7 @@ partial class TranslationsDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("subject");
 
                 b.Property<Guid>("TenantId")
+                    .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("tenant_id");
 
@@ -309,6 +310,9 @@ partial class TranslationsDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id")
                     .HasName("pk_requests");
+
+                b.HasAlternateKey("TenantId", "Id")
+                    .HasName("ak_requests_tenant_id_id");
 
                 b.HasIndex("DueAt")
                     .HasDatabaseName("ix_requests_due_at");
@@ -337,17 +341,22 @@ partial class TranslationsDbContextModelSnapshot : ModelSnapshot
                             .HasColumnName("taken_until");
 
                         b1.Property<Guid>("TenantId")
+                            .ValueGeneratedOnAdd()
                             .HasColumnType("uuid")
                             .HasColumnName("tenant_id");
 
                         b1.HasKey("request_id", "Language")
                             .HasName("pk_request_languages");
 
+                        b1.HasIndex("TenantId", "request_id")
+                            .HasDatabaseName("ix_request_languages_tenant_id_request_id");
+
                         b1.ToTable("request_languages", "translations");
 
                         b1.WithOwner()
-                            .HasForeignKey("request_id")
-                            .HasConstraintName("fk_request_languages_requests_request_id");
+                            .HasForeignKey("TenantId", "request_id")
+                            .HasPrincipalKey("TenantId", "Id")
+                            .HasConstraintName("fk_request_languages_requests_tenant_id_request_id");
                     });
 
                 b.Navigation("Languages");

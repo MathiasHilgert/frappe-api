@@ -5,6 +5,7 @@ using Frappe.Geo.Domain.Divisions;
 using Frappe.Geo.Domain.Localities;
 using Frappe.Geo.Infrastructure.Persistence.Localities;
 using Frappe.Platform.Application.Abstractions.Localization;
+using Frappe.Platform.Domain;
 using Microsoft.EntityFrameworkCore;
 
 namespace Frappe.Geo.Infrastructure.Persistence.Addresses;
