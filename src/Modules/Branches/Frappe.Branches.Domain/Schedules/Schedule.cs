@@ -86,8 +86,15 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     /// <summary>
     /// The one of a new branch: no hours yet, in the zone of its city and with the usual end of the day.
     /// </summary>
-    public static Schedule Of(BranchId branch, LocalZone zone, DateTimeOffset now) =>
-        Begin(branch, zone, DayRule.UsualEnd, now);
+    public static Schedule Of(BranchId branch, LocalZone zone, DateTimeOffset now)
+    {
+        var schedule = new Schedule(branch);
+
+        // Before the end of the day it is still the day of work of yesterday.
+        var today = DateOnly.FromDateTime(zone.ClockAt(now).Add(-DayRule.UsualEnd.ToTimeSpan()));
+        schedule._rules.Add(new(today, zone, DayRule.UsualEnd));
+        return schedule;
+    }
 
     /// <summary>
     /// The one of a new branch that is like another one: its normal week, the one that is about to count and when its
@@ -96,10 +103,20 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     public static Schedule Like(Schedule other, BranchId branch, LocalZone zone, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(other);
-        var schedule = Begin(branch, zone, other.LastRule.EndsAt, now);
+        var schedule = new Schedule(branch);
+
+        // They are in the same day of work: the one before may have ended at another hour, and the next one may too.
+        var timetable = other.AsTimetable(hasStops: false);
+        var today = timetable.DayOf(now);
+        var yesterday = timetable.RuleOf(today.AddDays(-1));
+        if (yesterday.EndsAt != timetable.RuleOf(today).EndsAt)
+            schedule.Follow(today.AddDays(-1), zone, yesterday.EndsAt);
+
+        schedule.Follow(today, zone, timetable.RuleOf(today).EndsAt);
+        schedule.Follow(other.LastRule.From > today ? other.LastRule.From : today, zone, other.LastRule.EndsAt);
         (schedule.Hours, schedule.HoursLookedAtWith) = (other.Hours, other.HoursLookedAtWith);
         (schedule.NextHours, schedule.NextHoursFrom) = (other.NextHours, other.NextHoursFrom);
-        schedule.TakeNextHours(schedule._rules[0].From);
+        schedule.TakeNextHours(schedule.AsTimetable(hasStops: false).DayOf(now));
         return schedule;
     }
 
@@ -699,16 +716,6 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     /// Its branch begins to work: other modules hear when it is open, with what they hear of the branch.
     /// </summary>
     public void Launch(DateTimeOffset now) => Tell(isInService: true, now);
-
-    private static Schedule Begin(BranchId branch, LocalZone zone, TimeOnly endsAt, DateTimeOffset now)
-    {
-        var schedule = new Schedule(branch);
-
-        // Before the end of the day it is still the day of work of yesterday.
-        var today = DateOnly.FromDateTime(zone.ClockAt(now).Add(-endsAt.ToTimeSpan()));
-        schedule._rules.Add(new(today, zone, endsAt));
-        return schedule;
-    }
 
     /// <summary>
     /// The normal week goes on for longer than somebody thought, and the day may end at another hour than when it was

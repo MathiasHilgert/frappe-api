@@ -216,11 +216,16 @@ internal sealed record Timetable(
         return stop.FirstDay < next ? stop.EndingBefore(next) : null;
     }
 
-    /// <summary>Whether a stop has no day left. One whose days are cancelled has: they may come back.</summary>
+    /// <summary>
+    /// Whether a stop has no day left, though it was said to end later. One whose days are cancelled has: they may come back.
+    /// </summary>
     public bool IsDone(Stop stop, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(stop);
-        return PassedOf(stop, now) is { } passed && passed.LastDay == stop.LastDay;
+        var today = DayOf(now);
+        var next = stop.WouldGoOn(today) && HasLeft(stop, now) ? today.AddDays(1) : today;
+        var first = stop.FirstDay > next ? stop.FirstDay : next;
+        return stop.LastDay < first || (stop.Weekday is { } weekday && !new DaySpan(first, stop.LastDay).Has(weekday));
     }
 
     /// <summary>
@@ -325,9 +330,11 @@ internal sealed record Timetable(
         if (MissingFrom(period.Days, hours.WithTheirOwn) is { Count: > 0 } missing)
             return TimetableErrors.ServicesMissing(missing);
 
+        if (Rules.Count == 1)
+            return Fits(hours.CutBy(DayLimits.Of(LastRule), period.Days), DayLimits.Of(LastRule));
+
         // The day before the last rule counts is still of the other one, and its first day begins where that one ended.
-        DateOnly[] changing = Rules.Count > 1 ? [LastRule.From.AddDays(-1), LastRule.From] : [];
-        foreach (var day in changing.Where(period.Holds))
+        foreach (var day in new[] { LastRule.From.AddDays(-1), LastRule.From }.Where(period.Holds))
         {
             var limits = LimitsOf(day);
             var fits = Fits(hours.CutBy(limits, new(day, day)), limits);
@@ -335,7 +342,9 @@ internal sealed record Timetable(
                 return fits;
         }
 
-        return Fits(hours.CutBy(DayLimits.Of(LastRule), period.Days), DayLimits.Of(LastRule));
+        var after = LastRule.From.AddDays(1);
+        DaySpan rest = new(period.FirstDay > after ? period.FirstDay : after, period.LastDay);
+        return Fits(hours.CutBy(DayLimits.Of(LastRule), rest), DayLimits.Of(LastRule));
     }
 
     /// <summary>

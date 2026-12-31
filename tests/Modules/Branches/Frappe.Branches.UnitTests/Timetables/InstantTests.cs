@@ -23,6 +23,16 @@ public sealed class InstantTests
             .That(Instant.Create(text).Value.Value)
             .IsEqualTo(new DateTimeOffset(2026, 12, 29, 20, 0, 0, TimeSpan.Zero));
 
+    /// <summary>What others are told of it is then what is kept.</summary>
+    [Test]
+    [Arguments("2026-12-29T17:00:00.123456-03:00")]
+    [Arguments("2026-12-29T17:00:00.1234567-03:00")]
+    [Arguments("2026-12-29T17:00:00.123456999-03:00")]
+    public async Task Instant_IsReadToTheMicrosecond(string text) =>
+        await Assert
+            .That(Instant.Create(text).Value.Value)
+            .IsEqualTo(new DateTimeOffset(2026, 12, 29, 20, 0, 0, TimeSpan.Zero).AddMicroseconds(123_456));
+
     [Test]
     [Arguments("2026-12-29T17:00:00")]
     [Arguments("2026-12-29T17:00")]

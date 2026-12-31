@@ -119,8 +119,80 @@ public sealed class DayEdgesTests
         await Assert.That(taken.IsSuccess).IsTrue();
     }
 
-    /// <summary>
-    /// On the day that the end changes, the day begins where the one before ended: at five, and not at three.
+    /// <summary>What is left for tonight of the one that was moved is no other stop.</summary>
+    [Test]
+    public async Task SingleStopMovedWhileTheTruckIsThere_IsStillOne()
+    {
+        var truck = Schedule.Of(BranchId.New(), BuenosAires, At("2027-01-04 12:00"));
+        var today = Once("2027-02-10", "12:00-15:00");
+        var last = Once("2027-06-30", "12:00-15:00");
+        Must(truck.Load(today, WorkingTruck, Noon.AddHours(-2)));
+        Must(truck.Load(last, WorkingTruck, Noon));
+        foreach (var index in Enumerable.Range(1, Schedule.MaxSingleStops - 2))
+            Must(
+                truck.Load(Once($"{Date("2027-02-10").AddDays(index):yyyy-MM-dd}", "12:00-15:00"), WorkingTruck, Noon)
+            );
+
+        var there = At("2027-02-10 13:00");
+        Must(truck.Load(Stop.Once(today.Id, Date("2027-07-01"), Shift("12:00-15:00"), Square), WorkingTruck, there));
+
+        Must(truck.Load(Stop.Once(last.Id, Date("2027-06-29"), Shift("12:00-15:00"), Square), WorkingTruck, there));
+        await Assert
+            .That(truck.Load(Once("2027-08-01", "12:00-15:00"), WorkingTruck, there).Error)
+            .IsEqualTo(StopErrors.TooMany);
+    }
+
+    /// <summary>Its last Friday passed, though it was said to end on Sunday: nobody can bring anything back.</summary>
+    [Test]
+    [Arguments("2027-02-12 13:00", false, true)]
+    [Arguments("2027-02-12 13:00", true, true)]
+    [Arguments("2027-02-13 12:00", false, false)]
+    [Arguments("2027-02-13 12:00", true, false)]
+    public async Task WeeklyStopWithNoDayLeft_IsShownNoMore(string at, bool isCancelled, bool isShown)
+    {
+        var truck = Schedule.Of(BranchId.New(), BuenosAires, At("2027-01-04 12:00"));
+        var stop = WeeklyFrom(DayOfWeek.Friday, "2027-02-05", "2027-02-14", "12:00-15:00");
+        Must(truck.Load(stop, WorkingTruck, At("2027-02-04 12:00")));
+        if (isCancelled)
+            Must(truck.Cancel(stop.Id, Date("2027-02-12"), isCancelled: true, WorkingTruck, Noon));
+
+        await Assert.That(truck.StopsToLoad(At(at)).Count > 0).IsEqualTo(isShown);
+    }
+
+    /// <summary>The end of the day changes tomorrow: until then both are in the day that they were in.</summary>
+    [Test]
+    [Arguments("08:00", "03:00", "2027-02-16 06:00", "2027-02-15")]
+    [Arguments("03:00", "08:00", "2027-02-16 02:00", "2027-02-15")]
+    [Arguments("03:00", "08:00", "2027-02-16 04:00", "2027-02-16")]
+    [Arguments("08:00", "03:00", "2027-02-16 09:00", "2027-02-16")]
+    public async Task BranchLikeAnother_ChangesTheEndOfItsDayWithIt(string end, string next, string at, string day)
+    {
+        var other = Schedule.Of(BranchId.New(), BuenosAires, At("2027-01-04 12:00"));
+        Must(other.EndDayAt(Time(end), WorkingBranch, At("2027-01-04 12:00")));
+        Must(other.EndDayAt(Time(next), WorkingBranch, At("2027-02-15 12:00")));
+
+        var copy = Schedule.Like(other, BranchId.New(), BuenosAires, At(at));
+
+        await Assert.That(other.AsTimetable(hasStops: false).DayOf(At(at))).IsEqualTo(Date(day));
+        await Assert.That(copy.AsTimetable(hasStops: false).DayOf(At(at))).IsEqualTo(Date(day));
+        await Assert.That(copy.AsTimetable(hasStops: false).LastRule.EndsAt).IsEqualTo(Time(next));
+    }
+
+    /// <summary>A period of one day is judged as a date of that day.</summary>
+    [Test]
+    [Arguments("03:00", "2027-02-10", "20:00-04:00")]
+    [Arguments("08:00", "2027-02-11", "06:00-12:00")]
+    public async Task PeriodOfOneDay_FitsWhereADateDoes(string end, string day, string shift)
+    {
+        var schedule = Schedule.Of(BranchId.New(), BuenosAires, At("2027-01-04 12:00"));
+        Must(schedule.EndDayAt(Time(end), WorkingBranch, Noon));
+        var timetable = schedule.AsTimetable(hasStops: false);
+
+        Must(timetable.Accepts(On(day, Day(shift))));
+        Must(timetable.Accepts(Period.Create(PeriodId.New(), Date(day), Date(day), HoursOf(Day(shift))).Value));
+    }
+
+    /// <summary>On the day that the end changes, the day begins where the one before ended: at five, and not at three.
     /// </summary>
     [Test]
     [Arguments("2027-02-11", "2027-02-11", "04:00-05:00", false)]

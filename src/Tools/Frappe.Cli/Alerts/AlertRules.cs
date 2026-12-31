@@ -78,6 +78,8 @@ internal static class AlertRules
     /// new, and hides nothing that failed meanwhile. One that started again from nothing counts whole, also when it got
     /// to what it was: it did when it started again more times in the week until now than until the window, from the
     /// same moment on.
+    /// One that vanished when its host started again, and came back at the very value that it had, looks like one that nobody
+    /// read meanwhile, and is not told: a host has another instance label each time it starts, so it is a new counter.
     /// </summary>
     public static string Grew(string counter, string by, string window)
     {

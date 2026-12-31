@@ -18,7 +18,7 @@ internal sealed partial record Instant
     [
         "yyyy-MM-dd'T'HH:mmK",
         "yyyy-MM-dd'T'HH:mm:ssK",
-        "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFK",
+        "yyyy-MM-dd'T'HH:mm:ss.FFFFFFK",
     ];
 
     private Instant(DateTimeOffset value) => Value = value;
@@ -28,7 +28,7 @@ internal sealed partial record Instant
     public static Result<Instant> Create(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
-        // The letters may be in any case, and there may be more decimals than the seven a clock counts.
+        // The letters may be in any case, and there may be more decimals than the six that are kept.
         var written = Written().Match(text.ToUpperInvariant());
         var isRead = DateTimeOffset.TryParseExact(
             $"{written.Groups["clock"].Value}{written.Groups["offset"].Value}",
@@ -54,7 +54,7 @@ internal sealed partial record Instant
     /// What RFC 3339 takes, with the seconds left out if somebody likes. Without its offset it is none.
     /// </summary>
     [GeneratedRegex(
-        @"^(?<clock>[\d-]{10}T\d\d:\d\d(:\d\d(\.\d{1,7})?)?)((?<=\.\d{7})\d+)?(?<offset>Z|[+-]\d\d:\d\d)$",
+        @"^(?<clock>[\d-]{10}T\d\d:\d\d(:\d\d(\.\d{1,6})?)?)((?<=\.\d{6})\d+)?(?<offset>Z|[+-]\d\d:\d\d)$",
         RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant,
         matchTimeoutMilliseconds: 1_000
     )]

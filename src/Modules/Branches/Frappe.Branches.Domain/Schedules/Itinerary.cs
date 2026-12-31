@@ -196,15 +196,20 @@ internal sealed class Itinerary(List<Stop> stops)
     }
 
     /// <summary>
-    /// Whether another of its kind may be loaded. The weekly ones that end today are counted apart: one of them may be
-    /// what is left for tonight of one that goes on.
+    /// Whether another of its kind may be loaded. The weekly ones that end today are counted apart: one of them may be what
+    /// is left for tonight of one that goes on. What is left for tonight of a single one is not counted, since the one that
+    /// was moved is.
     /// </summary>
     private static bool HasRoomFor(Stop stop, Stop[] others, Timetable timetable, DateTimeOffset now)
     {
         var today = timetable.DayOf(now);
         var alike = others.Count(one =>
             (one.Weekday is null) == (stop.Weekday is null)
-            && (stop.Weekday is null || (one.LastDay <= today) == (stop.LastDay <= today))
+            && (
+                stop.Weekday is null
+                    ? one.PartOf is null || one.LastDay > today
+                    : (one.LastDay <= today) == (stop.LastDay <= today)
+            )
             && !timetable.IsDone(one, now)
         );
         return alike < (stop.Weekday is null ? Schedule.MaxSingleStops : Schedule.MaxWeeklyStops);

@@ -400,7 +400,7 @@ public sealed class PeriodsTests
 
         await Assert.That(like.Hours).IsEqualTo(haveTheNextOnesBegun ? next : other.Hours);
         await Assert.That(like.NextHours).IsEqualTo(haveTheNextOnesBegun ? null : next);
-        await Assert.That(like.AsTimetable(hasStops: false).Rules.Single().EndsAt).IsEqualTo(Time("06:00"));
+        await Assert.That(like.AsTimetable(hasStops: false).LastRule.EndsAt).IsEqualTo(Time("06:00"));
         await Assert.That((like.Dates.Count, like.Periods.Count, like.Live.Count)).IsEqualTo((0, 0, 0));
         await Assert.That(like.Events()).IsEmpty();
     }
