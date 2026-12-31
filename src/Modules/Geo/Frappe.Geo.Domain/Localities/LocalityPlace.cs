@@ -8,5 +8,6 @@ internal sealed record LocalityPlace(
     DivisionCode Division,
     DivisionCode? Government,
     string TimeZone,
-    LocalityCode? PartOf
+    LocalityCode? PartOf,
+    MapPoint? Centre
 );

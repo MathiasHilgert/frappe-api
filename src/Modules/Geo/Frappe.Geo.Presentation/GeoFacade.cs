@@ -96,6 +96,7 @@ internal sealed class GeoFacade(
             locality.Government is { } government ? Seen(government) : null,
             locality.PartOf is { } whole ? new(whole.Code, whole.Name) : null,
             locality.TimeZone,
+            locality.Centre is { } centre ? new(centre.Latitude, centre.Longitude) : null,
             locality.IsRetired
         );
     }

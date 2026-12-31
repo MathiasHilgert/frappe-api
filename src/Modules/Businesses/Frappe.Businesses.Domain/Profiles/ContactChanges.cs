@@ -1,3 +1,5 @@
+using Frappe.Platform.Domain;
+
 namespace Frappe.Businesses.Domain.Profiles;
 
 /// <summary>What changes of how the public reaches a business.</summary>

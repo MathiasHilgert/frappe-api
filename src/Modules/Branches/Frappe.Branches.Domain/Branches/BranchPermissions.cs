@@ -12,6 +12,9 @@ internal static class BranchPermissions
     /// <summary>Creates one, deletes it before it ever worked and puts it in service.</summary>
     public const string Create = "branches.branch.create";
 
+    /// <summary>Moves one that is in service, and makes a hidden address public.</summary>
+    public const string Relocate = "branches.branch.relocate";
+
     /// <summary>All of them, in the order they are told.</summary>
-    public static IReadOnlyList<string> All { get; } = [Create, Edit, View];
+    public static IReadOnlyList<string> All { get; } = [Create, Edit, Relocate, View];
 }

@@ -12,11 +12,14 @@ namespace Frappe.Branches.Application.Branches.GetBranch;
 /// <param name="Offers">The ways it serves.</param>
 /// <param name="Country">Its country, by its ISO 3166-1 code. It never changes.</param>
 /// <param name="Locality">Its city or its town.</param>
+/// <param name="Neighbourhood">The area it says it is in.</param>
+/// <param name="Address">Where it is; none when nobody said it, and for a food truck.</param>
 /// <param name="IsAddressPublic">Whether others see more of its address than its city.</param>
 /// <param name="TimeZone">The IANA time zone of its city, which every hour of it is in.</param>
 /// <param name="Currency">The money it works in, by its ISO 4217 code.</param>
 /// <param name="Language">The language it writes in.</param>
 /// <param name="Tags">What it says it has. What is not here was not said, and is not told as missing.</param>
+/// <param name="Contact">How the public reaches it.</param>
 /// <param name="Missing">What it lacks to be put in service, all of it.</param>
 /// <param name="Permissions">What the caller may do with it now.</param>
 /// <param name="Version">What a change of it sends back.</param>
@@ -29,11 +32,14 @@ internal sealed record BranchResponse(
     IReadOnlyList<Service> Offers,
     string Country,
     NamedLocality Locality,
+    string? Neighbourhood,
+    ShownAddress? Address,
     bool IsAddressPublic,
     string TimeZone,
     string Currency,
     string Language,
     IReadOnlyList<string> Tags,
+    BranchContact Contact,
     IReadOnlyList<Missing> Missing,
     IReadOnlyList<string> Permissions,
     long Version
@@ -41,5 +47,5 @@ internal sealed record BranchResponse(
 {
     // What its business, its hours and Geo say changes apart from it: none of that makes an edit of the branch stale.
     string IRevised.Revision =>
-        $"{IsBusinessActive}:{Locality.Name}:{TimeZone}:{string.Join(',', Missing)}:{string.Join(',', Permissions)}";
+        $"{IsBusinessActive}:{Locality.Name}:{TimeZone}:{string.Join(',', Missing)}:{string.Join(',', Permissions)}\n{Contact.Inherited}";
 }

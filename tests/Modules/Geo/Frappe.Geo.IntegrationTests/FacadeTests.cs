@@ -62,6 +62,18 @@ public sealed class FacadeTests(GeoApp app)
         await Assert.That(piece.Value.PartOf).IsEqualTo(new GeoLocalityReference("AR-14014010", "Córdoba"));
     }
 
+    /// <summary>The source gives none for a few: nobody can tell whether a point is near them.</summary>
+    [Test]
+    public async Task Locality_HasItsCentre_WhereItsSourceGivesOne()
+    {
+        var city = await AskAsync((geo, token) => geo.GetLocalityAsync("AR-02000010", token));
+        var town = await AskAsync((geo, token) => geo.GetLocalityAsync("AR-06007110", token));
+
+        await Assert.That(city.Value.Centre).IsEqualTo(new GeoPoint(-34.60841, -58.37214));
+        await Assert.That(town.Value.Name).IsEqualTo("Yutuyaco");
+        await Assert.That(town.Value.Centre).IsNull();
+    }
+
     /// <summary>For whoever keeps the codes of some places and shows a list of them.</summary>
     [Test]
     public async Task SomePlaces_AreNamedInOneCall_AndACodeThatNeverWasIsLeftOut()

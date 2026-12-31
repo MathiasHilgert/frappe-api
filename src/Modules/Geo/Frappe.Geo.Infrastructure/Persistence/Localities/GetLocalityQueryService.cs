@@ -26,6 +26,8 @@ internal sealed class GetLocalityQueryService(GeoDbContext context, ICurrentLoca
                 locality.Government,
                 locality.PartOf,
                 locality.TimeZone,
+                locality.Latitude,
+                locality.Longitude,
                 locality.IsRetired,
             })
             .FirstOrDefaultAsync(cancellationToken);
@@ -47,6 +49,7 @@ internal sealed class GetLocalityQueryService(GeoDbContext context, ICurrentLoca
             places.Divisions.Find(locality.Government),
             places.Whole(locality.PartOf),
             locality.TimeZone,
+            (locality.Latitude, locality.Longitude) is ({ } latitude, { } longitude) ? new(latitude, longitude) : null,
             locality.IsRetired
         );
     }

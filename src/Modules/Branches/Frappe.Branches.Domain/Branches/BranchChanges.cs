@@ -1,3 +1,4 @@
+using Frappe.Branches.Domain.Contacts;
 using Frappe.Branches.Domain.Options;
 using Frappe.Branches.Domain.Places;
 using Frappe.Platform.Domain;
@@ -18,4 +19,20 @@ internal sealed record BranchChanges
     public Locale? Language { get; init; }
 
     public IReadOnlyCollection<TagCode>? Tags { get; init; }
+
+    public ContactChanges Contact { get; init; } = new();
+
+    public Change<Neighbourhood> Neighbourhood { get; init; }
+
+    public Change<string> Unit { get; init; }
+
+    public Change<string> Floor { get; init; }
+
+    public Change<string> InsideOf { get; init; }
+
+    /// <summary>Whether it says how to find the door, which only an address has.</summary>
+    public bool TouchTheAddress => Unit.IsMade || Floor.IsMade || InsideOf.IsMade;
+
+    // It may say where somebody lives.
+    public override string ToString() => nameof(BranchChanges);
 }

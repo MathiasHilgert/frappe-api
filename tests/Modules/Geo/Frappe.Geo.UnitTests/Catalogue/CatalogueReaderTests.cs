@@ -7,7 +7,7 @@ namespace Frappe.Geo.UnitTests.Catalogue;
 public sealed class CatalogueReaderTests
 {
     private const string Head = "code\tkind\tname\tparent\ttimeZone\n";
-    private const string Places = "code\tname\tdivision\tgovernment\ttimeZone\tpartOf\n";
+    private const string Places = "code\tname\tdivision\tgovernment\ttimeZone\tpartOf\tcentre\n";
 
     private const string Currencies = """{ "USD": { "decimals": 2, "name": { "en": "US dollar" } } }""";
     private const string Languages =
@@ -70,9 +70,9 @@ public sealed class CatalogueReaderTests
         await Assert
             .That(content.Localities["ZZ"])
             .IsEquivalentTo([
-                new LocalityLine("ZZ-P", "Port", "ZZ-1", null, null, null),
-                new LocalityLine("ZZ-H", "Hill", "ZZ-1", "ZZ-2", "Etc/UTC", null),
-                new LocalityLine("ZZ-D", "Docks", "ZZ-1", null, null, "ZZ-P"),
+                new LocalityLine("ZZ-P", "Port", "ZZ-1", null, null, null, null),
+                new LocalityLine("ZZ-H", "Hill", "ZZ-1", "ZZ-2", "Etc/UTC", null, null),
+                new LocalityLine("ZZ-D", "Docks", "ZZ-1", null, null, "ZZ-P", null),
             ]);
     }
 
@@ -116,6 +116,10 @@ public sealed class CatalogueReaderTests
     [Arguments("localities/ZZ.tsv", Places + "ZZ-P\tPort\n", "does not have its columns")]
     [Arguments("localities/ZZ.tsv", Places + "ZZ-P\tPort\tZZ-7\n", "unknown division")]
     [Arguments("localities/ZZ.tsv", "code\tname\nZZ-P\tPort\n", "must name the columns")]
+    [Arguments("localities/ZZ.tsv", Places + "ZZ-P\tPort\tZZ-1\t\t\t\t1.5\n", "no point of the map")]
+    [Arguments("localities/ZZ.tsv", Places + "ZZ-P\tPort\tZZ-1\t\t\t\t1.5,x\n", "no point of the map")]
+    [Arguments("localities/ZZ.tsv", Places + "ZZ-P\tPort\tZZ-1\t\t\t\t91,10\n", "no point of the map")]
+    [Arguments("localities/ZZ.tsv", Places + "ZZ-P\tPort\tZZ-1\t\t\t\t10,-181\n", "no point of the map")]
     [Arguments("localities/QQ.tsv", Places, "no file of that country")]
     [Arguments("divisions/ZZ.tsv", "kind\tcode\tname\nZZ-1\tregion\tNorth\n", "must name the columns")]
     [Arguments("divisions/QQ.tsv", Head, "no file of that country")]

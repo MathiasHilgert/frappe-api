@@ -14,6 +14,7 @@ internal sealed class LocalityConfiguration : IEntityTypeConfiguration<Locality>
         builder.ToTable("localities");
         builder.IsGlobal(GlobalAccess.ReadOnly);
         builder.HasKey(locality => locality.Id);
+        builder.Ignore(locality => locality.Centre);
         builder.Property(locality => locality.Id).HasMaxLength(40);
         builder.Property(locality => locality.Country).HasMaxLength(2);
         builder.Property(locality => locality.Name).HasMaxLength(200);

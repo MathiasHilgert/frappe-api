@@ -1,4 +1,5 @@
 using Frappe.Branches.Domain.Branches;
+using Frappe.Branches.Domain.Contacts;
 using Frappe.Branches.Domain.Options;
 using Frappe.Branches.Domain.Places;
 using Frappe.Platform.Domain;
@@ -60,6 +61,42 @@ internal sealed class EditBranchRequest : PartialRequest
         init => field = Sent(value);
     }
 
+    /// <summary>The area it is in. With its city, it is all that others see while its address is hidden.</summary>
+    [MapsTo<Neighbourhood>]
+    public string? Neighbourhood
+    {
+        get;
+        init => field = Sent(value);
+    }
+
+    /// <summary>Its unit inside the building.</summary>
+    public string? Unit
+    {
+        get;
+        init => field = Sent(value);
+    }
+
+    /// <summary>Its floor.</summary>
+    public string? Floor
+    {
+        get;
+        init => field = Sent(value);
+    }
+
+    /// <summary>What it is inside of, such as a mall or a market.</summary>
+    public string? InsideOf
+    {
+        get;
+        init => field = Sent(value);
+    }
+
+    /// <summary>How the public reaches it, where it is not as its business.</summary>
+    public EditBranchContactRequest? Contact
+    {
+        get;
+        init => field = Sent(value);
+    }
+
     public Result<Command> ToCommand(BranchId id)
     {
         var v = new RequestValidator();
@@ -71,9 +108,24 @@ internal sealed class EditBranchRequest : PartialRequest
             Currency = IsSent(nameof(Currency)) ? v.Field("currency", CurrencyCode.Create(Currency)) : null,
             Language = IsSent(nameof(Language)) ? v.Field("language", Locale.Create(Language)) : null,
             Tags = IsSent(nameof(Tags)) ? ReadTags(v) : null,
+            Neighbourhood = IsSent(nameof(Neighbourhood)) ? ReadNeighbourhood(v) : default,
+            Unit = ReadLine(v, nameof(Unit), "unit", Unit, AddressLine.MaxUnit),
+            Floor = ReadLine(v, nameof(Floor), "floor", Floor, AddressLine.MaxFloor),
+            InsideOf = ReadLine(v, nameof(InsideOf), "insideOf", InsideOf, AddressLine.MaxInsideOf),
+            Contact = IsSent(nameof(Contact)) ? Contact?.Read(v) ?? ContactChanges.InheritAll : new(),
         };
         return v.Build(() => new Command(id, changes));
     }
+
+    private Change<Neighbourhood> ReadNeighbourhood(RequestValidator v) =>
+        Change<Neighbourhood>.To(
+            Neighbourhood is null ? null : v.Field("neighbourhood", Domain.Places.Neighbourhood.Create(Neighbourhood))
+        );
+
+    private Change<string> ReadLine(RequestValidator v, string property, string field, string? written, int max) =>
+        IsSent(property)
+            ? Change<string>.To(written is null ? null : v.Field(field, AddressLine.Create(written, max)))
+            : default;
 
     /// <summary>There are three, so a list that is longer is one mistake, and is not looked into.</summary>
     private IReadOnlyList<Service> ReadOffers(RequestValidator v) =>

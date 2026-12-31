@@ -1,11 +1,13 @@
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Domain;
 using Frappe.Platform.Persistence.Internal;
 using Frappe.Platform.Persistence.Internal.Audit;
 using Frappe.Platform.Persistence.Internal.Personal;
+using Frappe.Platform.Triggers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -295,6 +297,100 @@ public sealed class ModuleSaveInterceptorTests
         await Assert.That(move).Throws<InvalidOperationException>();
     }
 
+    /// <summary>A part that leaves takes its key with it, and the tenant is in that key.</summary>
+    [Test]
+    public async Task PartThatIsTakenOut_IsDeleted()
+    {
+        using var context = NewContext();
+        var stall = StallWithTrays(1);
+        Store(context, stall);
+        var tray = stall.Trays[0];
+
+        stall.Trays.Remove(tray);
+        context.ChangeTracker.DetectChanges();
+
+        await Assert.That(context.Entry(stall).Collection(one => one.Trays).CurrentValue!).Count().IsEqualTo(1);
+        await Assert
+            .That(context.ChangeTracker.Entries<Tray>().Count(entry => entry.State == EntityState.Deleted))
+            .IsEqualTo(1);
+        await Assert.That(() => Prepare(context)).ThrowsNothing();
+    }
+
+    [Test]
+    public async Task PartInThePlaceOfAnother_WithItsKey_IsSaved()
+    {
+        using var context = NewContext();
+        var stall = StallWithTrays(1);
+        Store(context, stall);
+
+        stall.Trays.Clear();
+        stall.Trays.Add(new() { Code = 1 });
+        context.ChangeTracker.DetectChanges();
+
+        await Assert.That(() => Prepare(context)).ThrowsNothing();
+        await Assert
+            .That(
+                context
+                    .ChangeTracker.Entries<Tray>()
+                    .Where(entry => entry.State != EntityState.Deleted)
+                    .Select(entry => (Guid)entry.Property(ShadowProperties.TenantId).CurrentValue!)
+                    .Distinct()
+                    .Count()
+            )
+            .IsEqualTo(1);
+    }
+
+    /// <summary>The caller read the kiosk at its version 2. Its awning is at its version 1, and may change with it.</summary>
+    [Test]
+    [Arguments(2, true, true, false)]
+    [Arguments(1, true, true, true)]
+    [Arguments(2, true, false, false)]
+    [Arguments(2, false, true, false)]
+    [Arguments(1, false, true, true)]
+    [Arguments(2, false, false, false)]
+    [Arguments(1, false, false, true)]
+    public async Task VersionTheCallerSends_IsOfTheAggregateThatTheCommandNames(
+        long version,
+        bool changesTheKiosk,
+        bool changesItsAwning,
+        bool isStale
+    )
+    {
+        using var context = NewContext(version, typeof(MoveKiosk));
+        Kiosk kiosk = new(new(1));
+        Awning awning = new(new(1));
+        context.AddRange(kiosk, awning);
+        context.Entry(kiosk).Property(one => one.Version).CurrentValue = 2;
+        context.Entry(awning).Property(one => one.Version).CurrentValue = 1;
+        context.ChangeTracker.AcceptAllChanges();
+        context.Entry(kiosk).Property(ShadowProperties.TenantId).IsModified = false;
+
+        if (changesTheKiosk)
+            kiosk.Keeper = new("Ana");
+
+        if (changesItsAwning)
+            awning.Width = 3;
+
+        if (isStale)
+            await Assert.That(() => Prepare(context)).Throws<VersionMismatchException>();
+        else
+            await Assert.That(() => Prepare(context)).ThrowsNothing();
+    }
+
+    [Test]
+    public async Task CommandThatNamesAnAggregateItNeverReads_ChangesNothingElse()
+    {
+        using var context = NewContext(expectedVersion: 1, typeof(MoveKiosk));
+        Awning awning = new(new(1));
+        context.Add(awning);
+        context.ChangeTracker.AcceptAllChanges();
+
+        await Assert.That(() => Prepare(context)).ThrowsNothing();
+        awning.Width = 3;
+
+        await Assert.That(() => Prepare(context)).Throws<InvalidOperationException>();
+    }
+
     [Test]
     public async Task WhatDependsOnTheTypeAlone_IsWorkedOutOnce()
     {
@@ -370,7 +466,7 @@ public sealed class ModuleSaveInterceptorTests
     private static void Prepare(StallDbContext context) =>
         new ModuleSaveInterceptor().SavingChanges(new(null!, null!, context), default);
 
-    private static StallDbContext NewContext()
+    private static StallDbContext NewContext(long? expectedVersion = null, Type? command = null)
     {
         PersonalDataOptions keys = new()
         {
@@ -381,6 +477,7 @@ public sealed class ModuleSaveInterceptorTests
         var services = new ServiceCollection()
             .AddSingleton<ICurrentPrincipal>(new Keeper())
             .AddSingleton<AuditTrail>()
+            .AddSingleton<ITriggerContext>(new SpanishWork { ExpectedVersion = expectedVersion, Message = command })
             .AddSingleton(new PersonalDataProtector(Options.Create(keys)))
             .BuildServiceProvider();
         return new(services);
@@ -452,6 +549,20 @@ public sealed class ModuleSaveInterceptorTests
         public int Number { get; set; }
 
         public int Weight { get; set; }
+    }
+
+    [VersionOf<Kiosk>]
+    internal sealed class MoveKiosk;
+
+    /// <summary>It is put up with the kiosk, and has a version of its own.</summary>
+    internal sealed class Awning(StallId id) : AggregateRoot<StallId>(id)
+    {
+        public int Width { get; set; }
+    }
+
+    internal sealed class AwningConfiguration : IEntityTypeConfiguration<Awning>
+    {
+        public void Configure(EntityTypeBuilder<Awning> builder) => builder.HasKey(awning => awning.Id);
     }
 
     internal sealed class KioskConfiguration : IEntityTypeConfiguration<Kiosk>

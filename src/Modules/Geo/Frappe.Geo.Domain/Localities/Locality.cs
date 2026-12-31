@@ -62,6 +62,15 @@ internal sealed class Locality : Entity<LocalityCode>
     /// <summary>No longer exists. It is never deleted: whoever stored its code can still read its name.</summary>
     public bool IsRetired { get; private set; }
 
+    /// <summary>The latitude of its centre, in degrees; none where its source gives no centre.</summary>
+    public double? Latitude { get; private set; }
+
+    /// <summary>The longitude of its centre, in degrees.</summary>
+    public double? Longitude { get; private set; }
+
+    /// <summary>About the middle of it: whether something else is near it is told from there.</summary>
+    public MapPoint? Centre => (Latitude, Longitude) is ({ } latitude, { } longitude) ? new(latitude, longitude) : null;
+
     public static Locality List(LocalityCode code, CountryCode country, LocalityPlace place) =>
         new(
             code,
@@ -73,7 +82,11 @@ internal sealed class Locality : Entity<LocalityCode>
             place.TimeZone,
             place.PartOf,
             isRetired: false
-        );
+        )
+        {
+            Latitude = place.Centre?.Latitude,
+            Longitude = place.Centre?.Longitude,
+        };
 
     public void Describe(LocalityPlace place)
     {
@@ -83,6 +96,7 @@ internal sealed class Locality : Entity<LocalityCode>
         Government = place.Government;
         TimeZone = place.TimeZone;
         PartOf = place.PartOf;
+        (Latitude, Longitude) = (place.Centre?.Latitude, place.Centre?.Longitude);
         IsRetired = false;
     }
 

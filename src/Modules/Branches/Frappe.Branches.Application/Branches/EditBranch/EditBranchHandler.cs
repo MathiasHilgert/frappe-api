@@ -2,6 +2,7 @@ using Frappe.Branches.Application.Ports;
 using Frappe.Branches.Domain.Branches;
 using Frappe.Branches.Domain.Options;
 using Frappe.Branches.Domain.Places;
+using Frappe.Businesses.Contracts;
 using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Application.Abstractions.Localization;
 using Frappe.Platform.Primitives;
@@ -11,6 +12,7 @@ namespace Frappe.Branches.Application.Branches.EditBranch;
 internal sealed class EditBranchHandler(
     IBranchRepository branches,
     IBranchOptions options,
+    IBusinessesFacade businesses,
     BranchPlaces places,
     IKnownLanguages languages,
     TimeProvider time
@@ -25,7 +27,20 @@ internal sealed class EditBranchHandler(
         if (refused is not null)
             return refused;
 
-        return branch.Edit(command.Changes, time.GetUtcNow());
+        var isWatched = branch.Life.State is BranchState.InService && command.Changes.Contact.TouchHowItIsReached;
+        var business = isWatched ? await businesses.GetAsync(cancellationToken) : null;
+        var wasReached = IsReached();
+        var edited = branch.Edit(command.Changes, time.GetUtcNow());
+        if (edited.IsFailure)
+            return edited;
+
+        // One that its business left without a contact goes on: only what this edit takes away is refused.
+        if (wasReached && !IsReached())
+            return BranchErrors.RequiredInService;
+
+        return Result.Success;
+
+        bool IsReached() => business is { IsSuccess: true } && BranchPresenter.IsReached(branch, business.Value);
     }
 
     private async ValueTask<Error?> RefusalOfAsync(

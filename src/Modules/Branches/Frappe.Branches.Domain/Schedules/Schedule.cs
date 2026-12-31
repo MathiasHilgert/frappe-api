@@ -26,7 +26,49 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     public static Schedule Of(BranchId branch, LocalZone zone, DateTimeOffset now)
     {
         var schedule = new Schedule(branch);
-        schedule._rules.Add(new(DateOnly.FromDateTime(zone.ClockAt(now)), zone, DayRule.UsualEnd));
+
+        // Before the end of the day it is still the day of work of yesterday.
+        var today = DateOnly.FromDateTime(zone.ClockAt(now).Add(-DayRule.UsualEnd.ToTimeSpan()));
+        schedule._rules.Add(new(today, zone, DayRule.UsualEnd));
         return schedule;
     }
+
+    /// <summary>The city of a branch that never worked is in this zone: there is no day of work behind to respect.</summary>
+    public void StartIn(LocalZone zone)
+    {
+        if (Zone == zone)
+            return;
+
+        DayRule[] rules = [.. _rules.Select(rule => rule with { Zone = zone })];
+        _rules.Clear();
+        _rules.AddRange(rules);
+    }
+
+    /// <summary>
+    /// Another zone from the next day of work on: the one of today ends at the hour it had, and what was sold until then is of
+    /// the days it was of.
+    /// </summary>
+    public void MoveTo(LocalZone zone, DateTimeOffset now)
+    {
+        if (Zone == zone)
+            return;
+
+        var next = DayOf(now).AddDays(1);
+        var endsAt = _rules.MaxBy(rule => rule.From)!.EndsAt;
+        _rules.RemoveAll(rule => rule.From >= next);
+        _rules.Add(new(next, zone, endsAt));
+    }
+
+    /// <summary>The day of work an instant is of.</summary>
+    private DateOnly DayOf(DateTimeOffset instant) =>
+        new Timetable(
+            OpensOnlyAtStops: false,
+            _rules,
+            Hours: null,
+            Next: null,
+            new Dictionary<DateOnly, DayPlan>(),
+            [],
+            [],
+            []
+        ).DayOf(instant);
 }

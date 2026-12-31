@@ -7,5 +7,6 @@ internal sealed record LocalityLine(
     string Division,
     string? Government,
     string? TimeZone,
-    string? PartOf
+    string? PartOf,
+    string? Centre
 );

@@ -41,7 +41,7 @@ public sealed class CatalogueLoadTests(GeoApp app)
         """;
 
     private const string Header = "code\tkind\tname\tparent\ttimeZone\n";
-    private const string Places = "code\tname\tdivision\tgovernment\ttimeZone\tpartOf\n";
+    private const string Places = "code\tname\tdivision\tgovernment\ttimeZone\tpartOf\tcentre\n";
 
     [Test]
     public async Task Argentina_HoldsEveryLineOfItsFile()

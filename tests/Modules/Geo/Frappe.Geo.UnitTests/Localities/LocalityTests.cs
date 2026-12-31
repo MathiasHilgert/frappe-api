@@ -11,7 +11,8 @@ public sealed class LocalityTests
         new DivisionCode("AR-14014"),
         new DivisionCode("AR-140077"),
         "America/Argentina/Cordoba",
-        PartOf: null
+        PartOf: null,
+        new MapPoint(-31.41, -64.19)
     );
 
     [Test]
@@ -26,6 +27,7 @@ public sealed class LocalityTests
         await Assert.That(locality.Government).IsEqualTo(new DivisionCode("AR-140077"));
         await Assert.That(locality.TimeZone).IsEqualTo("America/Argentina/Cordoba");
         await Assert.That(locality.PartOf).IsNull();
+        await Assert.That(locality.Centre).IsEqualTo(new MapPoint(-31.41, -64.19));
         await Assert.That(locality.IsRetired).IsFalse();
     }
 
@@ -37,7 +39,14 @@ public sealed class LocalityTests
         locality.Retire();
         await Assert.That(locality.IsRetired).IsTrue();
         locality.Describe(
-            new("Nueva Córdoba", new DivisionCode("AR-14021"), Government: null, "Etc/UTC", new("AR-14014010"))
+            new(
+                "Nueva Córdoba",
+                new DivisionCode("AR-14021"),
+                Government: null,
+                "Etc/UTC",
+                new("AR-14014010"),
+                Centre: null
+            )
         );
 
         await Assert.That(locality.IsRetired).IsFalse();
@@ -46,6 +55,7 @@ public sealed class LocalityTests
         await Assert.That(locality.Division).IsEqualTo(new DivisionCode("AR-14021"));
         await Assert.That(locality.Government).IsNull();
         await Assert.That(locality.TimeZone).IsEqualTo("Etc/UTC");
+        await Assert.That(locality.Centre).IsNull();
         await Assert.That(locality.PartOf).IsEqualTo(new LocalityCode("AR-14014010"));
     }
 

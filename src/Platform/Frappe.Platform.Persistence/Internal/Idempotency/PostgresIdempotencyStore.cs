@@ -1,6 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Text;
 using System.Text.Json;
 using Frappe.Platform.Application.Abstractions.Tenancy;
+using Frappe.Platform.Persistence.Internal.Personal;
 using Frappe.Platform.Persistence.Migrations;
 using Frappe.Platform.Triggers;
 using Microsoft.Extensions.Options;
@@ -11,7 +13,8 @@ namespace Frappe.Platform.Persistence.Internal.Idempotency;
 
 /// <summary>
 /// Idempotency keys in <c>platform.idempotency_keys</c>, a tenant-owned table under row-level security. Every
-/// instant comes from the platform clock, never from the database's.
+/// instant comes from the platform clock, never from the database's. What was answered may say a personal value, so its body is
+/// stored as ciphertext, bound to its key.
 /// </summary>
 [SuppressMessage(
     "Security",
@@ -21,6 +24,7 @@ namespace Frappe.Platform.Persistence.Internal.Idempotency;
 internal sealed class PostgresIdempotencyStore(
     UnitOfWorkConnection unitOfWork,
     NpgsqlDataSource dataSource,
+    PersonalDataProtector protector,
     IOptions<IdempotencyOptions> options,
     TimeProvider time
 ) : IIdempotencyStore
@@ -160,6 +164,9 @@ internal sealed class PostgresIdempotencyStore(
         );
     }
 
+    private static PersonalLocation PlaceOf(IdempotencyRequest request) =>
+        new(Table, "response_body", $"{request.Principal}\n{request.Key}");
+
     private static NpgsqlCommand Command(
         string sql,
         NpgsqlConnection connection,
@@ -174,7 +181,7 @@ internal sealed class PostgresIdempotencyStore(
         return command;
     }
 
-    private static NpgsqlCommand Complete(
+    private NpgsqlCommand Complete(
         NpgsqlConnection connection,
         NpgsqlTransaction? transaction,
         IdempotencyRequest request,
@@ -191,11 +198,18 @@ internal sealed class PostgresIdempotencyStore(
                 NpgsqlDbType = NpgsqlDbType.Jsonb,
             }
         );
-        command.Parameters.Add(new NpgsqlParameter { Value = response.Body.ToArray() });
+        command.Parameters.Add(
+            new NpgsqlParameter
+            {
+                Value = Encoding.ASCII.GetBytes(
+                    protector.Protect(request.Tenant.Value, PlaceOf(request), response.Body.Span)
+                ),
+            }
+        );
         return command;
     }
 
-    private static async Task<(string? Hash, IdempotentResponse? Response)> FindAsync(
+    private async Task<(string? Hash, IdempotentResponse? Response)> FindAsync(
         NpgsqlConnection connection,
         NpgsqlTransaction transaction,
         IdempotencyRequest request,
@@ -217,7 +231,11 @@ internal sealed class PostgresIdempotencyStore(
             new IdempotentResponse(
                 reader.GetInt32(2),
                 headers,
-                await reader.GetFieldValueAsync<byte[]>(4, cancellationToken)
+                protector.UnprotectBytes(
+                    request.Tenant.Value,
+                    PlaceOf(request),
+                    Encoding.ASCII.GetString(await reader.GetFieldValueAsync<byte[]>(4, cancellationToken))
+                )
             )
         );
     }

@@ -1,4 +1,5 @@
 using Frappe.Branches.Domain.Branches;
+using Frappe.Branches.Domain.Contacts;
 using Frappe.Branches.Domain.Options;
 using Frappe.Branches.Domain.Places;
 using Frappe.Platform.Domain;
@@ -33,6 +34,12 @@ internal sealed class BranchConfiguration : IEntityTypeConfiguration<Branch>
         builder.Property(branch => branch.Locality).HasColumnName("locality_code").HasMaxLength(LocalityCode.MaxLength);
         builder.Property(branch => branch.Currency).HasMaxLength(CurrencyCode.MaxLength);
         builder.Property(branch => branch.Language).HasMaxLength(Locale.MaxLength);
+        builder.Property(branch => branch.Neighbourhood).HasMaxLength(Neighbourhood.MaxLength);
+        builder.Property(branch => branch.Website).HasMaxLength(Website.MaxLength);
+        builder.Property(branch => branch.Instagram).HasMaxLength(InstagramUser.MaxLength);
+        builder.Property(branch => branch.Facebook).HasMaxLength(FacebookUser.MaxLength);
+        builder.Property(branch => branch.Tiktok).HasMaxLength(TikTokUser.MaxLength);
+        builder.Property(branch => branch.X).HasMaxLength(XUser.MaxLength);
         builder.Property(branch => branch.ClosingReason).HasMaxLength(OptionCode.MaxLength);
         builder.PrimitiveCollection(branch => branch.Offers).HoldsServices();
         builder

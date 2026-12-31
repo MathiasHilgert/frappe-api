@@ -8,6 +8,12 @@ public sealed class PersonalDataTests
 {
     private const string Secret = "ada.lovelace@example.com";
 
+    /// <summary>What is stored of a value of several parts is not any text: here is one with the secret in it.</summary>
+    private static readonly Dictionary<string, string> OfSeveralParts = new(StringComparer.Ordinal)
+    {
+        ["Frappe.Branches.Domain.Places.Address"] = $"1\n{Secret}\n{Secret}\n\n{Secret}\n\n{Secret}\n\n\nby_hand",
+    };
+
     public static IEnumerable<Type> PersonalTypes() =>
         FrappeAssemblies
             .All.SelectMany(assembly => assembly.GetTypes())
@@ -25,7 +31,7 @@ public sealed class PersonalDataTests
                     BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic,
                     [typeof(string)]
                 )!
-            .Invoke(null, [Secret]);
+            .Invoke(null, [OfSeveralParts.GetValueOrDefault(type.FullName!, Secret)]);
 
         await Assert.That(value!.ToString()).DoesNotContain("ada");
         await Assert.That(new Envelope(value).ToString()).DoesNotContain("ada");

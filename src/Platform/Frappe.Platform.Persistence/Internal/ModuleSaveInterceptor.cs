@@ -1,3 +1,5 @@
+using System.Reflection;
+using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Domain;
 using Frappe.Platform.Persistence.Internal.Audit;
@@ -68,11 +70,11 @@ internal sealed class ModuleSaveInterceptor : SaveChangesInterceptor
 
         var now = (context.Services?.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow();
         var principal = context.Services is null ? null : context.Principal;
-        var expected = context.Services?.GetService<ITriggerContext>()?.ExpectedVersion;
+        var run = context.Services?.GetService<ITriggerContext>();
         var index = new EntryIndex(entries);
         var roots = ChangedRoots(entries, index);
-        if (expected is { } version)
-            EnsureVersion(entries, roots, version);
+        if (run?.ExpectedVersion is { } version)
+            EnsureVersion(entries, roots, version, run.Message?.GetCustomAttribute<VersionOfAttribute>()?.Aggregate);
 
         // With no scope it is the Migrator, loading data somebody reviewed in a file: nobody did it.
         context.Services?.GetRequiredService<AuditTrail>().Add(AuditReader.Read(context.Schema, entries, index));
@@ -89,10 +91,25 @@ internal sealed class ModuleSaveInterceptor : SaveChangesInterceptor
     /// <summary>
     /// The caller named the version it means to change: an aggregate at another version is left alone, whether the
     /// change edits it or deletes it. A change that turns out to change nothing is judged by what was read for it: the
-    /// caller's copy is as old.
+    /// caller's copy is as old. When the command says which aggregate the version is of, no other one is judged.
     /// </summary>
-    private static void EnsureVersion(List<EntityEntry> entries, List<EntityEntry> roots, long version)
+    private static void EnsureVersion(List<EntityEntry> entries, List<EntityEntry> roots, long version, Type? named)
     {
+        if (named is not null)
+        {
+            var ofTheCaller = entries
+                .Where(entry => entry.Metadata.ClrType == named && entry.State != EntityState.Added)
+                .ToList();
+            // Whatever else the work read is saved too, with nothing to save: the catalogue of another module.
+            if (ofTheCaller.Count == 0 && roots.Count > 0)
+                throw new InvalidOperationException($"The command names the version of {named.Name}, and reads none.");
+
+            if (ofTheCaller.Exists(root => !IsAt(root, version)))
+                throw new VersionMismatchException();
+
+            return;
+        }
+
         var deleted = entries.Where(entry => entry is { Entity: IAggregateRoot, State: EntityState.Deleted });
         List<EntityEntry> changed = [.. roots.Where(root => root.State != EntityState.Added), .. deleted];
         var read = entries.Where(entry => entry.Entity is IAggregateRoot).ToList();

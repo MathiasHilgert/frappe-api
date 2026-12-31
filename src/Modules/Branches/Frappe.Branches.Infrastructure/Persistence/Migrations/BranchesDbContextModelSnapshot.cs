@@ -16,7 +16,7 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229071515_Branches";
+    public override string LastMigrationId => "20261229071942_Places";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -33,6 +33,10 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid")
                     .HasColumnName("id");
+
+                b.Property<string>("AddressProtected")
+                    .HasColumnType("text")
+                    .HasColumnName("address");
 
                 b.Property<DateTimeOffset?>("ClosedForGoodAt")
                     .HasColumnType("timestamp with time zone")
@@ -64,6 +68,15 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(3)")
                     .HasColumnName("currency");
 
+                b.Property<string>("EmailProtected")
+                    .HasColumnType("text")
+                    .HasColumnName("email");
+
+                b.Property<string>("Facebook")
+                    .HasMaxLength(75)
+                    .HasColumnType("character varying(75)")
+                    .HasColumnName("facebook");
+
                 b.Property<DateTimeOffset?>("FirstLaunchedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("first_launched_at");
@@ -73,6 +86,11 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(240)
                     .HasColumnType("character varying(240)")
                     .HasColumnName("folded_name");
+
+                b.Property<string>("Instagram")
+                    .HasMaxLength(30)
+                    .HasColumnType("character varying(30)")
+                    .HasColumnName("instagram");
 
                 b.Property<bool>("IsAddressPublic")
                     .HasColumnType("boolean")
@@ -113,10 +131,19 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(80)")
                     .HasColumnName("name");
 
+                b.Property<string>("Neighbourhood")
+                    .HasMaxLength(80)
+                    .HasColumnType("character varying(80)")
+                    .HasColumnName("neighbourhood");
+
                 b.PrimitiveCollection<string[]>("Offers")
                     .IsRequired()
                     .HasColumnType("character varying(10)[]")
                     .HasColumnName("offers");
+
+                b.Property<string>("PhoneProtected")
+                    .HasColumnType("text")
+                    .HasColumnName("phone");
 
                 b.PrimitiveCollection<string[]>("Tags")
                     .IsRequired()
@@ -128,6 +155,11 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("tenant_id");
 
+                b.Property<string>("Tiktok")
+                    .HasMaxLength(24)
+                    .HasColumnType("character varying(24)")
+                    .HasColumnName("tiktok");
+
                 b.Property<string>("Type")
                     .IsRequired()
                     .HasMaxLength(40)
@@ -138,6 +170,20 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
                     .IsConcurrencyToken()
                     .HasColumnType("bigint")
                     .HasColumnName("version");
+
+                b.Property<string>("Website")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("website");
+
+                b.Property<string>("WhatsappProtected")
+                    .HasColumnType("text")
+                    .HasColumnName("whatsapp");
+
+                b.Property<string>("X")
+                    .HasMaxLength(15)
+                    .HasColumnType("character varying(15)")
+                    .HasColumnName("x");
 
                 b.HasKey("Id")
                     .HasName("pk_branches");

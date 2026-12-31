@@ -1,0 +1,47 @@
+using Frappe.Branches.Application.Ports;
+using Frappe.Branches.Domain.Branches;
+using Frappe.Platform.Application.Abstractions;
+using Frappe.Platform.Primitives;
+
+namespace Frappe.Branches.Application.Branches.RelocateBranch;
+
+internal sealed class RelocateBranchHandler(
+    IBranchRepository branches,
+    IScheduleRepository schedules,
+    IBranchOptions options,
+    BranchPlaces places,
+    TimeProvider time
+) : ICommandHandler<RelocateBranch, Result>
+{
+    public async ValueTask<Result> Handle(RelocateBranch command, CancellationToken cancellationToken)
+    {
+        if (await branches.HoldAsync(command.BranchId, cancellationToken) is not { } branch)
+            return BranchErrors.NotFound(command.BranchId);
+
+        // Before anything is asked of the place: nobody confirms a distance that does not matter.
+        var may = branch.MayMove();
+        if (may.IsFailure)
+            return may;
+
+        if (await options.FindTypeAsync(branch.Type, cancellationToken) is { HasStops: true })
+            return BranchErrors.HasStops;
+
+        var place = await places.PutAsync(
+            branch,
+            command.Address,
+            command.Locality,
+            command.ConfirmsDistance,
+            cancellationToken
+        );
+        if (place.IsFailure)
+            return place.Error;
+
+        var now = time.GetUtcNow();
+        var moved = branch.Relocate(command.Address, new(place.Value.Locality.Code), now);
+        if (moved.IsFailure)
+            return moved;
+
+        (await schedules.HoldAsync(branch.Id, cancellationToken)).MoveTo(place.Value.Zone, now);
+        return Result.Success;
+    }
+}
