@@ -69,7 +69,7 @@ public sealed class AuditRepetitionTests(JobsApp app)
             await valkey.GetDatabase().KeyDeleteAsync(key);
 
         await EndTheWindowAsync();
-        using var lost = new MetricRecorder("frappe.platform.audit.lost", everywhere: true);
+        using var lost = new MetricRecorder("frappe.platform.audit.lost");
         var outcome = await app.Launcher.RunAsync(Tell, At(20), CancellationToken.None);
 
         await Assert.That(outcome).IsEqualTo(JobOutcome.Completed);
@@ -99,7 +99,7 @@ public sealed class AuditRepetitionTests(JobsApp app)
         var waiting = await WaitingAsync();
 
         await app.ExecuteAsOwnerAsync("UPDATE platform.audit_tallies SET due_at = due_at - interval '2 hours'");
-        using var lost = new MetricRecorder("frappe.platform.audit.lost", everywhere: true);
+        using var lost = new MetricRecorder("frappe.platform.audit.lost");
         var last = await app.Launcher.RunAsync(Tell, At(41), CancellationToken.None);
         var next = await app.Launcher.RunAsync(Tell, At(42), CancellationToken.None);
 
@@ -128,7 +128,7 @@ public sealed class AuditRepetitionTests(JobsApp app)
             CREATE TRIGGER changed_meanwhile BEFORE DELETE ON platform.audit_tallies FOR EACH ROW EXECUTE FUNCTION platform.changed_meanwhile();
             """
         );
-        using var lost = new MetricRecorder("frappe.platform.audit.lost", everywhere: true);
+        using var lost = new MetricRecorder("frappe.platform.audit.lost");
         await app.Launcher.RunAsync(Tell, At(50), CancellationToken.None);
         var untold = await ToldAsync(tenant);
         await app.ExecuteAsOwnerAsync("DROP FUNCTION platform.changed_meanwhile() CASCADE");
@@ -182,7 +182,7 @@ public sealed class AuditRepetitionTests(JobsApp app)
             await valkey.GetDatabase().KeyDeleteAsync(key);
 
         await EndTheWindowAsync(TimeSpan.FromDays(4));
-        using var lost = new MetricRecorder("frappe.platform.audit.lost", everywhere: true);
+        using var lost = new MetricRecorder("frappe.platform.audit.lost");
         var outcome = await app.Launcher.RunAsync(Tell, At(55), CancellationToken.None);
 
         await Assert.That(outcome).IsEqualTo(JobOutcome.Failed);
