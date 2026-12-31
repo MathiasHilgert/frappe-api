@@ -23,7 +23,8 @@ internal static class MediaTelemetry
     /// counter that appears already at 1, and one that nobody read for a while is not new.
     /// </summary>
     private const string Failing =
-        $"sum((last_over_time({Failed}[30m]) - last_over_time({Failed}[7d] offset 30m) >= 0) or last_over_time({Failed}[30m])) > 0";
+        $"sum((last_over_time({Failed}[30m]) and (resets({Failed}[7d]) > resets({Failed}[10050m] offset 30m))) or "
+        + $"(last_over_time({Failed}[30m]) - last_over_time({Failed}[7d] offset 30m) >= 0) or last_over_time({Failed}[30m])) > 0";
 
     private const string UsedAs = "frappe.media.use";
     private const string Outcome = "frappe.media.outcome";

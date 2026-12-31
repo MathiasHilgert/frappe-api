@@ -4,7 +4,7 @@ groups:
     rules:
       - alert: FrappeDeadLetters
         expr: |-
-          sum by (frappe_module, frappe_messaging_consumer) ((last_over_time(frappe_platform_dead_letters_added_total[15m]) - last_over_time(frappe_platform_dead_letters_added_total[7d] offset 15m) >= 0) or last_over_time(frappe_platform_dead_letters_added_total[15m])) > 0
+          sum by (frappe_module, frappe_messaging_consumer) ((last_over_time(frappe_platform_dead_letters_added_total[15m]) and (resets(frappe_platform_dead_letters_added_total[7d]) > resets(frappe_platform_dead_letters_added_total[10065m] offset 15m))) or (last_over_time(frappe_platform_dead_letters_added_total[15m]) - last_over_time(frappe_platform_dead_letters_added_total[7d] offset 15m) >= 0) or last_over_time(frappe_platform_dead_letters_added_total[15m])) > 0
         for: 0m
         labels:
           severity: ticket
@@ -54,7 +54,7 @@ groups:
           summary: "{{ $labels.frappe_messaging_consumer }} is more than an hour behind. What it has not read in 7 days is lost."
       - alert: FrappeSagaExpired
         expr: |-
-          sum by (frappe_saga_name) ((last_over_time(frappe_platform_saga_expired_total[15m]) - last_over_time(frappe_platform_saga_expired_total[7d] offset 15m) >= 0) or last_over_time(frappe_platform_saga_expired_total[15m])) > 0
+          sum by (frappe_saga_name) ((last_over_time(frappe_platform_saga_expired_total[15m]) and (resets(frappe_platform_saga_expired_total[7d]) > resets(frappe_platform_saga_expired_total[10065m] offset 15m))) or (last_over_time(frappe_platform_saga_expired_total[15m]) - last_over_time(frappe_platform_saga_expired_total[7d] offset 15m) >= 0) or last_over_time(frappe_platform_saga_expired_total[15m])) > 0
         for: 0m
         labels:
           severity: ticket
@@ -62,7 +62,7 @@ groups:
           summary: "{{ $labels.frappe_saga_name }} ran out of time and was left open: someone must decide."
       - alert: FrappeJobFailed
         expr: |-
-          sum by (frappe_job_name) ((last_over_time(frappe_platform_job_ticks_total{frappe_job_outcome="Failed"}[1h]) - last_over_time(frappe_platform_job_ticks_total{frappe_job_outcome="Failed"}[7d] offset 1h) >= 0) or last_over_time(frappe_platform_job_ticks_total{frappe_job_outcome="Failed"}[1h])) > 0
+          sum by (frappe_job_name) ((last_over_time(frappe_platform_job_ticks_total{frappe_job_outcome="Failed"}[1h]) and (resets(frappe_platform_job_ticks_total{frappe_job_outcome="Failed"}[7d]) > resets(frappe_platform_job_ticks_total{frappe_job_outcome="Failed"}[10020m] offset 1h))) or (last_over_time(frappe_platform_job_ticks_total{frappe_job_outcome="Failed"}[1h]) - last_over_time(frappe_platform_job_ticks_total{frappe_job_outcome="Failed"}[7d] offset 1h) >= 0) or last_over_time(frappe_platform_job_ticks_total{frappe_job_outcome="Failed"}[1h])) > 0
         for: 0m
         labels:
           severity: ticket
@@ -70,7 +70,7 @@ groups:
           summary: "{{ $labels.frappe_job_name }} failed."
       - alert: FrappeRetentionBehind
         expr: |-
-          sum by (frappe_table) ((last_over_time(frappe_platform_retention_behind_total[90m]) - last_over_time(frappe_platform_retention_behind_total[7d] offset 90m) >= 0) or last_over_time(frappe_platform_retention_behind_total[90m])) > 0
+          sum by (frappe_table) ((last_over_time(frappe_platform_retention_behind_total[90m]) and (resets(frappe_platform_retention_behind_total[7d]) > resets(frappe_platform_retention_behind_total[9990m] offset 90m))) or (last_over_time(frappe_platform_retention_behind_total[90m]) - last_over_time(frappe_platform_retention_behind_total[7d] offset 90m) >= 0) or last_over_time(frappe_platform_retention_behind_total[90m])) > 0
         for: 6h
         labels:
           severity: ticket
@@ -78,7 +78,7 @@ groups:
           summary: "Old rows of {{ $labels.frappe_table }} arrive faster than they are deleted, for more than six hours."
       - alert: FrappeAuditEntriesLost
         expr: |-
-          sum by (frappe_audit_kind) ((last_over_time(frappe_platform_audit_lost_total[15m]) - last_over_time(frappe_platform_audit_lost_total[7d] offset 15m) >= 0) or last_over_time(frappe_platform_audit_lost_total[15m])) > 0
+          sum by (frappe_audit_kind) ((last_over_time(frappe_platform_audit_lost_total[15m]) and (resets(frappe_platform_audit_lost_total[7d]) > resets(frappe_platform_audit_lost_total[10065m] offset 15m))) or (last_over_time(frappe_platform_audit_lost_total[15m]) - last_over_time(frappe_platform_audit_lost_total[7d] offset 15m) >= 0) or last_over_time(frappe_platform_audit_lost_total[15m])) > 0
         for: 0m
         labels:
           severity: page
@@ -105,7 +105,7 @@ groups:
           summary: "Denied requests are far above the usual of the last day: a broken client or someone probing."
       - alert: FrappeRateLimitNotShared
         expr: |-
-          sum by () ((last_over_time(frappe_platform_rate_limit_fallbacks_total[15m]) - last_over_time(frappe_platform_rate_limit_fallbacks_total[7d] offset 15m) >= 0) or last_over_time(frappe_platform_rate_limit_fallbacks_total[15m])) > 0
+          sum by () ((last_over_time(frappe_platform_rate_limit_fallbacks_total[15m]) and (resets(frappe_platform_rate_limit_fallbacks_total[7d]) > resets(frappe_platform_rate_limit_fallbacks_total[10065m] offset 15m))) or (last_over_time(frappe_platform_rate_limit_fallbacks_total[15m]) - last_over_time(frappe_platform_rate_limit_fallbacks_total[7d] offset 15m) >= 0) or last_over_time(frappe_platform_rate_limit_fallbacks_total[15m])) > 0
         for: 0m
         labels:
           severity: ticket
@@ -741,7 +741,7 @@ groups:
     rules:
       - alert: FrappeAuditLate
         expr: |-
-          sum by (frappe_audit_upkeep) ((last_over_time(frappe_audit_upkeep_behind_total[3h]) - last_over_time(frappe_audit_upkeep_behind_total[7d] offset 3h) >= 0) or last_over_time(frappe_audit_upkeep_behind_total[3h])) > 0
+          sum by (frappe_audit_upkeep) ((last_over_time(frappe_audit_upkeep_behind_total[3h]) and (resets(frappe_audit_upkeep_behind_total[7d]) > resets(frappe_audit_upkeep_behind_total[9900m] offset 3h))) or (last_over_time(frappe_audit_upkeep_behind_total[3h]) - last_over_time(frappe_audit_upkeep_behind_total[7d] offset 3h) >= 0) or last_over_time(frappe_audit_upkeep_behind_total[3h])) > 0
         for: 3h
         labels:
           severity: ticket
@@ -749,7 +749,7 @@ groups:
           summary: "The upkeep of the audit is behind: {{ $labels.frappe_audit_upkeep }}."
       - alert: FrappeAuditSealBroken
         expr: |-
-          sum by () ((last_over_time(frappe_audit_seal_broken_total[1h]) - last_over_time(frappe_audit_seal_broken_total[7d] offset 1h) >= 0) or last_over_time(frappe_audit_seal_broken_total[1h])) > 0
+          sum by () ((last_over_time(frappe_audit_seal_broken_total[1h]) and (resets(frappe_audit_seal_broken_total[7d]) > resets(frappe_audit_seal_broken_total[10020m] offset 1h))) or (last_over_time(frappe_audit_seal_broken_total[1h]) - last_over_time(frappe_audit_seal_broken_total[7d] offset 1h) >= 0) or last_over_time(frappe_audit_seal_broken_total[1h])) > 0
         for: 0m
         labels:
           severity: page
@@ -780,9 +780,9 @@ groups:
       - alert: FrappeBranchesJobsStopped
         expr: |-
           (label_replace(max(last_over_time(frappe_platform_job_ticks_total[7d] offset 2h)), "frappe_job_name", "branches.settle_branches", "", "")
-              unless on(frappe_job_name) sum by (frappe_job_name) ((last_over_time(frappe_platform_job_ticks_total{frappe_job_name="branches.settle_branches",frappe_job_outcome="Completed"}[2h]) - last_over_time(frappe_platform_job_ticks_total{frappe_job_name="branches.settle_branches",frappe_job_outcome="Completed"}[7d] offset 2h) >= 0) or last_over_time(frappe_platform_job_ticks_total{frappe_job_name="branches.settle_branches",frappe_job_outcome="Completed"}[2h])) > 0)
+              unless on(frappe_job_name) sum by (frappe_job_name) ((last_over_time(frappe_platform_job_ticks_total{frappe_job_name="branches.settle_branches",frappe_job_outcome="Completed"}[2h]) and (resets(frappe_platform_job_ticks_total{frappe_job_name="branches.settle_branches",frappe_job_outcome="Completed"}[7d]) > resets(frappe_platform_job_ticks_total{frappe_job_name="branches.settle_branches",frappe_job_outcome="Completed"}[9960m] offset 2h))) or (last_over_time(frappe_platform_job_ticks_total{frappe_job_name="branches.settle_branches",frappe_job_outcome="Completed"}[2h]) - last_over_time(frappe_platform_job_ticks_total{frappe_job_name="branches.settle_branches",frappe_job_outcome="Completed"}[7d] offset 2h) >= 0) or last_over_time(frappe_platform_job_ticks_total{frappe_job_name="branches.settle_branches",frappe_job_outcome="Completed"}[2h])) > 0)
             or (label_replace(max(last_over_time(frappe_platform_job_ticks_total{frappe_job_name=~"branches.settle_branches|branches.ask_holidays"}[7d] offset 25h)), "frappe_job_name", "branches.ask_holidays", "", "")
-              unless on(frappe_job_name) sum by (frappe_job_name) ((last_over_time(frappe_platform_job_ticks_total{frappe_job_name="branches.ask_holidays",frappe_job_outcome="Completed"}[25h]) - last_over_time(frappe_platform_job_ticks_total{frappe_job_name="branches.ask_holidays",frappe_job_outcome="Completed"}[7d] offset 25h) >= 0) or last_over_time(frappe_platform_job_ticks_total{frappe_job_name="branches.ask_holidays",frappe_job_outcome="Completed"}[25h])) > 0)
+              unless on(frappe_job_name) sum by (frappe_job_name) ((last_over_time(frappe_platform_job_ticks_total{frappe_job_name="branches.ask_holidays",frappe_job_outcome="Completed"}[25h]) and (resets(frappe_platform_job_ticks_total{frappe_job_name="branches.ask_holidays",frappe_job_outcome="Completed"}[7d]) > resets(frappe_platform_job_ticks_total{frappe_job_name="branches.ask_holidays",frappe_job_outcome="Completed"}[8580m] offset 25h))) or (last_over_time(frappe_platform_job_ticks_total{frappe_job_name="branches.ask_holidays",frappe_job_outcome="Completed"}[25h]) - last_over_time(frappe_platform_job_ticks_total{frappe_job_name="branches.ask_holidays",frappe_job_outcome="Completed"}[7d] offset 25h) >= 0) or last_over_time(frappe_platform_job_ticks_total{frappe_job_name="branches.ask_holidays",frappe_job_outcome="Completed"}[25h])) > 0)
         for: 1h
         labels:
           severity: ticket
@@ -790,7 +790,7 @@ groups:
           summary: "{{ $labels.frappe_job_name }} has not ended well for hours: branches stay open after their last day, or nobody is asked about a holiday."
       - alert: FrappeBranchesOddClosures
         expr: |-
-          sum((last_over_time(frappe_branches_branch_closed_total[1h]) - last_over_time(frappe_branches_branch_closed_total[7d] offset 1h) >= 0) or last_over_time(frappe_branches_branch_closed_total[1h])) > 20 and sum((last_over_time(frappe_branches_branch_closed_total[1h]) - last_over_time(frappe_branches_branch_closed_total[7d] offset 1h) >= 0) or last_over_time(frappe_branches_branch_closed_total[1h])) > 5 * sum((last_over_time(frappe_branches_branch_closed_total[7d]) unless last_over_time(frappe_branches_branch_closed_total[7d] offset 7d)) or increase(frappe_branches_branch_closed_total[7d])) / 168
+          sum((last_over_time(frappe_branches_branch_closed_total[1h]) and (resets(frappe_branches_branch_closed_total[7d]) > resets(frappe_branches_branch_closed_total[10020m] offset 1h))) or (last_over_time(frappe_branches_branch_closed_total[1h]) - last_over_time(frappe_branches_branch_closed_total[7d] offset 1h) >= 0) or last_over_time(frappe_branches_branch_closed_total[1h])) > 20 and sum((last_over_time(frappe_branches_branch_closed_total[1h]) and (resets(frappe_branches_branch_closed_total[7d]) > resets(frappe_branches_branch_closed_total[10020m] offset 1h))) or (last_over_time(frappe_branches_branch_closed_total[1h]) - last_over_time(frappe_branches_branch_closed_total[7d] offset 1h) >= 0) or last_over_time(frappe_branches_branch_closed_total[1h])) > 5 * sum((last_over_time(frappe_branches_branch_closed_total[7d]) unless last_over_time(frappe_branches_branch_closed_total[7d] offset 7d)) or increase(frappe_branches_branch_closed_total[7d])) / 168
         for: 0m
         labels:
           severity: ticket
@@ -829,7 +829,7 @@ groups:
     rules:
       - alert: FrappeGeoAddressCapNear
         expr: |-
-          sum by (frappe_geo_address_operation) ((last_over_time(frappe_geo_address_cap_near_total[1h]) - last_over_time(frappe_geo_address_cap_near_total[7d] offset 1h) >= 0) or last_over_time(frappe_geo_address_cap_near_total[1h])) > 0
+          sum by (frappe_geo_address_operation) ((last_over_time(frappe_geo_address_cap_near_total[1h]) and (resets(frappe_geo_address_cap_near_total[7d]) > resets(frappe_geo_address_cap_near_total[10020m] offset 1h))) or (last_over_time(frappe_geo_address_cap_near_total[1h]) - last_over_time(frappe_geo_address_cap_near_total[7d] offset 1h) >= 0) or last_over_time(frappe_geo_address_cap_near_total[1h])) > 0
         for: 0m
         labels:
           severity: ticket
@@ -849,7 +849,7 @@ groups:
           summary: "Nearly nobody uses the codes they ask for: the mails do not arrive, or somebody asks with addresses of others."
       - alert: FrappeIdentityLeakCheckDown
         expr: |-
-          sum((last_over_time(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[30m]) - last_over_time(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[7d] offset 30m) >= 0) or last_over_time(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[30m])) > 0 and sum((last_over_time(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[30m] offset 30m) - last_over_time(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[7d] offset 1h) >= 0) or last_over_time(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[30m] offset 30m)) > 0 unless sum((last_over_time(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"}[1h]) - last_over_time(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"}[7d] offset 1h) >= 0) or last_over_time(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"}[1h])) > 0
+          sum((last_over_time(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[30m]) and (resets(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[7d]) > resets(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[10050m] offset 30m))) or (last_over_time(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[30m]) - last_over_time(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[7d] offset 30m) >= 0) or last_over_time(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[30m])) > 0 and sum((last_over_time(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[30m] offset 30m) and (resets(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[7d] offset 30m) > resets(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[10050m] offset 1h))) or (last_over_time(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[30m] offset 30m) - last_over_time(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[7d] offset 1h) >= 0) or last_over_time(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[30m] offset 30m)) > 0 unless sum((last_over_time(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"}[1h]) and (resets(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"}[7d]) > resets(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"}[10020m] offset 1h))) or (last_over_time(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"}[1h]) - last_over_time(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"}[7d] offset 1h) >= 0) or last_over_time(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"}[1h])) > 0
         for: 0m
         labels:
           severity: ticket
@@ -869,7 +869,7 @@ groups:
     rules:
       - alert: FrappeMediaPicturesFailing
         expr: |-
-          sum((last_over_time(frappe_media_pictures_total{frappe_media_outcome="failed"}[30m]) - last_over_time(frappe_media_pictures_total{frappe_media_outcome="failed"}[7d] offset 30m) >= 0) or last_over_time(frappe_media_pictures_total{frappe_media_outcome="failed"}[30m])) > 0
+          sum((last_over_time(frappe_media_pictures_total{frappe_media_outcome="failed"}[30m]) and (resets(frappe_media_pictures_total{frappe_media_outcome="failed"}[7d]) > resets(frappe_media_pictures_total{frappe_media_outcome="failed"}[10050m] offset 30m))) or (last_over_time(frappe_media_pictures_total{frappe_media_outcome="failed"}[30m]) - last_over_time(frappe_media_pictures_total{frappe_media_outcome="failed"}[7d] offset 30m) >= 0) or last_over_time(frappe_media_pictures_total{frappe_media_outcome="failed"}[30m])) > 0
         for: 0m
         labels:
           severity: ticket
@@ -897,7 +897,7 @@ groups:
           summary: "{{ $value | humanize }} characters were paid for in an hour, far above the usual of the week."
       - alert: FrappeTranslationsStuck
         expr: |-
-          sum by (frappe_translations_stuck) ((last_over_time(frappe_translations_request_stuck_total[150m]) - last_over_time(frappe_translations_request_stuck_total[7d] offset 150m) >= 0) or last_over_time(frappe_translations_request_stuck_total[150m])) > 0
+          sum by (frappe_translations_stuck) ((last_over_time(frappe_translations_request_stuck_total[150m]) and (resets(frappe_translations_request_stuck_total[7d]) > resets(frappe_translations_request_stuck_total[9930m] offset 150m))) or (last_over_time(frappe_translations_request_stuck_total[150m]) - last_over_time(frappe_translations_request_stuck_total[7d] offset 150m) >= 0) or last_over_time(frappe_translations_request_stuck_total[150m])) > 0
         for: 0m
         labels:
           severity: ticket
@@ -907,7 +907,7 @@ groups:
     rules:
       - alert: FrappeWidgetsCancellationUnconfirmed
         expr: |-
-          sum by () ((last_over_time(frappe_widgets_calibration_cancellation_unconfirmed_total[15m]) - last_over_time(frappe_widgets_calibration_cancellation_unconfirmed_total[7d] offset 15m) >= 0) or last_over_time(frappe_widgets_calibration_cancellation_unconfirmed_total[15m])) > 0
+          sum by () ((last_over_time(frappe_widgets_calibration_cancellation_unconfirmed_total[15m]) and (resets(frappe_widgets_calibration_cancellation_unconfirmed_total[7d]) > resets(frappe_widgets_calibration_cancellation_unconfirmed_total[10065m] offset 15m))) or (last_over_time(frappe_widgets_calibration_cancellation_unconfirmed_total[15m]) - last_over_time(frappe_widgets_calibration_cancellation_unconfirmed_total[7d] offset 15m) >= 0) or last_over_time(frappe_widgets_calibration_cancellation_unconfirmed_total[15m])) > 0
         for: 0m
         labels:
           severity: ticket

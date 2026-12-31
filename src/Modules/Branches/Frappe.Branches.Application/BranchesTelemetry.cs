@@ -48,13 +48,16 @@ internal static class BranchesTelemetry
     // What a counter grew since its last value before the window, and all of it when it had none. The function `increase` sees
     // nothing of what happened while nobody read it.
     private const string SettledInTime =
-        $"sum by (frappe_job_name) ((last_over_time({Settled}[2h]) - last_over_time({Settled}[7d] offset 2h) >= 0) or last_over_time({Settled}[2h]))";
+        $"sum by (frappe_job_name) ((last_over_time({Settled}[2h]) and (resets({Settled}[7d]) > resets({Settled}[9960m] offset 2h))) or "
+        + $"(last_over_time({Settled}[2h]) - last_over_time({Settled}[7d] offset 2h) >= 0) or last_over_time({Settled}[2h]))";
 
     private const string AskedInTime =
-        $"sum by (frappe_job_name) ((last_over_time({Asked}[25h]) - last_over_time({Asked}[7d] offset 25h) >= 0) or last_over_time({Asked}[25h]))";
+        $"sum by (frappe_job_name) ((last_over_time({Asked}[25h]) and (resets({Asked}[7d]) > resets({Asked}[8580m] offset 25h))) or "
+        + $"(last_over_time({Asked}[25h]) - last_over_time({Asked}[7d] offset 25h) >= 0) or last_over_time({Asked}[25h]))";
 
     private const string ClosedInAnHour =
-        $"sum((last_over_time({Closed}[1h]) - last_over_time({Closed}[7d] offset 1h) >= 0) or last_over_time({Closed}[1h]))";
+        $"sum((last_over_time({Closed}[1h]) and (resets({Closed}[7d]) > resets({Closed}[10020m] offset 1h))) or "
+        + $"(last_over_time({Closed}[1h]) - last_over_time({Closed}[7d] offset 1h) >= 0) or last_over_time({Closed}[1h]))";
 
     private const string ClosedInAWeek =
         $"sum((last_over_time({Closed}[7d]) unless last_over_time({Closed}[7d] offset 7d)) or increase({Closed}[7d]))";
