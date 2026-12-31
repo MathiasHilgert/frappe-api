@@ -2,6 +2,42 @@
 
 One version for the whole monolith. release-please writes this file from the titles of the merged pull requests.
 
+## [0.9.0](https://github.com/MathiasHilgert/frappe-api/compare/v0.8.0...v0.9.0) (2026-12-31)
+
+
+### ⚠ BREAKING CHANGES
+
+* **identity:** refuse two documents written as one, and settle what a review of the branches found ([#167](https://github.com/MathiasHilgert/frappe-api/issues/167))
+* **http:** ask for the session first, name what a body lacks, and tie up loose ends of the platform ([#165](https://github.com/MathiasHilgert/frappe-api/issues/165))
+* **branches:** load the hours of a branch, and say whether it is open ([#154](https://github.com/MathiasHilgert/frappe-api/issues/154))
+* **http:** refuse a field that a request does not have ([#146](https://github.com/MathiasHilgert/frappe-api/issues/146))
+
+### Features
+
+* **branches:** ask what a branch does on each holiday, and tell what it needs ([#160](https://github.com/MathiasHilgert/frappe-api/issues/160)) ([89b0792](https://github.com/MathiasHilgert/frappe-api/commit/89b07929c14b0aa043607248c1cb788f66dd8ca2))
+* **branches:** copy a branch, describe it, and mail its owners ([#158](https://github.com/MathiasHilgert/frappe-api/issues/158)) ([95cb3e2](https://github.com/MathiasHilgert/frappe-api/commit/95cb3e2a8bb98610c386736a6c3b70585588ed00))
+* **branches:** create, list, read, edit and delete a branch ([#152](https://github.com/MathiasHilgert/frappe-api/issues/152)) ([b6191b3](https://github.com/MathiasHilgert/frappe-api/commit/b6191b3ac994d1757092ea25a6e060b51e5d6a56))
+* **branches:** follow what owners do last, and keep what each branch is given ([#162](https://github.com/MathiasHilgert/frappe-api/issues/162)) ([fc64725](https://github.com/MathiasHilgert/frappe-api/commit/fc64725f472f9fbc11d313b100f29db6d8c8b559))
+* **branches:** go on after a pause, correct the point, and ask at once for near holidays ([#163](https://github.com/MathiasHilgert/frappe-api/issues/163)) ([4b2aa36](https://github.com/MathiasHilgert/frappe-api/commit/4b2aa36e8b682514b3c4ce57e0970338db09e8bf))
+* **branches:** let other modules, support and alerts see the branches ([#161](https://github.com/MathiasHilgert/frappe-api/issues/161)) ([69e14f1](https://github.com/MathiasHilgert/frappe-api/commit/69e14f1cd3079bf1fac7fda7754541935a0d5247))
+* **branches:** load special dates, and pause or open a branch for a while ([#156](https://github.com/MathiasHilgert/frappe-api/issues/156)) ([60fab99](https://github.com/MathiasHilgert/frappe-api/commit/60fab994486599c29f830daf63bc62a3a520243f))
+* **branches:** load the hours of a branch, and say whether it is open ([#154](https://github.com/MathiasHilgert/frappe-api/issues/154)) ([bf1018f](https://github.com/MathiasHilgert/frappe-api/commit/bf1018f2ab8fda2e1bfbd457168d882e78521c9e))
+* **branches:** plan periods, next hours and several branches at once ([#157](https://github.com/MathiasHilgert/frappe-api/issues/157)) ([d747c82](https://github.com/MathiasHilgert/frappe-api/commit/d747c8209deaa5cdd335b2f4c1b3ed8b33ce204b))
+* **branches:** put a branch in service, close it for good and open it again ([#155](https://github.com/MathiasHilgert/frappe-api/issues/155)) ([fc465e9](https://github.com/MathiasHilgert/frappe-api/commit/fc465e95772ec6ffc987624ce38bb445ab0c3b62))
+* **branches:** say where a branch is, move it, and how the public reaches it ([#153](https://github.com/MathiasHilgert/frappe-api/issues/153)) ([5a69b35](https://github.com/MathiasHilgert/frappe-api/commit/5a69b35213f6d8f39bbe719027c7aa2bbf1ff37c))
+* **branches:** say whether a branch is open, from its hours and an instant ([#150](https://github.com/MathiasHilgert/frappe-api/issues/150)) ([7b8df5f](https://github.com/MathiasHilgert/frappe-api/commit/7b8df5f245623a2f3f4b97c636e32b17b7ed8d02))
+* **branches:** take a food truck to its stops, and turn a branch into one ([#159](https://github.com/MathiasHilgert/frappe-api/issues/159)) ([9897109](https://github.com/MathiasHilgert/frappe-api/commit/98971091a037cb96bb268f3a2918ce52d9e4b91e))
+* **businesses:** tell other modules what a business says of itself ([#151](https://github.com/MathiasHilgert/frappe-api/issues/151)) ([2297285](https://github.com/MathiasHilgert/frappe-api/commit/22972855803ef1ce46a6714aa338691ae6de8d98))
+* **http:** say every error in the language of whoever reads it ([#164](https://github.com/MathiasHilgert/frappe-api/issues/164)) ([67619fc](https://github.com/MathiasHilgert/frappe-api/commit/67619fc6548fc9096410ed0f6f25e88435478a4b))
+
+
+### Fixes
+
+* **branches:** free the name of a branch that ended, and mind the edges that two reviews found ([#168](https://github.com/MathiasHilgert/frappe-api/issues/168)) ([d50c469](https://github.com/MathiasHilgert/frappe-api/commit/d50c469a7c8ba988ae7b75ba5a488de9b0ee7b1f))
+* **http:** ask for the session first, name what a body lacks, and tie up loose ends of the platform ([#165](https://github.com/MathiasHilgert/frappe-api/issues/165)) ([8d0c418](https://github.com/MathiasHilgert/frappe-api/commit/8d0c418491c425ae8a0a7acb376da4852d1834d6))
+* **http:** refuse a field that a request does not have ([#146](https://github.com/MathiasHilgert/frappe-api/issues/146)) ([a674353](https://github.com/MathiasHilgert/frappe-api/commit/a674353f5b85991d1506eafd92f261d7fbf91e95))
+* **identity:** refuse two documents written as one, and settle what a review of the branches found ([#167](https://github.com/MathiasHilgert/frappe-api/issues/167)) ([ec926a6](https://github.com/MathiasHilgert/frappe-api/commit/ec926a61be55e39cfcfcf613b75c9577bd89b907))
+
 ## [0.8.0](https://github.com/MathiasHilgert/frappe-api/compare/v0.7.0...v0.8.0) (2026-12-28)
 
 
