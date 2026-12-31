@@ -5,8 +5,8 @@ using Npgsql;
 namespace Frappe.Widgets.IntegrationTests;
 
 /// <summary>
-/// Two that wait for each other: PostgreSQL ends one of them, which did nothing wrong. It is run again, and leaves what a
-/// run that found nobody leaves.
+/// Two that wait for each other: PostgreSQL ends one of them, which did nothing wrong. It is run again, and leaves what
+/// a run that found nobody leaves.
 /// </summary>
 [ClassDataSource<WidgetsApp>(Shared = SharedType.PerTestSession)]
 [NotInParallel(nameof(MigratorTests))]
@@ -85,7 +85,8 @@ public sealed class DeadlockTests(WidgetsApp app)
             await _connection.OpenAsync();
             await using (NpgsqlCommand command = new("SET deadlock_timeout = '10min'", _connection))
             {
-                // Whoever waits looks for a deadlock once, after a moment: this one never does, so it is the other who is ended.
+                // Whoever waits looks for a deadlock once, after a moment: this one never does, so it is the other who
+                // is ended.
                 await command.ExecuteNonQueryAsync();
             }
 
@@ -93,7 +94,9 @@ public sealed class DeadlockTests(WidgetsApp app)
             await TakeAsync(id);
         }
 
-        /// <summary>Asks for a row that somebody has, and returns once it waits for it. When it is given, it lets go of all.</summary>
+        /// <summary>
+        /// Asks for a row that somebody has, and returns once it waits for it. When it is given, it lets go of all.
+        /// </summary>
         public async Task WaitForAsync(WidgetId id)
         {
             _work = TakeAndLetGoAsync(id);

@@ -3,8 +3,8 @@ using Frappe.Branches.IntegrationTests.Holidays;
 namespace Frappe.Branches.IntegrationTests.Statements;
 
 /// <summary>
-/// A database of its own with the branches of many businesses, so PostgreSQL chooses how to read as it does with them and
-/// not as it does with a handful of rows.
+/// A database of its own with the branches of many businesses, so PostgreSQL chooses how to read as it does with them
+/// and not as it does with a handful of rows.
 /// </summary>
 public sealed class CrowdedApp : HolidaysApp
 {

@@ -53,16 +53,19 @@ internal static class IdentityTelemetry
 
     private const string Answered = "frappe_identity_leak_checks_total{frappe_identity_leak_check_answered=\"true\"}";
 
-    // What each grew since its last value before the window, and all of it when it had none: one that nobody read for a while
-    // is not new.
+    // What each grew since its last value before the window, and all of it when it had none: one that nobody read for a
+    // while is not new.
     private const string UnansweredLately =
-        $"sum((last_over_time({Unanswered}[30m]) - last_over_time({Unanswered}[7d] offset 30m) >= 0) or last_over_time({Unanswered}[30m])) > 0";
+        $"sum((last_over_time({Unanswered}[30m]) and (resets({Unanswered}[7d]) > resets({Unanswered}[10050m] offset 30m))) or "
+        + $"(last_over_time({Unanswered}[30m]) - last_over_time({Unanswered}[7d] offset 30m) >= 0) or last_over_time({Unanswered}[30m])) > 0";
 
     private const string UnansweredBefore =
-        $"sum((last_over_time({Unanswered}[30m] offset 30m) - last_over_time({Unanswered}[7d] offset 1h) >= 0) or last_over_time({Unanswered}[30m] offset 30m)) > 0";
+        $"sum((last_over_time({Unanswered}[30m] offset 30m) and (resets({Unanswered}[7d] offset 30m) > resets({Unanswered}[10050m] offset 1h))) or "
+        + $"(last_over_time({Unanswered}[30m] offset 30m) - last_over_time({Unanswered}[7d] offset 1h) >= 0) or last_over_time({Unanswered}[30m] offset 30m)) > 0";
 
     private const string AnsweredLately =
-        $"sum((last_over_time({Answered}[1h]) - last_over_time({Answered}[7d] offset 1h) >= 0) or last_over_time({Answered}[1h])) > 0";
+        $"sum((last_over_time({Answered}[1h]) and (resets({Answered}[7d]) > resets({Answered}[10020m] offset 1h))) or "
+        + $"(last_over_time({Answered}[1h]) - last_over_time({Answered}[7d] offset 1h) >= 0) or last_over_time({Answered}[1h])) > 0";
 
     private static readonly Meter Meter = new(MeterName);
 

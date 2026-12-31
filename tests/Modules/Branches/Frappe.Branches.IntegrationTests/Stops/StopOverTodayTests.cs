@@ -4,7 +4,9 @@ using Frappe.Platform.Testing;
 
 namespace Frappe.Branches.IntegrationTests.Stops;
 
-/// <summary>A food truck that was at a weekly stop today, for the first time, and stays somewhere the same day.</summary>
+/// <summary>
+/// A food truck that was at a weekly stop today, for the first time, and stays somewhere the same day.
+/// </summary>
 [ClassDataSource<BranchesApp>(Shared = SharedType.PerTestSession)]
 public sealed class StopOverTodayTests(BranchesApp app)
 {
@@ -59,8 +61,8 @@ public sealed class StopOverTodayTests(BranchesApp app)
     }
 
     /// <summary>
-    /// It is there all day, and is said to go somewhere else at five, which passed: what is written of tonight is hidden with the rest, two
-    /// requests later. For two minutes after five nothing passed yet, so it waits for them.
+    /// It is there all day, and is said to go somewhere else at five, which passed: what is written of tonight is
+    /// hidden with the rest, two requests later. For two minutes after five nothing passed yet, so it waits for them.
     /// </summary>
     [Test]
     public async Task PlaceOfTonight_IsHidden_AfterItsStreetWasCorrected()

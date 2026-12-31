@@ -8,8 +8,8 @@ using Microsoft.EntityFrameworkCore.Metadata.Conventions.Infrastructure;
 namespace Frappe.Platform.Persistence.Tests;
 
 /// <summary>
-/// Giving a key its tenant leaves everything else of the model as its configuration wrote it. The model is built to the end,
-/// with the conventions of the provider and the checks EF Core does before it is used.
+/// Giving a key its tenant leaves everything else of the model as its configuration wrote it. The model is built to the
+/// end, with the conventions of the provider and the checks EF Core does before it is used.
 /// </summary>
 public sealed class TenantKeyShapesTests
 {
@@ -21,7 +21,9 @@ public sealed class TenantKeyShapesTests
         await Assert.That(PrimaryKeyOf(model, typeof(Shelf))).IsEqualTo("DepotId,Id");
     }
 
-    /// <summary>EF Core gives the types by name, so an owner whose name comes first has its key changed before its parts.</summary>
+    /// <summary>
+    /// EF Core gives the types by name, so an owner whose name comes first has its key changed before its parts.
+    /// </summary>
     [Test]
     public async Task PartOfAPart_WithNoKeysOfTheirOwn_IsBuilt_WhateverTheirNames()
     {
@@ -72,7 +74,9 @@ public sealed class TenantKeyShapesTests
             .IsEquivalentTo(["TenantId,Code"]);
     }
 
-    /// <summary>The database would empty the tenant of the row with the rest of its key, and refuse the delete.</summary>
+    /// <summary>
+    /// The database would empty the tenant of the row with the rest of its key, and refuse the delete.
+    /// </summary>
     [Test]
     public async Task KeyThatIsEmptiedByTheDatabase_IsRefused()
     {
@@ -90,7 +94,9 @@ public sealed class TenantKeyShapesTests
         await Assert.That(exception!.Message).Contains("Guest points to Dock").And.Contains("ClientSetNull");
     }
 
-    /// <summary>What is in the row of its owner has only a copy of the tenant, which row-level security does not look at.</summary>
+    /// <summary>
+    /// What is in the row of its owner has only a copy of the tenant, which row-level security does not look at.
+    /// </summary>
     [Test]
     public async Task PartsOfAPartKeptInTheRowOfItsOwner_AreRefused()
     {

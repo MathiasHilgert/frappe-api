@@ -8,7 +8,10 @@ using static Frappe.Branches.UnitTests.TimetableBuilder;
 
 namespace Frappe.Branches.UnitTests.Holidays;
 
-/// <summary>What a holiday does with the hours of a branch: nothing by itself, and what its owner answers. 1 May 2027 is a Saturday.</summary>
+/// <summary>
+/// What a holiday does with the hours of a branch: nothing by itself, and what its owner answers. 1 May 2027 is a
+/// Saturday.
+/// </summary>
 public sealed class HolidayDatesTests
 {
     private static readonly DateTimeOffset Noon = At("2027-04-16 12:00");
@@ -67,46 +70,20 @@ public sealed class HolidayDatesTests
     }
 
     /// <summary>
-    /// "As usual" follows the hours of that day, also when they change later: it leaves nothing loaded, and is refused where
-    /// somebody loaded the day by hand: nobody loses hours without being told.
+    /// "As usual" follows the hours of that day, also when they change later: it leaves nothing loaded, and is refused
+    /// where somebody loaded the day by hand: nobody loses hours without being told.
     /// </summary>
     [Test]
     public async Task AsUsual_TakesAwayWhatAnotherAnswerLoaded_AndNeverWhatSomebodyDid()
     {
         var schedule = Working();
-        Must(
-            schedule.Answer(
-                LabourDay,
-                DayPlan.Closed,
-                Loading.LeavesWhatThereIs,
-                hasStops: false,
-                isInService: true,
-                Noon
-            )
-        );
+        Must(schedule.Answer(LabourDay, DayPlan.Closed, Loading.LeavesWhatThereIs, WorkingBranch, Noon));
         var closed = schedule.Dates.Single();
-        Must(
-            schedule.Answer(LabourDay, plan: null, Loading.LeavesWhatThereIs, hasStops: false, isInService: true, Noon)
-        );
+        Must(schedule.Answer(LabourDay, plan: null, Loading.LeavesWhatThereIs, WorkingBranch, Noon));
         var none = schedule.Dates.Count;
 
-        Must(
-            schedule.Load(
-                On("2027-05-01", Day("10:00-12:00")),
-                Loading.Replaces,
-                hasStops: false,
-                isInService: true,
-                Noon
-            )
-        );
-        var refused = schedule.Answer(
-            LabourDay,
-            plan: null,
-            Loading.LeavesWhatThereIs,
-            hasStops: false,
-            isInService: true,
-            Noon
-        );
+        Must(schedule.Load(On("2027-05-01", Day("10:00-12:00")), Loading.Replaces, WorkingBranch, Noon));
+        var refused = schedule.Answer(LabourDay, plan: null, Loading.LeavesWhatThereIs, WorkingBranch, Noon);
 
         await Assert.That((closed.Plan.IsClosed, closed.Answers)).IsEqualTo((true, LabourDay.Name));
         await Assert.That(none).IsEqualTo(0);
@@ -115,15 +92,15 @@ public sealed class HolidayDatesTests
     }
 
     /// <summary>
-    /// What somebody loaded by hand, or for another holiday of that day, is not lost without being told: whoever answers says that it is
-    /// replaced. What an answer to the same holiday loaded gives way to the next one.
+    /// What somebody loaded by hand, or for another holiday of that day, is not lost without being told: whoever
+    /// answers says that it is replaced. What an answer to the same holiday loaded gives way to the next one.
     /// </summary>
     [Test]
     public async Task Answer_TakesThePlaceOfWhatSomebodyLoaded_OnlyWhenItSaysSo()
     {
         var schedule = Working();
         var party = On("2027-05-01", Day("10:00-12:00"));
-        Must(schedule.Load(party, Loading.Replaces, hasStops: false, isInService: true, Noon));
+        Must(schedule.Load(party, Loading.Replaces, WorkingBranch, Noon));
         DayPlan hours = new(Day("12:00-17:00"), Nothing());
 
         var closed = Answer(DayPlan.Closed, Loading.LeavesWhatThereIs);
@@ -132,7 +109,7 @@ public sealed class HolidayDatesTests
         Must(Answer(hours, Loading.Replaces));
         Must(Answer(DayPlan.Closed, Loading.LeavesWhatThereIs));
         var again = schedule.Dates.Single();
-        Must(schedule.Load(party, Loading.Replaces, hasStops: false, isInService: true, Noon));
+        Must(schedule.Load(party, Loading.Replaces, WorkingBranch, Noon));
         Must(Answer(plan: null, Loading.Replaces));
 
         await Assert
@@ -142,8 +119,7 @@ public sealed class HolidayDatesTests
         await Assert.That((again.Plan.IsClosed, again.Answers)).IsEqualTo((true, LabourDay.Name));
         await Assert.That(schedule.Dates).IsEmpty();
 
-        Result Answer(DayPlan? plan, Loading loading) =>
-            schedule.Answer(LabourDay, plan, loading, hasStops: false, isInService: true, Noon);
+        Result Answer(DayPlan? plan, Loading loading) => schedule.Answer(LabourDay, plan, loading, WorkingBranch, Noon);
 
         static Dictionary<Service, DayHours> Nothing() => [];
     }
@@ -154,27 +130,13 @@ public sealed class HolidayDatesTests
         var schedule = Working();
         var truck = Schedule
             .Of(BranchId.New(), BuenosAires, Noon)
-            .Answer(
-                LabourDay,
-                new(Day("12:00-17:00"), Nothing()),
-                Loading.LeavesWhatThereIs,
-                hasStops: true,
-                isInService: true,
-                Noon
-            );
+            .Answer(LabourDay, new(Day("12:00-17:00"), Nothing()), Loading.LeavesWhatThereIs, WorkingTruck, Noon);
 
         await Assert.That(truck.Error).IsEqualTo(TimetableErrors.OnlyStops);
         await Assert
             .That(
                 schedule
-                    .Answer(
-                        LabourDay,
-                        DayPlan.Closed,
-                        Loading.LeavesWhatThereIs,
-                        hasStops: false,
-                        isInService: true,
-                        At("2027-05-02 12:00")
-                    )
+                    .Answer(LabourDay, DayPlan.Closed, Loading.LeavesWhatThereIs, WorkingBranch, At("2027-05-02 12:00"))
                     .Error
             )
             .IsEqualTo(TimetableErrors.DatePassed);
@@ -182,28 +144,21 @@ public sealed class HolidayDatesTests
         static Dictionary<Service, DayHours> Nothing() => [];
     }
 
-    /// <summary>The platform never changes hours: the day that was loaded stays, and somebody is told to look at it.</summary>
+    /// <summary>
+    /// The platform never changes hours: the day that was loaded stays, and somebody is told to look at it.
+    /// </summary>
     [Test]
     public async Task HolidayThatMoved_LeavesItsDateMarked_UntilSomebodyLoadsIt()
     {
         var schedule = Working();
-        Must(
-            schedule.Answer(
-                LabourDay,
-                DayPlan.Closed,
-                Loading.LeavesWhatThereIs,
-                hasStops: false,
-                isInService: true,
-                Noon
-            )
-        );
+        Must(schedule.Answer(LabourDay, DayPlan.Closed, Loading.LeavesWhatThereIs, WorkingBranch, Noon));
 
         var ofAnother = schedule.LookAgainAt(new("AR-66", "labour-day", LabourDay.Day));
         var marked = schedule.LookAgainAt(LabourDay);
         var again = schedule.LookAgainAt(LabourDay);
         var other = schedule.LookAgainAt(new("AR", "christmas", Date("2027-12-25")));
         var date = schedule.Dates.Single();
-        Must(schedule.Load(ClosedOn("2027-05-01"), Loading.Replaces, hasStops: false, isInService: true, Noon));
+        Must(schedule.Load(ClosedOn("2027-05-01"), Loading.Replaces, WorkingBranch, Noon));
 
         await Assert.That((ofAnother, marked, again, other)).IsEqualTo((false, true, false, false));
         await Assert.That((date.NeedsReview, date.Plan.IsClosed)).IsEqualTo((true, true));
@@ -217,16 +172,7 @@ public sealed class HolidayDatesTests
     public async Task HolidayThatCameBack_TakesTheMarkAway()
     {
         var schedule = Working();
-        Must(
-            schedule.Answer(
-                LabourDay,
-                DayPlan.Closed,
-                Loading.LeavesWhatThereIs,
-                hasStops: false,
-                isInService: true,
-                Noon
-            )
-        );
+        Must(schedule.Answer(LabourDay, DayPlan.Closed, Loading.LeavesWhatThereIs, WorkingBranch, Noon));
         schedule.LookAgainAt(LabourDay);
 
         schedule.IsKeptAfterAll(new("AR", "christmas", Date("2027-05-01")));
@@ -249,31 +195,24 @@ public sealed class HolidayDatesTests
         var answer = Enum.Parse<HolidayAnswer>(given);
         var schedule = Working();
         var plan = answer is HolidayAnswer.AsUsual ? null : DayPlan.Closed;
-        Must(schedule.Answer(LabourDay, plan, Loading.LeavesWhatThereIs, hasStops: false, isInService: true, Noon));
+        Must(schedule.Answer(LabourDay, plan, Loading.LeavesWhatThereIs, WorkingBranch, Noon));
         if (later is "deleted")
             Must(schedule.Unload(LabourDay.Day, isInService: true, Noon));
         else if (later is "loaded")
-            Must(schedule.Load(ClosedOn("2027-05-01"), Loading.Replaces, hasStops: false, isInService: true, Noon));
+            Must(schedule.Load(ClosedOn("2027-05-01"), Loading.Replaces, WorkingBranch, Noon));
 
         await Assert.That(schedule.Stands(LabourDay, answer)).IsEqualTo(stands);
         await Assert.That(schedule.Stands(LabourDay with { Calendar = "AR-66" }, HolidayAnswer.Closed)).IsFalse();
     }
 
-    /// <summary>Two holidays fall on one day: "as usual" for the second one does not open what the first one closed.</summary>
+    /// <summary>
+    /// Two holidays fall on one day: "as usual" for the second one does not open what the first one closed.
+    /// </summary>
     [Test]
     public async Task AsUsual_DoesNotTakeAwayTheAnswerOfAnotherHoliday()
     {
         var schedule = Working();
-        Must(
-            schedule.Answer(
-                LabourDay,
-                DayPlan.Closed,
-                Loading.LeavesWhatThereIs,
-                hasStops: false,
-                isInService: true,
-                Noon
-            )
-        );
+        Must(schedule.Answer(LabourDay, DayPlan.Closed, Loading.LeavesWhatThereIs, WorkingBranch, Noon));
 
         var other = schedule.Answer(
             LabourDay with
@@ -282,8 +221,7 @@ public sealed class HolidayDatesTests
             },
             plan: null,
             Loading.LeavesWhatThereIs,
-            hasStops: false,
-            isInService: true,
+            WorkingBranch,
             Noon
         );
 
@@ -300,8 +238,7 @@ public sealed class HolidayDatesTests
             LabourDay,
             plan: null,
             Loading.LeavesWhatThereIs,
-            hasStops: false,
-            isInService: true,
+            WorkingBranch,
             At("2027-05-02 12:00")
         );
 
@@ -311,7 +248,7 @@ public sealed class HolidayDatesTests
     private static Schedule Working()
     {
         var schedule = Schedule.Of(BranchId.New(), BuenosAires, At("2027-01-04 12:00"));
-        Must(schedule.Plan(HoursOf(Day("09:00-23:00")), hasStops: false, isInService: true, EveryService, Noon));
+        Must(schedule.Plan(HoursOf(Day("09:00-23:00")), WorkingBranch, EveryService, Noon));
         return schedule;
     }
 }

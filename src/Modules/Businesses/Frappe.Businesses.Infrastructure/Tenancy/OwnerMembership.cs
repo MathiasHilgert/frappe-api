@@ -9,8 +9,8 @@ namespace Frappe.Businesses.Infrastructure.Tenancy;
 internal sealed record OwnerMembership(OwnerRole Role, BusinessState State) : Membership
 {
     /// <summary>
-    /// An owner holds every permission. In a business that is closing or suspended they only look, leave, close it or open
-    /// it again, and protect themselves.
+    /// An owner holds every permission. In a business that is closing or suspended they only look, leave, close it or
+    /// open it again, and protect themselves.
     /// </summary>
     /// <param name="message">The command or the query.</param>
     public bool Allows(Type message) =>

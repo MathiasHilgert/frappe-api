@@ -47,7 +47,9 @@ public sealed class ShiftTests
     public async Task Shift_FitsInADayOfWork_ThatGoesFromItsEndToTheNext(string text, string dayEnd, bool fits) =>
         await Assert.That(Shift(text).FitsIn(EndsAt(dayEnd))).IsEqualTo(fits);
 
-    /// <summary>Each hour is written in one way: the midnight that ends a day is <c>00:00</c>, of the next one.</summary>
+    /// <summary>
+    /// Each hour is written in one way: the midnight that ends a day is <c>00:00</c>, of the next one.
+    /// </summary>
     [Test]
     [Arguments("00:00", true)]
     [Arguments("23:59", true)]

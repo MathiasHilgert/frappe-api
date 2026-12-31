@@ -7,8 +7,9 @@ using static Frappe.Branches.UnitTests.TimetableBuilder;
 namespace Frappe.Branches.UnitTests.Timetables;
 
 /// <summary>
-/// A food truck stops on Tuesdays from twelve to three, and is never open without a place: an extra opening only makes that stop longer, also
-/// once it took the place of another one or the one it leaned on is over. 16 February 2027 is a Tuesday.
+/// A food truck stops on Tuesdays from twelve to three, and is never open without a place: an extra opening only makes
+/// that stop longer, also once it took the place of another one or the one it leaned on is over. 16 February 2027 is a
+/// Tuesday.
 /// </summary>
 public sealed class OpeningWithNoPlaceTests
 {
@@ -68,7 +69,7 @@ public sealed class OpeningWithNoPlaceTests
         await Assert.That(Open(truck, "11:10", "11:50", Service.EatIn)).IsEqualTo("opened");
         var before = IsOpen(truck, "11:15", Service.EatIn);
 
-        Must(truck.End(all.Id, isOpen: true, hasStops: true, On("11:20")));
+        Must(truck.End(all.Id, isOpen: true, WorkingTruck, On("11:20")));
 
         var left = truck.Live.Single(change => change.Service == Service.EatIn);
         await Assert
@@ -108,8 +109,7 @@ public sealed class OpeningWithNoPlaceTests
         Must(
             truck.Load(
                 WeeklyFrom(DayOfWeek.Tuesday, "2027-02-09", last: null, "12:00-15:00"),
-                hasStops: true,
-                isInService: true,
+                WorkingTruck,
                 At("2027-02-09 08:00")
             )
         );

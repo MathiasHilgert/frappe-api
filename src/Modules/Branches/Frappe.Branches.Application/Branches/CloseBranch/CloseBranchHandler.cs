@@ -29,7 +29,7 @@ internal sealed class CloseBranchHandler(
 
         // It goes with its branch, whose row is held. Now is when both are: whoever was pausing it is done.
         var schedule = (await schedules.HoldAsync(branch.Id, cancellationToken))!;
-        var now = time.GetKeptNow();
+        var now = time.GetUtcNow();
         var wasInService = branch.Life.State is BranchState.InService;
         var closed = branch.Close(command.Reason, schedule.AsTimetable(hasStops: false).DayOf(now), now);
         if (closed.IsFailure)

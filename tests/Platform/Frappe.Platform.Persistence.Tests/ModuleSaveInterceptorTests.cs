@@ -340,7 +340,9 @@ public sealed class ModuleSaveInterceptorTests
             .IsEqualTo(1);
     }
 
-    /// <summary>The caller read the kiosk at its version 2. Its awning is at its version 1, and may change with it.</summary>
+    /// <summary>
+    /// The caller read the kiosk at its version 2. Its awning is at its version 1, and may change with it.
+    /// </summary>
     [Test]
     [Arguments(2, true, true, false)]
     [Arguments(1, true, true, true)]

@@ -7,8 +7,8 @@ namespace Frappe.Branches.Contracts;
 /// <param name="OrdersUntil">When the last order of this opening is taken.</param>
 /// <param name="OpensAt">When it opens. None while it is open, and when nothing that is loaded says it.</param>
 /// <param name="DecidedBy">
-/// What says so: <c>business</c>, <c>life</c>, <c>not_offered</c>, <c>live</c>, <c>date</c>, <c>period</c>, <c>week</c> or
-/// <c>stop</c>.
+/// What says so: <c>business</c>, <c>life</c>, <c>not_offered</c>, <c>live</c>, <c>date</c>, <c>period</c>, <c>week</c>
+/// or <c>stop</c>.
 /// </param>
 public sealed record OpeningFacts(
     bool IsOpen,

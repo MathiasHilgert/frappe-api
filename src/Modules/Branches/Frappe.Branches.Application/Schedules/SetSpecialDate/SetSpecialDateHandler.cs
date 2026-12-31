@@ -22,9 +22,9 @@ internal sealed class SetSpecialDateHandler(
         if (await reasons.RefusalOfAsync(command.Date.Reason, cancellationToken) is { } refused)
             return refused;
 
-        var (schedule, hasStops, _) = held.Value;
+        var schedule = held.Value.Schedule;
         var now = time.GetUtcNow();
-        var loaded = schedule.Load(command.Date, Loading.Replaces, hasStops, held.Value.IsInService, now);
+        var loaded = schedule.Load(command.Date, Loading.Replaces, held.Value.Scheduled, now);
         if (loaded.IsSuccess)
             answers.ForgetWhatNoLongerStands(held.Value, now);
 

@@ -6,7 +6,8 @@ using Command = Frappe.Branches.Application.Branches.ReopenBranch.ReopenBranch;
 namespace Frappe.Branches.Presentation.Branches.ReopenBranch;
 
 /// <summary>How a branch comes back.</summary>
-/// <param name="Name">Another name, when somebody took its own meanwhile. None to come back with the one it had.</param>
+/// <param name="Name">Another name, when somebody took its own meanwhile. None to come back with the one it
+/// had.</param>
 internal sealed record ReopenBranchRequest([property: MapsTo<BranchName>] string? Name = null)
 {
     public Result<Command> ToCommand(BranchId id)

@@ -1,8 +1,9 @@
 namespace Frappe.Platform.Domain.Tests;
 
 /// <summary>
-/// Where a joiner or a non-joiner is seen, by the rules of Unicode: Joining_Type for the scripts that are written joined,
-/// Indic_Syllabic_Category and the virama (Canonical_Combining_Class 9) for those of India, and ZWJ sequences for emojis.
+/// Where a joiner or a non-joiner is seen, by the rules of Unicode: Joining_Type for the scripts that are written
+/// joined, Indic_Syllabic_Category and the virama (Canonical_Combining_Class 9) for those of India, and ZWJ sequences
+/// for emojis.
 /// </summary>
 public sealed class JoinerContextTests
 {
@@ -49,7 +50,8 @@ public sealed class JoinerContextTests
     [Arguments("അവന്\u200D")]
     // Malayalam chillu rr, legacy, inside. RFC 5892 A.2, UTS 39 B (after Virama)
     [Arguments("അവര്\u200Dക്ക്")]
-    // Malayalam eyewitness, UTS 39 figure 2. UTS 39 A2, also RFC 5892 A.1 (after Virama, before a letter). By rule: not seen in Noto
+    // Malayalam eyewitness, UTS 39 figure 2. UTS 39 A2, also RFC 5892 A.1 (after Virama, before a letter). By rule: not
+    // seen in Noto
     [Arguments("ദൃക്\u200Cസാക്ഷി")]
     // Malayalam Tamil Nadu. UTS 39 A2, also RFC 5892 A.1 (after Virama, before a letter). By rule: not seen in Noto
     [Arguments("തമിഴ്\u200Cനാട്")]

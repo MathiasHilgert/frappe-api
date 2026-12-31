@@ -2,7 +2,9 @@ using Frappe.Platform.Primitives;
 
 namespace Frappe.Branches.Domain.Timetables;
 
-/// <summary>When a change of the moment ends, as somebody says it: after some minutes, at an instant, or with the day of work.</summary>
+/// <summary>
+/// When a change of the moment ends, as somebody says it: after some minutes, at an instant, or with the day of work.
+/// </summary>
 internal sealed record LiveEnd
 {
     private readonly int? _minutes;
@@ -17,7 +19,9 @@ internal sealed record LiveEnd
         return said == 1 && minutes is not <= 0 ? new LiveEnd(minutes, until) : TimetableErrors.LiveEndInvalid;
     }
 
-    /// <summary>The instant. A day of work is never longer than a few days, so nothing is added to it further.</summary>
+    /// <summary>
+    /// The instant. A day of work is never longer than a few days, so nothing is added to it further.
+    /// </summary>
     /// <param name="now">When it begins.</param>
     /// <param name="endOfDay">When the day of work ends.</param>
     public DateTimeOffset Of(DateTimeOffset now, DateTimeOffset endOfDay) =>

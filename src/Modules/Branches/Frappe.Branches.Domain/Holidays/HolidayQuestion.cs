@@ -5,8 +5,8 @@ using Frappe.Platform.Domain;
 namespace Frappe.Branches.Domain.Holidays;
 
 /// <summary>
-/// What a business is asked of a holiday, and what each of its branches answers. It changes no hours: silence and "as usual" look
-/// the same in a schedule, and only here they are told apart.
+/// What a business is asked of a holiday, and what each of its branches answers. It changes no hours: silence and "as
+/// usual" look the same in a schedule, and only here they are told apart.
 /// </summary>
 [AuditReadBy(BranchPermissions.View)]
 internal sealed class HolidayQuestion : AggregateRoot<HolidayQuestionId>
@@ -60,8 +60,8 @@ internal sealed class HolidayQuestion : AggregateRoot<HolidayQuestionId>
     public HolidayAnswer? AnswerOf(BranchId branch) => _replies.Find(reply => reply.BranchId == branch)?.Answer;
 
     /// <summary>
-    /// Asks for the branches that nobody was asked for, and reminds once of the ones that were and did not answer. It is run every
-    /// day: with nothing new it does nothing.
+    /// Asks for the branches that nobody was asked for, and reminds once of the ones that were and did not answer. It
+    /// is run every day: with nothing new it does nothing.
     /// </summary>
     /// <param name="waiting">The branches that need an answer now.</param>
     /// <param name="today">The day it is.</param>
@@ -94,7 +94,8 @@ internal sealed class HolidayQuestion : AggregateRoot<HolidayQuestionId>
     }
 
     /// <summary>
-    /// Asks for one that is there since now: it was put in service, or came from another place. Nobody is reminded of the others by it.
+    /// Asks for one that is there since now: it was put in service, or came from another place. Nobody is reminded of
+    /// the others by it.
     /// </summary>
     public void AskAlso(BranchId branch, DateOnly today, DateTimeOffset now)
     {
@@ -106,15 +107,15 @@ internal sealed class HolidayQuestion : AggregateRoot<HolidayQuestionId>
     }
 
     /// <summary>
-    /// A branch works again after it was closed: what it was asked then is forgotten, unless it answered. Its closure ended it for whoever
-    /// heard it.
+    /// A branch works again after it was closed: what it was asked then is forgotten, unless it answered. Its closure
+    /// ended it for whoever heard it.
     /// </summary>
     public void StartsAgain(BranchId branch) =>
         _replies.RemoveAll(reply => reply.BranchId == branch && reply.Answer is null);
 
     /// <summary>
-    /// A branch went where this holiday is not kept, so nobody waits for its answer and "as usual" says nothing. What it closed, or its
-    /// other hours, stay loaded and answered: somebody looks at them.
+    /// A branch went where this holiday is not kept, so nobody waits for its answer and "as usual" says nothing. What
+    /// it closed, or its other hours, stay loaded and answered: somebody looks at them.
     /// </summary>
     /// <param name="branch">The branch.</param>
     /// <param name="isInService">Whether it works, so others heard what it said.</param>
@@ -151,7 +152,9 @@ internal sealed class HolidayQuestion : AggregateRoot<HolidayQuestionId>
             Raise(new HolidayAnswerTold(Holiday, branch, said, now));
     }
 
-    /// <summary>What a branch said is not so any more, and others hear it. It is as if it had not answered, nor been asked.</summary>
+    /// <summary>
+    /// What a branch said is not so any more, and others hear it. It is as if it had not answered, nor been asked.
+    /// </summary>
     /// <param name="branch">The branch.</param>
     /// <param name="isInService">Whether it works, so others heard what it said.</param>
     /// <param name="now">The instant.</param>

@@ -41,8 +41,34 @@ public sealed class StopTests(BranchesApp app)
     }
 
     /// <summary>
-    /// It may be the home of whoever closed it: it is hidden all the same, and others hear it, as they do of an address. So it is when its last
-    /// day passed and nobody wrote it down yet. Of one in preparation they never heard.
+    /// It counts for the maximum, and whoever loads the page again has to find it to bring it back or take it away.
+    /// </summary>
+    [Test]
+    public async Task StopWithItsOnlyVisitCancelled_IsStillThere_ToBringBack()
+    {
+        using var client = app.Owner(await app.NewTenantAsync());
+        var truck = await client.TruckAsync();
+        var day = truck.Today().AddDays(3);
+        var stop = await client.StopAsync(truck, StopSteps.Weekly(day, until: day));
+        var route = $"stops/{stop.Id()}/cancellations/{day.Text()}";
+
+        using var cancelled = await client.PutAsync(await client.AgainAsync(truck), route, new { });
+        cancelled.EnsureSuccessStatusCode();
+        var read = await client.AgainAsync(truck);
+        using var restored = await client.ClearAsync(read, route);
+        restored.EnsureSuccessStatusCode();
+        var after = await client.AgainAsync(truck);
+
+        await Assert.That(read.StopsOf().Single().Id()).IsEqualTo(stop.Id());
+        await Assert
+            .That(read.StopsOf().Single().GetProperty("repeats").GetProperty("cancelled").GetRawText())
+            .Contains(day.Text());
+        await Assert.That(after.StopsOf().Single().Id()).IsEqualTo(stop.Id());
+    }
+
+    /// <summary>
+    /// It may be the home of whoever closed it: it is hidden all the same, and others hear it, as they do of an
+    /// address. So it is when its last day passed and nobody wrote it down yet. Of one in preparation they never heard.
     /// </summary>
     [Test]
     [Arguments("closed", 1)]

@@ -19,6 +19,7 @@ using Frappe.Branches.Domain.Schedules.Events;
 using Frappe.Branches.Domain.Timetables;
 using Frappe.Branches.UnitTests.Holidays;
 using Frappe.Businesses.Contracts;
+using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Application.Abstractions.Localization;
 using Frappe.Platform.Application.Abstractions.Tenancy;
@@ -30,7 +31,9 @@ using static Frappe.Branches.UnitTests.TimetableBuilder;
 
 namespace Frappe.Branches.UnitTests.Timetables;
 
-/// <summary>What is changed at the moment, through its handlers, within one second and with clocks that do not agree.</summary>
+/// <summary>
+/// What is changed at the moment, through its handlers, within one second and with clocks that do not agree.
+/// </summary>
 public sealed class SameMomentTests
 {
     private readonly FakeTimeProvider _clock = new(Second("12:00:00.000"));
@@ -86,8 +89,8 @@ public sealed class SameMomentTests
     }
 
     /// <summary>
-    /// The risk of an exact instant. Whoever closes the branch reads the clock and then waits for the schedule, which somebody
-    /// who pauses holds: what they start is later than that reading.
+    /// The risk of an exact instant. Whoever closes the branch reads the clock and then waits for the schedule, which
+    /// somebody who pauses holds: what they start is later than that reading.
     /// </summary>
     [Test]
     [Arguments("12:10:10.200", "12:10:10.700")]
@@ -147,7 +150,10 @@ public sealed class SameMomentTests
         await Assert.That(_world.Schedule.Live.Single().EndedAt).IsNotNull();
     }
 
-    /// <summary>And when it changes something else: a pause that began by the clock of the other one is told, and one that ended is not.</summary>
+    /// <summary>
+    /// And when it changes something else: a pause that began by the clock of the other one is told, and one that ended
+    /// is not.
+    /// </summary>
     [Test]
     [Arguments(false, 1)]
     [Arguments(true, 0)]
@@ -165,8 +171,8 @@ public sealed class SameMomentTests
     }
 
     /// <summary>
-    /// Whoever changes something else of the schedule waits for its row too, and tells which pauses are in force: one that began
-    /// meanwhile is.
+    /// Whoever changes something else of the schedule waits for its row too, and tells which pauses are in force: one
+    /// that began meanwhile is.
     /// </summary>
     [Test]
     [Arguments("date of one")]
@@ -287,7 +293,7 @@ public sealed class SameMomentTests
                         _world,
                         new(new CityOf("America/Argentina/Cordoba")),
                         Mails(),
-                        new(_world, _world, Mails()),
+                        new(_world, _world, Mails(), _world),
                         NoQuestions.InForce(new CityOf("America/Argentina/Cordoba")),
                         clock
                     ).Handle(
@@ -351,7 +357,7 @@ public sealed class SameMomentTests
     }
 
     /// <summary>One branch in service with its schedule, which is closed at noon.</summary>
-    private sealed class World : IScheduleRepository, IBranchReader, IBranchRepository, IBranchOptions
+    private sealed class World : IScheduleRepository, IBranchReader, IBranchRepository, IBranchOptions, IWriteFirst
     {
         public static readonly ClosingReasonCode Sold = new("sold");
 
@@ -367,15 +373,7 @@ public sealed class SameMomentTests
         {
             Branch = Working();
             Schedule = Schedule.Of(Branch.Id, BuenosAires, BranchBuilder.Now);
-            Must(
-                Schedule.Plan(
-                    HoursOf(Day("19:00-01:00")),
-                    hasStops: false,
-                    isInService: false,
-                    EveryService,
-                    BranchBuilder.Now
-                )
-            );
+            Must(Schedule.Plan(HoursOf(Day("19:00-01:00")), BranchInPreparation, EveryService, BranchBuilder.Now));
         }
 
         /// <summary>The same rows, seen from another server.</summary>
@@ -405,6 +403,7 @@ public sealed class SameMomentTests
         public Task<BranchRoom> RoomAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<IReadOnlyList<StoredBranch>> ListInServiceAsync(
+            DateTimeOffset now,
             BranchId? after,
             int take,
             CancellationToken cancellationToken
@@ -437,9 +436,14 @@ public sealed class SameMomentTests
 
         public Task<IReadOnlyList<Branch>> HoldEndingAsync(
             DateOnly day,
+            BranchId? but,
             int take,
+            bool waits,
             CancellationToken cancellationToken
         ) => throw new NotSupportedException();
+
+        public ValueTask<T> RunAsync<T>(Func<CancellationToken, ValueTask<T>> work, CancellationToken cancellationToken)
+            where T : IOutcome<T> => throw new NotSupportedException();
 
         public Task<ClosingReason?> FindReasonAsync(ClosingReasonCode code, CancellationToken cancellationToken) =>
             Task.FromResult<ClosingReason?>(ClosingReason.List(Sold, SoldText, position: 0, isForGood: true));

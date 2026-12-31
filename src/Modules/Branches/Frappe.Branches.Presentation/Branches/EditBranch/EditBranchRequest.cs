@@ -21,8 +21,8 @@ internal sealed class EditBranchRequest : PartialRequest
     }
 
     /// <summary>
-    /// How it is set up: a code of <c>/v1/branch-options</c>. Nothing else changes with it. To or from one that has stops there
-    /// is another route.
+    /// How it is set up: a code of <c>/v1/branch-options</c>. Nothing else changes with it. To or from one that has
+    /// stops there is another route.
     /// </summary>
     [MapsTo<BranchTypeCode>]
     public string? Type
@@ -99,8 +99,8 @@ internal sealed class EditBranchRequest : PartialRequest
     }
 
     /// <summary>
-    /// Where its door is on the map, when the point it has is a little off: up to 300 metres from where it was put. Further than that it is
-    /// another place, and is said with its address.
+    /// Where its door is on the map, when the point it has is a little off: up to 300 metres from where it was put.
+    /// Further than that it is another place, and is said with its address.
     /// </summary>
     public PointRequest? Point
     {

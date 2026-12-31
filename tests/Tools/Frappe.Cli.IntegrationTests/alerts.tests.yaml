@@ -423,6 +423,37 @@ tests:
         eval_time: 110m
         exp_samples: [{ value: 1 }]
 
+  - name: a counter that starts again and gets to what it was, or further, counts from there
+    interval: 1m
+    input_series:
+      - series: 'frappe_platform_job_ticks_total{frappe_job_name="Orders.Purge",frappe_job_outcome="Failed"}'
+        values: "2x100 1x10 2x90"
+      - series: 'frappe_platform_dead_letters_added_total{frappe_module="orders",frappe_messaging_consumer="orders-A"}'
+        values: "2x100 0x5 5x100"
+      - series: 'frappe_media_pictures_total{frappe_media_outcome="failed",frappe_media_use="businesses.logo"}'
+        values: "2x100 1x10 2x90"
+    promql_expr_test:
+      - expr: count by (alertname) (ALERTS{alertstate="firing",alertname=~"FrappeJobFailed|FrappeDeadLetters|FrappeMediaPicturesFailing"})
+        eval_time: 115m
+        exp_samples:
+          - { labels: '{alertname="FrappeDeadLetters"}', value: 1 }
+          - { labels: '{alertname="FrappeJobFailed"}', value: 1 }
+          - { labels: '{alertname="FrappeMediaPicturesFailing"}', value: 1 }
+      # It started again more than an hour ago, and nothing failed since.
+      - expr: count by (alertname) (ALERTS{alertstate="firing",alertname=~"FrappeJobFailed|FrappeDeadLetters|FrappeMediaPicturesFailing"})
+        eval_time: 185m
+        exp_samples: []
+
+  - name: a counter that starts again while nobody reads the metrics, and gets to what it was
+    interval: 1m
+    input_series:
+      - series: 'frappe_platform_job_ticks_total{frappe_job_name="Orders.Purge",frappe_job_outcome="Failed"}'
+        values: "3x100 _x90 1x5 3x120"
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FrappeJobFailed",alertstate="firing"})
+        eval_time: 200m
+        exp_samples: [{ value: 1 }]
+
   - name: nobody ever heard from the service of leaked passwords, and few people register
     interval: 1m
     input_series:

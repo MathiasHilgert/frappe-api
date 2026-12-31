@@ -35,6 +35,29 @@ public sealed class PersonalDataProtectorTests
         await Assert.That(plaintext).IsEqualTo(Plaintext);
     }
 
+    /// <summary>
+    /// The id begins every ciphertext, and what keeps only ASCII would lose the letter that tells the key.
+    /// </summary>
+    [Test]
+    [Arguments("k2", true)]
+    [Arguments("2027-01_b.1", true)]
+    [Arguments("año", false)]
+    [Arguments("k:2", false)]
+    [Arguments("k 2", false)]
+    [Arguments("", false)]
+    public async Task KeyId_IsOfPlainLettersAndDigits(string id, bool isTaken)
+    {
+        PersonalDataOptions options = new() { CurrentKeyId = id, LookupKey = LookupKey };
+        options.Keys[id] = MasterKey;
+
+        var act = () => new PersonalDataProtector(Options.Create(options)).Protect(Tenant, Location, Plaintext);
+
+        if (isTaken)
+            await Assert.That(act()).StartsWith($"{id}:");
+        else
+            await Assert.That(act).Throws<InvalidOperationException>();
+    }
+
     [Test]
     public async Task Protect_Twice_UsesADifferentNonceEachTime()
     {

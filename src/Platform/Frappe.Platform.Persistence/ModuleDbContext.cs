@@ -10,10 +10,10 @@ namespace Frappe.Platform.Persistence;
 
 /// <summary>
 /// The base of every module's DbContext. It owns one schema and applies the platform's conventions to every
-/// entity: the tenant column, its filter, its place in every key and unique index, the aggregate version, audit columns, value object
-/// converters and the encryption of personal data. An entity declared with
-/// <see cref="GlobalTableExtensions.IsGlobal{TEntity}"/> belongs to no tenant and gets none of what depends on it;
-/// only a <see cref="GlobalAccess.Private"/> one keeps personal data.
+/// entity: the tenant column, its filter, its place in every key and unique index, the aggregate version, audit
+/// columns, value object converters and the encryption of personal data. An entity declared with
+/// <see cref="GlobalTableExtensions.IsGlobal{TEntity}"/> belongs to no tenant and gets none of what depends on it; only
+/// a <see cref="GlobalAccess.Private"/> one keeps personal data.
 /// </summary>
 public abstract class ModuleDbContext : DbContext
 {

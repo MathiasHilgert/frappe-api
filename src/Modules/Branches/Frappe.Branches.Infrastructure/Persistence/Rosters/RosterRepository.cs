@@ -8,7 +8,8 @@ internal sealed class RosterRepository(BranchesDbContext context, TimeProvider t
 {
     public async Task<int> HoldAsync(RosterId business, CancellationToken cancellationToken)
     {
-        // An update that changes nothing holds the row as any other does, also the first time, when it has to be written.
+        // An update that changes nothing holds the row as any other does, also the first time, when it has to be
+        // written.
         var now = time.GetUtcNow();
         var limits = await context
             .Database.SqlQuery<int>(

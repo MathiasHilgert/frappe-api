@@ -95,7 +95,9 @@ public sealed class BranchMailTests(BranchesApp app)
         await Assert.That(await SentAsync(branch, "branch_moved")).IsEqualTo(2);
     }
 
-    /// <summary>The pin was a little off: with the same address it is the same place, and nobody goes anywhere else.</summary>
+    /// <summary>
+    /// The pin was a little off: with the same address it is the same place, and nobody goes anywhere else.
+    /// </summary>
     [Test]
     public async Task PointThatIsCorrected_IsToldToNobody()
     {

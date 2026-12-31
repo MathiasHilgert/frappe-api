@@ -36,7 +36,9 @@ public sealed class LifeTests(BranchesApp app)
             .IsEqualTo("frappe.branches.branch.launched.v1 frappe.branches.schedule.changed.v1");
     }
 
-    /// <summary>Whatever others hear carries the whole branch, and nothing of where somebody lives nor of how to call them.</summary>
+    /// <summary>
+    /// Whatever others hear carries the whole branch, and nothing of where somebody lives nor of how to call them.
+    /// </summary>
     [Test]
     public async Task WhatOthersHear_IsWhole_AndHasNothingPersonal()
     {
@@ -198,6 +200,31 @@ public sealed class LifeTests(BranchesApp app)
             .That((read.Text("state"), read.Text("name"), read.Line("missing")))
             .IsEqualTo(("inPreparation", "Palermo Dos", string.Empty));
         await Assert.That(await again.ProblemAsync()).Contains("branches.branch.not_closed");
+    }
+
+    /// <summary>The clock of the system counts in smaller pieces than the database keeps.</summary>
+    [Test]
+    public async Task InstantThatOthersHear_IsTheOneThatIsKept()
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        foreach (var name in new[] { "Uno", "Dos", "Tres", "Cuatro" })
+            await client.WorkingAsync(name);
+
+        var different = await app.ScalarAsOwnerAsync<string>(
+            $"""
+            SELECT string_agg(told.launched_at, ' ')
+            FROM (
+                SELECT payload::jsonb ->> 'branchId' AS id, payload::jsonb ->> 'launchedAt' AS launched_at
+                FROM branches.outbox_messages
+                WHERE tenant_id = '{business}' AND subject = 'frappe.branches.branch.launched.v1'
+            ) AS told
+            JOIN branches.branches AS kept ON kept.id::text = told.id
+            WHERE rpad(substring(told.launched_at FROM '\.(\d+)'), 7, '0') <> to_char(kept.launched_at, 'US') || '0'
+            """
+        );
+
+        await Assert.That(different).IsNull();
     }
 
     /// <summary>One place is left, and five want it: two that come back and three that are new.</summary>

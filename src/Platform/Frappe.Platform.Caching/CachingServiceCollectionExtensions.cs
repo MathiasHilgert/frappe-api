@@ -2,6 +2,7 @@ using System.Text.Json;
 using Frappe.Platform.Application.Abstractions.Caching;
 using Frappe.Platform.Caching.Internal;
 using Frappe.Platform.Dependencies;
+using Frappe.Platform.Primitives;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -26,7 +27,7 @@ public static class CachingServiceCollectionExtensions
 
         services.AddOptions<CacheOptions>().Bind(configuration.GetSection(CacheOptions.Section)).ValidateOnStart();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<CacheOptions>, CacheOptionsValidator>());
-        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton(KeptTime.Instance);
         services.TryAddSingleton<ValkeyConnection>();
         services.TryAddScoped<ICache, SharedCache>();
         services.TryAddSingleton<IContentMemory, ContentMemory>();

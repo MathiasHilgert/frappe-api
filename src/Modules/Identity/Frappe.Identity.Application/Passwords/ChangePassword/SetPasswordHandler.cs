@@ -31,7 +31,7 @@ internal sealed class SetPasswordHandler(
         // The moment is taken once nobody else is opening a session: one opened before it, with the password that goes
         // away, is older than it. It is one the database keeps: a finer one told to other modules would be later than the
         // session that goes on.
-        var now = time.GetKeptNow();
+        var now = time.GetUtcNow();
         subject.ChangePassword(command.Hash, now);
 
         // Moments tell them apart too, as long as every replica has the same time. This does not need that.

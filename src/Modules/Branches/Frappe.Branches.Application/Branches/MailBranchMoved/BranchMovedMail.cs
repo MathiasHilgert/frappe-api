@@ -4,7 +4,9 @@ using Frappe.Platform.Application.Abstractions.Notifications;
 
 namespace Frappe.Branches.Application.Branches.MailBranchMoved;
 
-/// <summary>The mail that says that a branch moved, and never where to. Its texts are in the files next to it.</summary>
+/// <summary>
+/// The mail that says that a branch moved, and never where to. Its texts are in the files next to it.
+/// </summary>
 internal static class BranchMovedMail
 {
     public static Notification Write(MailedBranch mail, DateTimeOffset movedAt, Uri page, string support)

@@ -8,6 +8,7 @@ namespace Frappe.Businesses.Application.Mails;
 /// <param name="Language">The language it writes in.</param>
 /// <param name="Life">What happened to it.</param>
 /// <param name="PrimaryOwnerId">Its primary owner; none once it was erased.</param>
+/// <param name="Owners">Everybody who owns it now, the primary one too.</param>
 /// <param name="TransferOffer">The offer of the business that waits for an answer, if any.</param>
 /// <param name="Logo">Its logo, in PNG, if it has one.</param>
 internal sealed record MailedBusiness(
@@ -15,6 +16,7 @@ internal sealed record MailedBusiness(
     Locale Language,
     BusinessLife Life,
     PersonId? PrimaryOwnerId,
+    IReadOnlyList<PersonId> Owners,
     OwnershipTransferOffer? TransferOffer,
     byte[]? Logo
 )

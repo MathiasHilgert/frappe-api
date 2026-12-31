@@ -9,8 +9,8 @@ using static Frappe.Branches.UnitTests.TimetableBuilder;
 namespace Frappe.Branches.UnitTests.Timetables;
 
 /// <summary>
-/// A food truck is at its weekly stop, from five to half past eleven, and at eight to nine somebody says it goes in the morning: tonight
-/// stays as it is. 16 February 2027 is a Tuesday.
+/// A food truck is at its weekly stop, from five to half past eleven, and at eight to nine somebody says it goes in the
+/// morning: tonight stays as it is. 16 February 2027 is a Tuesday.
 /// </summary>
 public sealed class StopOfTonightTests
 {
@@ -136,13 +136,12 @@ public sealed class StopOfTonightTests
     private static Result Put(Schedule truck, Stop stop, string shift, StopSpot spot) =>
         Load(truck, Tuesdays("2027-02-09", null, shift, stop.Id, spot));
 
-    private static Result Load(Schedule truck, Stop stop) =>
-        truck.Load(stop, hasStops: true, isInService: true, Evening);
+    private static Result Load(Schedule truck, Stop stop) => truck.Load(stop, WorkingTruck, Evening);
 
     private static Schedule TruckWith(Stop stop)
     {
         var truck = Schedule.Of(BranchId.New(), BuenosAires, At("2027-01-04 12:00"));
-        Must(truck.Load(stop, hasStops: true, isInService: true, At("2027-02-09 08:00")));
+        Must(truck.Load(stop, WorkingTruck, At("2027-02-09 08:00")));
         return truck;
     }
 }

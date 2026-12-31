@@ -17,7 +17,7 @@ internal sealed class RestoreStopHandler(HeldSchedules schedules, TimeProvider t
             command.StopId,
             command.Date,
             isCancelled: false,
-            held.Value.IsInService,
+            held.Value.Scheduled,
             time.GetUtcNow()
         );
     }

@@ -13,8 +13,8 @@ namespace Frappe.Platform.Persistence.Internal.Idempotency;
 
 /// <summary>
 /// Idempotency keys in <c>platform.idempotency_keys</c>, a tenant-owned table under row-level security. Every
-/// instant comes from the platform clock, never from the database's. What was answered may say a personal value, so its body is
-/// stored as ciphertext, bound to its key.
+/// instant comes from the platform clock, never from the database's. What was answered may say a personal value, so its
+/// body is stored as ciphertext, bound to its key.
 /// </summary>
 [SuppressMessage(
     "Security",

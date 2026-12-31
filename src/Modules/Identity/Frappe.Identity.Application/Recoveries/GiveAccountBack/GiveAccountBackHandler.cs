@@ -53,7 +53,7 @@ internal sealed class GiveAccountBackHandler(
         if (subject.Account?.Email == command.Previous)
             return RecoveryErrors.NothingToGiveBack;
 
-        var now = time.GetKeptNow();
+        var now = time.GetUtcNow();
         subject.GiveBackTo(command.Previous, change.ConfirmedAt!.Value, now);
         await sessions.RemoveAllAsync(subject.Id, cancellationToken);
         await changes.RemovePendingAsync(subject.Id, cancellationToken);

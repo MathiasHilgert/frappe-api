@@ -63,6 +63,12 @@ public sealed class UnsavedApp : IdentityApp
     {
         public ValueTask<Error?> FlushAsync(CancellationToken cancellationToken) => real.FlushAsync(cancellationToken);
 
+        public ValueTask<T> RunPartAsync<T>(
+            Func<CancellationToken, ValueTask<T>> work,
+            CancellationToken cancellationToken
+        )
+            where T : IOutcome<T> => real.RunPartAsync(work, cancellationToken);
+
         public async ValueTask<Error?> CommitAsync(CancellationToken cancellationToken) =>
             Interlocked.Decrement(ref app._commitsLeft) == 0 ? NotSaved : await real.CommitAsync(cancellationToken);
 

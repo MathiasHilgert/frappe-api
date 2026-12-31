@@ -57,6 +57,16 @@ internal sealed class UnitOfWorkLog : IUnitOfWorkFactory
             return ValueTask.FromResult(log.FlushError);
         }
 
+        public async ValueTask<T> RunPartAsync<T>(
+            Func<CancellationToken, ValueTask<T>> work,
+            CancellationToken cancellationToken
+        )
+            where T : IOutcome<T>
+        {
+            log.Entries.Add("part");
+            return await work(cancellationToken);
+        }
+
         public ValueTask<Error?> CommitAsync(CancellationToken cancellationToken)
         {
             if (log.CommitFailures > 0)

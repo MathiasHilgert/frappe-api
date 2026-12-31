@@ -4,7 +4,8 @@ using Frappe.Platform.Domain;
 namespace Frappe.Branches.Application.Mails;
 
 /// <summary>How every mail of a branch looks. Each one brings its words, from the files next to it.</summary>
-/// <param name="Branch">The branch it is about. The logo of its business is on top, or the one of Frappé when it has none.</param>
+/// <param name="Branch">The branch it is about. The logo of its business is on top, or the one of Frappé when it has
+/// none.</param>
 /// <param name="Locale">The language its words are in.</param>
 /// <param name="Title">What happened. It is the subject too.</param>
 /// <param name="Body">What it means for whoever reads it.</param>

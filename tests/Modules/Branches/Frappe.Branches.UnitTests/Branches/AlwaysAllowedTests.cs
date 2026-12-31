@@ -4,7 +4,9 @@ using Frappe.Platform.Application.Abstractions.Authorization;
 
 namespace Frappe.Branches.UnitTests.Branches;
 
-/// <summary>What an owner does also while the business is closing or suspended. Everything else waits until it works.</summary>
+/// <summary>
+/// What an owner does also while the business is closing or suspended. Everything else waits until it works.
+/// </summary>
 public sealed class AlwaysAllowedTests
 {
     [Test]

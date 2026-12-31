@@ -1,5 +1,6 @@
 using Frappe.Platform.Dependencies;
 using Frappe.Platform.Messaging.Nats.Internal;
+using Frappe.Platform.Primitives;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -33,7 +34,7 @@ public static class NatsMessagingServiceCollectionExtensions
         services.AddDependency<NatsHealthCheck>("nats", Criticality.Critical);
 
         services.AddFrappeMessaging();
-        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton(KeptTime.Instance);
         services.TryAddSingleton<IRuntimeFaults, NoFaults>();
         services.TryAddSingleton<NatsSession>();
         services.TryAddSingleton<Topology>();

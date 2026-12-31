@@ -15,8 +15,10 @@ internal static class AlertRules
 
     private const string AvailabilityBurn = "FrappeAvailabilityBurn";
 
-    /// <summary>How far back the last value of a counter is looked for: longer than anybody leaves the metrics unread.</summary>
-    private const string Remembered = "7d";
+    /// <summary>
+    /// How many days back the last value of a counter is looked for: longer than anybody leaves the metrics unread.
+    /// </summary>
+    private const int DaysRemembered = 7;
 
     private const string LatencyBurn = "FrappeLatencyBurn";
 
@@ -70,13 +72,43 @@ internal static class AlertRules
     }
 
     /// <summary>
-    /// A counter that appears already at 1 never increased, as far as <c>increase</c> can tell, and the first failure of its
-    /// kind is the one that matters most. So what counts is what it has now over the last it had before the window, and all
-    /// of it when it had none in a week. A pause in which nobody read the metrics takes nothing old for new, and hides
-    /// nothing that failed meanwhile. One that has less than before started again from nothing.
+    /// A counter that appears already at 1 never increased, as far as <c>increase</c> can tell, and the first failure
+    /// of its kind is the one that matters most. So what counts is what it has now over the last it had before the
+    /// window, and all of it when it had none in a week. A pause in which nobody read the metrics takes nothing old for
+    /// new, and hides nothing that failed meanwhile. One that started again from nothing counts whole, also when it got
+    /// to what it was: it did when it started again more times in the week until now than until the window, from the
+    /// same moment on.
+    /// One that vanished when its host started again, and came back at the very value that it had, looks like one that
+    /// nobody read meanwhile, and is not told: a host has another instance label each time it starts, so it is a new
+    /// counter.
     /// </summary>
-    public static string Grew(string counter, string by, string window) =>
-        $"sum by ({by}) ((last_over_time({counter}[{window}]) - last_over_time({counter}[{Remembered}] offset {window}) >= 0) or last_over_time({counter}[{window}])) > 0";
+    public static string Grew(string counter, string by, string window)
+    {
+        var minutes = MinutesOf(window);
+        var untilTheWindow = (DaysRemembered * 24 * 60) - minutes;
+        var now = $"last_over_time({counter}[{window}])";
+        var startedAgain =
+            $"resets({counter}[{DaysRemembered}d]) > resets({counter}[{untilTheWindow}m] offset {window})";
+        return $"sum by ({by}) (({now} and ({startedAgain})) or ({now} - last_over_time({counter}[{DaysRemembered}d] offset {window}) >= 0) or {now}) > 0";
+    }
+
+    private static int MinutesOf(string window)
+    {
+        var many = int.Parse(window.AsSpan(..^1), CultureInfo.InvariantCulture);
+        var minutes = window[^1] switch
+        {
+            'm' => many,
+            'h' => many * 60,
+            'd' => many * 24 * 60,
+            _ => 0,
+        };
+        if (minutes <= 0 || minutes >= DaysRemembered * 24 * 60)
+            throw new InvalidOperationException(
+                $"A counter that grows is looked at in whole minutes, hours or days, and less than {DaysRemembered}: not in {window}."
+            );
+
+        return minutes;
+    }
 
     /// <summary>What waits to be handled, and who says so.</summary>
     private static IEnumerable<AlertRule> Messages()

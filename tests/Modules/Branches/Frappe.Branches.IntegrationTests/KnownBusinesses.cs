@@ -6,7 +6,9 @@ using Frappe.Platform.Primitives;
 
 namespace Frappe.Branches.IntegrationTests;
 
-/// <summary>What the module Businesses would tell of each business. One that nobody spoke of is open and has a telephone.</summary>
+/// <summary>
+/// What the module Businesses would tell of each business. One that nobody spoke of is open and has a telephone.
+/// </summary>
 internal sealed class KnownBusinesses
 {
     public static readonly BusinessContact Reached = new("+5491155550000", null, null, null, null, null, null, null);

@@ -79,7 +79,9 @@ public sealed class ErrorProblemsTests
         await Assert.That(problem.Detail).IsNotEqualTo(ErrorProblems.DetailOf(418));
     }
 
-    /// <summary>Some endpoints change a part that has a version of its own, and an ETag says the one of the whole.</summary>
+    /// <summary>
+    /// Some endpoints change a part that has a version of its own, and an ETag says the one of the whole.
+    /// </summary>
     [Test]
     public async Task MissingIfMatch_IsAskedForAsAVersion_AndNotOnlyAsAnETag() =>
         await Assert.That(ErrorProblems.DetailOf(428)).Contains("version of the part").And.Contains("ETag");

@@ -5,7 +5,9 @@ using Frappe.Platform.Primitives;
 
 namespace Frappe.Branches.Application.Schedules;
 
-/// <summary>Does the same in several branches, and tells what happened in each: one that cannot never stops the others.</summary>
+/// <summary>
+/// Does the same in several branches, and tells what happened in each: one that cannot never stops the others.
+/// </summary>
 internal sealed class ScheduleGroups(HeldSchedules schedules, ICurrentLocale current, TimeProvider time)
 {
     public async ValueTask<GroupResponse> EachAsync(
@@ -29,7 +31,7 @@ internal sealed class ScheduleGroups(HeldSchedules schedules, ICurrentLocale cur
         ArgumentNullException.ThrowIfNull(load);
 
         // Now is when they are all held: whoever was changing one of them is done.
-        var now = time.GetKeptNow();
+        var now = time.GetUtcNow();
         return new([.. branches.Select(id => ResultOf(id, held[id], one => load(one, now)))]);
     }
 

@@ -2,18 +2,27 @@ using System.Globalization;
 using Frappe.Branches.Domain.Branches;
 using Frappe.Branches.Domain.Openings;
 using Frappe.Branches.Domain.Places;
+using Frappe.Branches.Domain.Schedules;
 using Frappe.Branches.Domain.Timetables;
 
 namespace Frappe.Branches.UnitTests;
 
 /// <summary>
-/// Palermo, the branch of the design: from 9 to 13 and from 19 to 1 every day, with delivery from 19 to 2, the last order
-/// 30 minutes before each closing and a day of work that ends at 05:00. Each test says what is different.
+/// Palermo, the branch of the design: from 9 to 13 and from 19 to 1 every day, with delivery from 19 to 2, the last
+/// order 30 minutes before each closing and a day of work that ends at 05:00. Each test says what is different.
 /// </summary>
 internal static class TimetableBuilder
 {
     public static readonly LocalZone BuenosAires = LocalZone.Create("America/Argentina/Buenos_Aires").Value;
     public static readonly LocalZone NewYork = LocalZone.Create("America/New_York").Value;
+
+    /// <summary>
+    /// What a schedule is asked for: of a branch or of a food truck, that works or is being prepared.
+    /// </summary>
+    public static readonly ScheduledBranch WorkingBranch = new() { HasStops = false, IsInService = true };
+    public static readonly ScheduledBranch BranchInPreparation = new() { HasStops = false, IsInService = false };
+    public static readonly ScheduledBranch WorkingTruck = new() { HasStops = true, IsInService = true };
+    public static readonly ScheduledBranch TruckInPreparation = new() { HasStops = true, IsInService = false };
 
     public static readonly IReadOnlySet<Service> EveryService = Enum.GetValues<Service>().ToHashSet();
 
@@ -137,7 +146,9 @@ internal static class TimetableBuilder
     public static OpeningStatus Ask(this Timetable timetable, DateTimeOffset at, BranchLife? life = null) =>
         Opening.At(isBusinessActive: true, life ?? InService, EveryService, timetable, at);
 
-    /// <summary>A line that is read at a glance: open or not, whether it takes orders, who says so and until when.</summary>
+    /// <summary>
+    /// A line that is read at a glance: open or not, whether it takes orders, who says so and until when.
+    /// </summary>
     public static string Say(this Openness openness)
     {
         var state = openness switch

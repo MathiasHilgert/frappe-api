@@ -10,8 +10,8 @@ using Command = Frappe.Branches.Application.Descriptions.KeepTranslations.KeepTr
 namespace Frappe.Branches.Presentation.Descriptions.KeepTranslations;
 
 /// <summary>
-/// Every translation of the platform arrives here, and only those of a branch are of this module. One of a description that was
-/// taken away, or of a branch that was deleted, is of no use any more.
+/// Every translation of the platform arrives here, and only those of a branch are of this module. One of a description
+/// that was taken away, or of a branch that was deleted, is of no use any more.
 /// </summary>
 [AlreadyHandled(BranchErrors.NoDescriptionCode)]
 [AlreadyHandled(BranchErrors.NotFoundCode)]

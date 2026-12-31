@@ -1,6 +1,9 @@
 namespace Frappe.Branches.Contracts.Data;
 
-/// <summary>Where a food truck goes, and when. Its place is never told: only its city, and whether the owners let others see the rest.</summary>
+/// <summary>
+/// Where a food truck goes, and when. Its place is never told: only its city, and whether the owners let others see the
+/// rest.
+/// </summary>
 /// <param name="Id">What names it.</param>
 /// <param name="Weekday">The day of every week it goes, as <c>monday</c>; none for one that goes once.</param>
 /// <param name="FirstDay">The first day of work it goes, or the only one.</param>

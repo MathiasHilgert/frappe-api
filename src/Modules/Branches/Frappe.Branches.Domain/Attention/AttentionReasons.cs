@@ -50,8 +50,8 @@ internal static class AttentionReasons
     }
 
     /// <summary>
-    /// The first day of a closure with no end that began. One that was said again, with another reason, is of the day that it began: the closed days
-    /// right before it are of the same closure.
+    /// The first day of a closure with no end that began. One that was said again, with another reason, is of the day
+    /// that it began: the closed days right before it are of the same closure.
     /// </summary>
     private static DateOnly? ClosedWithoutEndSince(Timetable timetable, DateOnly today)
     {

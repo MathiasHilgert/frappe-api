@@ -128,7 +128,8 @@ internal static class ApiSetup
             // made.
             json.SerializerOptions.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow;
 
-            // Nor is there a right one of two values for one field: another reader of the same body could take the other.
+            // Nor is there a right one of two values for one field: another reader of the same body could take the
+            // other.
             json.SerializerOptions.AllowDuplicateProperties = false;
         });
 

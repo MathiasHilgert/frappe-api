@@ -5,7 +5,9 @@ namespace Frappe.Branches.IntegrationTests.Stops;
 [ClassDataSource<BranchesApp>(Shared = SharedType.PerTestSession)]
 public sealed class TruckOnTourTests(BranchesApp app)
 {
-    /// <summary>Its own city, a hundred dates and two weekly stops, each in another one: more than Geo names at once.</summary>
+    /// <summary>
+    /// Its own city, a hundred dates and two weekly stops, each in another one: more than Geo names at once.
+    /// </summary>
     [Test]
     public async Task Truck_IsRead_ThoughItGoesToMoreCitiesThanGeoNamesAtOnce()
     {

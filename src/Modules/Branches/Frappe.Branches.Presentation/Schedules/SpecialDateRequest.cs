@@ -8,7 +8,8 @@ namespace Frappe.Branches.Presentation.Schedules;
 
 /// <summary>What a branch does on a date, whole.</summary>
 /// <param name="Hours">When the branch is open on it.</param>
-/// <param name="Services">What each way of serving has of its own. When the date is open, every one that has its own hours says it.</param>
+/// <param name="Services">What each way of serving has of its own. When the date is open, every one that has its own
+/// hours says it.</param>
 /// <param name="Reason">Why it is closed: a code of <c>/v1/branch-options</c>.</param>
 internal sealed record SpecialDateRequest(
     DayRequest Hours,

@@ -7,10 +7,11 @@ namespace Frappe.Branches.Domain.Timetables;
 
 /// <summary>Everything that was loaded about the time of a branch, and what each day of work gets from it.</summary>
 /// <param name="OpensOnlyAtStops">
-/// Whether it is a food truck, which its type says. It is never open without a place, so nothing but a stop opens it: a date
-/// and a period only close it.
+/// Whether it is a food truck, which its type says. It is never open without a place, so nothing but a stop opens it: a
+/// date and a period only close it.
 /// </param>
-/// <param name="Rules">Which day of work each instant is of. There is always one, and the first counts since ever.</param>
+/// <param name="Rules">Which day of work each instant is of. There is always one, and the first counts since
+/// ever.</param>
 /// <param name="Hours">The normal week. None while nobody loaded it, and for a food truck.</param>
 /// <param name="Next">The hours that count from a day to come.</param>
 /// <param name="Dates">The days that are not like the others.</param>
@@ -30,7 +31,9 @@ internal sealed record Timetable(
 {
     private static readonly DaySpan EveryDay = new(DateOnly.MinValue, Last: null);
 
-    /// <summary>The rule that whatever is loaded now has to follow: the one that is about to count, if there is one.</summary>
+    /// <summary>
+    /// The rule that whatever is loaded now has to follow: the one that is about to count, if there is one.
+    /// </summary>
     public DayRule LastRule => Rules.MaxBy(rule => rule.From)!;
 
     /// <summary>The last day anything loaded speaks of. After it each week is like the one before.</summary>
@@ -45,8 +48,8 @@ internal sealed record Timetable(
             .Max();
 
     /// <summary>
-    /// The instants of a day of work: from the end of the one before to its own. So every instant is of one day, and of one
-    /// only, also on the day the rule changes.
+    /// The instants of a day of work: from the end of the one before to its own. So every instant is of one day, and of
+    /// one only, also on the day the rule changes.
     /// </summary>
     public (DateTimeOffset Start, DateTimeOffset End) BoundsOf(DateOnly day) =>
         (RuleOf(day.AddDays(-1)).EndOf(day.AddDays(-1)), RuleOf(day).EndOf(day));
@@ -99,8 +102,8 @@ internal sealed record Timetable(
     }
 
     /// <summary>
-    /// The moments of a day of work, cut to what is open on it: a holiday with shorter hours needs nobody to load them again. One
-    /// that a closing splits is told in its parts.
+    /// The moments of a day of work, cut to it and to what is open on it: a holiday with shorter hours needs nobody to
+    /// load them again. One that a closing splits is told in its parts.
     /// </summary>
     public IReadOnlyList<MomentOfADay> MomentsOf(DateOnly day)
     {
@@ -116,8 +119,8 @@ internal sealed record Timetable(
             where moment.Days.Contains(day.DayOfWeek)
             let said = moment.MinutesIn(limits)
             from opening in open
-            let start = Math.Max(opening.Start, said.Start)
-            let end = Math.Min(opening.End, said.End)
+            let start = Math.Max(Math.Max(opening.Start, said.Start), limits.Minutes.Start)
+            let end = Math.Min(Math.Min(opening.End, said.End), limits.Minutes.End)
             where start < end
             orderby start
             select new MomentOfADay(moment.Code, zone.InstantOf(day, start), zone.InstantOf(day, end)),
@@ -136,8 +139,8 @@ internal sealed record Timetable(
         ?? LastOrder.AtClosing;
 
     /// <summary>
-    /// Whether a week may be loaded: no shift passes the end of the day of work. One loaded today for a rule that counts from
-    /// tomorrow is served whole from then on, and tonight is cut where its day still ends.
+    /// Whether a week may be loaded: no shift passes the end of the day of work. One loaded today for a rule that
+    /// counts from tomorrow is served whole from then on, and tonight is cut where its day still ends.
     /// </summary>
     public Result Accepts(Hours hours)
     {
@@ -151,8 +154,8 @@ internal sealed record Timetable(
     }
 
     /// <summary>
-    /// Whether a date may be loaded. One with hours says the ones of every way of serving that has its own, and follows the
-    /// rule of its own day: it is served once.
+    /// Whether a date may be loaded. One with hours says the ones of every way of serving that has its own, and follows
+    /// the rule of its own day: it is served once.
     /// </summary>
     public Result Accepts(SpecialDate date)
     {
@@ -170,7 +173,10 @@ internal sealed record Timetable(
         return Fits(date.Plan.CutBy(limits, Text(date.Day)), limits);
     }
 
-    /// <summary>Whether a stop may be loaded: it is over before its day of work is. Whether it meets another is not looked at here.</summary>
+    /// <summary>
+    /// Whether a stop may be loaded: it is over before its day of work is. Whether it meets another is not looked at
+    /// here.
+    /// </summary>
     public Result Accepts(Stop stop)
     {
         ArgumentNullException.ThrowIfNull(stop);
@@ -196,7 +202,9 @@ internal sealed record Timetable(
         return ZoneOf(today).InstantOf(today, stop.Shift.EndMinute) <= now;
     }
 
-    /// <summary>What is left of a stop that is given up: the days that it was there. None when it was not there yet.</summary>
+    /// <summary>
+    /// What is left of a stop that is given up: the days that it was there. None when it was not there yet.
+    /// </summary>
     public Stop? PassedOf(Stop stop, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(stop);
@@ -208,21 +216,30 @@ internal sealed record Timetable(
         return stop.FirstDay < next ? stop.EndingBefore(next) : null;
     }
 
-    /// <summary>Whether a stop has no day left. One whose days are cancelled has: they may come back.</summary>
+    /// <summary>
+    /// Whether a stop has no day left, though it was said to end later. One whose days are cancelled has: they may come
+    /// back.
+    /// </summary>
     public bool IsDone(Stop stop, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(stop);
-        return PassedOf(stop, now) is { } passed && passed.LastDay == stop.LastDay;
+        var today = DayOf(now);
+        var next = stop.WouldGoOn(today) && HasLeft(stop, now) ? today.AddDays(1) : today;
+        var first = stop.FirstDay > next ? stop.FirstDay : next;
+        return stop.LastDay < first || (stop.Weekday is { } weekday && !new DaySpan(first, stop.LastDay).Has(weekday));
     }
 
-    /// <summary>What is left of a stop when it was somewhere: until the last day that it went, today too once it left. None when it never went.</summary>
+    /// <summary>
+    /// What is left of a stop when it was somewhere: until the last day that it went, today too once it left. None when
+    /// it never went.
+    /// </summary>
     public Stop? VisitsOf(Stop stop, DateTimeOffset now) =>
         PassedOf(stop, now) is { } passed && passed.NextOn(passed.FirstDay) is not null ? passed : null;
 
     /// <summary>
-    /// A stop, said in another way: where it was stays written, and the new one goes from today on, or from tomorrow when it says an hour of
-    /// today that passed: if it was there already, it stays for today. So it does when it is there and goes to another day from now on. One that
-    /// began and never went is not said to have gone either.
+    /// A stop, said in another way: where it was stays written, and the new one goes from today on, or from tomorrow
+    /// when it says an hour of today that passed: if it was there already, it stays for today. So it does when it is
+    /// there and goes to another day from now on. One that began and never went is not said to have gone either.
     /// </summary>
     /// <param name="before">What it was; none for a new one.</param>
     /// <param name="said">What it is now.</param>
@@ -266,27 +283,39 @@ internal sealed record Timetable(
     }
 
     /// <summary>
-    /// The stop a food truck is at, at an instant that it is open: the one of that hour, or the one that somebody made longer. None
-    /// when it is at none.
+    /// The stop a food truck is at, at an instant that it is open: the one of that hour, or the one that somebody made
+    /// longer, where it stays until the next one that the opening reaches. None when it is at none.
     /// </summary>
     public Stop? StopAt(DateTimeOffset instant)
     {
         var day = DayOf(instant);
         var zone = ZoneOf(day);
-        return Stops.Where(stop => stop.IsOn(day)).MinBy(stop => Away(stop.Shift));
+        List<Stop> stops = [.. Stops.Where(stop => stop.IsOn(day))];
+        var openings = OpeningsThatReach(instant);
+        List<Stop> reached =
+        [
+            .. stops.Where(stop => openings.Exists(opening => opening.From <= To(stop) && From(stop) <= opening.End)),
+        ];
+        return reached.Where(stop => From(stop) <= instant).MaxBy(From) ?? reached.MinBy(From) ?? stops.MinBy(Away);
 
-        // How far it is from its hours. The one that ends at an instant is a little further than the one that starts there.
-        TimeSpan Away(Shift shift)
+        DateTimeOffset From(Stop stop) => zone.InstantOf(day, stop.Shift.StartMinute);
+
+        DateTimeOffset To(Stop stop) => zone.InstantOf(day, stop.Shift.EndMinute);
+
+        // How far it is from its hours. The one that ends at an instant is a little further than the one that starts
+        // there.
+        TimeSpan Away(Stop stop)
         {
-            var (from, to) = (zone.InstantOf(day, shift.StartMinute), zone.InstantOf(day, shift.EndMinute));
-            if (instant < from)
-                return from - instant;
+            if (instant < From(stop))
+                return From(stop) - instant;
 
-            return instant < to ? TimeSpan.Zero : instant - to + TimeSpan.FromTicks(1);
+            return instant < To(stop) ? TimeSpan.Zero : instant - To(stop) + TimeSpan.FromTicks(1);
         }
     }
 
-    /// <summary>Whether what a period says may be loaded. Whether it has the days of another one is not looked at here.</summary>
+    /// <summary>
+    /// Whether what a period says may be loaded. Whether it has the days of another one is not looked at here.
+    /// </summary>
     public Result Accepts(Period period)
     {
         ArgumentNullException.ThrowIfNull(period);
@@ -299,14 +328,29 @@ internal sealed record Timetable(
         if (hours.Moments.Count > 0)
             return TimetableErrors.MomentsOnlyInAWeek;
 
-        return MissingFrom(period.Days, hours.WithTheirOwn) is { Count: > 0 } missing
-            ? TimetableErrors.ServicesMissing(missing)
-            : Fits(hours.CutBy(DayLimits.Of(LastRule), period.Days), DayLimits.Of(LastRule));
+        if (MissingFrom(period.Days, hours.WithTheirOwn) is { Count: > 0 } missing)
+            return TimetableErrors.ServicesMissing(missing);
+
+        if (Rules.Count == 1)
+            return Fits(hours.CutBy(DayLimits.Of(LastRule), period.Days), DayLimits.Of(LastRule));
+
+        // The day before the last rule counts is still of the other one, and its first day begins where that one ended.
+        foreach (var day in new[] { LastRule.From.AddDays(-1), LastRule.From }.Where(period.Holds))
+        {
+            var limits = LimitsOf(day);
+            var fits = Fits(hours.CutBy(limits, new(day, day)), limits);
+            if (fits.IsFailure)
+                return fits;
+        }
+
+        var after = LastRule.From.AddDays(1);
+        DaySpan rest = new(period.FirstDay > after ? period.FirstDay : after, period.LastDay);
+        return Fits(hours.CutBy(DayLimits.Of(LastRule), rest), DayLimits.Of(LastRule));
     }
 
     /// <summary>
-    /// Whether the dates and periods from a day on still say every way of serving that has hours of its own: one that got them later would
-    /// be served at the hours of the branch.
+    /// Whether the dates and periods from a day on still say every way of serving that has hours of its own: one that
+    /// got them later would be served at the hours of the branch.
     /// </summary>
     public Result StillSaysEveryService(DateOnly today)
     {
@@ -329,8 +373,8 @@ internal sealed record Timetable(
     }
 
     /// <summary>
-    /// Whether the day of work may follow another rule from a day on. One that would cut something that is still to come names
-    /// it, and says where it was loaded.
+    /// Whether the day of work may follow another rule from a day on. One that would cut something that is still to
+    /// come names it, and says where it was loaded.
     /// </summary>
     public Result Accepts(DayRule rule)
     {
@@ -410,8 +454,8 @@ internal sealed record Timetable(
     }
 
     /// <summary>
-    /// The moments that are not inside the hours of a day of theirs, or that would go from the morning to the night, or back, with the day of
-    /// work: nobody said that breakfast is at night.
+    /// The moments that are not inside the hours of a day of theirs, or that would go from the morning to the night, or
+    /// back, with the day of work: nobody said that breakfast is at night.
     /// </summary>
     private static IEnumerable<(Moment Moment, DayOfWeek Day)> Outside(
         Hours hours,
@@ -426,7 +470,28 @@ internal sealed record Timetable(
             || !hours.Week[day].OpenIn(limits).Any(open => open.Start <= said.Start && said.End <= open.End)
         select (moment, day);
 
-    /// <summary>Whether a food truck is at a stop at an instant: in its hours, or before them when somebody opened early.</summary>
+    /// <summary>The extra openings of an instant, and the ones that go on from them or lead to them.</summary>
+    private List<LiveChange> OpeningsThatReach(DateTimeOffset instant)
+    {
+        var left = Live.Where(change => change.IsOpen).ToList();
+        List<LiveChange> reach = [.. left.Where(change => change.IsInForceAt(instant))];
+        left.RemoveAll(reach.Contains);
+        while (
+            left.FindIndex(one => reach.Exists(other => one.From <= other.End && other.From <= one.End))
+                is >= 0
+                    and var next
+        )
+        {
+            reach.Add(left[next]);
+            left.RemoveAt(next);
+        }
+
+        return reach;
+    }
+
+    /// <summary>
+    /// Whether a food truck is at a stop at an instant: in its hours, or before them when somebody opened early.
+    /// </summary>
     private bool IsThere(Stop stop, DateTimeOffset now)
     {
         var today = DayOf(now);

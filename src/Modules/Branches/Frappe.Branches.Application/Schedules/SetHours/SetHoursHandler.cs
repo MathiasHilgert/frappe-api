@@ -12,10 +12,10 @@ internal sealed class SetHoursHandler(HeldSchedules schedules, DayMoments moment
         if (held.IsFailure)
             return held.Error;
 
-        var (schedule, hasStops, branch) = held.Value;
+        var (schedule, _, branch) = held.Value;
         if (await moments.RefusalOfAsync(command.Hours, schedule, cancellationToken) is { } refused)
             return refused;
 
-        return schedule.Plan(command.Hours, hasStops, held.Value.IsInService, branch.Offers, time.GetUtcNow());
+        return schedule.Plan(command.Hours, held.Value.Scheduled, branch.Offers, time.GetUtcNow());
     }
 }

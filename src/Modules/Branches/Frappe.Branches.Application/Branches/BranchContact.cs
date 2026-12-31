@@ -1,6 +1,8 @@
 namespace Frappe.Branches.Application.Branches;
 
-/// <summary>How the public reaches a branch, each piece its own or the one of its business. None of a piece nobody has.</summary>
+/// <summary>
+/// How the public reaches a branch, each piece its own or the one of its business. None of a piece nobody has.
+/// </summary>
 /// <param name="Phone">With the code of its country.</param>
 /// <param name="Whatsapp">Written as the telephone.</param>
 /// <param name="Email">An address of mail.</param>
@@ -20,7 +22,9 @@ internal sealed record BranchContact(
     ContactPiece? X
 )
 {
-    /// <summary>What it says of its business, which may change it without touching the branch. No piece holds a line break.</summary>
+    /// <summary>
+    /// What it says of its business, which may change it without touching the branch. No piece holds a line break.
+    /// </summary>
     internal string Inherited =>
         string.Join(
             '\n',

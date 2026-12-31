@@ -4,8 +4,9 @@ using static Frappe.Branches.UnitTests.TimetableBuilder;
 namespace Frappe.Branches.UnitTests.Openings;
 
 /// <summary>
-/// The last order of what opens with the day of work. An opening is what was open without a break, also when it passes from one
-/// day of work to the next: one no longer than the margin takes orders until it closes. 29 December 2026 is a Tuesday.
+/// The last order of what opens with the day of work. An opening is what was open without a break, also when it passes
+/// from one day of work to the next: one no longer than the margin takes orders until it closes. 29 December 2026 is a
+/// Tuesday.
 /// </summary>
 public sealed class ShortOpeningTests
 {
@@ -111,7 +112,9 @@ public sealed class ShortOpeningTests
         await Assert.That(Of(hours).Accepts(hours).IsFailure).IsTrue();
     }
 
-    /// <summary>A short shift after an opening of the moment is measured alone, in the middle of a day and at its limit.</summary>
+    /// <summary>
+    /// A short shift after an opening of the moment is measured alone, in the middle of a day and at its limit.
+    /// </summary>
     [Test]
     [Arguments("12:00-12:20", "2026-12-29 10:00", "2026-12-29 12:00", "2026-12-29 12:10", "12-29 12:20")]
     [Arguments("05:00-05:20", "2026-12-29 03:00", "2026-12-29 05:00", "2026-12-29 05:10", "12-29 05:20")]
@@ -128,7 +131,9 @@ public sealed class ShortOpeningTests
         await Assert.That(timetable.Ask(at).Branch.Say()).IsEqualTo($"open until {end}, orders until {end} (Week)");
     }
 
-    /// <summary>Whoever extends a night for less than the margin wants to sell, also when the day of work ends in between.</summary>
+    /// <summary>
+    /// Whoever extends a night for less than the margin wants to sell, also when the day of work ends in between.
+    /// </summary>
     [Test]
     [Arguments("10:00-12:00", "2026-12-29 12:00", "2026-12-29 12:20", "2026-12-29 12:10", "12-29 12:20")]
     [Arguments("19:00-05:00", "2026-12-29 05:00", "2026-12-29 05:20", "2026-12-29 05:10", "12-29 05:20")]

@@ -16,7 +16,9 @@ internal sealed record Hours(Week Week, LastOrder LastOrder, IReadOnlyDictionary
     public IEnumerable<Service> WithTheirOwn =>
         Services.Where(service => service.Value.Week is not null).Select(service => service.Key).Order();
 
-    /// <summary>The same hours with these moments. One is at one time on each day, and two of them may overlap.</summary>
+    /// <summary>
+    /// The same hours with these moments. One is at one time on each day, and two of them may overlap.
+    /// </summary>
     public static Result<Hours> With(Hours hours, IReadOnlyList<Moment> moments)
     {
         ArgumentNullException.ThrowIfNull(hours);
@@ -41,8 +43,8 @@ internal sealed record Hours(Week Week, LastOrder LastOrder, IReadOnlyDictionary
     }
 
     /// <summary>
-    /// Whether there is any day that it opens for one of these ways of serving. The hours of one that is not offered open
-    /// nothing. While none is said, any will do.
+    /// Whether there is any day that it opens for one of these ways of serving. The hours of one that is not offered
+    /// open nothing. While none is said, any will do.
     /// </summary>
     public bool OpensFor(IReadOnlyCollection<Service> offers) =>
         (offers is { Count: > 0 } ? offers : Enum.GetValues<Service>()).Any(service => !WeekOf(service).IsClosed);
@@ -53,7 +55,9 @@ internal sealed record Hours(Week Week, LastOrder LastOrder, IReadOnlyDictionary
     /// <summary>The last order of a way of serving, or of the branch when none is said.</summary>
     public LastOrder LastOrderOf(Service? service) => OwnOf(service)?.LastOrder ?? LastOrder;
 
-    /// <summary>The shifts that a day of work with these limits would cut, among the days these hours are for.</summary>
+    /// <summary>
+    /// The shifts that a day of work with these limits would cut, among the days these hours are for.
+    /// </summary>
     /// <param name="limits">The day of work.</param>
     /// <param name="days">The days these hours are for.</param>
     /// <param name="of">What these hours are, when they are not the ones of every week.</param>

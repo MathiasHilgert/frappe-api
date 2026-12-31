@@ -7,7 +7,9 @@ namespace Frappe.Branches.IntegrationTests.Support;
 [ClassDataSource<BranchesApp>(Shared = SharedType.PerTestSession)]
 public sealed class SupportTests(BranchesApp app)
 {
-    /// <summary>The whole file, with what has it closed now, and nothing of where somebody lives nor how to call them.</summary>
+    /// <summary>
+    /// The whole file, with what has it closed now, and nothing of where somebody lives nor how to call them.
+    /// </summary>
     [Test]
     public async Task Branch_IsShownWhole_AndNobodyIsNamed()
     {
@@ -59,7 +61,9 @@ public sealed class SupportTests(BranchesApp app)
         await Assert.That(lines.Single()).DoesNotContain("Honduras").And.DoesNotContain("5550009");
     }
 
-    /// <summary>Why its days are closed, what it tells of itself and the holiday that waits: what an owner calls about.</summary>
+    /// <summary>
+    /// Why its days are closed, what it tells of itself and the holiday that waits: what an owner calls about.
+    /// </summary>
     [Test]
     public async Task WhatTheOwnerSees_IsSeenBySupport()
     {
@@ -116,7 +120,9 @@ public sealed class SupportTests(BranchesApp app)
         await Assert.That(shown.GetProperty("live")[0].Text("reason")).IsEqualTo("works");
     }
 
-    /// <summary>What it is called and where it stops may be of a person, so a stop is told by its hours and its city.</summary>
+    /// <summary>
+    /// What it is called and where it stops may be of a person, so a stop is told by its hours and its city.
+    /// </summary>
     [Test]
     public async Task StopsOfAFoodTruck_AreShownWithoutTheirPlace()
     {
@@ -141,7 +147,9 @@ public sealed class SupportTests(BranchesApp app)
         await Assert.That(lines.Single()).Contains("12:00").And.DoesNotContain("Juana");
     }
 
-    /// <summary>A business may have many: its owners find which one support looked at, and not only that it looked.</summary>
+    /// <summary>
+    /// A business may have many: its owners find which one support looked at, and not only that it looked.
+    /// </summary>
     [Test]
     public async Task BranchThatSupportSaw_IsNamedInTheAudit()
     {

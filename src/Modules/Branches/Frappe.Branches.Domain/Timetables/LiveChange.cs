@@ -3,7 +3,9 @@ using Frappe.Branches.Domain.Options;
 
 namespace Frappe.Branches.Domain.Timetables;
 
-/// <summary>What somebody changed at the moment: a pause, or being open outside the hours. It always ends by itself.</summary>
+/// <summary>
+/// What somebody changed at the moment: a pause, or being open outside the hours. It always ends by itself.
+/// </summary>
 /// <param name="Id">What tells it from the next one: whoever ends an old one never ends a newer.</param>
 /// <param name="Service">The way of serving it is of; none for the whole branch.</param>
 /// <param name="IsOpen">Whether it opens. If not, it pauses.</param>

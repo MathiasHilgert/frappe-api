@@ -2,7 +2,9 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Frappe.Branches.IntegrationTests.Holidays;
 
-/// <summary>It is 22:30 of a holiday in Buenos Aires, whatever hour the tests run: 01:30 of the next day in UTC.</summary>
+/// <summary>
+/// It is 22:30 of a holiday in Buenos Aires, whatever hour the tests run: 01:30 of the next day in UTC.
+/// </summary>
 public sealed class HolidayNightApp : HolidaysApp
 {
     private static readonly TimeSpan Ahead = UntilTheNight(TimeProvider.System.GetUtcNow());

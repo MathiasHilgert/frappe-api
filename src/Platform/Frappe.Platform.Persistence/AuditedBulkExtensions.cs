@@ -5,6 +5,7 @@ using System.Reflection;
 using Frappe.Platform.Domain;
 using Frappe.Platform.Persistence.Internal;
 using Frappe.Platform.Persistence.Internal.Audit;
+using Frappe.Platform.Primitives;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Query;
@@ -143,7 +144,7 @@ public static class AuditedBulkExtensions
         where TEntity : class, IAggregateRoot
     {
         const string version = nameof(IAggregateRoot.Version);
-        var now = (context.Services?.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow();
+        var now = (context.Services?.GetService<TimeProvider>() ?? KeptTime.Instance).GetUtcNow();
         var actor = ModuleSaveInterceptor.ActorOf(context.Principal, entity);
         return row =>
         {

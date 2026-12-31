@@ -12,8 +12,8 @@ using Frappe.Platform.Testing;
 namespace Frappe.Branches.IntegrationTests.Descriptions;
 
 /// <summary>
-/// What a branch tells of itself is read in every language with nobody asking for it. It runs over real messages; only the
-/// provider is a stand-in.
+/// What a branch tells of itself is read in every language with nobody asking for it. It runs over real messages; only
+/// the provider is a stand-in.
 /// </summary>
 [ClassDataSource<TranslatingApp>(Shared = SharedType.PerClass)]
 public sealed class DescriptionTests(TranslatingApp app)
@@ -50,7 +50,9 @@ public sealed class DescriptionTests(TranslatingApp app)
         await Assert.That(Shown(back)).IsEqualTo(("Cocina de barrio", "es", true));
     }
 
-    /// <summary>Whoever keeps what they read is told when what it inherits changed, though nobody touched the branch.</summary>
+    /// <summary>
+    /// Whoever keeps what they read is told when what it inherits changed, though nobody touched the branch.
+    /// </summary>
     [Test]
     public async Task InheritedDescription_ThatChanges_IsAnotherAnswer()
     {
@@ -69,7 +71,9 @@ public sealed class DescriptionTests(TranslatingApp app)
         await Assert.That(tags[2]).IsNotEqualTo(tags[0]);
     }
 
-    /// <summary>The name of a branch may be the one of a person: it does not go to the provider, nor where it is.</summary>
+    /// <summary>
+    /// The name of a branch may be the one of a person: it does not go to the provider, nor where it is.
+    /// </summary>
     [Test]
     public async Task Description_IsTranslatedToEveryLanguage_AndTheProviderIsToldWhatItIs()
     {
@@ -123,7 +127,9 @@ public sealed class DescriptionTests(TranslatingApp app)
         await Assert.That(app.Translator.AskedOf(changed)).DoesNotContain("FR");
     }
 
-    /// <summary>Asking for it again would pay for nothing, and taking it away tells whoever translates to stop.</summary>
+    /// <summary>
+    /// Asking for it again would pay for nothing, and taking it away tells whoever translates to stop.
+    /// </summary>
     [Test]
     public async Task Translations_AreAskedWhenItChanges_AndWithdrawnWhenItGoes()
     {

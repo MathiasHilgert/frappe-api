@@ -77,7 +77,14 @@ internal sealed partial class ExecutionState(ILogger<ExecutionState> logger)
 
     public ActorReference? Initiator { get; private set; }
 
-    public long? ExpectedVersion { get; private set; }
+    /// <summary>Whether a part that the caller sent no version of is being written.</summary>
+    public bool IsWritingFirst { get; set; }
+
+    public long? ExpectedVersion
+    {
+        get => IsWritingFirst ? null : field;
+        private set;
+    }
 
     public Locale? Locale { get; private set; }
 

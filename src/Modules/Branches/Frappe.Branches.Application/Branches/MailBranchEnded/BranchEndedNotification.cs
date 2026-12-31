@@ -3,7 +3,10 @@ using Frappe.Platform.Application.Abstractions.Notifications;
 
 namespace Frappe.Branches.Application.Branches.MailBranchEnded;
 
-/// <summary>Tells an owner that the last day of a branch ended. Nobody did it then: whoever chose that day was told of when they did.</summary>
+/// <summary>
+/// Tells an owner that the last day of a branch ended. Nobody did it then: whoever chose that day was told of when they
+/// did.
+/// </summary>
 /// <param name="BranchId">The branch.</param>
 /// <param name="PersonId">The owner who reads it.</param>
 /// <param name="LastDay">The day that ended.</param>

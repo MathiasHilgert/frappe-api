@@ -10,7 +10,8 @@ internal interface IAttentionRepository
     /// <summary>
     /// The branches that may need something, or that needed it: most of them never do, and are not read.
     /// </summary>
-    /// <param name="isReachedByItsBusiness">Whether a branch with no contact of its own is reached all the same.</param>
+    /// <param name="isReachedByItsBusiness">Whether a branch with no contact of its own is reached all the
+    /// same.</param>
     /// <param name="begunBefore">Since when a branch in preparation has been so for long.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
     Task<IReadOnlyList<WatchedBranch>> ListWatchedAsync(

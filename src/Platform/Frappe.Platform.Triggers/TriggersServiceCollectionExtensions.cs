@@ -3,6 +3,7 @@ using Frappe.Platform.Application.Abstractions.Auditing;
 using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Application.Abstractions.Caching;
 using Frappe.Platform.Application.Abstractions.Localization;
+using Frappe.Platform.Primitives;
 using Frappe.Platform.Triggers.Internal;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -21,7 +22,7 @@ public static class TriggersServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddLogging();
-        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton(KeptTime.Instance);
         services.TryAddSingleton<ITriggerPipeline, TriggerPipeline>();
         services.TryAddSingleton<TriggerTelemetry>();
         services.TryAddSingleton<TriggerChecks>();
@@ -49,6 +50,7 @@ public static class TriggersServiceCollectionExtensions
         services.TryAddScoped<IOncePerRun>(provider => provider.GetRequiredService<ExecutionState>());
         services.TryAddScoped<ICurrentRequestKey>(provider => provider.GetRequiredService<ExecutionState>());
         services.TryAddScoped<IUnitOfWorkScope, UnitOfWorkScope>();
+        services.TryAddScoped<IWriteFirst, WriteFirst>();
         services.TryAddScoped<IAfterCommit, AfterCommit>();
         services.TryAddScoped<CacheKeys>();
         return services;

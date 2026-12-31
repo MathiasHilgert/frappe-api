@@ -9,8 +9,8 @@ using Query = Frappe.Branches.Application.Support.ShowBranch.ShowBranch;
 namespace Frappe.Branches.Presentation.Support.ShowBranch;
 
 /// <summary>
-/// <c>show-branch --tenant 0198... --branch 0199... --reason "It shows as closed" --by Eva | jq</c>: how it is, what has it closed now,
-/// and how many branches its business has.
+/// <c>show-branch --tenant 0198... --branch 0199... --reason "It shows as closed" --by Eva | jq</c>: how it is, what
+/// has it closed now, and how many branches its business has.
 /// </summary>
 [OperatorCommand("show-branch", InTenant = true)]
 internal sealed class ShowBranchCommand(IQueryHandler<Query, Result<BranchFile>> handler, IOperatorOutput output)

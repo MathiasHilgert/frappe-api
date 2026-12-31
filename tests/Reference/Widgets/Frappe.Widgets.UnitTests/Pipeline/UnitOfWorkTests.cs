@@ -56,6 +56,50 @@ public sealed class UnitOfWorkTests
         await Assert.That(outcome.Steps).IsEquivalentTo(TriggerPipelineOrder.Steps, CollectionOrdering.Matching);
     }
 
+    /// <summary>
+    /// The version that the caller sent is of what the rest changes. It counts again after the part, however that one
+    /// ends.
+    /// </summary>
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task PartThatIsWrittenFirst_IsOfNoVersionOfTheCaller(bool isGood)
+    {
+        await using var harness = new PipelineHarness();
+        List<long?> versions = [];
+
+        await harness.Pipeline.RunAsync(
+            PipelineHarness.Invocation<AssembleWidget, AssembleWidgetHandler>() with
+            {
+                ExpectedVersion = 7,
+            },
+            async (scope, token) =>
+            {
+                var run = scope.Services.GetRequiredService<ITriggerContext>();
+                versions.Add(run.ExpectedVersion);
+                var first = await scope
+                    .Services.GetRequiredService<IWriteFirst>()
+                    .RunAsync(
+                        _ =>
+                        {
+                            versions.Add(run.ExpectedVersion);
+                            return ValueTask.FromResult(isGood ? Result.Success : WidgetErrors.NoParts);
+                        },
+                        token
+                    );
+                versions.Add(run.ExpectedVersion);
+                return first.IsSuccess == isGood ? Result.Success : first;
+            },
+            value => TriggerVerdict.Of(value),
+            CancellationToken.None
+        );
+
+        await Assert.That(versions).IsEquivalentTo(new long?[] { 7, null, 7 }, CollectionOrdering.Matching);
+        await Assert
+            .That(harness.UnitOfWork.Entries)
+            .IsEquivalentTo(["begin", "part", "flush", "commit"], CollectionOrdering.Matching);
+    }
+
     [Test]
     public async Task CommandWithAnIdempotencyKey_ReservesItBetweenTheChecksAndTheWork()
     {

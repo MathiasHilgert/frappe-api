@@ -21,7 +21,7 @@ internal sealed class MoveAccountHandler(ISubjectRepository subjects, ISessionRe
         if (session is null || !session.IsStillOf(subject))
             return SessionErrors.NotFound;
 
-        var now = time.GetKeptNow();
+        var now = time.GetUtcNow();
         subject.MoveTo(command.Email, now);
         return new MovedAccount(previous, now);
     }

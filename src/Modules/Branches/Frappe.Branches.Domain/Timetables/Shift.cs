@@ -4,8 +4,8 @@ using Frappe.Platform.Primitives;
 namespace Frappe.Branches.Domain.Timetables;
 
 /// <summary>
-/// From one hour to another. It belongs to the day it starts: one that ends at an hour before its start, or at midnight,
-/// ends on the next day.
+/// From one hour to another. It belongs to the day it starts: one that ends at an hour before its start, or at
+/// midnight, ends on the next day.
 /// </summary>
 internal sealed record Shift
 {
@@ -24,7 +24,9 @@ internal sealed record Shift
     /// <summary>The minutes between the midnight its day starts with and its start.</summary>
     public int StartMinute => MinuteOf(From);
 
-    /// <summary>The minutes between that same midnight and its end: more than a day when it ends on the next one.</summary>
+    /// <summary>
+    /// The minutes between that same midnight and its end: more than a day when it ends on the next one.
+    /// </summary>
     public int EndMinute => MinuteOf(To) + (To <= From ? MinutesOfADay : 0);
 
     public static Result<Shift> Create(TimeOnly from, TimeOnly to)

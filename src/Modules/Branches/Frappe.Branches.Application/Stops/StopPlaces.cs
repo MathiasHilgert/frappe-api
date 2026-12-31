@@ -11,8 +11,8 @@ namespace Frappe.Branches.Application.Stops;
 internal sealed class StopPlaces(BranchPlaces places)
 {
     /// <summary>
-    /// A city of its country with the point near it, where the clocks say the same as in the one of the food truck: it has one
-    /// clock, and an hour of a stop is of that one.
+    /// A city of its country with the point near it, where the clocks say the same as in the one of the food truck: it
+    /// has one clock, and an hour of a stop is of that one.
     /// </summary>
     /// <returns>The city, with its name.</returns>
     public async ValueTask<Result<NamedLocality>> AcceptAsync(
@@ -60,7 +60,7 @@ internal sealed class StopPlaces(BranchPlaces places)
         if (city.IsFailure)
             return city;
 
-        var loaded = held.Schedule.Load(stop, held.HasStops, held.IsInService, now);
+        var loaded = held.Schedule.Load(stop, held.Scheduled, now);
         return loaded.IsFailure ? loaded.Error : city;
     }
 }

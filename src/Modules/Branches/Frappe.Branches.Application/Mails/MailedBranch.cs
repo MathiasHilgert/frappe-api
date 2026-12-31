@@ -1,5 +1,6 @@
 using Frappe.Branches.Application.Branches;
 using Frappe.Identity.Contracts;
+using Frappe.Platform.Application.Abstractions.Notifications;
 using Frappe.Platform.Domain;
 
 namespace Frappe.Branches.Application.Mails;

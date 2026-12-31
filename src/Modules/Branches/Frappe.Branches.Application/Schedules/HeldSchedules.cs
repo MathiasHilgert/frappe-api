@@ -25,8 +25,8 @@ internal sealed class HeldSchedules(IScheduleRepository schedules, IBranchReader
     }
 
     /// <summary>
-    /// The same for several, always in the order of their ids, so two groups never wait for each other in a circle. Every one is
-    /// answered, also what is not there.
+    /// The same for several, always in the order of their ids, so two groups never wait for each other in a circle.
+    /// Every one is answered, also what is not there.
     /// </summary>
     public async ValueTask<IReadOnlyDictionary<BranchId, Result<HeldSchedule>>> HoldAsync(
         IReadOnlyCollection<BranchId> ids,

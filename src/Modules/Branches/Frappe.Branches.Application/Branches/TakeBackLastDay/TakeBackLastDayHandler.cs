@@ -27,7 +27,7 @@ internal sealed class TakeBackLastDayHandler(
 
         // Every owner was told that it closes.
         return await mails.SendToOwnersAsync(
-            (owner, who) => new LastDayTakenBackNotification(branch.Id.Value, owner, who, lastDay),
+            (owner, who) => new LastDayTakenBackNotification(branch.Id.Value, owner, who, lastDay, now),
             cancellationToken
         );
     }

@@ -3,7 +3,9 @@ using Frappe.Platform.Primitives;
 
 namespace Frappe.Branches.Domain.Contacts;
 
-/// <summary>Where the public calls or writes to a branch, with the code of its country. It is often of a person.</summary>
+/// <summary>
+/// Where the public calls or writes to a branch, with the code of its country. It is often of a person.
+/// </summary>
 [Personal]
 internal sealed record PhoneNumber : IValueObject<string>
 {

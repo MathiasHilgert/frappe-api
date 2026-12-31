@@ -187,8 +187,8 @@ public sealed class PlaceTests(BranchesApp app)
     }
 
     /// <summary>
-    /// The schedule changes with the branch and has a version of its own: the one that is sent is of the branch, which was edited
-    /// more times.
+    /// The schedule changes with the branch and has a version of its own: the one that is sent is of the branch, which
+    /// was edited more times.
     /// </summary>
     [Test]
     public async Task BranchInService_MovesWithThePassword_AndItsZoneChangesTheNextDay()
@@ -227,7 +227,10 @@ public sealed class PlaceTests(BranchesApp app)
             .IsEqualTo("America/Argentina/Buenos_Aires America/Argentina/Cordoba");
     }
 
-    /// <summary>Whoever took a session does not move a branch by its map: what is further than a correction asks for the password.</summary>
+    /// <summary>
+    /// Whoever took a session does not move a branch by its map: what is further than a correction asks for the
+    /// password.
+    /// </summary>
     [Test]
     public async Task PointOfABranch_IsCorrectedWithoutThePassword_AndNotTakenFar()
     {
@@ -442,7 +445,9 @@ public sealed class PlaceTests(BranchesApp app)
         }
     }
 
-    /// <summary>What its business takes away leaves it working; what is taken away in the branch itself is refused.</summary>
+    /// <summary>
+    /// What its business takes away leaves it working; what is taken away in the branch itself is refused.
+    /// </summary>
     [Test]
     public async Task LastContactOfABranchInService_IsNotTakenAway_ButByItsBusiness()
     {

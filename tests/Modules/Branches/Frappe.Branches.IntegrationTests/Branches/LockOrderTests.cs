@@ -26,8 +26,8 @@ public sealed class LockOrderTests(HolidaysApp app)
     };
 
     /// <summary>
-    /// The answer holds the schedule of a branch and names the branch in what it writes; whoever moves or deletes it holds the branch and
-    /// waits for its schedule.
+    /// The answer holds the schedule of a branch and names the branch in what it writes; whoever moves or deletes it
+    /// holds the branch and waits for its schedule.
     /// </summary>
     [Test]
     [Arguments("relocation")]
@@ -50,7 +50,8 @@ public sealed class LockOrderTests(HolidaysApp app)
         await WaitingAsync(1, "0 seconds");
         var acting = ActAsync();
 
-        // Longer than PostgreSQL takes to look for a circle: whoever finds one from here on is the answer, which nobody repeats.
+        // Longer than PostgreSQL takes to look for a circle: whoever finds one from here on is the answer, which nobody
+        // repeats.
         await WaitingAsync(2, "1.5 seconds");
         await gate.ReleaseAsync();
 
@@ -82,7 +83,10 @@ public sealed class LockOrderTests(HolidaysApp app)
         }
     }
 
-    /// <summary>The hourly job holds a branch whose last day came, and a business that changed is about to write what that branch needs.</summary>
+    /// <summary>
+    /// The hourly job holds a branch whose last day came, and a business that changed is about to write what that
+    /// branch needs.
+    /// </summary>
     [Test]
     public async Task WhatABranchNeeds_LookedAtTwiceAtOnce_IsWrittenOnce()
     {
@@ -130,6 +134,47 @@ public sealed class LockOrderTests(HolidaysApp app)
         {
             var settled = await app.SystemFor(business).SendAsync<SettleBranches, Result>(new(at));
             await Assert.That((settled.Error?.Code, settled.Value?.IsSuccess)).IsEqualTo((null, true));
+        }
+    }
+
+    /// <summary>
+    /// Whoever takes a name writes down every branch that ended, so two who do it at once meet at the same rows: the second
+    /// waits for the first, and is not told that the name is taken.
+    /// </summary>
+    [Test]
+    [Arguments("renamed")]
+    [Arguments("reopened")]
+    [Arguments("created")]
+    public async Task NameOfABranchThatEnded_IsWaitedFor_WhileSomebodyHoldsIt(string act)
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        var ended = await client.WorkingAsync("Palermo");
+        var other = await client.NewAsync("Otra");
+        await app.ExecuteAsOwnerAsync(
+            $"UPDATE branches.branches SET last_day = current_date - 3, closing_reason = 'sold' WHERE id = '{ended.Id()}'"
+        );
+        if (act is "reopened")
+            await app.CloseForGoodAsync(other.Id());
+
+        var read = await client.JsonAsync($"branches/{other.Id()}");
+        await using Gate gate = new(app.OwnerConnectionString);
+        await gate.HoldAsync("SELECT 1 FROM branches.branches WHERE id = $1 FOR NO KEY UPDATE", ended.Id());
+        var taking = TakeAsync();
+        await WaitingAsync(1, "0 seconds");
+        await gate.ReleaseAsync();
+
+        await Assert.That((int)await taking).IsBetween(200, 204);
+
+        async Task<HttpStatusCode> TakeAsync()
+        {
+            using var taken = act switch
+            {
+                "renamed" => await client.EditAsync(read, new { name = "Palermo" }),
+                "reopened" => await client.ActAsync(HttpMethod.Post, read, "reopening", new { name = "Palermo" }),
+                _ => await client.CreateAsync("Palermo"),
+            };
+            return taken.StatusCode;
         }
     }
 

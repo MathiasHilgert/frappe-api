@@ -4,7 +4,10 @@ using Frappe.Platform.Application.Abstractions.Notifications;
 
 namespace Frappe.Branches.Application.Branches.MailBranchEnded;
 
-/// <summary>The mail that says that a branch is closed for good since its last day ended. It names nobody: its texts are in the files next to it.</summary>
+/// <summary>
+/// The mail that says that a branch is closed for good since its last day ended. It names nobody: its texts are in the
+/// files next to it.
+/// </summary>
 internal static class BranchEndedMail
 {
     public static Notification Write(MailedBranch mail, DateOnly lastDay, Uri page)

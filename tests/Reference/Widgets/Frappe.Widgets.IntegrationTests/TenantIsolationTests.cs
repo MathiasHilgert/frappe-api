@@ -60,7 +60,9 @@ public sealed class TenantIsolationTests(WidgetsApp app)
         await Assert.That(foreignRows).IsEqualTo(0);
     }
 
-    /// <summary>Row-level security lets the row in, since it is of whoever writes it: only the key knows whose the widget is.</summary>
+    /// <summary>
+    /// Row-level security lets the row in, since it is of whoever writes it: only the key knows whose the widget is.
+    /// </summary>
     [Test]
     public async Task PartOfOneTenant_NeverHangsFromTheWidgetOfAnother()
     {

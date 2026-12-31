@@ -2,7 +2,10 @@ using Frappe.Branches.IntegrationTests.Stops;
 
 namespace Frappe.Branches.IntegrationTests.Branches;
 
-/// <summary>One code covers more than one case, and its title is true in every one: these are the cases it would be easy to forget.</summary>
+/// <summary>
+/// One code covers more than one case, and its title is true in every one: these are the cases it would be easy to
+/// forget.
+/// </summary>
 [ClassDataSource<BranchesApp>(Shared = SharedType.PerTestSession)]
 public sealed class RefusalTitleTests(BranchesApp app)
 {

@@ -48,12 +48,14 @@ internal sealed record Period
             : new Period(id, firstDay, lastDay, hours, reason);
     }
 
-    /// <summary>The same days for another branch, with an id of its own: changing one never changes the other.</summary>
+    /// <summary>
+    /// The same days for another branch, with an id of its own: changing one never changes the other.
+    /// </summary>
     public Period ForAnother() => this with { Id = PeriodId.New() };
 
     /// <summary>
-    /// This one, said in another way on a day after it began: what is left of it until the day before, and the new one from then on. One
-    /// that only ends another day is the same one.
+    /// This one, said in another way on a day after it began: what is left of it until the day before, and the new one
+    /// from then on. One that only ends another day is the same one.
     /// </summary>
     public IReadOnlyList<Period> Becoming(Period said, DateOnly today)
     {
@@ -73,8 +75,8 @@ internal sealed record Period
     }
 
     /// <summary>
-    /// What is left of it when those days are of another one: what goes before, what goes after, both or nothing. The first piece
-    /// is still this one, and another one is born with what comes after it.
+    /// What is left of it when those days are of another one: what goes before, what goes after, both or nothing. The
+    /// first piece is still this one, and another one is born with what comes after it.
     /// </summary>
     public IEnumerable<Period> Without(DaySpan days)
     {

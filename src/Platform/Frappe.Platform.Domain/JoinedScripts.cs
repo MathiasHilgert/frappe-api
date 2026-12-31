@@ -5,9 +5,9 @@ using System.Text;
 namespace Frappe.Platform.Domain;
 
 /// <summary>
-/// How the letters of the scripts that are written joined change with the one next to them. .NET does not say it, so it is here as
-/// Unicode 17 does: <c>Joining_Type</c>, of <c>DerivedJoiningType.txt</c>, and the viramas, whose <c>Canonical_Combining_Class</c> is 9. A letter
-/// of a later version is taken for one that joins nothing.
+/// How the letters of the scripts that are written joined change with the one next to them. .NET does not say it, so it
+/// is here as Unicode 17 does: <c>Joining_Type</c>, of <c>DerivedJoiningType.txt</c>, and the viramas, whose
+/// <c>Canonical_Combining_Class</c> is 9. A letter of a later version is taken for one that joins nothing.
 /// </summary>
 internal static class JoinedScripts
 {
@@ -67,8 +67,8 @@ internal static class JoinedScripts
         Dual.Contains(character.Value) || Right.Contains(character.Value) || Causing.Contains(character.Value);
 
     /// <summary>
-    /// Whether a virama is of the script of a letter: it takes the vowel of nothing else. The scripts that have one go together in pages
-    /// of 256, where no other goes.
+    /// Whether a virama is of the script of a letter: it takes the vowel of nothing else. The scripts that have one go
+    /// together in pages of 256, where no other goes.
     /// </summary>
     public static bool IsOfTheScriptOf(Rune virama, Rune letter) =>
         Rune.IsLetter(letter) && virama.Value >> 8 == letter.Value >> 8;

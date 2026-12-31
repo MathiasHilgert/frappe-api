@@ -19,7 +19,9 @@ internal sealed class BranchMails(
     IMessageSender sender
 )
 {
-    /// <summary>One message for each owner, also whoever did it: the mail of one that fails is sent again alone.</summary>
+    /// <summary>
+    /// One message for each owner, also whoever did it: the mail of one that fails is sent again alone.
+    /// </summary>
     /// <param name="notificationOf">Makes the one of an owner, from their id and the id of whoever did it.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
     public async ValueTask<Result> SendToOwnersAsync(
@@ -50,8 +52,8 @@ internal sealed class BranchMails(
     }
 
     /// <summary>
-    /// What a mail says when it is about to leave. None when there is nobody to write to any more: they left, or the branch or its
-    /// business is gone.
+    /// What a mail says when it is about to leave. None when there is nobody to write to any more: they left, they own
+    /// the business no longer, or the branch or its business is gone.
     /// </summary>
     public async ValueTask<Result<MailedBranch?>> FindAsync(
         BranchId branch,
@@ -66,6 +68,14 @@ internal sealed class BranchMails(
         var business = await businesses.GetAsync(cancellationToken);
         if (business.IsFailure)
             return business.Error.Kind is ErrorKind.NotFound ? Result.Of<MailedBranch?>(null) : business.Error;
+
+        // It says what the business and the branch are now, which is for their owners of now.
+        var owners = await businesses.ListOwnersAsync(cancellationToken);
+        if (owners.IsFailure)
+            return owners.Error;
+
+        if (!owners.Value.Contains(to))
+            return Result.Of<MailedBranch?>(null);
 
         var logo = await businesses.GetMailLogoAsync(cancellationToken);
         if (logo.IsFailure)

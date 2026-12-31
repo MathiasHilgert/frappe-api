@@ -19,8 +19,8 @@ public sealed class StopCalendarTests(BranchesApp app)
     };
 
     /// <summary>
-    /// A date at the end of the calendar is too far, and one at its beginning passed: neither is a fault of the server. A Monday
-    /// after the last day may as well be one that never comes.
+    /// A date at the end of the calendar is too far, and one at its beginning passed: neither is a fault of the server.
+    /// A Monday after the last day may as well be one that never comes.
     /// </summary>
     [Test]
     [Arguments("add", Last, "22:00", "23:00", null, "date_too_far")]

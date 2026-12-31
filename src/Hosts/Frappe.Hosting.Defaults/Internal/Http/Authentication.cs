@@ -44,8 +44,8 @@ internal static class Authentication
     }
 
     /// <summary>
-    /// Answers a credential nobody accepted, before anything runs for it, and whoever came with none where one is needed,
-    /// before anything of their request is read: what else is wrong with it is not told to them.
+    /// Answers a credential nobody accepted, before anything runs for it, and whoever came with none where one is
+    /// needed, before anything of their request is read: what else is wrong with it is not told to them.
     /// </summary>
     public static async Task RefuseAsync(HttpContext context, RequestDelegate next)
     {

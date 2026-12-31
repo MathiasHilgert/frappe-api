@@ -4,8 +4,8 @@ using Frappe.Platform.Primitives;
 namespace Frappe.Branches.Domain.Rosters;
 
 /// <summary>
-/// How many branches support lets a business have. It may be corrected later, up or down as far as the one of everybody, and no
-/// business loses a branch it has.
+/// How many branches support lets a business have. It may be corrected later, up or down as far as the one of
+/// everybody, and no business loses a branch it has.
 /// </summary>
 internal sealed record RaisedMaximum : IValueObject<int>
 {

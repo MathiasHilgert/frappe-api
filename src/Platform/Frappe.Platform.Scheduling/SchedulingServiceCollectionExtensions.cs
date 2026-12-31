@@ -1,4 +1,5 @@
 using Frappe.Platform.Messaging;
+using Frappe.Platform.Primitives;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -23,7 +24,7 @@ public static class SchedulingServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         services.AddFrappeJobs();
-        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton(KeptTime.Instance);
 
         // Through a factory, so that a host with no tenant directory is told so by its startup check and not by the
         // validation of the container.

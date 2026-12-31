@@ -191,7 +191,9 @@ public sealed class TimetableTests
             .That(Palermo.Accepts(new DayRule(Date("2027-01-05"), BuenosAires, Time("02:00"))).IsSuccess)
             .IsTrue();
 
-    /// <summary>The small hours of the day a branch changes its zone are still of the night before, and of its clocks.</summary>
+    /// <summary>
+    /// The small hours of the day a branch changes its zone are still of the night before, and of its clocks.
+    /// </summary>
     [Test]
     [Arguments("2027-01-05 00:30", "2027-01-05 03:30")]
     [Arguments("2027-01-05 04:59", "2027-01-05 07:59")]

@@ -1,6 +1,9 @@
 namespace Frappe.Branches.IntegrationTests.Holidays;
 
-/// <summary>The same calendars with a holiday of the country, one of Salta and one of Mendoza in the next days, the last on the day of the first, whatever day of the year the tests run.</summary>
+/// <summary>
+/// The same calendars with a holiday of the country, one of Salta and one of Mendoza in the next days, the last on the
+/// day of the first, whatever day of the year the tests run.
+/// </summary>
 public sealed class NearHolidaysApp : HolidaysApp
 {
     private static readonly DateOnly Today = DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime);

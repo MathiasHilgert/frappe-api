@@ -5,8 +5,8 @@ using Frappe.Platform.Domain;
 namespace Frappe.Branches.Domain.Attention;
 
 /// <summary>
-/// What was told that a branch needs, and when, so that nobody is told the same every hour. It is apart from the branch: telling
-/// something of it is no change of it.
+/// What was told that a branch needs, and when, so that nobody is told the same every hour. It is apart from the
+/// branch: telling something of it is no change of it.
 /// </summary>
 [AuditReadBy(BranchPermissions.View)]
 internal sealed class BranchAttention : AggregateRoot<BranchId>
@@ -25,8 +25,8 @@ internal sealed class BranchAttention : AggregateRoot<BranchId>
     public static BranchAttention Of(BranchId branch) => new(branch);
 
     /// <summary>
-    /// Tells what is new. What was put right is forgotten, so it is told again if it happens again, but a long preparation: that
-    /// one is told once in the life of a branch.
+    /// Tells what is new. What was put right is forgotten, so it is told again if it happens again, but a long
+    /// preparation: that one is told once in the life of a branch.
     /// </summary>
     public void Look(IReadOnlyCollection<AttentionReason> needs, DateTimeOffset now)
     {

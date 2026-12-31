@@ -8,8 +8,8 @@ using Frappe.Platform.Primitives;
 namespace Frappe.Branches.IntegrationTests.Holidays;
 
 /// <summary>
-/// A branch has the holidays of its city since the moment that it works there. There is one of the whole country in five days, and one of
-/// Salta in six.
+/// A branch has the holidays of its city since the moment that it works there. There is one of the whole country in
+/// five days, and one of Salta in six.
 /// </summary>
 [ClassDataSource<NearHolidaysApp>(Shared = SharedType.PerClass)]
 public sealed class CityHolidayTests(NearHolidaysApp app)
@@ -41,7 +41,10 @@ public sealed class CityHolidayTests(NearHolidaysApp app)
         await Assert.That(opening.GetProperty("opening").GetProperty("holiday").Text("key")).IsEqualTo("near-country");
     }
 
-    /// <summary>Whoever moves has the holidays of the other city: it is asked for these, and nobody waits for the ones of before.</summary>
+    /// <summary>
+    /// Whoever moves has the holidays of the other city: it is asked for these, and nobody waits for the ones of
+    /// before.
+    /// </summary>
     [Test]
     public async Task BranchThatMoves_IsAskedForTheOnesOfItsNewCity()
     {
@@ -60,7 +63,10 @@ public sealed class CityHolidayTests(NearHolidaysApp app)
             .IsEquivalentTo(["near-country", "near-salta"]);
     }
 
-    /// <summary>Nobody opens a day that somebody closed: it stays as it is, and is marked until it is looked at or the branch comes back.</summary>
+    /// <summary>
+    /// Nobody opens a day that somebody closed: it stays as it is, and is marked until it is looked at or the branch
+    /// comes back.
+    /// </summary>
     [Test]
     public async Task DayThatWasClosedForAHolidayOfAnotherCity_IsMarked()
     {
@@ -90,7 +96,9 @@ public sealed class CityHolidayTests(NearHolidaysApp app)
         }
     }
 
-    /// <summary>"As usual" for a day that is as any other there says nothing, and others hear that it counts no more.</summary>
+    /// <summary>
+    /// "As usual" for a day that is as any other there says nothing, and others hear that it counts no more.
+    /// </summary>
     [Test]
     public async Task AsUsual_OfAHolidayOfAnotherCity_CountsNoMore()
     {
@@ -161,7 +169,10 @@ public sealed class CityHolidayTests(NearHolidaysApp app)
         }
     }
 
-    /// <summary>The holiday went and came back while the branch was elsewhere: it still closed a day that its city does not keep.</summary>
+    /// <summary>
+    /// The holiday went and came back while the branch was elsewhere: it still closed a day that its city does not
+    /// keep.
+    /// </summary>
     [Test]
     public async Task HolidayThatComesBack_LeavesTheMarkOfABranchThatIsElsewhere()
     {

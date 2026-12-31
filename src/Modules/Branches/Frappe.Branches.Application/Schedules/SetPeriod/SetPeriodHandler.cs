@@ -19,8 +19,7 @@ internal sealed class SetPeriodHandler(HeldSchedules schedules, ClosingReasons r
         return held.Value.Schedule.Load(
             command.Period,
             Loading.LeavesWhatThereIs,
-            held.Value.HasStops,
-            held.Value.IsInService,
+            held.Value.Scheduled,
             time.GetUtcNow()
         );
     }

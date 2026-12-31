@@ -70,7 +70,9 @@ public sealed class HolidayJobTests(GeoApp app)
             .IsEqualTo(year.GetProperty("holidays").GetArrayLength());
     }
 
-    /// <summary>The names are in every language a business writes in, and not only in those the system speaks.</summary>
+    /// <summary>
+    /// The names are in every language a business writes in, and not only in those the system speaks.
+    /// </summary>
     [Test]
     [Arguments("es", "Navidad", "Feriado")]
     [Arguments("fr", "Noël", "Jour férié")]
@@ -95,8 +97,9 @@ public sealed class HolidayJobTests(GeoApp app)
     }
 
     /// <summary>
-    /// Another module follows the holidays of all its places: what the country keeps is there once, and each place says which calendars
-    /// are its own. It costs three statements for one place or for many, and one when the calendars are known.
+    /// Another module follows the holidays of all its places: what the country keeps is there once, and each place says
+    /// which calendars are its own. It costs three statements for one place or for many, and one when the calendars are
+    /// known.
     /// </summary>
     [Test]
     public async Task HolidaysOfManyPlaces_ComeAtOnce()

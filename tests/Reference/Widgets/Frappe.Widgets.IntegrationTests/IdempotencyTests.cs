@@ -117,7 +117,10 @@ public sealed class IdempotencyTests(WidgetsApp app)
         await Assert.That(await CountAsync(tenant)).IsEqualTo(1);
     }
 
-    /// <summary>Whoever sends it again in another language is answered what was said the first time, and told in which one that was.</summary>
+    /// <summary>
+    /// Whoever sends it again in another language is answered what was said the first time, and told in which one that
+    /// was.
+    /// </summary>
     [Test]
     public async Task ReplayedAnswer_SaysTheLanguageItIsIn()
     {

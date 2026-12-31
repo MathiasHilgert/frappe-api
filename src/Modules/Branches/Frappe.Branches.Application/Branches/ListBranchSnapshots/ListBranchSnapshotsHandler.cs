@@ -12,8 +12,8 @@ internal sealed class ListBranchSnapshotsHandler(IBranchReader branches, TimePro
     public async ValueTask<Result<BranchPage>> Handle(ListBranchSnapshots query, CancellationToken cancellationToken)
     {
         var limit = query.Limit.Value;
-        var fetched = await branches.ListInServiceAsync(query.After, limit + 1, cancellationToken);
         var now = time.GetUtcNow();
+        var fetched = await branches.ListInServiceAsync(now, query.After, limit + 1, cancellationToken);
         List<BranchSnapshot> page =
         [
             .. fetched

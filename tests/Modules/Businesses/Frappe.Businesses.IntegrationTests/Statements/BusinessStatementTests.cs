@@ -44,7 +44,9 @@ public sealed class BusinessStatementTests(CrowdedApp app)
         await AssertIsIndexedAsync(recorder.Statements);
     }
 
-    /// <summary>Another module asks in the middle of its own work, so each answer is one read more of that work.</summary>
+    /// <summary>
+    /// Another module asks in the middle of its own work, so each answer is one read more of that work.
+    /// </summary>
     [Test]
     public async Task Facade_AnswersEachQuestion_WithOneRead()
     {

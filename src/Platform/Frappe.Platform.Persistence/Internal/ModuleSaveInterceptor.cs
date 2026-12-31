@@ -4,6 +4,7 @@ using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Domain;
 using Frappe.Platform.Persistence.Internal.Audit;
 using Frappe.Platform.Persistence.Internal.Personal;
+using Frappe.Platform.Primitives;
 using Frappe.Platform.Triggers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
@@ -68,7 +69,7 @@ internal sealed class ModuleSaveInterceptor : SaveChangesInterceptor
         StampTenant(context, entries);
         ProtectPersonalData(context, entries);
 
-        var now = (context.Services?.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow();
+        var now = (context.Services?.GetService<TimeProvider>() ?? KeptTime.Instance).GetUtcNow();
         var principal = context.Services is null ? null : context.Principal;
         var run = context.Services?.GetService<ITriggerContext>();
         var index = new EntryIndex(entries);

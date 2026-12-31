@@ -10,10 +10,13 @@ namespace Frappe.Branches.Application.Schedules;
 /// <param name="Branch">Its doors.</param>
 /// <param name="Services">Each way of serving, which may have hours of its own.</param>
 /// <param name="StopId">
-/// The stop where a food truck is, or where it opens next: one of <c>schedule.stops</c>. None for the rest, and with none ahead.
+/// The stop where a food truck is, or where it opens next: one of <c>schedule.stops</c>. None for the rest, and with
+/// none ahead.
 /// </param>
-/// <param name="Moments">Breakfast, lunch and the rest on that day of work, cut to its hours. They open nothing.</param>
-/// <param name="Holiday">A holiday of that day of work that nobody said anything of: its hours are not confirmed.</param>
+/// <param name="Moments">Breakfast, lunch and the rest on that day of work, cut to its hours. They open
+/// nothing.</param>
+/// <param name="Holiday">A holiday of that day of work that nobody said anything of: its hours are not
+/// confirmed.</param>
 internal sealed record ShownOpening(
     DateOnly BusinessDay,
     ShownOpenness Branch,

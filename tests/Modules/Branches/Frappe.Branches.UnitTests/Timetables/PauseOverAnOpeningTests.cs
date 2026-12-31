@@ -7,8 +7,8 @@ using static Frappe.Branches.UnitTests.TimetableBuilder;
 namespace Frappe.Branches.UnitTests.Timetables;
 
 /// <summary>
-/// Somebody opened outside the hours and then has to stop for a while: what they opened goes on when the pause ends. 10 February 2027 is a
-/// Wednesday, and Palermo is closed from one to seven in the afternoon.
+/// Somebody opened outside the hours and then has to stop for a while: what they opened goes on when the pause ends. 10
+/// February 2027 is a Wednesday, and Palermo is closed from one to seven in the afternoon.
 /// </summary>
 public sealed class PauseOverAnOpeningTests
 {
@@ -35,7 +35,9 @@ public sealed class PauseOverAnOpeningTests
         await Assert.That(schedule.Events().OfType<ScheduleLiveChanged>().Last().Schedule.InForce).Count().IsEqualTo(2);
     }
 
-    /// <summary>Ending the pause before its time brings it back too, and ending the opening meanwhile does not.</summary>
+    /// <summary>
+    /// Ending the pause before its time brings it back too, and ending the opening meanwhile does not.
+    /// </summary>
     [Test]
     public async Task Opening_GoesOn_OnlyWhileNobodyEndsIt()
     {
@@ -47,15 +49,17 @@ public sealed class PauseOverAnOpeningTests
         Must(schedule.Change(opening, hasStops: false, Two));
         Must(schedule.Change(pause, hasStops: false, Three));
 
-        Must(schedule.End(pause.Id, isOpen: false, hasStops: false, At("2027-02-10 15:10")));
+        Must(schedule.End(pause.Id, isOpen: false, WorkingBranch, At("2027-02-10 15:10")));
         var after = IsOpen(schedule, "2027-02-10 15:20");
-        Must(schedule.End(opening.Id, isOpen: true, hasStops: false, At("2027-02-10 15:30")));
+        Must(schedule.End(opening.Id, isOpen: true, WorkingBranch, At("2027-02-10 15:30")));
 
         await Assert.That(after).IsTrue();
         await Assert.That(IsOpen(schedule, "2027-02-10 15:30")).IsFalse();
     }
 
-    /// <summary>Whoever opens again says until when: neither the pause nor the first opening comes back after.</summary>
+    /// <summary>
+    /// Whoever opens again says until when: neither the pause nor the first opening comes back after.
+    /// </summary>
     [Test]
     public async Task OpeningAgain_EndsThePause_AndTheOpeningBefore()
     {
@@ -80,7 +84,7 @@ public sealed class PauseOverAnOpeningTests
     private static Schedule Working()
     {
         var schedule = Schedule.Of(BranchId.New(), BuenosAires, Now);
-        Must(schedule.Plan(TimetableBuilder.Palermo.Hours!, hasStops: false, isInService: true, [Service.EatIn], Now));
+        Must(schedule.Plan(TimetableBuilder.Palermo.Hours!, WorkingBranch, [Service.EatIn], Now));
         return schedule;
     }
 }

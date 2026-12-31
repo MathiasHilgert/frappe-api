@@ -10,8 +10,8 @@ namespace Frappe.Branches.UnitTests.Timetables;
 public sealed class StopPlacesTests
 {
     /// <summary>
-    /// Its hours are of one clock. Another zone with the same hour is as good; one with another hour would open it when nobody
-    /// expects it, and a zone that agrees only a part of the year is asked on the day of the stop.
+    /// Its hours are of one clock. Another zone with the same hour is as good; one with another hour would open it when
+    /// nobody expects it, and a zone that agrees only a part of the year is asked on the day of the stop.
     /// </summary>
     [Test]
     [Arguments("America/Argentina/Cordoba", "2027-01-12", null)]

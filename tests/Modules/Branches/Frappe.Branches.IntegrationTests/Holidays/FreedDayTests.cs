@@ -7,8 +7,8 @@ using Frappe.Platform.Testing;
 namespace Frappe.Branches.IntegrationTests.Holidays;
 
 /// <summary>
-/// The day of a holiday that is near was closed by something else, so nobody was asked for it. When that goes, whoever opens that day is
-/// asked, and does not wait for the next run of the job.
+/// The day of a holiday that is near was closed by something else, so nobody was asked for it. When that goes, whoever
+/// opens that day is asked, and does not wait for the next run of the job.
 /// </summary>
 [ClassDataSource<NearHolidaysApp>(Shared = SharedType.PerClass)]
 public sealed class FreedDayTests(NearHolidaysApp app)
@@ -80,7 +80,9 @@ public sealed class FreedDayTests(NearHolidaysApp app)
         }
     }
 
-    /// <summary>A change that was heard after its business was suspended asks for nothing: the job does once it is back.</summary>
+    /// <summary>
+    /// A change that was heard after its business was suspended asks for nothing: the job does once it is back.
+    /// </summary>
     [Test]
     public async Task BusinessThatDoesNotWork_IsNotAsked()
     {

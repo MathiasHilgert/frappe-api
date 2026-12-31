@@ -3,7 +3,8 @@ using Frappe.Platform.Contracts;
 namespace Frappe.Businesses.Contracts;
 
 /// <summary>
-/// How the public reaches a business and where it follows it. The telephones and the mail of a small one are often of a person.
+/// How the public reaches a business and where it follows it. The telephones and the mail of a small one are often of a
+/// person.
 /// </summary>
 /// <param name="Phone">With the code of its country, as <c>+5491155550000</c>.</param>
 /// <param name="Whatsapp">Written as the telephone.</param>

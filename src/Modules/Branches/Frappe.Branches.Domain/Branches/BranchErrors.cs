@@ -148,7 +148,9 @@ internal static class BranchErrors
         $"A branch says up to {MaxTags} tags."
     );
 
-    /// <summary>One has stops and the other an address and hours, so changing it asks for what the other needs.</summary>
+    /// <summary>
+    /// One has stops and the other an address and hours, so changing it asks for what the other needs.
+    /// </summary>
     public static readonly Error NeedsConversion = Error.BusinessRule(
         NeedsConversionCode,
         "A branch becomes a food truck, or stops being one, by its conversion."

@@ -41,8 +41,9 @@ two runs as any other.
 
 A rotated key of personal data reaches the audit too: `platform.reencrypt_personal_data` protects what is there with the
 current one. The old one may be retired once that job succeeds and two days have passed: what repeats waits that long at most
-to be told, encrypted with the key it was written with. The answers kept for an `Idempotency-Key` last a day and are not
-protected again either.
+to be told, encrypted with the key it was written with. The answers kept for an `Idempotency-Key` are not protected again
+either, and last what `Idempotency:TimeToLive` says: a day, unless somebody sets it, and thirty at most. With more than two days there,
+wait for as long as it says before the old key is retired.
 
 ## How anybody can tell that nobody changed it
 

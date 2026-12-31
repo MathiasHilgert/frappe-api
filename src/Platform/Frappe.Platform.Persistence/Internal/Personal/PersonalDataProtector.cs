@@ -34,9 +34,10 @@ internal sealed class PersonalDataProtector
         var value = options.Value;
         foreach (var (id, key) in value.Keys)
         {
-            if (id.Length == 0 || id.Contains(Separator, StringComparison.Ordinal))
+            // It is written at the beginning of every ciphertext, also where only ASCII is kept.
+            if (id.Length == 0 || !id.All(letter => char.IsAsciiLetterOrDigit(letter) || letter is '-' or '_' or '.'))
                 throw new InvalidOperationException(
-                    $"{PersonalDataOptions.Section}:Keys: '{id}' is not a valid key id."
+                    $"{PersonalDataOptions.Section}:Keys: '{id}' is not a valid key id: it has letters from a to z, digits, '-', '_' and '.'."
                 );
 
             _keys[id] = Decode(key, $"{PersonalDataOptions.Section}:Keys:{id}");

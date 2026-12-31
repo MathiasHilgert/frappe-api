@@ -7,8 +7,8 @@ using Frappe.Branches.Domain.Timetables;
 namespace Frappe.Branches.Infrastructure.Persistence.Schedules;
 
 /// <summary>
-/// The hours of a branch in one column, since they are always read and replaced whole. A day is <c>closed</c>, <c>all_day</c> or
-/// its shifts, as <c>["09:00-13:00", "19:00-01:00"]</c>.
+/// The hours of a branch in one column, since they are always read and replaced whole. A day is <c>closed</c>,
+/// <c>all_day</c> or its shifts, as <c>["09:00-13:00", "19:00-01:00"]</c>.
 /// </summary>
 internal static class StoredHours
 {

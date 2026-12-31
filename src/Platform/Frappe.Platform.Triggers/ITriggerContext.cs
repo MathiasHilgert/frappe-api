@@ -42,7 +42,10 @@ public interface ITriggerContext
     /// </summary>
     ActorReference? Initiator { get; }
 
-    /// <summary>The version the caller expects the aggregate it changes to have, when it said so.</summary>
+    /// <summary>
+    /// The version the caller expects the aggregate it changes to have, when it said so. None while a part of the work
+    /// that is not of that aggregate is written.
+    /// </summary>
     long? ExpectedVersion { get; }
 
     /// <summary>The language of the run, which every message it sends carries on.</summary>

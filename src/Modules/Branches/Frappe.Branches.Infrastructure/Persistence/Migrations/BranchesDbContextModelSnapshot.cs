@@ -16,7 +16,7 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230163452_TagGroupNames";
+    public override string LastMigrationId => "20261231041530_ClosingDecisions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -101,6 +101,10 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("ClosedForGoodAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("closed_for_good_at");
+
+                b.Property<DateTimeOffset?>("ClosingDecidedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("closing_decided_at");
 
                 b.Property<string>("ClosingReason")
                     .HasMaxLength(40)
@@ -569,6 +573,10 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Hours")
                     .HasColumnType("jsonb")
                     .HasColumnName("week");
+
+                b.Property<TimeOnly?>("HoursLookedAtWith")
+                    .HasColumnType("time without time zone")
+                    .HasColumnName("week_day_ends_at");
 
                 b.Property<DateTimeOffset>("ModifiedAt")
                     .HasColumnType("timestamp with time zone")

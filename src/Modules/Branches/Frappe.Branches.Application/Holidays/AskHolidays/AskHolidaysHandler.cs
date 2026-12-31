@@ -19,8 +19,8 @@ internal sealed class AskHolidaysHandler(
 {
     public async ValueTask<Result> Handle(AskHolidays command, CancellationToken cancellationToken)
     {
-        // Before anything is read: whoever answers, loads a day, creates or deletes a branch waits. Closing or renaming one does not, and may
-        // make this fail, with nothing written, and be repeated.
+        // Before anything is read: whoever answers, loads a day, creates or deletes a branch waits. Closing or renaming
+        // one does not, and may make this fail, with nothing written, and be repeated.
         if (!await rosters.HoldIfThereAsync(new RosterId(caller.TenantId!.Value.Value), cancellationToken))
             return Result.Success;
 
@@ -71,7 +71,9 @@ internal sealed class AskHolidaysHandler(
         orderby waiting.Key.Day
         select (waiting.Key, waiting.ToList());
 
-    /// <summary>Whoever changed the day that an answer left is asked again. It was told then: this is for what somebody missed.</summary>
+    /// <summary>
+    /// Whoever changed the day that an answer left is asked again. It was told then: this is for what somebody missed.
+    /// </summary>
     private static void ForgetWhatNoLongerStands(
         List<HolidayQuestion> asked,
         List<Candidate> working,

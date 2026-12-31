@@ -70,7 +70,9 @@ internal sealed class BranchOptionsReferenceData : IReferenceData<BranchesDbCont
         );
     }
 
-    /// <summary>One list: what is new comes in, what is there takes what the file says, and what left it is retired.</summary>
+    /// <summary>
+    /// One list: what is new comes in, what is there takes what the file says, and what left it is retired.
+    /// </summary>
     private static async Task LoadAsync<TOption, TCode, TListed>(
         DbSet<TOption> options,
         IReadOnlyList<TListed> listed,

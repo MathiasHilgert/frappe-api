@@ -5,8 +5,8 @@ using Frappe.Platform.Application.Abstractions.Notifications;
 namespace Frappe.Branches.Application.Branches.MailBranchClosed;
 
 /// <summary>
-/// The mail that says that a branch was closed for good, or the last day it serves. Its texts are in the files next to it. It never
-/// says why: the reason is for whoever closed it.
+/// The mail that says that a branch was closed for good, or the last day it serves. Its texts are in the files next to
+/// it. It never says why: the reason is for whoever closed it.
 /// </summary>
 internal static class BranchClosedMail
 {

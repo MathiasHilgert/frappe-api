@@ -32,6 +32,7 @@ internal static class BusinessBuilder
             Spanish,
             life ?? new(ClosedAt: null, ClosesOn: null, SuspendedAt: null, ArchivedAt: null, ErasedAt: null),
             primary,
+            Owners: [],
             TransferOffer: null,
             logo
         );

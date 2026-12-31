@@ -16,7 +16,8 @@ internal sealed class SettleBranchesHandler(
 {
     public async ValueTask<Result> Handle(SettleBranches command, CancellationToken cancellationToken)
     {
-        // It holds branches and then what they need, and whoever looks at a business that changed does so the other way round.
+        // It holds branches and then what they need, and whoever looks at a business that changed does so the other way
+        // round.
         if (!await rosters.HoldIfThereAsync(new RosterId(caller.TenantId!.Value.Value), cancellationToken))
             return Result.Success;
 

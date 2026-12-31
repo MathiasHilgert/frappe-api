@@ -2,7 +2,9 @@ using System.Text.RegularExpressions;
 
 namespace Frappe.Branches.Domain.Options;
 
-/// <summary>What tells one option of a list of ours from the others, such as <c>food_truck</c>. It never changes.</summary>
+/// <summary>
+/// What tells one option of a list of ours from the others, such as <c>food_truck</c>. It never changes.
+/// </summary>
 internal static partial class OptionCode
 {
     public const int MaxLength = 40;
