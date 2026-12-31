@@ -402,4 +402,7 @@
   <data name="action.get_opening_facts" xml:space="preserve">
     <value>Otra parte de la plataforma preguntó si una sucursal está abierta</value>
   </data>
+  <data name="action.ask_one_branch" xml:space="preserve">
+    <value>Preguntarle a una sucursal por los feriados que se acercan</value>
+  </data>
 </root>

@@ -285,7 +285,8 @@ public sealed class SameMomentTests
                         _world,
                         new(new CityOf("America/Argentina/Cordoba")),
                         Mails(),
-                        new(_world, _world),
+                        new(_world, _world, Mails()),
+                        NoQuestions.InForce(new CityOf("America/Argentina/Cordoba")),
                         clock
                     ).Handle(
                         new(id, World.Somewhere, new("AR-14014010"), ConfirmsDistance: true),

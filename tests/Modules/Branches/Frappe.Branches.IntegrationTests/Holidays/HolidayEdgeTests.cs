@@ -126,9 +126,14 @@ public sealed class HolidayEdgeTests(HolidaysApp app)
             .IsEqualTo(0);
     }
 
-    /// <summary>The hours that somebody loaded for that day are not lost: that branch says so, and the others answer.</summary>
+    /// <summary>
+    /// The hours that somebody loaded for that day are not lost: that branch says so, and the others answer. Whoever says that it replaces
+    /// writes over them.
+    /// </summary>
     [Test]
-    public async Task AsUsual_WhereSomebodyLoadedTheDay_IsToldApart()
+    [Arguments("asUsual", 0)]
+    [Arguments("closed", 1)]
+    public async Task Answer_WhereSomebodyLoadedTheDay_IsToldApart(string answer, int dates)
     {
         using var client = app.Owner(await app.NewTenantAsync());
         var (free, busy) = (await client.WorkingAsync("Libre"), await client.WorkingAsync("Ocupada"));
@@ -139,11 +144,32 @@ public sealed class HolidayEdgeTests(HolidaysApp app)
         );
         loaded.EnsureSuccessStatusCode();
 
-        using var answered = await AnswerAsync(client, "AR", "labour-day", LabourDay, "asUsual", free, busy);
+        using var answered = await AnswerAsync(client, "AR", "labour-day", LabourDay, answer, free, busy);
 
         await Assert.That((await answered.JsonAsync()).Line("results", "outcome")).IsEqualTo("loaded alreadyHasOne");
         var schedule = (await client.JsonAsync($"branches/{busy.Id()}")).GetProperty("schedule");
         await Assert.That(schedule.GetProperty("specialDates")[0].Text("reason")).IsEqualTo("works");
+
+        using var replaced = await client.LoadAsync(
+            "branch-holiday-answers",
+            new
+            {
+                calendar = "AR",
+                key = "labour-day",
+                date = LabourDay,
+                branchIds = new[] { busy.Id() },
+                answer,
+                replaces = true,
+            }
+        );
+        await Assert.That((await replaced.JsonAsync()).Line("results", "outcome")).IsEqualTo("loaded");
+        await Assert
+            .That(await AnswersAsync(busy))
+            .IsEqualTo(answer is "closed" ? "labour-day closed" : "labour-day as_usual");
+        var after = (await client.JsonAsync($"branches/{busy.Id()}"))
+            .GetProperty("schedule")
+            .GetProperty("specialDates");
+        await Assert.That(after.GetArrayLength()).IsEqualTo(dates);
     }
 
     /// <summary>The job had read the branches when somebody answered: their answer is not taken for one whose day was changed.</summary>

@@ -43,7 +43,7 @@ internal sealed class AskHolidaysHandler(
             return kept.Error;
 
         var asked = (await questions.ListFromAsync(today, cancellationToken)).ToList();
-        await MarkMovedAsync(asked, kept.Value, cancellationToken);
+        await MarkMovedAsync(asked, working, kept.Value, cancellationToken);
         ForgetWhatNoLongerStands(asked, working, command.AsOf);
         foreach (var (holiday, waiting) in Near(working, kept.Value))
         {
@@ -66,8 +66,7 @@ internal sealed class AskHolidaysHandler(
         KeptHolidays kept
     ) =>
         from one in working
-        from holiday in kept.In(one.Stored.Branch.Locality).Where(KeptHolidays.IsAsked).Select(KeptHolidays.Of)
-        where one.IsNear(holiday) && holiday.WaitsFor(one.Timetable, one.Stored.Branch.Life)
+        from holiday in one.Awaited(kept)
         group one by holiday into waiting
         orderby waiting.Key.Day
         select (waiting.Key, waiting.ToList());
@@ -93,6 +92,7 @@ internal sealed class AskHolidaysHandler(
 
     private async ValueTask MarkMovedAsync(
         List<HolidayQuestion> asked,
+        List<Candidate> working,
         KeptHolidays kept,
         CancellationToken cancellationToken
     )
@@ -124,8 +124,13 @@ internal sealed class AskHolidaysHandler(
             foreach (var question in moved)
                 schedule.LookAgainAt(question.Holiday);
 
+            // One that went to another city meanwhile still has a day to look at.
+            var branch = working.Find(one => one.Stored.Branch.Id == schedule.Id)?.Stored.Branch;
             foreach (var question in back)
-                schedule.IsKeptAfterAll(question.Holiday);
+            {
+                if (branch is null || !kept.IsOfAnotherCity(branch.Locality, question.Calendar))
+                    schedule.IsKeptAfterAll(question.Holiday);
+            }
         }
     }
 }

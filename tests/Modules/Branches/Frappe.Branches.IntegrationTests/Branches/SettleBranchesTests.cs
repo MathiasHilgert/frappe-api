@@ -53,6 +53,50 @@ public sealed class SettleBranchesTests(BranchesApp app)
         await Assert.That(another.IsSuccessStatusCode).IsTrue();
     }
 
+    /// <summary>Whoever chose that day told them months ago. Nobody did it now, so the mail names nobody.</summary>
+    [Test]
+    public async Task EndOfTheLastDay_IsToldToEveryOwner_Once()
+    {
+        var business = await app.NewTenantAsync();
+        var (martin, juana) = (
+            app.People.Register("Martín", "Gómez", "es-AR"),
+            app.People.Register("Juana", "Pérez", "en")
+        );
+        app.Businesses.Owned(business, martin.Id, juana.Id);
+        using var client = app.ProvenOwner(business, martin.Id);
+        var branch = await client.WorkingAsync();
+        await LastDayAsync(branch.Id(), -2);
+
+        await RunAsync();
+        await FrappeApp.WaitUntilAsync(
+            async () =>
+                (await app.Mailbox.ReadAsync(juana.Email)).Count > 0
+                && (await app.Mailbox.ReadAsync(martin.Email)).Count > 0,
+            "both are told"
+        );
+        await RunAsync();
+
+        var (own, told) = (
+            (await app.Mailbox.ReadAsync(martin.Email)).Single(),
+            (await app.Mailbox.ReadAsync(juana.Email)).Single()
+        );
+        await Assert
+            .That((own.Subject, told.Subject))
+            .IsEqualTo(("Palermo ya cerró para siempre", "Palermo is closed for good"));
+        await Assert.That(own.Text).Contains("El último día de esta sucursal de La Esquina fue el ");
+        await Assert
+            .That(told.Text)
+            .Contains("The last day of this branch of La Esquina was ")
+            .And.DoesNotContain("Martín");
+        await Assert
+            .That(
+                await app.ScalarAsOwnerAsync<long>(
+                    $"SELECT count(*) FROM branches.outbox_messages WHERE tenant_id = '{business}' AND subject LIKE '%branch_ended%'"
+                )
+            )
+            .IsEqualTo(2);
+    }
+
     /// <summary>One that somebody holds is left for the next tick, and stops neither the others nor another business.</summary>
     [Test]
     public async Task BranchThatSomebodyHolds_IsLeftForTheNextTime_AndStopsNobodyElse()

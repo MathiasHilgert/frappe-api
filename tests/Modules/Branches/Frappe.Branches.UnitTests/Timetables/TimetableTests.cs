@@ -39,7 +39,7 @@ public sealed class TimetableTests
     {
         var refused = Palermo.Accepts(HoursOf(Day("09:00-13:00"), delivery: Day("20:00-06:00")));
 
-        await Assert.That(refused.Error.Message).StartsWith("Monday 20:00-06:00 (Delivery)");
+        await Assert.That(refused.Error.Message).StartsWith("Monday 20:00-06:00 (delivery)");
     }
 
     [Test]
@@ -60,7 +60,7 @@ public sealed class TimetableTests
         var refused = Palermo.Accepts(On("2026-12-24", Day("10:00-16:00")));
 
         await Assert.That(refused.Error.Code).IsEqualTo(TimetableErrors.ServicesMissingCode);
-        await Assert.That(refused.Error.Message).Contains("Delivery");
+        await Assert.That(refused.Error.Message).Contains("delivery");
         await Assert.That(Palermo.Accepts(On("2026-12-24", Day("10:00-16:00"), DayHours.Closed)).IsSuccess).IsTrue();
         await Assert.That(Palermo.Accepts(ClosedOn("2026-12-25")).IsSuccess).IsTrue();
     }
@@ -81,7 +81,7 @@ public sealed class TimetableTests
     {
         var refused = Palermo.Accepts(On("2026-12-31", Day("20:00-04:00"), delivery: Day("20:00-08:00")));
 
-        await Assert.That(refused.Error.Message).StartsWith("2026-12-31 20:00-08:00 (Delivery)");
+        await Assert.That(refused.Error.Message).StartsWith("2026-12-31 20:00-08:00 (delivery)");
     }
 
     [Test]

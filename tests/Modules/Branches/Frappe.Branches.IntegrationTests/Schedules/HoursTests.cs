@@ -249,7 +249,7 @@ public sealed class HoursTests(BranchesApp app)
             .That(await crossing.ProblemAsync())
             .Contains("branches.schedule.day_end_crosses")
             .And.Contains("Monday 19:00-01:00")
-            .And.Contains("Delivery");
+            .And.Contains("(delivery)");
         await Assert.That(await late.ProblemAsync()).Contains("branches.schedule.day_end_too_late");
         await Assert.That(await none.ProblemAsync()).Contains("branches.schedule.hour_invalid");
         await Assert.That(set.StatusCode).IsEqualTo(HttpStatusCode.NoContent);

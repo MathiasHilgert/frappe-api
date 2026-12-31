@@ -230,7 +230,7 @@ internal static class TimetableErrors
     public static Error ServicesMissing(IEnumerable<Service> services) =>
         Error.Validation(
             ServicesMissingCode,
-            $"These have hours of their own, so they have to be said for these days too: {string.Join(", ", services)}."
+            $"These have hours of their own, so they have to be said for these days too: {string.Join(", ", services.Select(ServiceCode.Of))}."
         );
 
     /// <summary>In the small hours it says of which night they are, which is what was mistaken most of the time.</summary>

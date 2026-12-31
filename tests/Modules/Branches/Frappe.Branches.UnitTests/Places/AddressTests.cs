@@ -47,6 +47,18 @@ public sealed class AddressTests
         await Assert.That(() => Address.FromStorage("1\nHonduras")).Throws<FormatException>();
     }
 
+    /// <summary>A corrected one says where it was put too, and one of before is read as it was.</summary>
+    [Test]
+    public async Task CorrectedAddress_IsKeptWithWhereItWasPut()
+    {
+        var corrected = Address.Of(Whole).Correcting(North(200)).Value;
+
+        await Assert.That(corrected.Value).StartsWith("2\nHonduras").And.EndsWith("search\n-34.6037\n-58.3816");
+        await Assert.That(Address.FromStorage(corrected.Value)).IsEqualTo(corrected);
+        await Assert.That((corrected.Point, corrected.PutAt)).IsEqualTo((North(200), Obelisk));
+        await Assert.That(corrected.Correcting(Obelisk).Value).IsEqualTo(Address.Of(Whole));
+    }
+
     [Test]
     public async Task WhereSomebodyMayLive_NeverAppearsInALog()
     {
@@ -137,6 +149,74 @@ public sealed class AddressTests
         await Assert.That(working.Events().OfType<BranchMoved>()).Count().IsEqualTo(1);
     }
 
+    /// <summary>The pin was a little off: it is the same place, whichever way it is said, and nobody is told of a move.</summary>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task PointThatIsCorrected_IsNoMove(bool isSaidWhole)
+    {
+        var branch = Moved();
+
+        Must(
+            isSaidWhole
+                ? branch.Relocate(Address.Of(Whole with { Point = North(250) }), branch.Locality, Today, Now)
+                : branch.Edit(new() { Point = North(250) }, Today, Now)
+        );
+
+        await Assert.That((branch.Address!.Point, branch.Address.PutAt)).IsEqualTo((North(250), Obelisk));
+        await Assert.That(branch.Events().OfType<BranchMoved>()).Count().IsEqualTo(1);
+        await Assert.That(branch.Events()[^1]).IsTypeOf<BranchChanged>();
+    }
+
+    /// <summary>Whoever took a session cannot walk a branch across the city by small steps: each one is measured from where it was put.</summary>
+    [Test]
+    public async Task ManySmallCorrections_NeverAddUpToAMove()
+    {
+        var branch = Moved();
+        Must(branch.Edit(new() { Point = North(250) }, Today, Now));
+
+        var further = branch.Edit(new() { Point = North(500), Name = Name("Otra") }, Today, Now);
+        Must(branch.Relocate(Address.Of(Whole with { Point = North(250) }), branch.Locality, Today, Now));
+        var again = branch.Edit(new() { Point = North(500) }, Today, Now);
+
+        await Assert
+            .That((further.Error, again.Error))
+            .IsEqualTo((BranchErrors.PointIsAnotherPlace, BranchErrors.PointIsAnotherPlace));
+        await Assert.That((branch.Address!.Point, branch.Name)).IsEqualTo((North(250), Name("Palermo")));
+        await Assert.That(branch.Events().OfType<BranchMoved>()).Count().IsEqualTo(1);
+    }
+
+    /// <summary>Said again whole and with the password, it is put there, and corrected from there on.</summary>
+    [Test]
+    public async Task PointThatIsFurther_IsAMove()
+    {
+        var branch = Moved();
+
+        Must(branch.Relocate(Address.Of(Whole with { Point = North(500) }), branch.Locality, Today, Now));
+        Must(branch.Edit(new() { Point = North(700) }, Today, Now));
+
+        await Assert.That(branch.Events().OfType<BranchMoved>()).Count().IsEqualTo(2);
+        await Assert.That(branch.Address!.PutAt).IsEqualTo(North(500));
+    }
+
+    /// <summary>With no point there is nothing to measure from, and taking it away is no correction.</summary>
+    [Test]
+    public async Task PointThatWasNotThere_IsNotCorrected()
+    {
+        var branch = InService();
+        Must(branch.Relocate(Address.Of(Whole with { Point = null }), branch.Locality, Today, Now));
+
+        var first = branch.Edit(new() { Point = Obelisk }, Today, Now);
+        Must(branch.Relocate(Address.Of(Whole), branch.Locality, Today, Now));
+        Must(branch.Relocate(Address.Of(Whole with { Point = null }), branch.Locality, Today, Now));
+
+        await Assert.That(first.Error).IsEqualTo(BranchErrors.PointIsAnotherPlace);
+        await Assert.That(branch.Events().OfType<BranchMoved>()).Count().IsEqualTo(3);
+        await Assert
+            .That(Palermo().Edit(new() { Point = Obelisk }, Today, Now).Error)
+            .IsEqualTo(BranchErrors.NoAddress);
+    }
+
     /// <summary>A kitchen at home that moves to another home goes on hiding where it is.</summary>
     [Test]
     public async Task HiddenAddress_IsShownByOneActAlone()
@@ -197,5 +277,15 @@ public sealed class AddressTests
             );
         await Assert.That(PhoneNumber.Create("+5491155550000").Value.ToString()).IsEqualTo("***");
         await Assert.That(ContactEmail.Create("a@b.com").Value.ToString()).IsEqualTo("***");
+    }
+
+    private static MapPoint North(double metres) =>
+        MapPoint.Create(Obelisk.Latitude + (metres / 111_195), Obelisk.Longitude).Value;
+
+    private static Branch Moved()
+    {
+        var branch = InService();
+        Must(branch.Relocate(Address.Of(Whole), branch.Locality, Today, Now));
+        return branch;
     }
 }

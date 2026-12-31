@@ -32,6 +32,42 @@ public sealed class HolidayQuestionTests
         await Assert.That(question.Events().OfType<HolidayReminded>().Single().Branches.Single()).IsEqualTo(_centro);
     }
 
+    /// <summary>One that is there since now is asked for alone, once, and it reminds nobody: the others keep their reminder.</summary>
+    [Test]
+    public async Task BranchThatIsThereSinceNow_IsAskedForAlone()
+    {
+        var question = HolidayQuestion.Of(LabourDay);
+        question.Ask([_palermo], Date("2027-04-16"), Now);
+
+        question.AskAlso(_centro, Date("2027-04-29"), Now);
+        question.AskAlso(_centro, Date("2027-04-29"), Now);
+        question.AskAlso(_palermo, Date("2027-04-29"), Now);
+
+        await Assert.That(Told(question)).IsEqualTo("asked 1, asked 1");
+        await Assert.That(question.Events().OfType<HolidayAsked>().Last().Branches.Single()).IsEqualTo(_centro);
+        question.Ask([_palermo, _centro], Date("2027-04-29"), Now);
+        await Assert.That(question.Events().OfType<HolidayReminded>().Single().Branches.Single()).IsEqualTo(_palermo);
+    }
+
+    /// <summary>It went where the holiday is not kept: nobody waits for it, and what it closed stays answered.</summary>
+    [Test]
+    [Arguments(null, null, 0)]
+    [Arguments(nameof(HolidayAnswer.AsUsual), null, 1)]
+    [Arguments(nameof(HolidayAnswer.Closed), nameof(HolidayAnswer.Closed), 0)]
+    public async Task BranchThatWentElsewhere_IsNotWaitedFor(string? said, string? left, int told)
+    {
+        var question = HolidayQuestion.Of(LabourDay);
+        question.Ask([_palermo], Date("2027-04-16"), Now);
+        if (said is not null)
+            question.Answer(_palermo, Enum.Parse<HolidayAnswer>(said), isInService: true, Now);
+
+        question.IsNotOf(_palermo, isInService: true, Now);
+
+        await Assert.That(question.AnswerOf(_palermo)?.ToString()).IsEqualTo(left);
+        await Assert.That(question.Replies.Count).IsEqualTo(left is null ? 0 : 1);
+        await Assert.That(question.Events().OfType<HolidayUnanswered>()).Count().IsEqualTo(told);
+    }
+
     /// <summary>
     /// Telling it when its branch is put in service is no new answer, so it is not counted. It is told of a holiday that moved
     /// too, as whoever heard it then still has it.

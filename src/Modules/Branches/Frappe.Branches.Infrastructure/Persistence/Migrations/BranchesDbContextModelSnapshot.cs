@@ -16,7 +16,7 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230011519_StopPieces";
+    public override string LastMigrationId => "20261230163452_TagGroupNames";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -476,6 +476,11 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(20)
                     .HasColumnType("character varying(20)")
                     .HasColumnName("tag_group");
+
+                b.Property<string>("GroupName")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("group_name");
 
                 b.Property<bool>("IsRetired")
                     .HasColumnType("boolean")

@@ -70,8 +70,8 @@ public sealed class BranchOptionsTests(BranchesApp app)
     {
         await app.ExecuteAsOwnerAsync(
             """
-            INSERT INTO branches.tags (id, name, position, tag_group, is_retired)
-            SELECT 'ashtrays', name, 999, tag_group, true FROM branches.tags WHERE id = 'patio'
+            INSERT INTO branches.tags (id, name, position, tag_group, group_name, is_retired)
+            SELECT 'ashtrays', name, 999, tag_group, group_name, true FROM branches.tags WHERE id = 'patio'
             ON CONFLICT DO NOTHING
             """
         );
@@ -96,6 +96,7 @@ public sealed class BranchOptionsTests(BranchesApp app)
         var texts = listed
             .Types.SelectMany(type => new[] { (type.Code, Text: type.Name), (type.Code, Text: type.Description) })
             .Concat(listed.Tags.Select(tag => (tag.Code, Text: tag.Name)))
+            .Concat(listed.TagGroups.Select(group => (group.Code, Text: group.Name)))
             .Concat(listed.Moments.Select(moment => (moment.Code, Text: moment.Name)))
             .Concat(listed.Reasons.Select(reason => (reason.Code, Text: reason.Name)));
 
@@ -103,7 +104,29 @@ public sealed class BranchOptionsTests(BranchesApp app)
             await Assert.That(languages.Except(text.Keys, StringComparer.Ordinal)).IsEmpty().Because(code);
     }
 
-    [Test]
+    /// <summary>One that left the file before its group had a name has it too.</summary>
+    [Test, NotInParallel("the lists are loaded again")]
+    public async Task GroupOfARetiredTag_IsNamedToo()
+    {
+        await app.ExecuteAsOwnerAsync(
+            """
+            INSERT INTO branches.tags (id, name, position, tag_group, group_name, is_retired)
+            SELECT 'smoking_room', name, 998, tag_group, '{"en": ""}', true FROM branches.tags WHERE id = 'wifi'
+            """
+        );
+
+        await app.MigrateAsync(FrappeApp.RuntimeRole);
+
+        await Assert
+            .That(
+                await app.ScalarAsOwnerAsync<string>(
+                    "SELECT group_name->>'es' FROM branches.tags WHERE id = 'smoking_room'"
+                )
+            )
+            .IsEqualTo("Comodidades");
+    }
+
+    [Test, NotInParallel("the lists are loaded again")]
     public async Task Options_LoadedAgain_ChangeNothing()
     {
         const string State = """
@@ -119,5 +142,24 @@ public sealed class BranchOptionsTests(BranchesApp app)
         await app.MigrateAsync(FrappeApp.RuntimeRole);
 
         await Assert.That(await app.ScalarAsOwnerAsync<string>(State)).IsEqualTo(before);
+    }
+
+    /// <summary>A code is no title for whoever chooses.</summary>
+    [Test]
+    [Arguments("es", "Espacio Comodidades Accesibilidad Ambiente")]
+    [Arguments("fr", "Espace Confort Accessibilité Ambiance")]
+    public async Task EachGroupOfTags_IsNamed_InTheLanguageOfWhoeverReads(string language, string names)
+    {
+        using var client = app.Http();
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd(language);
+
+        var tags = (await client.JsonAsync(Route))
+            .GetProperty("tags")
+            .EnumerateArray()
+            .Where(tag => !tag.GetProperty("isRetired").GetBoolean());
+
+        await Assert
+            .That(string.Join(' ', tags.Select(tag => tag.Text("groupName")).Distinct(StringComparer.Ordinal)))
+            .IsEqualTo(names);
     }
 }

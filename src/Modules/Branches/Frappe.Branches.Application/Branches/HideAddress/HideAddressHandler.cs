@@ -15,7 +15,10 @@ internal sealed class HideAddressHandler(IBranchRepository branches, BranchDays 
             return BranchErrors.NotFound(command.BranchId);
 
         var now = time.GetUtcNow();
-        await days.SettleAsync(branch, now, cancellationToken);
+        var settled = await days.SettleAsync(branch, now, cancellationToken);
+        if (settled.IsFailure)
+            return settled;
+
         branch.HideAddress(now);
         return Result.Success;
     }

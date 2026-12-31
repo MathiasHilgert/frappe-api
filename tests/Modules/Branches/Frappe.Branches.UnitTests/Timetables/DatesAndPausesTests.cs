@@ -147,15 +147,17 @@ public sealed class DatesAndPausesTests
         Must(schedule.Change(second, hasStops: false, At("2027-02-10 12:30")));
         var told = schedule.Events().Count;
 
-        Must(schedule.End(first.Id, isOpen: false, At("2027-02-10 12:45")));
+        Must(schedule.End(first.Id, isOpen: false, hasStops: false, At("2027-02-10 12:45")));
         await Assert.That(schedule.Live.Single(change => change.Id == second.Id).EndedAt).IsNull();
         await Assert.That(schedule.Events()).Count().IsEqualTo(told);
 
-        Must(schedule.End(second.Id, isOpen: false, At("2027-02-10 12:50")));
+        Must(schedule.End(second.Id, isOpen: false, hasStops: false, At("2027-02-10 12:50")));
         await Assert.That(schedule.Live.Single(change => change.Id == second.Id).End).IsEqualTo(At("2027-02-10 12:50"));
-        await Assert.That(schedule.End(second.Id, isOpen: true, Noon).Error).IsEqualTo(TimetableErrors.LiveNotFound);
         await Assert
-            .That(schedule.End(LiveChangeId.New(), isOpen: false, Noon).Error)
+            .That(schedule.End(second.Id, isOpen: true, hasStops: false, Noon).Error)
+            .IsEqualTo(TimetableErrors.LiveNotFound);
+        await Assert
+            .That(schedule.End(LiveChangeId.New(), isOpen: false, hasStops: false, Noon).Error)
             .IsEqualTo(TimetableErrors.LiveNotFound);
     }
 

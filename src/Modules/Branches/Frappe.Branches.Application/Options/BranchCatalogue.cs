@@ -17,7 +17,7 @@ internal sealed class BranchCatalogue(IBranchOptions options, ICache cache, Cach
 
     public ValueTask<BranchOptionsResponse> ReadAsync(CancellationToken cancellationToken) =>
         cache.GetOrCreateAsync(
-            keys.Global("branches.options", current.Reader.Value),
+            keys.Global("branches.options.grouped", current.Reader.Value),
             NameAsync,
             Lifetime,
             cancellationToken
@@ -28,7 +28,15 @@ internal sealed class BranchCatalogue(IBranchOptions options, ICache cache, Cach
         var all = await options.ReadAsync(cancellationToken);
         return new(
             [.. all.Types.Select(Named)],
-            [.. all.Tags.Select(tag => new TagOption(tag.Id.Value, tag.Group, In(tag.Name), tag.IsRetired))],
+            [
+                .. all.Tags.Select(tag => new TagOption(
+                    tag.Id.Value,
+                    tag.Group,
+                    In(tag.GroupName),
+                    In(tag.Name),
+                    tag.IsRetired
+                )),
+            ],
             [.. all.Moments.Select(moment => new MomentOption(moment.Id.Value, In(moment.Name), moment.IsRetired))],
             [
                 .. all.Reasons.Select(reason => new ReasonOption(

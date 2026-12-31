@@ -7,6 +7,13 @@ internal sealed record MapPoint
 {
     public const string InvalidCode = "branches.point.invalid";
 
+    public const string NeededCode = "branches.point.needed";
+
+    public static readonly Error Needed = Error.Validation(
+        NeededCode,
+        "An address of the search says its point. One that was written by hand is said to be so."
+    );
+
     private const double KilometresOfTheRadius = 6371.0088;
 
     private MapPoint(double latitude, double longitude)

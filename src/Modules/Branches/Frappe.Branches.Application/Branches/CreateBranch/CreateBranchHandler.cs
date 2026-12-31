@@ -49,9 +49,8 @@ internal sealed class CreateBranchHandler(
 
         var limit = await rosters.HoldAsync(new RosterId(caller.TenantId!.Value.Value), cancellationToken);
         var now = time.GetUtcNow();
-        var ended = await days.SettleEndedAsync(now, cancellationToken);
-        if (await rosters.CountAsync(cancellationToken) - ended >= limit)
-            return BranchErrors.LimitReached(limit);
+        if (await RefusalOfOneMoreAsync(limit, now, cancellationToken) is { } full)
+            return full;
 
         var copied = await HoldCopiedAsync(command.CopyFrom, cancellationToken);
         if (copied.IsFailure)
@@ -89,6 +88,22 @@ internal sealed class CreateBranchHandler(
             pending: [],
             (BranchPresenter.FirstVersion, BranchPresenter.FirstVersion)
         );
+    }
+
+    /// <summary>The ones whose last day ended leave their place, though nobody wrote it down until now.</summary>
+    private async ValueTask<Error?> RefusalOfOneMoreAsync(
+        int limit,
+        DateTimeOffset now,
+        CancellationToken cancellationToken
+    )
+    {
+        var ended = await days.SettleEndedAsync(now, cancellationToken);
+        if (ended.IsFailure)
+            return ended.Error;
+
+        return await rosters.CountAsync(cancellationToken) - ended.Value >= limit
+            ? BranchErrors.LimitReached(limit)
+            : null;
     }
 
     /// <summary>

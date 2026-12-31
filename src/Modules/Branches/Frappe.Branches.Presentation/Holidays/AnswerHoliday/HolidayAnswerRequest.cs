@@ -16,11 +16,13 @@ namespace Frappe.Branches.Presentation.Holidays.AnswerHoliday;
 /// <param name="Answer">
 /// Whether they open <c>asUsual</c>, with the hours of that day also when they change later; are <c>closed</c>; or have
 /// <c>otherHours</c>.
-/// A branch where somebody loaded that day by hand, or for another holiday, answers <c>alreadyHasOne</c> to <c>asUsual</c>: nobody
-/// loses those hours without being told.
 /// </param>
 /// <param name="Hours">When they open that day, only for other hours.</param>
 /// <param name="Services">What each way of serving has of its own that day.</param>
+/// <param name="Replaces">
+/// Whether it takes the place of what somebody loaded that day by hand, or for another holiday. If not, that branch is left as it is and
+/// answers <c>alreadyHasOne</c>: nobody loses those hours without being told.
+/// </param>
 internal sealed record HolidayAnswerRequest(
     string Calendar,
     string Key,
@@ -28,7 +30,8 @@ internal sealed record HolidayAnswerRequest(
     IReadOnlyList<Guid> BranchIds,
     [property: JsonRequired] HolidayAnswer Answer,
     DayRequest? Hours = null,
-    ServicesDayRequest? Services = null
+    ServicesDayRequest? Services = null,
+    bool Replaces = false
 )
 {
     public Result<Command> ToCommand()
@@ -38,7 +41,13 @@ internal sealed record HolidayAnswerRequest(
         var answer = v.Field("answer", Enum.IsDefined(Answer) ? Result.Of(Answer) : HolidayErrors.AnswerUnknown);
         var plan = ReadPlan(v);
         return v.Build(() =>
-            new Command(new Holiday(Calendar ?? string.Empty, Key ?? string.Empty, Date), branches, answer, plan)
+            new Command(
+                new Holiday(Calendar ?? string.Empty, Key ?? string.Empty, Date),
+                branches,
+                answer,
+                plan,
+                GroupRequest.LoadingOf(Replaces)
+            )
         );
     }
 

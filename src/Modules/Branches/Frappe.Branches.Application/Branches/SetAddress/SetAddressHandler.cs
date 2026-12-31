@@ -1,5 +1,7 @@
+using Frappe.Branches.Application.Holidays;
 using Frappe.Branches.Application.Ports;
 using Frappe.Branches.Domain.Branches;
+using Frappe.Branches.Domain.Places;
 using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Primitives;
 
@@ -11,11 +13,13 @@ internal sealed class SetAddressHandler(
     IBranchOptions options,
     BranchPlaces places,
     BranchDays days,
+    AnswersInForce answers,
     TimeProvider time
 ) : ICommandHandler<SetAddress, Result>
 {
     public async ValueTask<Result> Handle(SetAddress command, CancellationToken cancellationToken)
     {
+        await answers.HoldAsync(cancellationToken);
         if (await branches.HoldAsync(command.BranchId, cancellationToken) is not { } branch)
             return BranchErrors.NotFound(command.BranchId);
 
@@ -39,7 +43,9 @@ internal sealed class SetAddressHandler(
         if (place.IsFailure)
             return place.Error;
 
-        var set = branch.SetAddress(command.Address, new(place.Value.Locality.Code), today, now);
+        LocalityCode locality = new(place.Value.Locality.Code);
+        var before = branch.Locality;
+        var set = branch.SetAddress(command.Address, locality, today, now);
         if (set.IsFailure)
             return set;
 
@@ -50,6 +56,9 @@ internal sealed class SetAddressHandler(
         else
             schedule.MoveTo(place.Value.Zone, isInService: false, time.GetKeptNow());
 
-        return Result.Success;
+        // It may have answered for the holidays of the other city already.
+        return before == locality
+            ? Result.Success
+            : await answers.FollowItsCityAsync(new(branch, schedule, HasStops: false), now, cancellationToken);
     }
 }

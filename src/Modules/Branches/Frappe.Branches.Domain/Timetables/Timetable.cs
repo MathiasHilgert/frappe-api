@@ -221,7 +221,8 @@ internal sealed record Timetable(
 
     /// <summary>
     /// A stop, said in another way: where it was stays written, and the new one goes from today on, or from tomorrow when it says an hour of
-    /// today that passed: if it was there already, it stays for today. One that began and never went is not said to have gone either.
+    /// today that passed: if it was there already, it stays for today. So it does when it is there and goes to another day from now on. One that
+    /// began and never went is not said to have gone either.
     /// </summary>
     /// <param name="before">What it was; none for a new one.</param>
     /// <param name="said">What it is now.</param>
@@ -241,7 +242,11 @@ internal sealed record Timetable(
 
         // It is not said to be today at an hour that passed: it was not there. Where it is already, it stays for today.
         var next = HasLeft(said, now) ? today.AddDays(1) : today;
-        var staysToday = next > today && said.Weekday is not null && said.IsOn(today) && IsThere(before, now);
+        var isLater = said.IsOn(today) ? next > today && said.Weekday is not null : true;
+        var staysToday = isLater && IsThere(before, now);
+        if (staysToday)
+            next = today.AddDays(1);
+
         if ((staysToday ? before.EndingBefore(next) : VisitsOf(before, now)) is { } visits)
         {
             var (passed, going) = before.Becoming(said, visits, next);

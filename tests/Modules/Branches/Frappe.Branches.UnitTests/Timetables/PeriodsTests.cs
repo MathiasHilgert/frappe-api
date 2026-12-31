@@ -261,6 +261,41 @@ public sealed class PeriodsTests
         await Assert.That(schedule.HoursOn(Date("2027-02-11")).Hours).IsEqualTo(HoursOf(Day("11:00-23:00")));
     }
 
+    /// <summary>The week was loaded for a day that ends at three, which begins tomorrow: nothing of it changes when the next one goes.</summary>
+    [Test]
+    public async Task HoursThatWereLoadedForTheNewEndOfTheDay_ComeBack()
+    {
+        var schedule = Schedule.Of(BranchId.New(), BuenosAires, At("2027-01-04 12:00"));
+        var hours = HoursOf(Day("04:00-12:00")) with
+        {
+            Moments = [Moment.Create(new("breakfast"), [DayOfWeek.Monday], Shift("04:00-08:00")).Value],
+        };
+        Must(schedule.EndDayAt(new(3, 0), hasStops: false, isInService: true, Noon));
+        Must(schedule.Plan(hours, hasStops: false, isInService: true, EveryService, Noon));
+        Must(PlanNext(schedule, new(HoursOf(Day("12:00-23:00")), Date("2027-03-01"))));
+
+        Must(schedule.UnplanNext(isInService: true, EveryService, Noon));
+
+        await Assert.That(schedule.HoursOn(Date("2027-03-01"))).IsEqualTo((hours, null));
+    }
+
+    /// <summary>The next hours were to begin with the new end of the day. Moved to March, the week of now would pass it until then.</summary>
+    [Test]
+    public async Task NextHoursThatAreMovedLater_LeaveNoWeekThatPassesTheEndOfTheDay()
+    {
+        var schedule = Schedule.Of(BranchId.New(), BuenosAires, At("2027-01-04 12:00"));
+        var (hours, next) = (HoursOf(Day("20:00-03:00")), HoursOf(Day("12:00-23:00")));
+        Must(schedule.Plan(hours, hasStops: false, isInService: true, EveryService, Noon));
+        Must(PlanNext(schedule, new(next, Date("2027-02-11"))));
+        Must(schedule.EndDayAt(new(2, 0), hasStops: false, isInService: true, Noon));
+
+        var refused = PlanNext(schedule, new(next, Date("2027-03-01")));
+        var others = PlanNext(schedule, new(HoursOf(Day("12:00-22:00")), Date("2027-02-11")));
+
+        await Assert.That(refused.Error.Code).IsEqualTo(TimetableErrors.DayEndCrossesCode);
+        await Assert.That(others.IsSuccess).IsTrue();
+    }
+
     /// <summary>With a day that ends at eleven, a breakfast from six would be of the next morning.</summary>
     [Test]
     public async Task Breakfast_DoesNotComeBackAtNight()

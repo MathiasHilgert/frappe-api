@@ -1,6 +1,7 @@
 using Frappe.Branches.Application.Schedules;
 using Frappe.Branches.Domain.Branches;
 using Frappe.Branches.Domain.Holidays;
+using Frappe.Branches.Domain.Schedules;
 using Frappe.Branches.Domain.Timetables;
 using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Application.Abstractions.Authorization;
@@ -13,10 +14,12 @@ namespace Frappe.Branches.Application.Holidays.AnswerHoliday;
 /// <param name="BranchIds">The branches.</param>
 /// <param name="Answer">What they do.</param>
 /// <param name="Plan">What is open that day; none when they open as usual.</param>
+/// <param name="Loading">What is done with a day that somebody loaded by hand, or for another holiday.</param>
 [Permission(BranchPermissions.EditSchedule)]
 internal sealed record AnswerHoliday(
     Holiday Holiday,
     IReadOnlyList<BranchId> BranchIds,
     HolidayAnswer Answer,
-    DayPlan? Plan
+    DayPlan? Plan,
+    Loading Loading
 ) : ICommand<Result<GroupResponse>>;

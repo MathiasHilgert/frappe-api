@@ -161,6 +161,10 @@ internal sealed class Branch : AggregateRoot<BranchId>
         if (Life.State is BranchState.InService && changes.Offers is { Count: 0 })
             return BranchErrors.RequiredInService;
 
+        var corrected = changes.Point is null ? null : Address!.Correcting(changes.Point);
+        if (corrected is { IsFailure: true })
+            return corrected.Error;
+
         var isChanged = false;
         Name = Take(Name, changes.Name ?? Name);
         FoldedName = Name.Folded;
@@ -172,7 +176,7 @@ internal sealed class Branch : AggregateRoot<BranchId>
             changes.Description.IsMade ? changes.Description.Value?.In(Language).Keeping(Description) : Description
         );
         Neighbourhood = Take(Neighbourhood, changes.Neighbourhood.Over(Neighbourhood));
-        Address = Take(Address, Address?.With(changes.Unit, changes.Floor, changes.InsideOf));
+        Address = Take(Address, (corrected?.Value ?? Address)?.With(changes.Unit, changes.Floor, changes.InsideOf));
         Phone = Take(Phone, changes.Contact.Phone.Over(Phone));
         Whatsapp = Take(Whatsapp, changes.Contact.Whatsapp.Over(Whatsapp));
         Email = Take(Email, changes.Contact.Email.Over(Email));
@@ -239,8 +243,11 @@ internal sealed class Branch : AggregateRoot<BranchId>
         if (may.IsFailure)
             return may;
 
-        if (Address == address && Locality == locality)
+        if (IsAt(address, locality))
+        {
+            Address = Address!.Keeping(address);
             return Result.Success;
+        }
 
         PutAt(address, locality);
         Raise(new AddressSet(Id, address.FoundBy, now));
@@ -249,7 +256,7 @@ internal sealed class Branch : AggregateRoot<BranchId>
 
     /// <summary>
     /// Takes one that works to another place. It is the same branch, with its history and its hours, and one that hid where it
-    /// was goes on hiding it.
+    /// was goes on hiding it. The same address with its point corrected is no move.
     /// </summary>
     public Result Relocate(Address address, LocalityCode locality, DateOnly today, DateTimeOffset now)
     {
@@ -258,14 +265,26 @@ internal sealed class Branch : AggregateRoot<BranchId>
         if (may.IsFailure)
             return may;
 
-        if (Address == address && Locality == locality)
+        if (IsAt(address, locality))
+        {
+            if (Address!.Point != address.Point)
+            {
+                Address = Address.Keeping(address);
+                Tell(now);
+            }
+
             return Result.Success;
+        }
 
         PutAt(address, locality);
         Raise(new BranchMoved(Id, address.FoundBy, now));
         Tell(now);
         return Result.Success;
     }
+
+    /// <summary>Whether it is there already, though its point on the map is a little off.</summary>
+    public bool IsAt(Address address, LocalityCode locality) =>
+        Locality == locality && Address?.Keeping(address) is not null;
 
     /// <summary>It becomes a food truck, which has no address: each of its stops says its place.</summary>
     public Result BecomeFoodTruck(BranchTypeCode type, DateOnly today, DateTimeOffset now)

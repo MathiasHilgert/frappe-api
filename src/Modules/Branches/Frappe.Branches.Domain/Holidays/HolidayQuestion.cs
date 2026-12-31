@@ -93,6 +93,40 @@ internal sealed class HolidayQuestion : AggregateRoot<HolidayQuestionId>
         Raise(new HolidayAsked(Holiday, added, now));
     }
 
+    /// <summary>
+    /// Asks for one that is there since now: it was put in service, or came from another place. Nobody is reminded of the others by it.
+    /// </summary>
+    public void AskAlso(BranchId branch, DateOnly today, DateTimeOffset now)
+    {
+        if (IsGone || _replies.Exists(reply => reply.BranchId == branch))
+            return;
+
+        _replies.Add(new HolidayReply(branch, Answer: null, today));
+        Raise(new HolidayAsked(Holiday, [branch], now));
+    }
+
+    /// <summary>
+    /// A branch works again after it was closed: what it was asked then is forgotten, unless it answered. Its closure ended it for whoever
+    /// heard it.
+    /// </summary>
+    public void StartsAgain(BranchId branch) =>
+        _replies.RemoveAll(reply => reply.BranchId == branch && reply.Answer is null);
+
+    /// <summary>
+    /// A branch went where this holiday is not kept, so nobody waits for its answer and "as usual" says nothing. What it closed, or its
+    /// other hours, stay loaded and answered: somebody looks at them.
+    /// </summary>
+    /// <param name="branch">The branch.</param>
+    /// <param name="isInService">Whether it works, so others heard what it said.</param>
+    /// <param name="now">The instant.</param>
+    public void IsNotOf(BranchId branch, bool isInService, DateTimeOffset now)
+    {
+        if (AnswerOf(branch) is HolidayAnswer.AsUsual)
+            CountsNoMore(branch, isInService, now);
+        else
+            StartsAgain(branch);
+    }
+
     /// <summary>What a branch does that day. The last answer counts.</summary>
     /// <param name="branch">The branch.</param>
     /// <param name="answer">What it does.</param>
