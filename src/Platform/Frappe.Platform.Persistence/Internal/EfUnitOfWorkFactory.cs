@@ -72,54 +72,8 @@ internal sealed class EfUnitOfWorkFactory(
         private readonly List<Action> _counters = [];
         private bool _ended;
 
-        public async ValueTask<Error?> FlushAsync(CancellationToken cancellationToken)
-        {
-            // The entities are compared once, here. Every read of a change tracker below would compare all of them again,
-            // and nothing changes them from now on.
-            using var compared = new ComparedOnce(connection.Contexts);
-
-            // Before the save, which makes the change tracker forget a deleted aggregate and what it raised.
-            var deleted = OutboxComposer.Deleted(connection.Contexts);
-            foreach (var context in connection.Contexts)
-            {
-                try
-                {
-#pragma warning disable RS0030 // The unit of work is the one place that saves.
-                    await context.SaveChangesAsync(cancellationToken);
-#pragma warning restore RS0030
-                }
-                catch (VersionMismatchException)
-                {
-                    return PlatformErrors.VersionMismatch;
-                }
-                catch (DbUpdateConcurrencyException exception) when (!PostgresRetryStrategy.IsTransient(exception))
-                {
-                    // The provider says the same of a deadlock, in which nobody changed what was read: that one is run
-                    // again.
-                    return PersistenceErrors.ConcurrencyConflict;
-                }
-                catch (DbUpdateException exception) when (Translate(exception) is { } error)
-                {
-                    return error;
-                }
-            }
-
-            // After the save, so every aggregate that stays already carries the version that will commit.
-            var entries = outbox.Compose(scope, connection.Contexts, deleted, tenant);
-            await WriteAsync(entries, cancellationToken);
-            foreach (
-                var aggregate in connection
-                    .Contexts.SelectMany(context => context.ChangeTracker.Entries<IAggregateRoot>())
-                    .Concat(deleted)
-            )
-            {
-                _counters.AddRange(aggregate.Entity.DomainEvents.Select(DomainEventMetrics.CounterOf).OfType<Action>());
-                aggregate.Entity.ClearDomainEvents();
-            }
-
-            scope.GetRequiredService<PendingMessages>().Clear();
-            return null;
-        }
+        public ValueTask<Error?> FlushAsync(CancellationToken cancellationToken) =>
+            FlushAsync(isPart: false, cancellationToken);
 
         public async ValueTask<T> RunPartAsync<T>(
             Func<CancellationToken, ValueTask<T>> work,
@@ -141,7 +95,7 @@ internal sealed class EfUnitOfWorkFactory(
             if (result.IsFailure)
                 return result;
 
-            if (await FlushAsync(cancellationToken) is { } error)
+            if (await FlushAsync(isPart: true, cancellationToken) is { } error)
                 return T.Failure(error);
 
             foreach (var entry in Entries().Where(entry => !readBefore.Contains(entry.Entity)).ToList())
@@ -194,14 +148,66 @@ internal sealed class EfUnitOfWorkFactory(
 
         public ValueTask DisposeAsync() => RollbackAsync(CancellationToken.None);
 
+        /// <summary>
+        /// Writes what was changed. The audit has one entry for the whole unit of work, so what a part changed waits for it.
+        /// </summary>
+        private async ValueTask<Error?> FlushAsync(bool isPart, CancellationToken cancellationToken)
+        {
+            // The entities are compared once, here. Every read of a change tracker below would compare all of them again,
+            // and nothing changes them from now on.
+            using var compared = new ComparedOnce(connection.Contexts);
+
+            // Before the save, which makes the change tracker forget a deleted aggregate and what it raised.
+            var deleted = OutboxComposer.Deleted(connection.Contexts);
+            foreach (var context in connection.Contexts)
+            {
+                try
+                {
+#pragma warning disable RS0030 // The unit of work is the one place that saves.
+                    await context.SaveChangesAsync(cancellationToken);
+#pragma warning restore RS0030
+                }
+                catch (VersionMismatchException)
+                {
+                    return PlatformErrors.VersionMismatch;
+                }
+                catch (DbUpdateConcurrencyException exception) when (!PostgresRetryStrategy.IsTransient(exception))
+                {
+                    // The provider says the same of a deadlock, in which nobody changed what was read: that one is run
+                    // again.
+                    return PersistenceErrors.ConcurrencyConflict;
+                }
+                catch (DbUpdateException exception) when (Translate(exception) is { } error)
+                {
+                    return error;
+                }
+            }
+
+            // After the save, so every aggregate that stays already carries the version that will commit.
+            var entries = outbox.Compose(scope, connection.Contexts, deleted, tenant);
+            await WriteAsync(entries, isPart, cancellationToken);
+            foreach (
+                var aggregate in connection
+                    .Contexts.SelectMany(context => context.ChangeTracker.Entries<IAggregateRoot>())
+                    .Concat(deleted)
+            )
+            {
+                _counters.AddRange(aggregate.Entity.DomainEvents.Select(DomainEventMetrics.CounterOf).OfType<Action>());
+                aggregate.Entity.ClearDomainEvents();
+            }
+
+            scope.GetRequiredService<PendingMessages>().Clear();
+            return null;
+        }
+
         private IEnumerable<EntityEntry> Entries() =>
             connection.Contexts.SelectMany(context => context.ChangeTracker.Entries());
 
         /// <summary>The messages and the entry of the audit leave together, in one round trip.</summary>
-        private async ValueTask WriteAsync(List<OutboxEntry> messages, CancellationToken cancellationToken)
+        private async ValueTask WriteAsync(List<OutboxEntry> messages, bool isPart, CancellationToken cancellationToken)
         {
             var started = time.GetTimestamp();
-            var entry = audit.Compose(scope, tenant);
+            var entry = isPart ? null : audit.Compose(scope, tenant);
             if (entry is null && messages.Count == 0)
                 return;
 

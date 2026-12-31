@@ -43,6 +43,20 @@ public sealed class WriteFirstTests(WidgetsApp app)
                 )
             )
             .IsEqualTo("One archived 2, Other archived 2");
+        await Assert
+            .That(
+                await app.ScalarAsOwnerAsync<string>(
+                    $"""
+                    SELECT string_agg(targets::text, ', ')
+                    FROM (
+                        SELECT count(*) AS targets FROM platform.audit_targets AS target
+                        JOIN platform.audit_entries AS entry ON entry.id = target.entry_id
+                        WHERE target.tenant_id = '{tenant}' AND target.change = 'changed' GROUP BY entry.id
+                    ) AS told
+                    """
+                )
+            )
+            .IsEqualTo("2");
     }
 
     [Test]
