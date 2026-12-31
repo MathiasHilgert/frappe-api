@@ -16,8 +16,8 @@ internal sealed record BranchName : IValueObject<string>
     public string Value { get; }
 
     /// <summary>
-    /// What two names are compared by: <c>CÓRDOBA</c> and <c>cordoba</c> are the same, and so are two that only differ in how
-    /// many spaces are between their words, which nobody sees.
+    /// What two names are compared by: <c>CÓRDOBA</c> and <c>cordoba</c> are the same, and so are two that only differ
+    /// in how many spaces are between their words, which nobody sees.
     /// </summary>
     public string Folded =>
         SearchText.Fold(string.Join(' ', Value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)));

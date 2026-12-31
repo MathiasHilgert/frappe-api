@@ -4,8 +4,8 @@ using Frappe.Hosting.Defaults;
 namespace Frappe.Hosts.IntegrationTests;
 
 /// <summary>
-/// A host that is asked for something it does not know says what it does know and ends. Started in place of that, it would be
-/// a second one next to the one that works.
+/// A host that is asked for something it does not know says what it does know and ends. Started in place of that, it
+/// would be a second one next to the one that works.
 /// </summary>
 [ClassDataSource<HostsApp>(Shared = SharedType.PerTestSession)]
 public sealed class HostArgumentTests(HostsApp app)
@@ -69,7 +69,9 @@ public sealed class HostArgumentTests(HostsApp app)
     public async Task Migrator_AnswersBeforeItTouchesAnything(string arguments, int? exit) =>
         await Assert.That(await HostArguments.AnswerAsync(arguments.Split(' '), HostRole.Migrator, [])).IsEqualTo(exit);
 
-    /// <summary>What starts a host as it is meant to be is seen by whatever stops this one: a setting that is wrong.</summary>
+    /// <summary>
+    /// What starts a host as it is meant to be is seen by whatever stops this one: a setting that is wrong.
+    /// </summary>
     [Test]
     [Arguments("--Api:MaxRequestBodyBytes=0")]
     [Arguments("--Api:MaxRequestBodyBytes", "0")]

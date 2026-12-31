@@ -78,8 +78,8 @@ internal static class AuditReader
     }
 
     /// <summary>
-    /// The text of a key. One that is a moment is written as its value is, <c>2026-12-29</c>: the invariant culture would
-    /// put the month first.
+    /// The text of a key. One that is a moment is written as its value is, <c>2026-12-29</c>: the invariant culture
+    /// would put the month first.
     /// </summary>
     public static string? KeyOf(IReadOnlyProperty property, object? value) =>
         Stored(property, value) switch

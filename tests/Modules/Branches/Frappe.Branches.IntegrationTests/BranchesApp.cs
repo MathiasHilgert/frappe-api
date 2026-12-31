@@ -12,8 +12,8 @@ using TUnit.Core.Interfaces;
 namespace Frappe.Branches.IntegrationTests;
 
 /// <summary>
-/// The module on real PostgreSQL and NATS, started once per test session, next to the real catalogue of Geo. What the module
-/// Businesses says is of a stand-in, so a test decides whether a business works and how it is reached.
+/// The module on real PostgreSQL and NATS, started once per test session, next to the real catalogue of Geo. What the
+/// module Businesses says is of a stand-in, so a test decides whether a business works and how it is reached.
 /// </summary>
 public class BranchesApp()
     : FrappeApp([new BranchesModule(), new GeoModule(), new TranslationsModule()]),

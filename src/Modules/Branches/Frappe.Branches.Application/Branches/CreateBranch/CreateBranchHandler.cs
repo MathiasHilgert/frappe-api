@@ -13,8 +13,8 @@ using Frappe.Platform.Primitives;
 namespace Frappe.Branches.Application.Branches.CreateBranch;
 
 /// <summary>
-/// What is asked to others comes first, and the roster is held after it: two people who create at the same time take turns for
-/// as short as it can be, and never pass the maximum.
+/// What is asked to others comes first, and the roster is held after it: two people who create at the same time take
+/// turns for as short as it can be, and never pass the maximum.
 /// </summary>
 internal sealed class CreateBranchHandler(
     IRosterRepository rosters,
@@ -107,8 +107,8 @@ internal sealed class CreateBranchHandler(
     }
 
     /// <summary>
-    /// The one it is copied from, with its schedule, both of one moment: somebody may be changing it, or deleting it. It keeps its
-    /// type, also when nobody chooses it any more.
+    /// The one it is copied from, with its schedule, both of one moment: somebody may be changing it, or deleting it.
+    /// It keeps its type, also when nobody chooses it any more.
     /// </summary>
     private async ValueTask<Result<(Branch? Branch, Schedule? Schedule)>> HoldCopiedAsync(
         BranchId? id,

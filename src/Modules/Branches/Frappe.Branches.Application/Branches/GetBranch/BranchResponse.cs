@@ -28,7 +28,8 @@ namespace Frappe.Branches.Application.Branches.GetBranch;
 /// <param name="Opening">Whether it is open now.</param>
 /// <param name="Schedule">Everything loaded about its time.</param>
 /// <param name="PendingHolidays">The holidays that are near and nobody said anything of, the next one first.</param>
-/// <param name="Permissions">What the caller may do with it now. Whoever may edit branches may always hide the address of one, also closed for good.</param>
+/// <param name="Permissions">What the caller may do with it now. Whoever may edit branches may always hide the address
+/// of one, also closed for good.</param>
 /// <param name="Version">What a change of it sends back.</param>
 internal sealed record BranchResponse(
     Guid Id,

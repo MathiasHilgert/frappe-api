@@ -10,8 +10,8 @@ namespace Frappe.Branches.Presentation.Schedules;
 /// <param name="Moment">A code of <c>/v1/branch-options</c>, such as <c>lunch</c>.</param>
 /// <param name="Days">The days of the week it is on. The same moment may have other hours on other days.</param>
 /// <param name="Hours">
-/// When it is. What starts before the hour its day of work ends is of its night: 01:00 of a Friday is the one from Friday to
-/// Saturday.
+/// When it is. What starts before the hour its day of work ends is of its night: 01:00 of a Friday is the one from
+/// Friday to Saturday.
 /// </param>
 internal sealed record MomentRequest(
     [property: MapsTo<MomentCode>] string Moment,

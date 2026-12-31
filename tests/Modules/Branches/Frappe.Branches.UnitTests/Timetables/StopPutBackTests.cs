@@ -10,8 +10,9 @@ using static Frappe.Branches.UnitTests.TimetableBuilder;
 namespace Frappe.Branches.UnitTests.Timetables;
 
 /// <summary>
-/// A food truck is at its stop of every Tuesday, from five to half past eleven, and at eight to nine somebody moved that stop to Friday by
-/// mistake: tonight stayed as it was. Whoever puts it back changes tonight too, as if nobody had moved it. 16 February 2027 is a Tuesday.
+/// A food truck is at its stop of every Tuesday, from five to half past eleven, and at eight to nine somebody moved
+/// that stop to Friday by mistake: tonight stayed as it was. Whoever puts it back changes tonight too, as if nobody had
+/// moved it. 16 February 2027 is a Tuesday.
 /// </summary>
 public sealed class StopPutBackTests
 {
@@ -45,7 +46,9 @@ public sealed class StopPutBackTests
         await Assert.That(truck.Stops.Single(one => one.IsOn(Date("2027-02-09"))).Shift).IsEqualTo(Shift(Hours));
     }
 
-    /// <summary>Those hours are over by now: tonight goes on until its end, and the new ones are of the next Tuesday.</summary>
+    /// <summary>
+    /// Those hours are over by now: tonight goes on until its end, and the new ones are of the next Tuesday.
+    /// </summary>
     [Test]
     public async Task Stop_ThatIsPutBackInTheMorning_StaysForTonight()
     {
@@ -112,8 +115,8 @@ public sealed class StopPutBackTests
     }
 
     /// <summary>
-    /// Tonight is over at twenty to midnight, though somebody opened until one: with a later end it goes on from next Tuesday, as an edit of a
-    /// stop that nobody moved, and the truck is still open there.
+    /// Tonight is over at twenty to midnight, though somebody opened until one: with a later end it goes on from next
+    /// Tuesday, as an edit of a stop that nobody moved, and the truck is still open there.
     /// </summary>
     [Test]
     [Arguments(Hours)]
@@ -132,7 +135,9 @@ public sealed class StopPutBackTests
         await Assert.That(IsOpen(truck, "2027-02-23 21:00")).IsTrue();
     }
 
-    /// <summary>It went at lunch and is there again since four: whoever changes that never takes it away from where it is.</summary>
+    /// <summary>
+    /// It went at lunch and is there again since four: whoever changes that never takes it away from where it is.
+    /// </summary>
     [Test]
     public async Task SecondVisitOfToday_IsNotLost()
     {

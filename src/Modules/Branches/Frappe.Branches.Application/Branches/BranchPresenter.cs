@@ -108,7 +108,9 @@ internal sealed class BranchPresenter(ICallerPermissions caller, ICurrentLocale 
             (own ?? inherited) is { } value ? new(value, IsInherited: own is null) : null;
     }
 
-    /// <summary>One that is closed for good is only looked at and opened again, and so is any while its business does not work.</summary>
+    /// <summary>
+    /// One that is closed for good is only looked at and opened again, and so is any while its business does not work.
+    /// </summary>
     private bool MayUse(string permission, BranchState state, BusinessFacts business) =>
         caller.Hold(permission)
         && (

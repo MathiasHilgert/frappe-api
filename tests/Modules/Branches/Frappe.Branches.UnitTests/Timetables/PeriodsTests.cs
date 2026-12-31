@@ -231,7 +231,9 @@ public sealed class PeriodsTests
         await Assert.That((told.Hours, told.Next)).IsEqualTo((hours, null));
     }
 
-    /// <summary>The day ends later since the next hours begin, and the week that would come back is cut by it.</summary>
+    /// <summary>
+    /// The day ends later since the next hours begin, and the week that would come back is cut by it.
+    /// </summary>
     [Test]
     public async Task HoursThatNoLongerFitTheirDay_DoNotComeBack()
     {
@@ -246,7 +248,10 @@ public sealed class PeriodsTests
         await Assert.That(schedule.HoursOn(Date("2027-02-11")).Hours).IsEqualTo(HoursOf(Day("11:00-23:00")));
     }
 
-    /// <summary>The week was loaded for a day that ends at three, which begins tomorrow: nothing of it changes when the next one goes.</summary>
+    /// <summary>
+    /// The week was loaded for a day that ends at three, which begins tomorrow: nothing of it changes when the next one
+    /// goes.
+    /// </summary>
     [Test]
     public async Task HoursThatWereLoadedForTheNewEndOfTheDay_ComeBack()
     {
@@ -264,7 +269,10 @@ public sealed class PeriodsTests
         await Assert.That(schedule.HoursOn(Date("2027-03-01"))).IsEqualTo((hours, null));
     }
 
-    /// <summary>The next hours were to begin with the new end of the day. Moved to March, the week of now would pass it until then.</summary>
+    /// <summary>
+    /// The next hours were to begin with the new end of the day. Moved to March, the week of now would pass it until
+    /// then.
+    /// </summary>
     [Test]
     public async Task NextHoursThatAreMovedLater_LeaveNoWeekThatPassesTheEndOfTheDay()
     {
@@ -299,7 +307,9 @@ public sealed class PeriodsTests
         await Assert.That(refused.Error.Code).IsEqualTo(TimetableErrors.DayEndCrossesCode);
     }
 
-    /// <summary>The tenth began at five and ended at ten, so a date from six was fine: it has nothing to do with the week.</summary>
+    /// <summary>
+    /// The tenth began at five and ended at ten, so a date from six was fine: it has nothing to do with the week.
+    /// </summary>
     [Test]
     public async Task NextHours_AreTakenBack_WhateverTheOldDatesSay()
     {
@@ -367,7 +377,9 @@ public sealed class PeriodsTests
         await Assert.That(schedule.Events().OfType<ScheduleClosedWithoutEnd>()).Count().IsEqualTo(1);
     }
 
-    /// <summary>A new branch like another one works in the same weeks, and nothing that was said of a day is of it.</summary>
+    /// <summary>
+    /// A new branch like another one works in the same weeks, and nothing that was said of a day is of it.
+    /// </summary>
     [Test]
     [Arguments("2027-02-10 12:00", false)]
     [Arguments("2027-03-02 12:00", true)]

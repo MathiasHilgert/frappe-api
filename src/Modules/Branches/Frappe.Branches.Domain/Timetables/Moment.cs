@@ -3,7 +3,9 @@ using Frappe.Platform.Primitives;
 
 namespace Frappe.Branches.Domain.Timetables;
 
-/// <summary>A part of the day with a name, such as lunch, on some days of the week. It informs, and opens or closes nothing.</summary>
+/// <summary>
+/// A part of the day with a name, such as lunch, on some days of the week. It informs, and opens or closes nothing.
+/// </summary>
 internal sealed record Moment
 {
     private Moment(MomentCode code, IReadOnlyList<DayOfWeek> days, Shift shift)
@@ -19,8 +21,8 @@ internal sealed record Moment
     public IReadOnlyList<DayOfWeek> Days { get; }
 
     /// <summary>
-    /// When it is. What starts before the hour its day of work ends is of its night, as all that is sold then: 01:00 of a Friday
-    /// is the one from Friday to Saturday.
+    /// When it is. What starts before the hour its day of work ends is of its night, as all that is sold then: 01:00 of
+    /// a Friday is the one from Friday to Saturday.
     /// </summary>
     public Shift Shift { get; }
 

@@ -3,8 +3,9 @@ using Frappe.Platform.Scheduling;
 namespace Frappe.Branches.IntegrationTests.Holidays;
 
 /// <summary>
-/// A platform of its own where the calendars of Geo are loaded, as the law says them, but for the holidays of the next days: a branch that is
-/// put in service is asked for these at once, and a test would find another one each week of the year.
+/// A platform of its own where the calendars of Geo are loaded, as the law says them, but for the holidays of the next
+/// days: a branch that is put in service is asked for these at once, and a test would find another one each week of the
+/// year.
 /// </summary>
 public class HolidaysApp : BranchesApp
 {

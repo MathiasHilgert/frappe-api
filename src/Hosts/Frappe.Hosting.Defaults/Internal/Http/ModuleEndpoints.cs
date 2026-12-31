@@ -75,8 +75,8 @@ internal static class ModuleEndpoints
     }
 
     /// <summary>
-    /// Leaves on the route what has to be known before its request is read. Routing would refuse a media type first, and in
-    /// place of the route: that is left to whoever reads the body, who answers the same.
+    /// Leaves on the route what has to be known before its request is read. Routing would refuse a media type first,
+    /// and in place of the route: that is left to whoever reads the body, who answers the same.
     /// </summary>
     private static void SayWhoMayCall(EndpointBuilder route)
     {

@@ -4,8 +4,8 @@ using System.Resources;
 namespace Frappe.Platform.Http;
 
 /// <summary>
-/// The titles of the platform's own problems: <c>ProblemTitles.resx</c> in English and one file per translation. A title
-/// is found by the problem's code and, failing that, by its status: the codes that name a status, such as
+/// The titles of the platform's own problems: <c>ProblemTitles.resx</c> in English and one file per translation. A
+/// title is found by the problem's code and, failing that, by its status: the codes that name a status, such as
 /// <c>platform.request.not_found</c>, have theirs there. A module has the titles of its codes.
 /// </summary>
 public static class ProblemTitles

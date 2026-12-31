@@ -25,8 +25,8 @@ public static class WrittenText
 
     /// <summary>
     /// Whether somebody sees something in it, and nothing is there that nobody sees: that hides what a text says, or turns
-    /// around what comes after it. The marks that join letters and emojis stay where they change what is seen: between two
-    /// Latin letters they are drawn as nothing, and two names would look the same.
+    /// around what comes after it. The marks that join letters and emojis stay where they change what is seen: between
+    /// two Latin letters they are drawn as nothing, and two names would look the same.
     /// </summary>
     /// <param name="text">What was written.</param>
     /// <param name="hasLines">Whether it may have more than one line.</param>
@@ -81,8 +81,8 @@ public static class WrittenText
     }
 
     /// <summary>
-    /// Between the pictures of one emoji; after a virama, or before the one of the next letter; and after a letter that would join the
-    /// next one and has none, as the heh of a year of the Hegira.
+    /// Between the pictures of one emoji; after a virama, or before the one of the next letter; and after a letter that
+    /// would join the next one and has none, as the heh of a year of the Hegira.
     /// </summary>
     private static bool JoinsSomething(Rune[] characters, int index)
     {
@@ -146,8 +146,8 @@ public static class WrittenText
     }
 
     /// <summary>
-    /// What an emoji of several may be made of. The arrows of a head that nods are symbols of mathematics, and a code that is
-    /// only free may be an emoji next year.
+    /// What an emoji of several may be made of. The arrows of a head that nods are symbols of mathematics, and a code
+    /// that is only free may be an emoji next year.
     /// </summary>
     private static bool IsPicture(Rune character) =>
         character.Value >= FirstPicture
@@ -156,7 +156,9 @@ public static class WrittenText
                 or UnicodeCategory.MathSymbol
                 or UnicodeCategory.OtherNotAssigned;
 
-    /// <summary>What comes after an emoji and is part of it: the colour of a skin, and that it is drawn as one.</summary>
+    /// <summary>
+    /// What comes after an emoji and is part of it: the colour of a skin, and that it is drawn as one.
+    /// </summary>
     private static bool IsOfAPicture(Rune character) => character.Value is 0xFE0F or (>= 0x1F3FB and <= 0x1F3FF);
 
     /// <summary>The codes Unicode promises to give to nobody. One that is only free may be an emoji next year.</summary>

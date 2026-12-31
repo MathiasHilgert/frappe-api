@@ -8,8 +8,8 @@ using Frappe.Platform.Primitives;
 namespace Frappe.Branches.Domain.Branches;
 
 /// <summary>
-/// A place where a business serves: what it is, where, and how it lives. It is of one business from its birth to its end.
-/// Everything about its time is in its schedule.
+/// A place where a business serves: what it is, where, and how it lives. It is of one business from its birth to its
+/// end. Everything about its time is in its schedule.
 /// </summary>
 [AuditReadBy(BranchPermissions.View)]
 internal sealed class Branch : AggregateRoot<BranchId>
@@ -98,7 +98,9 @@ internal sealed class Branch : AggregateRoot<BranchId>
 
     public DateTimeOffset? LaunchedAt { get; private set; }
 
-    /// <summary>The first time it was put in service. It is never taken back: it says that the branch has a history.</summary>
+    /// <summary>
+    /// The first time it was put in service. It is never taken back: it says that the branch has a history.
+    /// </summary>
     public DateTimeOffset? FirstLaunchedAt { get; private set; }
 
     public DateOnly? LastDay { get; private set; }
@@ -108,8 +110,8 @@ internal sealed class Branch : AggregateRoot<BranchId>
     public DateTimeOffset? ClosedForGoodAt { get; private set; }
 
     /// <summary>
-    /// When somebody last decided whether it closes, and when. Nothing decided since tells that a mail about it is still true, and the same day
-    /// may be chosen twice.
+    /// When somebody last decided whether it closes, and when. Nothing decided since tells that a mail about it is
+    /// still true, and the same day may be chosen twice.
     /// </summary>
     [NotAudited("The last day and the closure are, and their entry says when.")]
     public DateTimeOffset? ClosingDecidedAt { get; private set; }
@@ -262,8 +264,8 @@ internal sealed class Branch : AggregateRoot<BranchId>
     }
 
     /// <summary>
-    /// Takes one that works to another place. It is the same branch, with its history and its hours, and one that hid where it
-    /// was goes on hiding it. The same address with its point corrected is no move.
+    /// Takes one that works to another place. It is the same branch, with its history and its hours, and one that hid
+    /// where it was goes on hiding it. The same address with its point corrected is no move.
     /// </summary>
     public Result Relocate(Address address, LocalityCode locality, DateOnly today, DateTimeOffset now)
     {
@@ -306,8 +308,8 @@ internal sealed class Branch : AggregateRoot<BranchId>
     }
 
     /// <summary>
-    /// It stops being a food truck, and is somewhere. Nobody else sees where until its owner publishes it: they never said that
-    /// others may.
+    /// It stops being a food truck, and is somewhere. Nobody else sees where until its owner publishes it: they never
+    /// said that others may.
     /// </summary>
     public Result SettleAt(
         BranchTypeCode type,
@@ -373,7 +375,8 @@ internal sealed class Branch : AggregateRoot<BranchId>
     }
 
     /// <summary>
-    /// Closes it for good, now. One that worked once and is in preparation again may be closed too, since it is never deleted.
+    /// Closes it for good, now. One that worked once and is in preparation again may be closed too, since it is never
+    /// deleted.
     /// </summary>
     public Result Close(ClosingReasonCode reason, DateOnly today, DateTimeOffset now)
     {
@@ -394,8 +397,8 @@ internal sealed class Branch : AggregateRoot<BranchId>
     }
 
     /// <summary>
-    /// Writes down that its last day ended, which makes it closed for good since then. It says whether there was anything to
-    /// write.
+    /// Writes down that its last day ended, which makes it closed for good since then. It says whether there was
+    /// anything to write.
     /// </summary>
     /// <param name="today">The day of work it is.</param>
     /// <param name="endedAt">When its last day ended.</param>
@@ -458,8 +461,8 @@ internal sealed class Branch : AggregateRoot<BranchId>
     }
 
     /// <summary>
-    /// Takes one that is closed for good back to preparation, with everything it had. Another branch may have its name by now,
-    /// so it may come back with another one.
+    /// Takes one that is closed for good back to preparation, with everything it had. Another branch may have its name
+    /// by now, so it may come back with another one.
     /// </summary>
     public Result Reopen(BranchName? name, DateTimeOffset now)
     {
@@ -493,7 +496,9 @@ internal sealed class Branch : AggregateRoot<BranchId>
         return Result.Success;
     }
 
-    /// <summary>Puts these in place of the ones there are; none to leave them. It says whether anything changed.</summary>
+    /// <summary>
+    /// Puts these in place of the ones there are; none to leave them. It says whether anything changed.
+    /// </summary>
     private static bool Fill<T>(List<T> kept, IEnumerable<T>? given)
     {
         if (given is null)

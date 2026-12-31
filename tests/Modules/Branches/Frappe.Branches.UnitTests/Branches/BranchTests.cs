@@ -37,7 +37,9 @@ public sealed class BranchTests
         await Assert.That(branch.Events()).IsEmpty();
     }
 
-    /// <summary>What it offers, and whether its address is shown, are of the owner: the type only proposed them.</summary>
+    /// <summary>
+    /// What it offers, and whether its address is shown, are of the owner: the type only proposed them.
+    /// </summary>
     [Test]
     public async Task AnotherType_ChangesNothingElse()
     {
@@ -118,7 +120,9 @@ public sealed class BranchTests
         await Assert.That(branch.Events()).IsEmpty();
     }
 
-    /// <summary>What it was stays as it was. Hiding where it is may be somebody's home, so that is always allowed.</summary>
+    /// <summary>
+    /// What it was stays as it was. Hiding where it is may be somebody's home, so that is always allowed.
+    /// </summary>
     [Test]
     public async Task BranchClosedForGood_IsOnlyLookedAt_AndMayBeHidden()
     {

@@ -9,7 +9,9 @@ using Frappe.Platform.Testing;
 
 namespace Frappe.Branches.IntegrationTests.Statements;
 
-/// <summary>What each route asks the database is a number that a test holds, and what it asks goes through an index.</summary>
+/// <summary>
+/// What each route asks the database is a number that a test holds, and what it asks goes through an index.
+/// </summary>
 [ClassDataSource<CrowdedApp>(Shared = SharedType.PerClass)]
 [NotInParallel(nameof(BranchStatementTests))]
 public sealed class BranchStatementTests(CrowdedApp app)
@@ -26,7 +28,8 @@ public sealed class BranchStatementTests(CrowdedApp app)
 
         using var created = await client.CreateAsync("Second");
 
-        // Its type, its turn, the ones whose last day ended, how many there are and the save. Six more are of Geo: the city, what it is in and its country.
+        // Its type, its turn, the ones whose last day ended, how many there are and the save. Six more are of Geo: the
+        // city, what it is in and its country.
         await Assert.That(created.StatusCode).IsEqualTo(HttpStatusCode.Created);
         await Assert.That(OfBranches(recorder)).Count().IsEqualTo(5);
         await Assert.That(recorder.Statements).Count().IsEqualTo(11);
@@ -37,8 +40,8 @@ public sealed class BranchStatementTests(CrowdedApp app)
     }
 
     /// <summary>
-    /// The other one is held with its schedule, and the five lists of this are read once they are: whatever it has loaded. Then its
-    /// type, besides what any creation asks.
+    /// The other one is held with its schedule, and the five lists of this are read once they are: whatever it has
+    /// loaded. Then its type, besides what any creation asks.
     /// </summary>
     [Test]
     public async Task Copying_ReadsTheOtherOneOnce()
@@ -85,7 +88,9 @@ public sealed class BranchStatementTests(CrowdedApp app)
         await AssertIsIndexedAsync(business, recorder.Statements);
     }
 
-    /// <summary>The answers of every language come at once: each one waits for its turn, and none has to be sent again.</summary>
+    /// <summary>
+    /// The answers of every language come at once: each one waits for its turn, and none has to be sent again.
+    /// </summary>
     [Test]
     public async Task AnswerOfAMachine_HoldsTheBranch()
     {
@@ -121,15 +126,16 @@ public sealed class BranchStatementTests(CrowdedApp app)
         await client.JsonAsync("branches");
         var many = recorder.Statements.ToList();
 
-        // The branches with their schedules, the five lists of these, and the names of their cities to Geo. One alone says the
-        // holidays that wait for it too.
+        // The branches with their schedules, the five lists of these, and the names of their cities to Geo. One alone
+        // says the holidays that wait for it too.
         await Assert.That(one).Count().IsEqualTo(8);
         await Assert.That(many).Count().IsEqualTo(7);
         await AssertIsIndexedAsync(business, [.. one, .. many]);
     }
 
     /// <summary>
-    /// Whoever takes another name looks first for the branches whose last day ended, and whoever deletes holds the row of the business.
+    /// Whoever takes another name looks first for the branches whose last day ended, and whoever deletes holds the row
+    /// of the business.
     /// </summary>
     [Test]
     public async Task EditingAndDeleting_ReadIt_AndSaveOnce()
@@ -175,8 +181,8 @@ public sealed class BranchStatementTests(CrowdedApp app)
             }
         );
 
-        // The roster, the branch, its type, its schedule held and read with its five lists, what was answered of the holidays since it goes to
-        // another city, and the save. The rest is of Geo.
+        // The roster, the branch, its type, its schedule held and read with its five lists, what was answered of the
+        // holidays since it goes to another city, and the save. The rest is of Geo.
         await Assert.That(set.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
         await Assert.That(OfBranches(recorder)).Count().IsEqualTo(12);
         await AssertIsIndexedAsync(
@@ -199,8 +205,9 @@ public sealed class BranchStatementTests(CrowdedApp app)
         await client.JsonAsync($"branches/{branch.Id()}/opening?at=2027-06-29T10:00");
         var asking = recorder.Statements.ToList();
 
-        // The schedule is held, and read once it is, with one more for each of its lists: rules, dates, periods, stops and
-        // what was changed at the moment. Then its branch, and the save. An opening is the branch with its schedule, and those five lists.
+        // The schedule is held, and read once it is, with one more for each of its lists: rules, dates, periods, stops
+        // and what was changed at the moment. Then its branch, and the save. An opening is the branch with its
+        // schedule, and those five lists.
         await Assert.That(set.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
         await Assert.That((setting.Count, asking.Count)).IsEqualTo((9, 7));
         await AssertIsIndexedAsync(
@@ -219,7 +226,8 @@ public sealed class BranchStatementTests(CrowdedApp app)
 
         using var launched = await client.ActAsync(HttpMethod.Post, branch, "launch");
 
-        // The row of the business and what it answered of the holidays ahead, the branch held, its schedule held and read with its five lists, its type, and the save of both.
+        // The row of the business and what it answered of the holidays ahead, the branch held, its schedule held and
+        // read with its five lists, its type, and the save of both.
         await Assert.That(launched.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
         await Assert.That(OfBranches(recorder)).Count().IsEqualTo(12);
         await AssertIsIndexedAsync(
@@ -229,8 +237,8 @@ public sealed class BranchStatementTests(CrowdedApp app)
     }
 
     /// <summary>
-    /// The row of the business and what it answered of that day, holding them, five for the schedules with their lists, one for the branches,
-    /// and one save for all.
+    /// The row of the business and what it answered of that day, holding them, five for the schedules with their lists,
+    /// one for the branches, and one save for all.
     /// </summary>
     [Test]
     [Arguments(1)]
@@ -259,7 +267,10 @@ public sealed class BranchStatementTests(CrowdedApp app)
         await Assert.That(OfBranches(recorder)).Count().IsEqualTo(11);
     }
 
-    /// <summary>The row of the business, held; the ones that end, held; all of them with their schedules at once; the ones that may need something; and one save.</summary>
+    /// <summary>
+    /// The row of the business, held; the ones that end, held; all of them with their schedules at once; the ones that
+    /// may need something; and one save.
+    /// </summary>
     [Test]
     [Arguments(1)]
     [Arguments(5)]
@@ -286,8 +297,9 @@ public sealed class BranchStatementTests(CrowdedApp app)
     }
 
     /// <summary>
-    /// The branches with their schedules and their five lists, what was answered, and three of Geo. The job asks the same,
-    /// besides holding the row of the business, before anything: no branch is created nor deleted while it reads them.
+    /// The branches with their schedules and their five lists, what was answered, and three of Geo. The job asks the
+    /// same, besides holding the row of the business, before anything: no branch is created nor deleted while it reads
+    /// them.
     /// </summary>
     [Test]
     [Arguments(1)]
@@ -330,7 +342,9 @@ public sealed class BranchStatementTests(CrowdedApp app)
         await Assert.That((reading, recorder.Statements.Count)).IsEqualTo((9, 8));
     }
 
-    /// <summary>The branches with their schedules, and the five lists of these, whatever the size of the page.</summary>
+    /// <summary>
+    /// The branches with their schedules, and the five lists of these, whatever the size of the page.
+    /// </summary>
     [Test]
     [Arguments(1)]
     [Arguments(3)]
@@ -390,8 +404,8 @@ public sealed class BranchStatementTests(CrowdedApp app)
     }
 
     /// <summary>
-    /// PostgreSQL reads a table with nothing in it whole, whatever its indexes are. So there is another branch with many dates and
-    /// many pauses, and it knows how many.
+    /// PostgreSQL reads a table with nothing in it whole, whatever its indexes are. So there is another branch with
+    /// many dates and many pauses, and it knows how many.
     /// </summary>
     private async Task FillAsync()
     {

@@ -7,7 +7,9 @@ using Frappe.Translations.Contracts.Commands;
 
 namespace Frappe.Branches.Application.Descriptions;
 
-/// <summary>Keeps what is asked for the description of a branch up to date with it. Every change of it calls this.</summary>
+/// <summary>
+/// Keeps what is asked for the description of a branch up to date with it. Every change of it calls this.
+/// </summary>
 internal sealed class DescriptionTranslator(
     ITranslationsFacade translations,
     ITextContext context,
@@ -16,8 +18,8 @@ internal sealed class DescriptionTranslator(
 )
 {
     /// <summary>
-    /// Asks for what the text lacks now, in place of what it asked for before. Nothing is asked when it did not change: the
-    /// version of the branch may not have grown, and the next change would come with the same one.
+    /// Asks for what the text lacks now, in place of what it asked for before. Nothing is asked when it did not change:
+    /// the version of the branch may not have grown, and the next change would come with the same one.
     /// </summary>
     public async ValueTask AskAsync(Branch branch, TranslatedText? before, CancellationToken cancellationToken)
     {
@@ -35,8 +37,8 @@ internal sealed class DescriptionTranslator(
     }
 
     /// <summary>
-    /// With no language it withdraws what may still wait for it, so that nobody pays for it. What it said is not repeated: it
-    /// may have been taken away because it should not have been there.
+    /// With no language it withdraws what may still wait for it, so that nobody pays for it. What it said is not
+    /// repeated: it may have been taken away because it should not have been there.
     /// </summary>
     public void Withdraw(Branch branch, TranslatedText gone)
     {
@@ -71,7 +73,9 @@ internal sealed class DescriptionTranslator(
             )
         );
 
-    /// <summary>Its name is not said, nor where it is: they may be of a person, and this goes to somebody else's machine.</summary>
+    /// <summary>
+    /// Its name is not said, nor where it is: they may be of a person, and this goes to somebody else's machine.
+    /// </summary>
     private async ValueTask<IReadOnlyList<TextToTranslate>> InContextAsync(
         Branch branch,
         TranslatedText written,

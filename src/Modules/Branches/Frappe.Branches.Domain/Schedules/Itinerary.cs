@@ -5,8 +5,8 @@ using Frappe.Platform.Primitives;
 namespace Frappe.Branches.Domain.Schedules;
 
 /// <summary>
-/// Where a food truck goes, and when. It has no list of its own: it changes the stops of its schedule, which is whom everybody asks, and who
-/// tells the others.
+/// Where a food truck goes, and when. It has no list of its own: it changes the stops of its schedule, which is whom
+/// everybody asks, and who tells the others.
 /// </summary>
 /// <param name="stops">The stops of the schedule.</param>
 internal sealed class Itinerary(List<Stop> stops)
@@ -38,9 +38,9 @@ internal sealed class Itinerary(List<Stop> stops)
             .ThenBy(stop => stop.Shift.StartMinute);
 
     /// <summary>
-    /// Loads a stop, or says whole what one with its id is now. Two are never at the same time of a day. One that began is said with the
-    /// first day it had, and changes from today on, or from tomorrow when its new hours of today passed. The days that somebody cancelled
-    /// stay so while it still goes on them.
+    /// Loads a stop, or says whole what one with its id is now. Two are never at the same time of a day. One that began
+    /// is said with the first day it had, and changes from today on, or from tomorrow when its new hours of today
+    /// passed. The days that somebody cancelled stay so while it still goes on them.
     /// </summary>
     /// <param name="stop">The stop.</param>
     /// <param name="timetable">Everything that says when its branch is open.</param>
@@ -103,8 +103,8 @@ internal sealed class Itinerary(List<Stop> stops)
     }
 
     /// <summary>
-    /// Nobody else sees the place of a stop any more, nor where it was. It may be a home, so nothing refuses it: one that was deleted is hidden
-    /// where it is still written.
+    /// Nobody else sees the place of a stop any more, nor where it was. It may be a home, so nothing refuses it: one
+    /// that was deleted is hidden where it is still written.
     /// </summary>
     /// <param name="id">The stop.</param>
     /// <param name="timetable">Everything that says when its branch is open.</param>
@@ -117,7 +117,10 @@ internal sealed class Itinerary(List<Stop> stops)
         return HideWhereItWas(stop.Hidden(), stop, timetable, now) ? ItineraryChange.Places : ItineraryChange.None;
     }
 
-    /// <summary>Others see the place of a stop that was hidden, from now on. What is written apart of before, or of tonight, stays hidden.</summary>
+    /// <summary>
+    /// Others see the place of a stop that was hidden, from now on. What is written apart of before, or of tonight,
+    /// stays hidden.
+    /// </summary>
     public Result<ItineraryChange> Publish(StopId id, Timetable timetable, DateTimeOffset now)
     {
         if (stops.Find(stop => stop.Id == id) is not { } stop)
@@ -149,7 +152,9 @@ internal sealed class Itinerary(List<Stop> stops)
         return ItineraryChange.Route;
     }
 
-    /// <summary>It does not go one day of a weekly stop, or goes again. Another one may have been loaded there meanwhile.</summary>
+    /// <summary>
+    /// It does not go one day of a weekly stop, or goes again. Another one may have been loaded there meanwhile.
+    /// </summary>
     public Result<ItineraryChange> Cancel(
         StopId id,
         DateOnly day,
@@ -191,8 +196,8 @@ internal sealed class Itinerary(List<Stop> stops)
     }
 
     /// <summary>
-    /// Whether another of its kind may be loaded. The weekly ones that end today are counted apart: one of them may be what is left for tonight
-    /// of one that goes on.
+    /// Whether another of its kind may be loaded. The weekly ones that end today are counted apart: one of them may be
+    /// what is left for tonight of one that goes on.
     /// </summary>
     private static bool HasRoomFor(Stop stop, Stop[] others, Timetable timetable, DateTimeOffset now)
     {
@@ -206,8 +211,9 @@ internal sealed class Itinerary(List<Stop> stops)
     }
 
     /// <summary>
-    /// It was today already and those hours are over, so that is written, and the same stop goes on from tomorrow: it is no other one that it
-    /// would meet. It is not taken away from where the truck is now, on a second visit of the day.
+    /// It was today already and those hours are over, so that is written, and the same stop goes on from tomorrow: it
+    /// is no other one that it would meet. It is not taken away from where the truck is now, on a second visit of the
+    /// day.
     /// </summary>
     private static Stop AfterToday(Stop loaded, Stop? before, Stop[] others, Timetable timetable, DateTimeOffset now)
     {
@@ -219,14 +225,16 @@ internal sealed class Itinerary(List<Stop> stops)
     }
 
     /// <summary>
-    /// Whether what is said now only hides it. Whoever finds out that it was a home hides it, also once it is over: that is all there is to do.
+    /// Whether what is said now only hides it. Whoever finds out that it was a home hides it, also once it is over:
+    /// that is all there is to do.
     /// </summary>
     private static bool OnlyHides(Stop said, Stop before, Timetable timetable, DateTimeOffset now) =>
         !(before.LastDay < timetable.DayOf(now)) && said.Keeping(before) == before.Hidden();
 
     /// <summary>
-    /// What is left for tonight of a stop that was moved to another day while the truck was there, when it is said to be today again: it gives
-    /// way, as the stop would if nobody had moved it. None when it is not today, or those hours are over.
+    /// What is left for tonight of a stop that was moved to another day while the truck was there, when it is said to
+    /// be today again: it gives way, as the stop would if nobody had moved it. None when it is not today, or those
+    /// hours are over.
     /// </summary>
     private Stop? LeftForTonight(Stop said, Timetable timetable, DateTimeOffset now)
     {
@@ -237,8 +245,8 @@ internal sealed class Itinerary(List<Stop> stops)
     }
 
     /// <summary>
-    /// What is written of the same stop goes with it, wherever it was: it may be a home, and it was one then too. So does another stop that
-    /// ended there, or ends today. It says whether there was any left to hide.
+    /// What is written of the same stop goes with it, wherever it was: it may be a home, and it was one then too. So
+    /// does another stop that ended there, or ends today. It says whether there was any left to hide.
     /// </summary>
     private bool HideWhereItWas(Stop hidden, Stop? before, Timetable timetable, DateTimeOffset now)
     {

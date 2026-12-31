@@ -7,7 +7,9 @@ using static Frappe.Branches.UnitTests.TimetableBuilder;
 
 namespace Frappe.Branches.UnitTests.Timetables;
 
-/// <summary>A date with hours says the ones of every way of serving that has its own, whichever of the two was loaded first.</summary>
+/// <summary>
+/// A date with hours says the ones of every way of serving that has its own, whichever of the two was loaded first.
+/// </summary>
 public sealed class ServiceWithItsOwnLaterTests
 {
     private static readonly DateTimeOffset Now = At("2027-02-08 13:00");
@@ -51,7 +53,9 @@ public sealed class ServiceWithItsOwnLaterTests
         await Assert.That(planned.IsSuccess).IsEqualTo(isTaken);
     }
 
-    /// <summary>The date follows the next hours, which have none for delivery. Without them it is of the week, which has.</summary>
+    /// <summary>
+    /// The date follows the next hours, which have none for delivery. Without them it is of the week, which has.
+    /// </summary>
     [Test]
     public async Task NextHours_AreNotTakenAway_WhenADateWasLoadedForThem()
     {
@@ -110,7 +114,9 @@ public sealed class ServiceWithItsOwnLaterTests
         await Assert.That(Plan(schedule, WithDelivery).IsSuccess).IsTrue();
     }
 
-    /// <summary>The way out that the refusal tells: a date and a period may say the hours of a service before the week does.</summary>
+    /// <summary>
+    /// The way out that the refusal tells: a date and a period may say the hours of a service before the week does.
+    /// </summary>
     [Test]
     public async Task Week_IsTaken_OnceWhatIsLoadedSaysTheService()
     {

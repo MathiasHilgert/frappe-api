@@ -29,8 +29,8 @@ public interface IGeoFacade
     ValueTask<Result<GeoLocality>> GetLocalityAsync(string code, CancellationToken cancellationToken);
 
     /// <summary>
-    /// The names of some cities and towns, in no order: for whoever keeps their codes and shows a list. A code that never was
-    /// is not in the answer.
+    /// The names of some cities and towns, in no order: for whoever keeps their codes and shows a list. A code that
+    /// never was is not in the answer.
     /// </summary>
     /// <param name="codes">At most <see cref="MaxLocalities"/>, which is a page and the one after it.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
@@ -57,8 +57,8 @@ public interface IGeoFacade
     );
 
     /// <summary>
-    /// The holidays of some localities between two days, both included and at most a year apart. It asks the same of the database for
-    /// one or for many.
+    /// The holidays of some localities between two days, both included and at most a year apart. It asks the same of
+    /// the database for one or for many.
     /// </summary>
     /// <param name="localityCodes">At most <see cref="MaxPlacesOfHolidays"/>. One that never was makes it fail.</param>
     /// <param name="first">The first day.</param>
@@ -72,10 +72,11 @@ public interface IGeoFacade
     );
 
     /// <summary>
-    /// The holidays that some calendars list between two days, by date: for whoever knows already which calendars, and asks what
-    /// is still kept and its name. A calendar that is not there lists none.
+    /// The holidays that some calendars list between two days, by date: for whoever knows already which calendars, and
+    /// asks what is still kept and its name. A calendar that is not there lists none.
     /// </summary>
-    /// <param name="places">The countries and divisions that keep them: at most <see cref="MaxPlacesOfHolidays"/>.</param>
+    /// <param name="places">The countries and divisions that keep them: at most
+    /// <see cref="MaxPlacesOfHolidays"/>.</param>
     /// <param name="first">The first day.</param>
     /// <param name="last">The last one, at most a year later.</param>
     /// <param name="cancellationToken">Cancels the read.</param>

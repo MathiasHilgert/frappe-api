@@ -3,7 +3,9 @@ using Frappe.Branches.Presentation.Schedules;
 
 namespace Frappe.Branches.UnitTests.Timetables;
 
-/// <summary>An instant as a client writes it. One with no offset could be of any clock, so nobody guesses which.</summary>
+/// <summary>
+/// An instant as a client writes it. One with no offset could be of any clock, so nobody guesses which.
+/// </summary>
 public sealed class InstantTests
 {
     [Test]

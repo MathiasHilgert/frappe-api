@@ -15,7 +15,9 @@ public sealed class HolidayQuestionTests
     private readonly BranchId _palermo = BranchId.New();
     private readonly BranchId _centro = BranchId.New();
 
-    /// <summary>One request for the business, that names its branches, and one reminder for the ones that did not answer.</summary>
+    /// <summary>
+    /// One request for the business, that names its branches, and one reminder for the ones that did not answer.
+    /// </summary>
     [Test]
     public async Task Business_IsAskedOnce_AndRemindedOnce_OfWhatIsLeft()
     {
@@ -32,7 +34,9 @@ public sealed class HolidayQuestionTests
         await Assert.That(question.Events().OfType<HolidayReminded>().Single().Branches.Single()).IsEqualTo(_centro);
     }
 
-    /// <summary>One that is there since now is asked for alone, once, and it reminds nobody: the others keep their reminder.</summary>
+    /// <summary>
+    /// One that is there since now is asked for alone, once, and it reminds nobody: the others keep their reminder.
+    /// </summary>
     [Test]
     public async Task BranchThatIsThereSinceNow_IsAskedForAlone()
     {
@@ -49,7 +53,9 @@ public sealed class HolidayQuestionTests
         await Assert.That(question.Events().OfType<HolidayReminded>().Single().Branches.Single()).IsEqualTo(_palermo);
     }
 
-    /// <summary>It went where the holiday is not kept: nobody waits for it, and what it closed stays answered.</summary>
+    /// <summary>
+    /// It went where the holiday is not kept: nobody waits for it, and what it closed stays answered.
+    /// </summary>
     [Test]
     [Arguments(null, null, 0)]
     [Arguments(nameof(HolidayAnswer.AsUsual), null, 1)]
@@ -69,8 +75,8 @@ public sealed class HolidayQuestionTests
     }
 
     /// <summary>
-    /// Telling it when its branch is put in service is no new answer, so it is not counted. It is told of a holiday that moved
-    /// too, as whoever heard it then still has it.
+    /// Telling it when its branch is put in service is no new answer, so it is not counted. It is told of a holiday
+    /// that moved too, as whoever heard it then still has it.
     /// </summary>
     [Test]
     [Arguments(false)]
@@ -90,7 +96,9 @@ public sealed class HolidayQuestionTests
         await Assert.That(question.Events().OfType<HolidayAnswered>()).IsEmpty();
     }
 
-    /// <summary>Others heard the answer, so they hear that it counts no more. Of a branch that does not work they heard none.</summary>
+    /// <summary>
+    /// Others heard the answer, so they hear that it counts no more. Of a branch that does not work they heard none.
+    /// </summary>
     [Test]
     public async Task AnswerThatCountsNoMore_IsTold_WhenItWasTold()
     {

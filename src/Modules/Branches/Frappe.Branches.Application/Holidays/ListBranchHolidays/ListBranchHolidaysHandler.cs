@@ -35,7 +35,8 @@ internal sealed class ListBranchHolidaysHandler(
         if (kept.IsFailure)
             return kept.Error;
 
-        // The one of last year is at most some weeks away from the same day: those of the moon go back eleven days a year.
+        // The one of last year is at most some weeks away from the same day: those of the moon go back eleven days a
+        // year.
         var said = await questions.ListAsync(today.AddYears(-1).AddDays(-40), last, cancellationToken);
         var holidays =
             from stored in working

@@ -14,8 +14,8 @@ namespace Frappe.Branches.Presentation.Schedules.LoadPeriod;
 /// <param name="Hours">Their own week, whole. None when they are closed.</param>
 /// <param name="Reason">Why they are closed: a code of <c>/v1/branch-options</c>.</param>
 /// <param name="Replaces">
-/// Whether it takes the place of the periods a branch already has on those days: what they say of the other days stays. If not,
-/// that branch is left as it is.
+/// Whether it takes the place of the periods a branch already has on those days: what they say of the other days stays.
+/// If not, that branch is left as it is.
 /// </param>
 internal sealed record PeriodOfBranchesRequest(
     IReadOnlyList<Guid> BranchIds,

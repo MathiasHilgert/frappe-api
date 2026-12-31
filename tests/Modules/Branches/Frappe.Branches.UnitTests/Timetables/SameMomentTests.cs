@@ -31,7 +31,9 @@ using static Frappe.Branches.UnitTests.TimetableBuilder;
 
 namespace Frappe.Branches.UnitTests.Timetables;
 
-/// <summary>What is changed at the moment, through its handlers, within one second and with clocks that do not agree.</summary>
+/// <summary>
+/// What is changed at the moment, through its handlers, within one second and with clocks that do not agree.
+/// </summary>
 public sealed class SameMomentTests
 {
     private readonly FakeTimeProvider _clock = new(Second("12:00:00.000"));
@@ -87,8 +89,8 @@ public sealed class SameMomentTests
     }
 
     /// <summary>
-    /// The risk of an exact instant. Whoever closes the branch reads the clock and then waits for the schedule, which somebody
-    /// who pauses holds: what they start is later than that reading.
+    /// The risk of an exact instant. Whoever closes the branch reads the clock and then waits for the schedule, which
+    /// somebody who pauses holds: what they start is later than that reading.
     /// </summary>
     [Test]
     [Arguments("12:10:10.200", "12:10:10.700")]
@@ -148,7 +150,10 @@ public sealed class SameMomentTests
         await Assert.That(_world.Schedule.Live.Single().EndedAt).IsNotNull();
     }
 
-    /// <summary>And when it changes something else: a pause that began by the clock of the other one is told, and one that ended is not.</summary>
+    /// <summary>
+    /// And when it changes something else: a pause that began by the clock of the other one is told, and one that ended
+    /// is not.
+    /// </summary>
     [Test]
     [Arguments(false, 1)]
     [Arguments(true, 0)]
@@ -166,8 +171,8 @@ public sealed class SameMomentTests
     }
 
     /// <summary>
-    /// Whoever changes something else of the schedule waits for its row too, and tells which pauses are in force: one that began
-    /// meanwhile is.
+    /// Whoever changes something else of the schedule waits for its row too, and tells which pauses are in force: one
+    /// that began meanwhile is.
     /// </summary>
     [Test]
     [Arguments("date of one")]

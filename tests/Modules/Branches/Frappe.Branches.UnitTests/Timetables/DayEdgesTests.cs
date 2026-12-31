@@ -11,7 +11,9 @@ public sealed class DayEdgesTests
 {
     private static readonly DateTimeOffset Noon = At("2027-02-10 12:00");
 
-    /// <summary>The truck was made to stay at the first stop: it is there until that ends, however near the second one is.</summary>
+    /// <summary>
+    /// The truck was made to stay at the first stop: it is there until that ends, however near the second one is.
+    /// </summary>
     [Test]
     [Arguments("15:30", 0)]
     [Arguments("16:10", 0)]
@@ -25,7 +27,10 @@ public sealed class DayEdgesTests
         await Assert.That(truck.StopAt(At($"2027-02-10 {at}"))?.Id).IsEqualTo(stops[expected].Id);
     }
 
-    /// <summary>One that touches both goes from one to the other when the second begins, and one that opens early is at the next.</summary>
+    /// <summary>
+    /// One that touches both goes from one to the other when the second begins, and one that opens early is at the
+    /// next.
+    /// </summary>
     [Test]
     [Arguments("14:50", "17:30", "16:50", 0)]
     [Arguments("15:20", "17:30", "15:30", 1)]
@@ -56,7 +61,9 @@ public sealed class DayEdgesTests
         await Assert.That(truck.StopAt(At("2027-02-10 16:30"))?.Id).IsEqualTo(stops[0].Id);
     }
 
-    /// <summary>At six it is still Monday in a branch whose day ends at eight, and so it is in the one that is like it.</summary>
+    /// <summary>
+    /// At six it is still Monday in a branch whose day ends at eight, and so it is in the one that is like it.
+    /// </summary>
     [Test]
     public async Task BranchLikeAnother_BeginsInTheSameDayOfWork()
     {
@@ -112,7 +119,9 @@ public sealed class DayEdgesTests
         await Assert.That(taken.IsSuccess).IsTrue();
     }
 
-    /// <summary>On the day that the end changes, the day begins where the one before ended: at five, and not at three.</summary>
+    /// <summary>
+    /// On the day that the end changes, the day begins where the one before ended: at five, and not at three.
+    /// </summary>
     [Test]
     [Arguments("2027-02-11", "2027-02-11", "04:00-05:00", false)]
     [Arguments("2027-02-10", "2027-02-20", "04:00-12:00", false)]
@@ -149,7 +158,10 @@ public sealed class DayEdgesTests
         await Assert.That(timetable.MomentsOf(Date("2027-02-12")).Single().From).IsEqualTo(At("2027-02-12 03:30"));
     }
 
-    /// <summary>The end of the day changes before the next hours begin, or with them, or after: nobody looked at the week that comes back.</summary>
+    /// <summary>
+    /// The end of the day changes before the next hours begin, or with them, or after: nobody looked at the week that
+    /// comes back.
+    /// </summary>
     [Test]
     [Arguments("2027-02-11")]
     [Arguments("2027-02-12")]
@@ -167,7 +179,8 @@ public sealed class DayEdgesTests
         );
         var ends = schedule.EndDayAt(new(11, 0), WorkingBranch, Noon);
 
-        // From the twentieth on, the breakfast of the thirteenth is still to come, so the end of the day is what is refused.
+        // From the twentieth on, the breakfast of the thirteenth is still to come, so the end of the day is what is
+        // refused.
         if (ends.IsFailure)
         {
             await Assert.That(from).IsEqualTo("2027-02-20");

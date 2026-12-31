@@ -7,7 +7,8 @@ using Command = Frappe.Branches.Application.Branches.CloseBranch.CloseBranch;
 namespace Frappe.Branches.Presentation.Branches.CloseBranch;
 
 /// <summary>Why a branch closes for good.</summary>
-/// <param name="Reason">Why, for whoever runs the platform: a code of <c>/v1/branch-options</c>. No customer sees it.</param>
+/// <param name="Reason">Why, for whoever runs the platform: a code of <c>/v1/branch-options</c>. No customer sees
+/// it.</param>
 internal sealed record CloseBranchRequest([property: MapsTo<ClosingReasonCode>] string Reason)
 {
     public Result<Command> ToCommand(BranchId id)

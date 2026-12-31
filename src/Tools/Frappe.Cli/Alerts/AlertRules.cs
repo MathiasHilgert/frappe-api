@@ -15,7 +15,9 @@ internal static class AlertRules
 
     private const string AvailabilityBurn = "FrappeAvailabilityBurn";
 
-    /// <summary>How many days back the last value of a counter is looked for: longer than anybody leaves the metrics unread.</summary>
+    /// <summary>
+    /// How many days back the last value of a counter is looked for: longer than anybody leaves the metrics unread.
+    /// </summary>
     private const int DaysRemembered = 7;
 
     private const string LatencyBurn = "FrappeLatencyBurn";
@@ -70,11 +72,12 @@ internal static class AlertRules
     }
 
     /// <summary>
-    /// A counter that appears already at 1 never increased, as far as <c>increase</c> can tell, and the first failure of its
-    /// kind is the one that matters most. So what counts is what it has now over the last it had before the window, and all
-    /// of it when it had none in a week. A pause in which nobody read the metrics takes nothing old for new, and hides
-    /// nothing that failed meanwhile. One that started again from nothing counts whole, also when it got to what it was: it
-    /// did when it started again more times in the week until now than until the window, from the same moment on.
+    /// A counter that appears already at 1 never increased, as far as <c>increase</c> can tell, and the first failure
+    /// of its kind is the one that matters most. So what counts is what it has now over the last it had before the
+    /// window, and all of it when it had none in a week. A pause in which nobody read the metrics takes nothing old for
+    /// new, and hides nothing that failed meanwhile. One that started again from nothing counts whole, also when it got
+    /// to what it was: it did when it started again more times in the week until now than until the window, from the
+    /// same moment on.
     /// </summary>
     public static string Grew(string counter, string by, string window)
     {

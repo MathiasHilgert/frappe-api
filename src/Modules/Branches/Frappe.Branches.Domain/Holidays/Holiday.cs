@@ -10,8 +10,8 @@ internal sealed record Holiday(string Calendar, string Key, DateOnly Day)
     public HolidayName Name => new(Calendar, Key);
 
     /// <summary>
-    /// Whether somebody has to say what a branch does that day: it works by then, nothing was loaded for the day, and it is in no
-    /// closed period. A food truck is asked only when it goes somewhere.
+    /// Whether somebody has to say what a branch does that day: it works by then, nothing was loaded for the day, and
+    /// it is in no closed period. A food truck is asked only when it goes somewhere.
     /// </summary>
     public bool WaitsFor(Timetable timetable, BranchLife life)
     {

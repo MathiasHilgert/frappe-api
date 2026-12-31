@@ -46,8 +46,8 @@ internal sealed class OpenDay
             ? [(start, end)]
             : [.. hours.Shifts.Select(Clip).Where(shift => shift.From < shift.To)];
 
-        // The last thing somebody did wins: whoever pauses everything stops also what was opened on its own before. Of two that
-        // were done at once, the one of its own way of serving.
+        // The last thing somebody did wins: whoever pauses everything stops also what was opened on its own before. Of
+        // two that were done at once, the one of its own way of serving.
         LiveChange[] live =
         [
             .. timetable
@@ -91,8 +91,8 @@ internal sealed class OpenDay
         _live.FirstOrDefault(change => change.IsInForceAt(instant)) is { } live ? live.Reason : _reason;
 
     /// <summary>
-    /// Since when it was going to be open until an instant of this day, or until its end: as it was loaded, so what a pause leaves
-    /// of a shift is still that shift. None when what closes it then is no end of anything.
+    /// Since when it was going to be open until an instant of this day, or until its end: as it was loaded, so what a
+    /// pause leaves of a shift is still that shift. None when what closes it then is no end of anything.
     /// </summary>
     public DateTimeOffset? StartOfWhatEndsAt(DateTimeOffset end)
     {
@@ -114,8 +114,8 @@ internal sealed class OpenDay
     }
 
     /// <summary>
-    /// The openings of a food truck that make no stop longer: they touch none, nor another opening that does. There is no
-    /// place to be open at.
+    /// The openings of a food truck that make no stop longer: they touch none, nor another opening that does. There is
+    /// no place to be open at.
     /// </summary>
     private static List<LiveChange> AwayFrom(
         IEnumerable<(DateTimeOffset From, DateTimeOffset To)> stops,

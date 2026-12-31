@@ -44,7 +44,9 @@ public sealed class BranchTests(BranchesApp app)
         await Assert.That(read.GetRawText()).IsEqualTo(branch.GetRawText());
     }
 
-    /// <summary>What is kept is the code that Geo has, however it was typed: the reads look for its name with it.</summary>
+    /// <summary>
+    /// What is kept is the code that Geo has, however it was typed: the reads look for its name with it.
+    /// </summary>
     [Test]
     public async Task CityTypedInAnotherCase_IsTheSameCity()
     {
@@ -276,8 +278,8 @@ public sealed class BranchTests(BranchesApp app)
     }
 
     /// <summary>
-    /// What a client sends back is the header of what it read, and not a field of it. It changes with whatever the answer says,
-    /// and an edit is stale only when the branch itself changed.
+    /// What a client sends back is the header of what it read, and not a field of it. It changes with whatever the
+    /// answer says, and an edit is stale only when the branch itself changed.
     /// </summary>
     [Test]
     public async Task HeaderOfWhatWasRead_IsWhatAChangeSendsBack()

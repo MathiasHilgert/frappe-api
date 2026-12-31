@@ -5,8 +5,8 @@ using Frappe.Platform.Primitives;
 namespace Frappe.Branches.Domain.Schedules;
 
 /// <summary>
-/// What somebody changed at the moment: the pauses and the extra openings of a branch. It has no list of its own: it changes the ones of its
-/// schedule, which is whom everybody asks, and who tells the others.
+/// What somebody changed at the moment: the pauses and the extra openings of a branch. It has no list of its own: it
+/// changes the ones of its schedule, which is whom everybody asks, and who tells the others.
 /// </summary>
 /// <param name="live">The changes of the schedule.</param>
 internal sealed class LiveLog(List<LiveChange> live)
@@ -14,8 +14,8 @@ internal sealed class LiveLog(List<LiveChange> live)
     private const int DaysOfAnEndedChange = 2;
 
     /// <summary>
-    /// The ones that count at an instant, the first one first. The clock of another server may be a little ahead: what somebody did there
-    /// before this is done.
+    /// The ones that count at an instant, the first one first. The clock of another server may be a little ahead: what
+    /// somebody did there before this is done.
     /// </summary>
     public IReadOnlyList<LiveChange> InForceAt(DateTimeOffset now)
     {
@@ -24,12 +24,13 @@ internal sealed class LiveLog(List<LiveChange> live)
     }
 
     /// <summary>
-    /// Pauses the branch, or one way it serves, or opens it outside its hours. It ends by itself with the day of work at the
-    /// latest, and takes the place of the one of the same scope that was in force. A pause only stops what was opened, which goes on
-    /// after it if it had time left.
+    /// Pauses the branch, or one way it serves, or opens it outside its hours. It ends by itself with the day of work
+    /// at the latest, and takes the place of the one of the same scope that was in force. A pause only stops what was
+    /// opened, which goes on after it if it had time left.
     /// </summary>
     /// <param name="change">What is changed, since now.</param>
-    /// <param name="timetable">Everything that says when its branch is open. A food truck is never open without a place.</param>
+    /// <param name="timetable">Everything that says when its branch is open. A food truck is never open without a
+    /// place.</param>
     /// <param name="now">The instant.</param>
     /// <returns>The change as it was kept.</returns>
     public Result<LiveChange> Change(LiveChange change, Timetable timetable, DateTimeOffset now)
@@ -41,7 +42,8 @@ internal sealed class LiveLog(List<LiveChange> live)
         if (change.Until > timetable.BoundsOf(timetable.DayOf(now)).End)
             return TimetableErrors.LiveTooLate;
 
-        // The last thing that was done wins, and the clock of another server may be a little ahead: it begins after all there is.
+        // The last thing that was done wins, and the clock of another server may be a little ahead: it begins after all
+        // there is.
         if (live.Count > 0 && live.Max(before => before.From) is var last && last >= change.From)
             change = change with { From = last.AddMicroseconds(1) };
 
@@ -59,8 +61,8 @@ internal sealed class LiveLog(List<LiveChange> live)
     }
 
     /// <summary>
-    /// Ends the ones of these that go on. It says whether there was any. One that somebody began while this one waited for its turn
-    /// may begin after now: it ends where it begins.
+    /// Ends the ones of these that go on. It says whether there was any. One that somebody began while this one waited
+    /// for its turn may begin after now: it ends where it begins.
     /// </summary>
     public bool EndWhere(Predicate<LiveChange> isIt, DateTimeOffset now)
     {
@@ -75,8 +77,8 @@ internal sealed class LiveLog(List<LiveChange> live)
     }
 
     /// <summary>
-    /// The openings of a food truck that make no stop longer any more, since the stop is gone or its day is closed: they open nothing, so
-    /// they end, and nobody is told that they go on.
+    /// The openings of a food truck that make no stop longer any more, since the stop is gone or its day is closed:
+    /// they open nothing, so they end, and nobody is told that they go on.
     /// </summary>
     public void EndOpeningsWithNoStop(Timetable timetable, DateTimeOffset now)
     {
@@ -110,7 +112,9 @@ internal sealed class LiveLog(List<LiveChange> live)
             ),
         ];
 
-    /// <summary>A food truck is never open without a place, so an opening that touches no stop would open nothing.</summary>
+    /// <summary>
+    /// A food truck is never open without a place, so an opening that touches no stop would open nothing.
+    /// </summary>
     private static bool MakesAStopLonger(LiveChange opening, IEnumerable<LiveChange> left, Timetable timetable)
     {
         var after = timetable with { Live = [.. left, opening] };

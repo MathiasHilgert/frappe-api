@@ -35,7 +35,9 @@ public sealed class PersonalDataProtectorTests
         await Assert.That(plaintext).IsEqualTo(Plaintext);
     }
 
-    /// <summary>The id begins every ciphertext, and what keeps only ASCII would lose the letter that tells the key.</summary>
+    /// <summary>
+    /// The id begins every ciphertext, and what keeps only ASCII would lose the letter that tells the key.
+    /// </summary>
     [Test]
     [Arguments("k2", true)]
     [Arguments("2027-01_b.1", true)]

@@ -6,8 +6,8 @@ using Frappe.Platform.Primitives;
 namespace Frappe.Branches.IntegrationTests.Holidays;
 
 /// <summary>
-/// A branch is closed for good, opened again and put in service while a holiday of the whole country is five days away. Its closure ended what
-/// others had heard of it, so they hear all of it again.
+/// A branch is closed for good, opened again and put in service while a holiday of the whole country is five days away.
+/// Its closure ended what others had heard of it, so they hear all of it again.
 /// </summary>
 [ClassDataSource<NearHolidaysApp>(Shared = SharedType.PerClass)]
 public sealed class RelaunchedNearAHolidayTests(NearHolidaysApp app)
@@ -89,8 +89,9 @@ public sealed class RelaunchedNearAHolidayTests(NearHolidaysApp app)
     }
 
     /// <summary>
-    /// Somebody loaded the day, or answered it, so nobody waited for it, and took it away: it is a holiday that nobody said anything of, and
-    /// its hours are not confirmed from then on. It is asked again when it had answered: who did not is still asked.
+    /// Somebody loaded the day, or answered it, so nobody waited for it, and took it away: it is a holiday that nobody
+    /// said anything of, and its hours are not confirmed from then on. It is asked again when it had answered: who did
+    /// not is still asked.
     /// </summary>
     [Test]
     [Arguments(false, 1)]
@@ -118,7 +119,9 @@ public sealed class RelaunchedNearAHolidayTests(NearHolidaysApp app)
         await Assert.That(waiting).IsEqualTo("near-country");
     }
 
-    /// <summary>Two holidays of one day: closing for one answered the day, and "as usual" after leaves the other with no answer.</summary>
+    /// <summary>
+    /// Two holidays of one day: closing for one answered the day, and "as usual" after leaves the other with no answer.
+    /// </summary>
     [Test]
     public async Task OtherHolidayOfTheDay_WaitsAtOnce_WhenTheDayIsAsUsualAgain()
     {

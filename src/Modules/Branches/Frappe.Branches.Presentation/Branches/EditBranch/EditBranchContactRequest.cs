@@ -6,8 +6,8 @@ using Frappe.Platform.Primitives;
 namespace Frappe.Branches.Presentation.Branches.EditBranch;
 
 /// <summary>
-/// What to change of how the public reaches the branch. What is not sent stays as it is, and <see langword="null"/> gives back
-/// the one of its business.
+/// What to change of how the public reaches the branch. What is not sent stays as it is, and <see langword="null"/>
+/// gives back the one of its business.
 /// </summary>
 internal sealed class EditBranchContactRequest : PartialRequest
 {

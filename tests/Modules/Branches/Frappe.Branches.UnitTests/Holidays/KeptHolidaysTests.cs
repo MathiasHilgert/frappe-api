@@ -5,7 +5,9 @@ using static Frappe.Branches.UnitTests.TimetableBuilder;
 
 namespace Frappe.Branches.UnitTests.Holidays;
 
-/// <summary>What is known of the holidays of two cities, from 10 May 2027 to 9 May 2028. The calendar of Salta has nothing left.</summary>
+/// <summary>
+/// What is known of the holidays of two cities, from 10 May 2027 to 9 May 2028. The calendar of Salta has nothing left.
+/// </summary>
 public sealed class KeptHolidaysTests
 {
     private static readonly LocalityCode BuenosAiresCity = LocalityCode.Create("AR-02000010").Value;
@@ -37,7 +39,9 @@ public sealed class KeptHolidaysTests
         await Assert.That(string.Join(' ', Kept.Missing)).IsEqualTo("AR-02/2028 AR-66/2028");
     }
 
-    /// <summary>Nobody says that a holiday moved when they did not look at its day, or do not have its calendar.</summary>
+    /// <summary>
+    /// Nobody says that a holiday moved when they did not look at its day, or do not have its calendar.
+    /// </summary>
     [Test]
     [Arguments("AR", "2027-05-10", true)]
     [Arguments("AR", "2028-05-09", true)]

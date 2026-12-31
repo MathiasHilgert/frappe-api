@@ -9,7 +9,8 @@ using Frappe.Platform.Primitives;
 namespace Frappe.Branches.Application.Holidays;
 
 /// <summary>
-/// What a branch was asked and answered of the holidays ahead, for whoever changes all of it at once: a launch, a move or a conversion.
+/// What a branch was asked and answered of the holidays ahead, for whoever changes all of it at once: a launch, a move
+/// or a conversion.
 /// </summary>
 internal sealed class AnswersInForce(
     IHolidayQuestions questions,
@@ -25,8 +26,8 @@ internal sealed class AnswersInForce(
         await rosters.HoldIfThereAsync(new RosterId(caller.TenantId!.Value.Value), cancellationToken);
 
     /// <summary>
-    /// It is put in service, and nobody heard them until now: tells the ones that stand. The others are forgotten, since the closure of the
-    /// branch had ended them for whoever heard them, and what nobody answered is asked again.
+    /// It is put in service, and nobody heard them until now: tells the ones that stand. The others are forgotten,
+    /// since the closure of the branch had ended them for whoever heard them, and what nobody answered is asked again.
     /// </summary>
     /// <param name="schedule">The one of the branch.</param>
     /// <param name="today">The day of work it is there.</param>
@@ -74,9 +75,9 @@ internal sealed class AnswersInForce(
     }
 
     /// <summary>
-    /// It is in another place, or works since now: it has the holidays of its city. The days that it had answered for one that is not kept
-    /// there stay loaded, marked for somebody to look at, and the holidays that are near are asked at once: the next run of the job may be
-    /// after them.
+    /// It is in another place, or works since now: it has the holidays of its city. The days that it had answered for
+    /// one that is not kept there stay loaded, marked for somebody to look at, and the holidays that are near are asked
+    /// at once: the next run of the job may be after them.
     /// </summary>
     /// <param name="stored">The branch as it is now, with its schedule held.</param>
     /// <param name="now">The instant.</param>

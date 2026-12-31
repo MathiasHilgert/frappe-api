@@ -94,7 +94,9 @@ public sealed class LifeTests
         await Assert.That(result.IsFailure ? result.Error.Code : null).IsEqualTo(refused);
     }
 
-    /// <summary>It serves its last day whole. From the next one on it is closed, whether anybody wrote it down or not.</summary>
+    /// <summary>
+    /// It serves its last day whole. From the next one on it is closed, whether anybody wrote it down or not.
+    /// </summary>
     [Test]
     public async Task LastDay_IsServedWhole_AndFinalOnceItPassed()
     {
@@ -115,7 +117,9 @@ public sealed class LifeTests
         await Assert.That(branch.Events().OfType<BranchLastDayChanged>()).Count().IsEqualTo(2);
     }
 
-    /// <summary>It keeps what it had, and that it worked: it is never deleted, and may be closed again without starting.</summary>
+    /// <summary>
+    /// It keeps what it had, and that it worked: it is never deleted, and may be closed again without starting.
+    /// </summary>
     [Test]
     public async Task BranchThatIsReopened_IsInPreparationAgain_WithItsHistory()
     {
@@ -150,7 +154,9 @@ public sealed class LifeTests
         await Assert.That(working.Events().OfType<BranchChanged>()).Count().IsEqualTo(3);
     }
 
-    /// <summary>Nobody wrote down yet that its last day ended, and it is closed all the same: only hiding it is left.</summary>
+    /// <summary>
+    /// Nobody wrote down yet that its last day ended, and it is closed all the same: only hiding it is left.
+    /// </summary>
     [Test]
     public async Task BranchWhoseLastDayPassed_TakesNoChange_ButHidingItsAddress()
     {
@@ -192,7 +198,9 @@ public sealed class LifeTests
         await Assert.That(Palermo().Settle(Today, ended)).IsFalse();
     }
 
-    /// <summary>Of one that was reopened and never started nobody heard, so nobody hears that it is closed again.</summary>
+    /// <summary>
+    /// Of one that was reopened and never started nobody heard, so nobody hears that it is closed again.
+    /// </summary>
     [Test]
     public async Task ClosingABranchThatDidNotStartAgain_IsNotTold()
     {

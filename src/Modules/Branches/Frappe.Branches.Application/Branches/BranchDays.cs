@@ -27,8 +27,8 @@ internal sealed class BranchDays(
     }
 
     /// <summary>
-    /// The day to judge whether its last one passed. One that has none never closes by itself, so any day will do and nobody is
-    /// asked.
+    /// The day to judge whether its last one passed. One that has none never closes by itself, so any day will do and
+    /// nobody is asked.
     /// </summary>
     public async ValueTask<DateOnly> TodayOfAsync(
         Branch branch,
@@ -43,8 +43,8 @@ internal sealed class BranchDays(
     }
 
     /// <summary>
-    /// Writes down that the last day of a branch ended, when nobody did yet: others hear of it before anything else that happens
-    /// to it, and so do its owners.
+    /// Writes down that the last day of a branch ended, when nobody did yet: others hear of it before anything else
+    /// that happens to it, and so do its owners.
     /// </summary>
     public async ValueTask<Result> SettleAsync(Branch branch, DateTimeOffset now, CancellationToken cancellationToken)
     {
@@ -58,15 +58,16 @@ internal sealed class BranchDays(
     }
 
     /// <summary>
-    /// The same of every one whose last day ended, but the ones that somebody holds. It says how many there were: their names and their
-    /// places are free, though nobody wrote it down until now. It is for whoever expects no version of a branch.
+    /// The same of every one whose last day ended, but the ones that somebody holds. It says how many there were: their
+    /// names and their places are free, though nobody wrote it down until now. It is for whoever expects no version of
+    /// a branch.
     /// </summary>
     public ValueTask<Result<int>> SettleEndedAsync(DateTimeOffset now, CancellationToken cancellationToken) =>
         SettleEndedAsync(but: null, now, cancellationToken);
 
     /// <summary>
-    /// The same of the others, for one that is about to take a name or a place: it is written before what that one changes, so what they
-    /// had is free by then, and the version that its caller sent is not of them.
+    /// The same of the others, for one that is about to take a name or a place: it is written before what that one
+    /// changes, so what they had is free by then, and the version that its caller sent is not of them.
     /// </summary>
     public async ValueTask<Result> SettleOthersAsync(
         BranchId one,

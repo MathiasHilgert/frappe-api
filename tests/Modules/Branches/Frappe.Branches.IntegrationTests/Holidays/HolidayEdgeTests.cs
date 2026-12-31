@@ -11,7 +11,8 @@ using Npgsql;
 namespace Frappe.Branches.IntegrationTests.Holidays;
 
 /// <summary>
-/// Holidays that somebody answers while a branch moves, far ahead or in a place with only one, and what the audit says of them. It has calendars of its own, since a test takes a holiday away.
+/// Holidays that somebody answers while a branch moves, far ahead or in a place with only one, and what the audit says
+/// of them. It has calendars of its own, since a test takes a holiday away.
 /// </summary>
 [ClassDataSource<HolidaysApp>(Shared = SharedType.PerClass)]
 [NotInParallel(nameof(HolidayEdgeTests))]
@@ -72,7 +73,10 @@ public sealed class HolidayEdgeTests(HolidaysApp app)
         }
     }
 
-    /// <summary>One that is closed for good, in a province that keeps it, does not make the others fail whole: each is told its reason.</summary>
+    /// <summary>
+    /// One that is closed for good, in a province that keeps it, does not make the others fail whole: each is told its
+    /// reason.
+    /// </summary>
     [Test]
     public async Task BranchThatIsClosedForGood_IsToldApart_FromOneWithNoSuchHoliday()
     {
@@ -127,8 +131,8 @@ public sealed class HolidayEdgeTests(HolidaysApp app)
     }
 
     /// <summary>
-    /// The hours that somebody loaded for that day are not lost: that branch says so, and the others answer. Whoever says that it replaces
-    /// writes over them.
+    /// The hours that somebody loaded for that day are not lost: that branch says so, and the others answer. Whoever
+    /// says that it replaces writes over them.
     /// </summary>
     [Test]
     [Arguments("asUsual", 0)]
@@ -172,7 +176,9 @@ public sealed class HolidayEdgeTests(HolidaysApp app)
         await Assert.That(after.GetArrayLength()).IsEqualTo(dates);
     }
 
-    /// <summary>The job had read the branches when somebody answered: their answer is not taken for one whose day was changed.</summary>
+    /// <summary>
+    /// The job had read the branches when somebody answered: their answer is not taken for one whose day was changed.
+    /// </summary>
     [Test]
     public async Task AnswerThatComesWhileTheJobRuns_IsKept()
     {
@@ -227,8 +233,8 @@ public sealed class HolidayEdgeTests(HolidaysApp app)
     }
 
     /// <summary>
-    /// Two holidays of one day: the hours that answer one of them take the place of the "as usual" of the other, which does not come back
-    /// when they are deleted. Two that are "as usual" load nothing, and both stay.
+    /// Two holidays of one day: the hours that answer one of them take the place of the "as usual" of the other, which
+    /// does not come back when they are deleted. Two that are "as usual" load nothing, and both stay.
     /// </summary>
     [Test]
     [Arguments("closed", "labour-day closed")]
@@ -302,7 +308,9 @@ public sealed class HolidayEdgeTests(HolidaysApp app)
         }
     }
 
-    /// <summary>The job reads a year. That day is beyond it, and the first of January of the same year is not.</summary>
+    /// <summary>
+    /// The job reads a year. That day is beyond it, and the first of January of the same year is not.
+    /// </summary>
     [Test]
     public async Task HolidayBeyondTheYearThatIsRead_DidNotMove()
     {
@@ -318,7 +326,9 @@ public sealed class HolidayEdgeTests(HolidaysApp app)
         await Assert.That(await IsGoneAsync(business, LabourDay)).IsFalse();
     }
 
-    /// <summary>Mendoza keeps one holiday of its own. Its calendar is still there without it, so it is known that it is no more.</summary>
+    /// <summary>
+    /// Mendoza keeps one holiday of its own. Its calendar is still there without it, so it is known that it is no more.
+    /// </summary>
     [Test]
     public async Task OnlyHolidayOfACalendar_ThatGoesAway_IsMarked()
     {

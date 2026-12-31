@@ -4,7 +4,8 @@ namespace Frappe.Branches.Application.Holidays.ListBranchHolidays;
 
 /// <summary>The next holidays, by date.</summary>
 /// <param name="Holidays">The holidays of the places of the branches.</param>
-/// <param name="MissingCalendars">The places and years nobody knows yet, as <c>AR-14/2027</c>: unknown, and not free of holidays.</param>
+/// <param name="MissingCalendars">The places and years nobody knows yet, as <c>AR-14/2027</c>: unknown, and not free of
+/// holidays.</param>
 internal sealed record BranchHolidaysResponse(
     IReadOnlyList<BranchHolidaysResponse.BranchHoliday> Holidays,
     IReadOnlyList<string> MissingCalendars

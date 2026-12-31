@@ -40,7 +40,9 @@ public sealed class StopTests(BranchesApp app)
         await Assert.That(after.StopsOf().Single().GetProperty("isPublic").GetBoolean()).IsFalse();
     }
 
-    /// <summary>It counts for the maximum, and whoever loads the page again has to find it to bring it back or take it away.</summary>
+    /// <summary>
+    /// It counts for the maximum, and whoever loads the page again has to find it to bring it back or take it away.
+    /// </summary>
     [Test]
     public async Task StopWithItsOnlyVisitCancelled_IsStillThere_ToBringBack()
     {
@@ -65,8 +67,8 @@ public sealed class StopTests(BranchesApp app)
     }
 
     /// <summary>
-    /// It may be the home of whoever closed it: it is hidden all the same, and others hear it, as they do of an address. So it is when its last
-    /// day passed and nobody wrote it down yet. Of one in preparation they never heard.
+    /// It may be the home of whoever closed it: it is hidden all the same, and others hear it, as they do of an
+    /// address. So it is when its last day passed and nobody wrote it down yet. Of one in preparation they never heard.
     /// </summary>
     [Test]
     [Arguments("closed", 1)]

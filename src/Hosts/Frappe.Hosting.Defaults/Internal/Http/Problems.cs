@@ -96,7 +96,9 @@ internal static class Problems
             );
     }
 
-    /// <summary>The fields a message of the framework says did not come. What comes before them is the name of a type.</summary>
+    /// <summary>
+    /// The fields a message of the framework says did not come. What comes before them is the name of a type.
+    /// </summary>
     internal static IReadOnlyList<string> MissingIn(string message)
     {
         var start = message.IndexOf(MissingFields, StringComparison.Ordinal);
@@ -110,8 +112,8 @@ internal static class Problems
     /// <summary>
     /// The framework answers a body it cannot read with a list of its own: messages by JSON path, which name .NET
     /// types. Written as it comes, the answer would carry <c>errors</c> twice. This is the same problem in the
-    /// platform's shape: each path that names a field becomes one invalid field, and so does each field that did not come.
-    /// No message of the framework goes out.
+    /// platform's shape: each path that names a field becomes one invalid field, and so does each field that did not
+    /// come. No message of the framework goes out.
     /// </summary>
     private static ProblemDetails Unreadable(HttpValidationProblemDetails unread)
     {
@@ -125,7 +127,9 @@ internal static class Problems
         return problem;
     }
 
-    /// <summary>What is wrong at a path: what did not come in that object, or the field itself when it is one.</summary>
+    /// <summary>
+    /// What is wrong at a path: what did not come in that object, or the field itself when it is one.
+    /// </summary>
     private static IEnumerable<FieldProblem> FieldsOf(string? field, string[] messages)
     {
         string[] missing = [.. messages.SelectMany(MissingIn).Select(name => field is null ? name : $"{field}.{name}")];

@@ -6,15 +6,20 @@ using Frappe.Platform.Primitives;
 namespace Frappe.Branches.Domain.Places;
 
 /// <summary>
-/// Where a branch is, inside its city. It is kept whole in one encrypted value: a branch may be the home of whoever cooks in it.
+/// Where a branch is, inside its city. It is kept whole in one encrypted value: a branch may be the home of whoever
+/// cooks in it.
 /// </summary>
 [Personal]
 internal sealed record Address : IValueObject<string>
 {
-    /// <summary>In kilometres. How far its point may be corrected from where it was put: what is further is another place.</summary>
+    /// <summary>
+    /// In kilometres. How far its point may be corrected from where it was put: what is further is another place.
+    /// </summary>
     public const double FurthestCorrection = 0.3;
 
-    /// <summary>What the stored text starts with. Another shape of it takes another number, and the ones before are still read.</summary>
+    /// <summary>
+    /// What the stored text starts with. Another shape of it takes another number, and the ones before are still read.
+    /// </summary>
     private const string Format = "1";
 
     private const int Lines = 10;
@@ -48,8 +53,8 @@ internal sealed record Address : IValueObject<string>
     public MapPoint? Point { get; private init; }
 
     /// <summary>
-    /// Where its point was put when somebody said the address. Every correction is measured from there, so many small ones never add up to
-    /// a move that nobody was told of.
+    /// Where its point was put when somebody said the address. Every correction is measured from there, so many small
+    /// ones never add up to a move that nobody was told of.
     /// </summary>
     public MapPoint? PutAt { get; private init; }
 
@@ -116,8 +121,8 @@ internal sealed record Address : IValueObject<string>
         };
 
     /// <summary>
-    /// The same place, with its point where the door is. One that has none, or that would go further than a correction, is said again whole:
-    /// it is another place for whoever goes there.
+    /// The same place, with its point where the door is. One that has none, or that would go further than a correction,
+    /// is said again whole: it is another place for whoever goes there.
     /// </summary>
     public Result<Address> Correcting(MapPoint point)
     {
@@ -130,7 +135,10 @@ internal sealed record Address : IValueObject<string>
             : BranchErrors.PointIsAnotherPlace;
     }
 
-    /// <summary>This one when somebody says again the same address, or the same one with its point corrected. None when it is another place.</summary>
+    /// <summary>
+    /// This one when somebody says again the same address, or the same one with its point corrected. None when it is
+    /// another place.
+    /// </summary>
     public Address? Keeping(Address said)
     {
         ArgumentNullException.ThrowIfNull(said);

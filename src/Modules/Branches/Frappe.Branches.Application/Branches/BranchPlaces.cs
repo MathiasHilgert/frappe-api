@@ -9,7 +9,9 @@ namespace Frappe.Branches.Application.Branches;
 /// <summary>What Geo knows of where a branch is.</summary>
 internal sealed class BranchPlaces(IGeoFacade geo)
 {
-    /// <summary>In kilometres. A point that is further is usually a mistake, and somebody confirms it when it is not.</summary>
+    /// <summary>
+    /// In kilometres. A point that is further is usually a mistake, and somebody confirms it when it is not.
+    /// </summary>
     private const double FarFromTheCity = 30;
 
     /// <summary>The city of a new branch, with what follows from it. One that no longer exists is not chosen.</summary>
@@ -37,8 +39,8 @@ internal sealed class BranchPlaces(IGeoFacade geo)
     }
 
     /// <summary>
-    /// The place a branch goes to: a city of its country, with the point near it. A few cities have no centre in their source,
-    /// and there nobody can tell.
+    /// The place a branch goes to: a city of its country, with the point near it. A few cities have no centre in their
+    /// source, and there nobody can tell.
     /// </summary>
     public async ValueTask<Result<ChosenPlace>> PutAsync(
         Branch branch,
@@ -60,7 +62,9 @@ internal sealed class BranchPlaces(IGeoFacade geo)
         return distance > FarFromTheCity && !confirmsDistance ? BranchErrors.PointIsFar(distance.Value) : place;
     }
 
-    /// <summary>The names of some cities, by their code: in one question, unless they are more than Geo names at once.</summary>
+    /// <summary>
+    /// The names of some cities, by their code: in one question, unless they are more than Geo names at once.
+    /// </summary>
     public async ValueTask<Result<IReadOnlyDictionary<string, string>>> NameAsync(
         IEnumerable<LocalityCode> localities,
         CancellationToken cancellationToken

@@ -31,7 +31,9 @@ public sealed class LocaleTests(WidgetsApp app)
         await Assert.That(problem.RootElement.GetProperty("detail").GetString()).Contains("was not found");
     }
 
-    /// <summary>Whoever fills in a form reads what is wrong next to each field, and not only that something is.</summary>
+    /// <summary>
+    /// Whoever fills in a form reads what is wrong next to each field, and not only that something is.
+    /// </summary>
     [Test]
     [Arguments("es", "El nombre está vacío", "No se pudo leer un dato")]
     [Arguments("en", "The name is blank", "A field could not be read")]

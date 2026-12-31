@@ -3,7 +3,9 @@ using Frappe.Businesses.Contracts;
 
 namespace Frappe.Businesses.IntegrationTests.Businesses;
 
-/// <summary>What another module is told of a business, asked the way it does: in the middle of the work of that business.</summary>
+/// <summary>
+/// What another module is told of a business, asked the way it does: in the middle of the work of that business.
+/// </summary>
 [ClassDataSource<BusinessesApp>(Shared = SharedType.PerTestSession)]
 public sealed class FacadeTests(BusinessesApp app)
 {

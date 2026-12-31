@@ -130,7 +130,9 @@ public sealed class BranchClosedComposerTests
         await Assert.That(await ComposeTakenBackAsync()).IsNull();
     }
 
-    /// <summary>They were an owner when it was sent, and what it says is of a business that is not theirs any more.</summary>
+    /// <summary>
+    /// They were an owner when it was sent, and what it says is of a business that is not theirs any more.
+    /// </summary>
     [Test]
     public async Task WhoeverIsNoOwnerAnyMore_IsToldNothing()
     {

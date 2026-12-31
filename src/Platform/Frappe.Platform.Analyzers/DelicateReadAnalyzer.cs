@@ -6,8 +6,9 @@ using Microsoft.CodeAnalysis.Operations;
 namespace Frappe.Platform.Analyzers;
 
 /// <summary>
-/// The audit writes who asked for a delicate read by itself, and only its handler knows what it showed. One that forgets to
-/// say it leaves an entry that is about nothing, and nobody notices until somebody looks for who saw a thing.
+/// The audit writes who asked for a delicate read by itself, and only its handler knows what it showed. One that
+/// forgets to say it leaves an entry that is about nothing, and nobody notices until somebody looks for who saw a
+/// thing.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class DelicateReadAnalyzer : FrappeAnalyzer

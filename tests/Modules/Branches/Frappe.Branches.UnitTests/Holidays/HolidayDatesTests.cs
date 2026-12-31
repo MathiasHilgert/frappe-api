@@ -8,7 +8,10 @@ using static Frappe.Branches.UnitTests.TimetableBuilder;
 
 namespace Frappe.Branches.UnitTests.Holidays;
 
-/// <summary>What a holiday does with the hours of a branch: nothing by itself, and what its owner answers. 1 May 2027 is a Saturday.</summary>
+/// <summary>
+/// What a holiday does with the hours of a branch: nothing by itself, and what its owner answers. 1 May 2027 is a
+/// Saturday.
+/// </summary>
 public sealed class HolidayDatesTests
 {
     private static readonly DateTimeOffset Noon = At("2027-04-16 12:00");
@@ -67,8 +70,8 @@ public sealed class HolidayDatesTests
     }
 
     /// <summary>
-    /// "As usual" follows the hours of that day, also when they change later: it leaves nothing loaded, and is refused where
-    /// somebody loaded the day by hand: nobody loses hours without being told.
+    /// "As usual" follows the hours of that day, also when they change later: it leaves nothing loaded, and is refused
+    /// where somebody loaded the day by hand: nobody loses hours without being told.
     /// </summary>
     [Test]
     public async Task AsUsual_TakesAwayWhatAnotherAnswerLoaded_AndNeverWhatSomebodyDid()
@@ -89,8 +92,8 @@ public sealed class HolidayDatesTests
     }
 
     /// <summary>
-    /// What somebody loaded by hand, or for another holiday of that day, is not lost without being told: whoever answers says that it is
-    /// replaced. What an answer to the same holiday loaded gives way to the next one.
+    /// What somebody loaded by hand, or for another holiday of that day, is not lost without being told: whoever
+    /// answers says that it is replaced. What an answer to the same holiday loaded gives way to the next one.
     /// </summary>
     [Test]
     public async Task Answer_TakesThePlaceOfWhatSomebodyLoaded_OnlyWhenItSaysSo()
@@ -141,7 +144,9 @@ public sealed class HolidayDatesTests
         static Dictionary<Service, DayHours> Nothing() => [];
     }
 
-    /// <summary>The platform never changes hours: the day that was loaded stays, and somebody is told to look at it.</summary>
+    /// <summary>
+    /// The platform never changes hours: the day that was loaded stays, and somebody is told to look at it.
+    /// </summary>
     [Test]
     public async Task HolidayThatMoved_LeavesItsDateMarked_UntilSomebodyLoadsIt()
     {
@@ -200,7 +205,9 @@ public sealed class HolidayDatesTests
         await Assert.That(schedule.Stands(LabourDay with { Calendar = "AR-66" }, HolidayAnswer.Closed)).IsFalse();
     }
 
-    /// <summary>Two holidays fall on one day: "as usual" for the second one does not open what the first one closed.</summary>
+    /// <summary>
+    /// Two holidays fall on one day: "as usual" for the second one does not open what the first one closed.
+    /// </summary>
     [Test]
     public async Task AsUsual_DoesNotTakeAwayTheAnswerOfAnotherHoliday()
     {

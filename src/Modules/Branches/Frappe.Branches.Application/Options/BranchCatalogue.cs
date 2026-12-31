@@ -8,8 +8,8 @@ using Frappe.Platform.Domain;
 namespace Frappe.Branches.Application.Options;
 
 /// <summary>
-/// The lists of ours, for whoever chooses from them, in their language. Only a deployment changes them, so they are read from the
-/// cache. The work of a business never asks here: it reads the one it needs, as it is.
+/// The lists of ours, for whoever chooses from them, in their language. Only a deployment changes them, so they are
+/// read from the cache. The work of a business never asks here: it reads the one it needs, as it is.
 /// </summary>
 internal sealed class BranchCatalogue(IBranchOptions options, ICache cache, CacheKeys keys, ICurrentLocale current)
 {

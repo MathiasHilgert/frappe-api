@@ -7,8 +7,8 @@ using static Frappe.Branches.UnitTests.TimetableBuilder;
 namespace Frappe.Branches.UnitTests.Timetables;
 
 /// <summary>
-/// Somebody opened outside the hours and then has to stop for a while: what they opened goes on when the pause ends. 10 February 2027 is a
-/// Wednesday, and Palermo is closed from one to seven in the afternoon.
+/// Somebody opened outside the hours and then has to stop for a while: what they opened goes on when the pause ends. 10
+/// February 2027 is a Wednesday, and Palermo is closed from one to seven in the afternoon.
 /// </summary>
 public sealed class PauseOverAnOpeningTests
 {
@@ -35,7 +35,9 @@ public sealed class PauseOverAnOpeningTests
         await Assert.That(schedule.Events().OfType<ScheduleLiveChanged>().Last().Schedule.InForce).Count().IsEqualTo(2);
     }
 
-    /// <summary>Ending the pause before its time brings it back too, and ending the opening meanwhile does not.</summary>
+    /// <summary>
+    /// Ending the pause before its time brings it back too, and ending the opening meanwhile does not.
+    /// </summary>
     [Test]
     public async Task Opening_GoesOn_OnlyWhileNobodyEndsIt()
     {
@@ -55,7 +57,9 @@ public sealed class PauseOverAnOpeningTests
         await Assert.That(IsOpen(schedule, "2027-02-10 15:30")).IsFalse();
     }
 
-    /// <summary>Whoever opens again says until when: neither the pause nor the first opening comes back after.</summary>
+    /// <summary>
+    /// Whoever opens again says until when: neither the pause nor the first opening comes back after.
+    /// </summary>
     [Test]
     public async Task OpeningAgain_EndsThePause_AndTheOpeningBefore()
     {

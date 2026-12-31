@@ -455,7 +455,9 @@ public sealed class OpeningTests
         await Assert.That(services[Service.Delivery].Say()).IsEqualTo("closed, opens 12-29 15:00 (Live)");
     }
 
-    /// <summary>Whoever opens for less than the last order wants to sell. The end of a normal shift is as always.</summary>
+    /// <summary>
+    /// Whoever opens for less than the last order wants to sell. The end of a normal shift is as always.
+    /// </summary>
     [Test]
     [Arguments(
         "2026-12-29 15:00",
@@ -561,7 +563,8 @@ public sealed class OpeningTests
     }
 
     /// <summary>
-    /// The doors stay open when a way of serving is paused, but nobody is told that a branch takes orders when no way of it does.
+    /// The doors stay open when a way of serving is paused, but nobody is told that a branch takes orders when no way
+    /// of it does.
     /// </summary>
     [Test]
     [Arguments("Pickup", "Pickup", true, false)]
@@ -589,7 +592,10 @@ public sealed class OpeningTests
         await Assert.That(asked.Branch.OrdersUntil is null).IsEqualTo(!acceptsOrders);
     }
 
-    /// <summary>What a branch says is never later than the last of its ways of serving: nobody is told an hour at which none takes orders.</summary>
+    /// <summary>
+    /// What a branch says is never later than the last of its ways of serving: nobody is told an hour at which none
+    /// takes orders.
+    /// </summary>
     [Test]
     [Arguments("Delivery", "12-29 23:00")]
     [Arguments("Pickup,Delivery", "12-30 01:00")]
@@ -635,7 +641,9 @@ public sealed class OpeningTests
             .IsEqualTo((true, At("2026-12-29 23:00")));
     }
 
-    /// <summary>Doors until eleven, that stop taking orders half an hour before, and only delivery, until ten.</summary>
+    /// <summary>
+    /// Doors until eleven, that stop taking orders half an hour before, and only delivery, until ten.
+    /// </summary>
     [Test]
     [Arguments("2026-12-29 21:30", true, "2026-12-29 22:00")]
     [Arguments("2026-12-29 22:10", false, null)]

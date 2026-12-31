@@ -43,8 +43,8 @@ public interface ITriggerContext
     ActorReference? Initiator { get; }
 
     /// <summary>
-    /// The version the caller expects the aggregate it changes to have, when it said so. None while a part of the work that is not of that
-    /// aggregate is written.
+    /// The version the caller expects the aggregate it changes to have, when it said so. None while a part of the work
+    /// that is not of that aggregate is written.
     /// </summary>
     long? ExpectedVersion { get; }
 

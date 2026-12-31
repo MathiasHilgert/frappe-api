@@ -3,8 +3,8 @@ using Frappe.Platform.Domain;
 namespace Frappe.Branches.Application.Ports;
 
 /// <summary>
-/// What a translator has to know of a text, in the language of the text: without it a machine guesses. It comes from a file
-/// that somebody reviewed.
+/// What a translator has to know of a text, in the language of the text: without it a machine guesses. It comes from a
+/// file that somebody reviewed.
 /// </summary>
 internal interface ITextContext
 {

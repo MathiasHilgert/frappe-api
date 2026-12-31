@@ -33,8 +33,8 @@ internal sealed class ListBranchesHandler(
             cancellationToken
         );
 
-        // A page that says there is another is followed by one with something in it, unless its last branch went away in
-        // between: whoever reads starts again, and does not take what they have for all there is.
+        // A page that says there is another is followed by one with something in it, unless its last branch went away
+        // in between: whoever reads starts again, and does not take what they have for all there is.
         if (fetched.Count == 0)
             return query.Page.After is null
                 ? CursorPage.From<BranchSummary>([], query.Page, one => one.Id)

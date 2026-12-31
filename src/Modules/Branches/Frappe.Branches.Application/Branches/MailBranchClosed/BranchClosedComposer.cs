@@ -7,8 +7,8 @@ using Frappe.Platform.Primitives;
 namespace Frappe.Branches.Application.Branches.MailBranchClosed;
 
 /// <summary>
-/// Writes to each owner what somebody decided, while it is still so. What was decided later has a mail of its own, with the name of
-/// whoever did that.
+/// Writes to each owner what somebody decided, while it is still so. What was decided later has a mail of its own, with
+/// the name of whoever did that.
 /// </summary>
 internal sealed class BranchClosedComposer(BranchMails mails, IConsoleLinks console, ICurrentPrincipal caller)
     : INotificationComposer<BranchClosedNotification>

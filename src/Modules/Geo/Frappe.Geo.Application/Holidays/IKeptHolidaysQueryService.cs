@@ -3,12 +3,14 @@ using Frappe.Geo.Domain.Localities;
 
 namespace Frappe.Geo.Application.Holidays;
 
-/// <summary>The holidays as other modules follow them. Each question is one statement, however many places it names.</summary>
+/// <summary>
+/// The holidays as other modules follow them. Each question is one statement, however many places it names.
+/// </summary>
 internal interface IKeptHolidaysQueryService
 {
     /// <summary>
-    /// The calendars that count in each locality: of its country, of the widest division above it, and of the one that governs it. One
-    /// that never was is not in the answer.
+    /// The calendars that count in each locality: of its country, of the widest division above it, and of the one that
+    /// governs it. One that never was is not in the answer.
     /// </summary>
     Task<IReadOnlyList<GeoLocalityCalendars>> CalendarsOfAsync(
         IReadOnlyList<LocalityCode> localities,

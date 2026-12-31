@@ -9,8 +9,8 @@ using Frappe.Platform.Primitives;
 namespace Frappe.Branches.IntegrationTests.Holidays;
 
 /// <summary>
-/// What a business is asked of each holiday, and what it answers. The one of the first of May is of the whole country, and falls next
-/// year.
+/// What a business is asked of each holiday, and what it answers. The one of the first of May is of the whole country,
+/// and falls next year.
 /// </summary>
 [ClassDataSource<HolidaysApp>(Shared = SharedType.PerClass)]
 public sealed class HolidayTests(HolidaysApp app)
@@ -21,7 +21,9 @@ public sealed class HolidayTests(HolidaysApp app)
     private static readonly DateOnly LabourDay = new(Year, 5, 1);
     private static readonly object Closed = new { delivery = new { kind = "closed" } };
 
-    /// <summary>One request for the business that names its branches, and one reminder with the ones that are left.</summary>
+    /// <summary>
+    /// One request for the business that names its branches, and one reminder with the ones that are left.
+    /// </summary>
     [Test]
     public async Task Business_IsAskedFifteenDaysBefore_AndRemindedThreeDaysBefore()
     {
@@ -58,7 +60,9 @@ public sealed class HolidayTests(HolidaysApp app)
         await Assert.That(Ids(reminded.Single())).IsEquivalentTo([other.Id()]);
     }
 
-    /// <summary>Those of one religion are for its people, and those of the public offices for these: nobody is asked for them.</summary>
+    /// <summary>
+    /// Those of one religion are for its people, and those of the public offices for these: nobody is asked for them.
+    /// </summary>
     [Test]
     public async Task OnlyDaysOff_AndCommercialDates_AreAsked()
     {
@@ -110,7 +114,9 @@ public sealed class HolidayTests(HolidaysApp app)
         await Assert.That(Ids(battle)).IsEquivalentTo([salta.Id()]);
     }
 
-    /// <summary>Until it is answered its normal hours count, and whoever reads is told that nobody confirmed them.</summary>
+    /// <summary>
+    /// Until it is answered its normal hours count, and whoever reads is told that nobody confirmed them.
+    /// </summary>
     [Test]
     public async Task HolidayThatWaits_IsShownInTheBranch_AndInItsOpening()
     {
@@ -169,7 +175,9 @@ public sealed class HolidayTests(HolidaysApp app)
         await Assert.That(read.GetProperty("pendingHolidays").GetArrayLength()).IsEqualTo(0);
     }
 
-    /// <summary>The last thing somebody did counts: an answer whose day was changed by hand is no answer any more.</summary>
+    /// <summary>
+    /// The last thing somebody did counts: an answer whose day was changed by hand is no answer any more.
+    /// </summary>
     [Test]
     public async Task AnswerWhoseDayIsTakenAway_NoLongerCounts_AndItIsAskedAgain()
     {
@@ -216,7 +224,10 @@ public sealed class HolidayTests(HolidaysApp app)
         }
     }
 
-    /// <summary>"As usual" loads nothing, so there is no trace of it in the day: loading that day and deleting it does not bring it back.</summary>
+    /// <summary>
+    /// "As usual" loads nothing, so there is no trace of it in the day: loading that day and deleting it does not bring
+    /// it back.
+    /// </summary>
     [Test]
     [Arguments(false)]
     [Arguments(true)]
@@ -244,7 +255,9 @@ public sealed class HolidayTests(HolidaysApp app)
         await Assert.That(Ids((await ToldAsync(business, "asked"))[^1])).IsEquivalentTo([branch.Id()]);
     }
 
-    /// <summary>Others heard what it does, so they hear at once that it is not so any more, whoever changed the day.</summary>
+    /// <summary>
+    /// Others heard what it does, so they hear at once that it is not so any more, whoever changed the day.
+    /// </summary>
     [Test]
     [Arguments("asUsual", "loaded")]
     [Arguments("closed", "loaded")]
@@ -275,8 +288,9 @@ public sealed class HolidayTests(HolidaysApp app)
     }
 
     /// <summary>
-    /// Whoever is put in service tells all that is so by then: what it answered while nobody heard of it, also of a holiday that moved since,
-    /// and not what stopped being so. It is the same for one that was closed for good and opened again.
+    /// Whoever is put in service tells all that is so by then: what it answered while nobody heard of it, also of a
+    /// holiday that moved since, and not what stopped being so. It is the same for one that was closed for good and
+    /// opened again.
     /// </summary>
     [Test]
     public async Task Launch_TellsTheAnswersThatStand()
@@ -362,7 +376,9 @@ public sealed class HolidayTests(HolidaysApp app)
             .IsEqualTo(0);
     }
 
-    /// <summary>A food truck keeps no date with hours, so what such a date answered counts no more, and others hear it at once.</summary>
+    /// <summary>
+    /// A food truck keeps no date with hours, so what such a date answered counts no more, and others hear it at once.
+    /// </summary>
     [Test]
     public async Task ConversionThatTakesADateAway_TellsThatItsAnswerCountsNoMore()
     {
@@ -572,7 +588,9 @@ public sealed class HolidayTests(HolidaysApp app)
         await Assert.That(listed.GetProperty("missingCalendars").GetRawText()).DoesNotContain($"AR/{Year}");
     }
 
-    /// <summary>The names are read in more languages than the system speaks, and each answer that says one tells which it is.</summary>
+    /// <summary>
+    /// The names are read in more languages than the system speaks, and each answer that says one tells which it is.
+    /// </summary>
     [Test]
     [Arguments("branch-holidays?until=DAY")]
     [Arguments("branches/ID")]
@@ -662,7 +680,8 @@ public sealed class HolidayTests(HolidaysApp app)
     }
 
     /// <summary>
-    /// The one of this year was asked and moved, and so was the one of last year. What it did last year is still what it did.
+    /// The one of this year was asked and moved, and so was the one of last year. What it did last year is still what
+    /// it did.
     /// </summary>
     [Test]
     public async Task LastYear_IsTold_ThoughTheOneOfThisYearMoved()

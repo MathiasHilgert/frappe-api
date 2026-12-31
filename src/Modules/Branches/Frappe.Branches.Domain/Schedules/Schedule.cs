@@ -8,8 +8,8 @@ using Frappe.Platform.Primitives;
 namespace Frappe.Branches.Domain.Schedules;
 
 /// <summary>
-/// Everything about the time of a branch, whose id it has. It is apart from what the branch says of itself, with a version of its own, so
-/// whoever changes the hours of a Saturday never stops whoever writes the description.
+/// Everything about the time of a branch, whose id it has. It is apart from what the branch says of itself, with a
+/// version of its own, so whoever changes the hours of a Saturday never stops whoever writes the description.
 /// </summary>
 [AuditReadBy(BranchPermissions.View)]
 internal sealed class Schedule : AggregateRoot<BranchId>
@@ -27,7 +27,8 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     public const int MaxDates = 100;
 
     /// <summary>
-    /// How long a date, a period and a stop that passed are kept. Nothing asks for them later, and the audit says what there was.
+    /// How long a date, a period and a stop that passed are kept. Nothing asks for them later, and the audit says what
+    /// there was.
     /// </summary>
     public const int DaysOfWhatPassed = 60;
 
@@ -60,8 +61,8 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     public Hours? Hours { get; private set; }
 
     /// <summary>
-    /// The end of the day that the normal week was looked at with. It is not the last one when the day began to end at another hour while the
-    /// next hours were ahead: nobody looked at a week that was going to be over.
+    /// The end of the day that the normal week was looked at with. It is not the last one when the day began to end at
+    /// another hour while the next hours were ahead: nobody looked at a week that was going to be over.
     /// </summary>
     [NotAudited("Nobody says it: it follows from the week and the end of the day, which are.")]
     public TimeOnly? HoursLookedAtWith { get; private set; }
@@ -82,13 +83,15 @@ internal sealed class Schedule : AggregateRoot<BranchId>
 
     private LiveLog LiveLog => new(_live);
 
-    /// <summary>The one of a new branch: no hours yet, in the zone of its city and with the usual end of the day.</summary>
+    /// <summary>
+    /// The one of a new branch: no hours yet, in the zone of its city and with the usual end of the day.
+    /// </summary>
     public static Schedule Of(BranchId branch, LocalZone zone, DateTimeOffset now) =>
         Begin(branch, zone, DayRule.UsualEnd, now);
 
     /// <summary>
-    /// The one of a new branch that is like another one: its normal week, the one that is about to count and when its day ends,
-    /// in the zone of the new city. Its dates, its periods and what was paused are of that other one.
+    /// The one of a new branch that is like another one: its normal week, the one that is about to count and when its
+    /// day ends, in the zone of the new city. Its dates, its periods and what was paused are of that other one.
     /// </summary>
     public static Schedule Like(Schedule other, BranchId branch, LocalZone zone, DateTimeOffset now)
     {
@@ -100,7 +103,9 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         return schedule;
     }
 
-    /// <summary>The city of a branch that never worked is in this zone: there is no day of work behind to respect.</summary>
+    /// <summary>
+    /// The city of a branch that never worked is in this zone: there is no day of work behind to respect.
+    /// </summary>
     public void StartIn(LocalZone zone)
     {
         if (Zone == zone)
@@ -112,8 +117,8 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     }
 
     /// <summary>
-    /// Another zone from the next day of work on: the one of today ends at the hour it had, and what was sold until then is of
-    /// the days it was of.
+    /// Another zone from the next day of work on: the one of today ends at the hour it had, and what was sold until
+    /// then is of the days it was of.
     /// </summary>
     public void MoveTo(LocalZone zone, bool isInService, DateTimeOffset now)
     {
@@ -139,8 +144,8 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         );
 
     /// <summary>
-    /// The normal week of a day of work, and the one that is still ahead of it: once their day came the next hours are the normal
-    /// ones, though nobody touched them.
+    /// The normal week of a day of work, and the one that is still ahead of it: once their day came the next hours are
+    /// the normal ones, though nobody touched them.
     /// </summary>
     public (Hours? Hours, NextHours? Next) HoursOn(DateOnly today)
     {
@@ -167,8 +172,8 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     }
 
     /// <summary>
-    /// Whether it opens on some day for one of these ways of serving, which a branch needs to be in service: with the hours of a day
-    /// of work, and with the ones that are still ahead of it.
+    /// Whether it opens on some day for one of these ways of serving, which a branch needs to be in service: with the
+    /// hours of a day of work, and with the ones that are still ahead of it.
     /// </summary>
     public bool OpensFor(IReadOnlyCollection<Service> offers, DateOnly today)
     {
@@ -177,19 +182,20 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     }
 
     /// <summary>
-    /// The stops that a food truck still goes to, which it needs to be in service. One of today that is over is not one of them.
+    /// The stops that a food truck still goes to, which it needs to be in service. One of today that is over is not one
+    /// of them.
     /// </summary>
     public IReadOnlyList<Stop> StopsAhead(DateTimeOffset now) => Itinerary.Ahead(AsTimetable(hasStops: true), now);
 
     /// <summary>
-    /// The stops of a day of work or later, the next one first. A branch with hours of its own goes nowhere, though the stops of when it was a
-    /// food truck stay written.
+    /// The stops of a day of work or later, the next one first. A branch with hours of its own goes nowhere, though the
+    /// stops of when it was a food truck stay written.
     /// </summary>
     public IReadOnlyList<Stop> StopsFrom(DateOnly today) => HoursOn(today) is (null, null) ? Itinerary.From(today) : [];
 
     /// <summary>
-    /// The same, with the ones that go nowhere because somebody cancelled each of their days: they may come back, they count for the maximum,
-    /// and only whoever sees them can take them away.
+    /// The same, with the ones that go nowhere because somebody cancelled each of their days: they may come back, they
+    /// count for the maximum, and only whoever sees them can take them away.
     /// </summary>
     public IReadOnlyList<Stop> StopsToLoad(DateTimeOffset now)
     {
@@ -230,7 +236,9 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         return Result.Success;
     }
 
-    /// <summary>The normal week from a day to come on. There is one at a time: these take the place of the ones there were.</summary>
+    /// <summary>
+    /// The normal week from a day to come on. There is one at a time: these take the place of the ones there were.
+    /// </summary>
     /// <param name="next">The week, and its first day.</param>
     /// <param name="branch">What its branch is.</param>
     /// <param name="offers">The ways its branch serves.</param>
@@ -262,7 +270,8 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         if (NextHoursFrom == next.From && next.Hours.Equals(NextHours))
             return Result.Success;
 
-        // Later than the ones there are, the normal week goes on for longer: it comes back as when these are taken away.
+        // Later than the ones there are, the normal week goes on for longer: it comes back as when these are taken
+        // away.
         var goesOn = next.From > NextHoursFrom ? AcceptsTheWeekThatComesBack() : Result.Success;
         if (goesOn.IsFailure)
             return goesOn;
@@ -276,7 +285,9 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         return Result.Success;
     }
 
-    /// <summary>The normal week goes on as it is. Once the next hours began they are the normal ones, and stay.</summary>
+    /// <summary>
+    /// The normal week goes on as it is. Once the next hours began they are the normal ones, and stay.
+    /// </summary>
     /// <param name="isInService">Whether its branch works, so it keeps hours on some day.</param>
     /// <param name="offers">The ways its branch serves.</param>
     /// <param name="now">The instant.</param>
@@ -303,7 +314,9 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         return Result.Success;
     }
 
-    /// <summary>The hour its day of work ends, from the next one on: what is sold tonight is of the day it was going to be of.</summary>
+    /// <summary>
+    /// The hour its day of work ends, from the next one on: what is sold tonight is of the day it was going to be of.
+    /// </summary>
     public Result EndDayAt(TimeOnly end, ScheduledBranch branch, DateTimeOffset now)
     {
         if (end > DayRule.LatestEnd)
@@ -378,7 +391,8 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     }
 
     /// <summary>
-    /// What it does on a holiday, in place of what the day had. "As usual" follows the hours of that day, so it leaves nothing loaded.
+    /// What it does on a holiday, in place of what the day had. "As usual" follows the hours of that day, so it leaves
+    /// nothing loaded.
     /// </summary>
     /// <param name="holiday">The holiday.</param>
     /// <param name="plan">What is open on it; none for "as usual".</param>
@@ -404,8 +418,8 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     }
 
     /// <summary>
-    /// Whether the day is still as an answer left it. The last thing that somebody did counts: one whose day was loaded or deleted by
-    /// hand is no answer any more.
+    /// Whether the day is still as an answer left it. The last thing that somebody did counts: one whose day was loaded
+    /// or deleted by hand is no answer any more.
     /// </summary>
     public bool Stands(Holiday holiday, HolidayAnswer answer)
     {
@@ -428,8 +442,8 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     }
 
     /// <summary>
-    /// That holiday is not that day any more, or not in the city of the branch. What was loaded for it stays, and is marked for somebody to look at. It says whether
-    /// there was anything to mark.
+    /// That holiday is not that day any more, or not in the city of the branch. What was loaded for it stays, and is
+    /// marked for somebody to look at. It says whether there was anything to mark.
     /// </summary>
     public bool LookAgainAt(Holiday holiday)
     {
@@ -456,8 +470,8 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     }
 
     /// <summary>
-    /// Says what some days in a row are like, whole, in place of the period with its id. Two never hold the same day: what another
-    /// one has on those days is refused, or gives way when this one replaces it.
+    /// Says what some days in a row are like, whole, in place of the period with its id. Two never hold the same day:
+    /// what another one has on those days is refused, or gives way when this one replaces it.
     /// </summary>
     /// <param name="period">The days and their hours.</param>
     /// <param name="loading">What is done with the other periods of those days.</param>
@@ -539,9 +553,9 @@ internal sealed class Schedule : AggregateRoot<BranchId>
             : Result.Success;
 
     /// <summary>
-    /// Loads a stop, or says whole what one with its id is now. Two are never at the same time of a day. One that began is said with the
-    /// first day it had, and changes from today on, or from tomorrow when its new hours of today passed. The days that somebody cancelled
-    /// stay so while it still goes on them.
+    /// Loads a stop, or says whole what one with its id is now. Two are never at the same time of a day. One that began
+    /// is said with the first day it had, and changes from today on, or from tomorrow when its new hours of today
+    /// passed. The days that somebody cancelled stay so while it still goes on them.
     /// </summary>
     /// <param name="stop">The stop.</param>
     /// <param name="branch">What its branch is.</param>
@@ -555,8 +569,8 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     }
 
     /// <summary>
-    /// Nobody else sees the place of a stop any more, nor where it was. It may be a home, so nothing refuses it: one that was deleted is hidden
-    /// where it is still written.
+    /// Nobody else sees the place of a stop any more, nor where it was. It may be a home, so nothing refuses it: one
+    /// that was deleted is hidden where it is still written.
     /// </summary>
     /// <param name="id">The stop.</param>
     /// <param name="isHeardOf">Whether others heard of its branch, so they hear this too.</param>
@@ -564,7 +578,10 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     public Result HideStop(StopId id, bool isHeardOf, DateTimeOffset now) =>
         TellTheStops(Itinerary.Hide(id, AsTimetable(hasStops: true), now), isHeardOf, now);
 
-    /// <summary>Others see the place of a stop that was hidden, from now on. What is written apart of before, or of tonight, stays hidden.</summary>
+    /// <summary>
+    /// Others see the place of a stop that was hidden, from now on. What is written apart of before, or of tonight,
+    /// stays hidden.
+    /// </summary>
     public Result PublishStop(StopId id, bool isInService, DateTimeOffset now) =>
         TellTheStops(Itinerary.Publish(id, AsTimetable(hasStops: true), now), isInService, now);
 
@@ -574,13 +591,15 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     public Result Unload(StopId id, bool isInService, DateTimeOffset now) =>
         TellTheStops(Itinerary.Unload(id, AsTimetable(hasStops: true), now), isInService, now);
 
-    /// <summary>It does not go one day of a weekly stop, or goes again. Another one may have been loaded there meanwhile.</summary>
+    /// <summary>
+    /// It does not go one day of a weekly stop, or goes again. Another one may have been loaded there meanwhile.
+    /// </summary>
     public Result Cancel(StopId id, DateOnly day, bool isCancelled, ScheduledBranch branch, DateTimeOffset now) =>
         TellTheStops(Itinerary.Cancel(id, day, isCancelled, AsTimetable(hasStops: true), now), branch.IsInService, now);
 
     /// <summary>
-    /// Its branch becomes a food truck, and goes to its first stop: it has no hours any more, and only what closes it stays of its
-    /// dates and its periods.
+    /// Its branch becomes a food truck, and goes to its first stop: it has no hours any more, and only what closes it
+    /// stays of its dates and its periods.
     /// </summary>
     public Result GoTo(Stop first, bool isInService, DateTimeOffset now)
     {
@@ -593,7 +612,8 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     }
 
     /// <summary>
-    /// Its branch stops being a food truck, and opens at these hours: it goes nowhere any more. Where it was stays written.
+    /// Its branch stops being a food truck, and opens at these hours: it goes nowhere any more. Where it was stays
+    /// written.
     /// </summary>
     /// <param name="hours">The normal week.</param>
     /// <param name="zone">The one of its city.</param>
@@ -623,9 +643,9 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     }
 
     /// <summary>
-    /// Pauses the branch, or one way it serves, or opens it outside its hours. It ends by itself with the day of work at the
-    /// latest, and takes the place of the one of the same scope that was in force. A pause only stops what was opened, which goes on
-    /// after it if it had time left.
+    /// Pauses the branch, or one way it serves, or opens it outside its hours. It ends by itself with the day of work
+    /// at the latest, and takes the place of the one of the same scope that was in force. A pause only stops what was
+    /// opened, which goes on after it if it had time left.
     /// </summary>
     /// <param name="change">What is changed, since now.</param>
     /// <param name="hasStops">Whether it is of a food truck, which is never open without a place.</param>
@@ -649,7 +669,8 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     /// <summary>Ends a pause, or an extra opening, before its time. One that is over already stays as it was.</summary>
     /// <param name="id">What ends.</param>
     /// <param name="isOpen">Whether it is an opening.</param>
-    /// <param name="branch">What its branch is: the other openings of a food truck may have been there only by this one.</param>
+    /// <param name="branch">What its branch is: the other openings of a food truck may have been there only by this
+    /// one.</param>
     /// <param name="now">The instant.</param>
     public Result End(LiveChangeId id, bool isOpen, ScheduledBranch branch, DateTimeOffset now)
     {
@@ -665,14 +686,18 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         return Result.Success;
     }
 
-    /// <summary>Its branch is closed for good: nothing that was changed at the moment waits for it to come back.</summary>
+    /// <summary>
+    /// Its branch is closed for good: nothing that was changed at the moment waits for it to come back.
+    /// </summary>
     public void EndAll(bool isInService, DateTimeOffset now)
     {
         if (LiveLog.EndWhere(_ => true, now) && isInService)
             Raise(new ScheduleLiveChanged(Id, now, FactsAt(now)));
     }
 
-    /// <summary>Its branch begins to work: other modules hear when it is open, with what they hear of the branch.</summary>
+    /// <summary>
+    /// Its branch begins to work: other modules hear when it is open, with what they hear of the branch.
+    /// </summary>
     public void Launch(DateTimeOffset now) => Tell(isInService: true, now);
 
     private static Schedule Begin(BranchId branch, LocalZone zone, TimeOnly endsAt, DateTimeOffset now)
@@ -686,8 +711,9 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     }
 
     /// <summary>
-    /// The normal week goes on for longer than somebody thought, and the day may end at another hour than when it was looked at: what would be cut
-    /// then, or be of another day, is named. The rest was looked at when it was loaded, and does not come back with it.
+    /// The normal week goes on for longer than somebody thought, and the day may end at another hour than when it was
+    /// looked at: what would be cut then, or be of another day, is named. The rest was looked at when it was loaded,
+    /// and does not come back with it.
     /// </summary>
     private Result AcceptsTheWeekThatComesBack()
     {
@@ -716,7 +742,9 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         (Hours, NextHours, NextHoursFrom, HoursLookedAtWith) = (NextHours, null, null, LastRule.EndsAt);
     }
 
-    /// <summary>One rule for each day: a second change of the same day takes the place of the first, or undoes it.</summary>
+    /// <summary>
+    /// One rule for each day: a second change of the same day takes the place of the first, or undoes it.
+    /// </summary>
     private void Follow(DateOnly from, LocalZone zone, TimeOnly endsAt)
     {
         _rules.RemoveAll(rule => rule.From >= from);
@@ -724,7 +752,9 @@ internal sealed class Schedule : AggregateRoot<BranchId>
             _rules.Add(new(from, zone, endsAt));
     }
 
-    /// <summary>What changed of its stops reaches its openings, which may have been there only by one of them, and the others.</summary>
+    /// <summary>
+    /// What changed of its stops reaches its openings, which may have been there only by one of them, and the others.
+    /// </summary>
     private Result TellTheStops(Result<ItineraryChange> changed, bool isHeardOf, DateTimeOffset now)
     {
         if (changed.IsFailure)

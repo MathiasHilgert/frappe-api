@@ -7,15 +7,15 @@ using Microsoft.EntityFrameworkCore;
 namespace Frappe.Branches.Infrastructure.Persistence.Branches;
 
 /// <summary>
-/// A branch, its schedule and what its type is are of one statement, so of the same moment: somebody may be deleting it. The lists
-/// of the schedule are one more each, for one branch or for fifty: joined, they would multiply each other. Row-level security scopes
-/// all of it to the business of the work.
+/// A branch, its schedule and what its type is are of one statement, so of the same moment: somebody may be deleting
+/// it. The lists of the schedule are one more each, for one branch or for fifty: joined, they would multiply each
+/// other. Row-level security scopes all of it to the business of the work.
 /// </summary>
 internal sealed class BranchReader(BranchesDbContext context) : IBranchReader
 {
     /// <summary>
-    /// Names are in the order a person expects, whatever the database was created with: <c>Ábaco</c> comes before <c>bar</c>,
-    /// and <c>Zorba</c> after both.
+    /// Names are in the order a person expects, whatever the database was created with: <c>Ábaco</c> comes before
+    /// <c>bar</c>, and <c>Zorba</c> after both.
     /// </summary>
     private const string ByName = "und-x-icu";
 

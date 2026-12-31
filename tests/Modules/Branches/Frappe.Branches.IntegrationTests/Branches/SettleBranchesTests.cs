@@ -6,8 +6,8 @@ using Npgsql;
 namespace Frappe.Branches.IntegrationTests.Branches;
 
 /// <summary>
-/// The job that writes down the branches whose last day ended. It runs in every business there is, so it has a platform of its own: in the
-/// one of the others it would close branches in the middle of their tests.
+/// The job that writes down the branches whose last day ended. It runs in every business there is, so it has a platform
+/// of its own: in the one of the others it would close branches in the middle of their tests.
 /// </summary>
 [NotInParallel(nameof(SettleBranchesTests))]
 [ClassDataSource<BranchesApp>(Shared = SharedType.PerClass)]
@@ -97,7 +97,9 @@ public sealed class SettleBranchesTests(BranchesApp app)
             .IsEqualTo(2);
     }
 
-    /// <summary>One that somebody holds is left for the next tick, and stops neither the others nor another business.</summary>
+    /// <summary>
+    /// One that somebody holds is left for the next tick, and stops neither the others nor another business.
+    /// </summary>
     [Test]
     public async Task BranchThatSomebodyHolds_IsLeftForTheNextTime_AndStopsNobodyElse()
     {

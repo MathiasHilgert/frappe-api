@@ -19,7 +19,9 @@ internal sealed class BranchMails(
     IMessageSender sender
 )
 {
-    /// <summary>One message for each owner, also whoever did it: the mail of one that fails is sent again alone.</summary>
+    /// <summary>
+    /// One message for each owner, also whoever did it: the mail of one that fails is sent again alone.
+    /// </summary>
     /// <param name="notificationOf">Makes the one of an owner, from their id and the id of whoever did it.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
     public async ValueTask<Result> SendToOwnersAsync(
@@ -50,8 +52,8 @@ internal sealed class BranchMails(
     }
 
     /// <summary>
-    /// What a mail says when it is about to leave. None when there is nobody to write to any more: they left, they own the business no longer,
-    /// or the branch or its business is gone.
+    /// What a mail says when it is about to leave. None when there is nobody to write to any more: they left, they own
+    /// the business no longer, or the branch or its business is gone.
     /// </summary>
     public async ValueTask<Result<MailedBranch?>> FindAsync(
         BranchId branch,

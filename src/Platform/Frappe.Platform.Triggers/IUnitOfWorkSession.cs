@@ -12,8 +12,8 @@ public interface IUnitOfWorkSession : IAsyncDisposable
     ValueTask<Error?> FlushAsync(CancellationToken cancellationToken);
 
     /// <summary>
-    /// Runs a part of the work and flushes it, before the rest of the unit of work. What it read is forgotten then, and what was read before
-    /// it stays. It throws when something was changed already: it would be flushed with it.
+    /// Runs a part of the work and flushes it, before the rest of the unit of work. What it read is forgotten then, and
+    /// what was read before it stays. It throws when something was changed already: it would be flushed with it.
     /// </summary>
     /// <typeparam name="T">The full result type of the work.</typeparam>
     /// <param name="work">The part.</param>

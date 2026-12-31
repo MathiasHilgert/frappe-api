@@ -4,8 +4,8 @@ using Frappe.Platform.Domain;
 namespace Frappe.Branches.Domain.Places;
 
 /// <summary>
-/// Where a food truck stops, inside a city. It is kept whole in one encrypted value: a stop may be a private party, at the home of
-/// somebody.
+/// Where a food truck stops, inside a city. It is kept whole in one encrypted value: a stop may be a private party, at
+/// the home of somebody.
 /// </summary>
 [Personal]
 internal sealed record StopPlace : IValueObject<string>
@@ -13,7 +13,9 @@ internal sealed record StopPlace : IValueObject<string>
     public const int MaxName = 80;
     public const int MaxStreet = 140;
 
-    /// <summary>What the stored text starts with. Another shape of it takes another number, and this one is still read.</summary>
+    /// <summary>
+    /// What the stored text starts with. Another shape of it takes another number, and this one is still read.
+    /// </summary>
     private const string Format = "1";
 
     private const int Lines = 5;

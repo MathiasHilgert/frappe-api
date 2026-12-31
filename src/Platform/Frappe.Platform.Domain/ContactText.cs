@@ -4,8 +4,9 @@ using System.Text.RegularExpressions;
 namespace Frappe.Platform.Domain;
 
 /// <summary>
-/// What people write when somebody asks how to reach a place: read once, the same in every module. Each method answers it as it
-/// is kept, or nothing when it is not one. The type that holds it, and what is told to whoever wrote it, are of the module.
+/// What people write when somebody asks how to reach a place: read once, the same in every module. Each method answers
+/// it as it is kept, or nothing when it is not one. The type that holds it, and what is told to whoever wrote it, are
+/// of the module.
 /// </summary>
 public static partial class ContactText
 {
@@ -19,8 +20,8 @@ public static partial class ContactText
     public const int MaxXLength = 15;
 
     /// <summary>
-    /// A telephone with the code of its country, as <c>+5491155550000</c>. The spaces, dots, dashes and brackets people write
-    /// in one are left out.
+    /// A telephone with the code of its country, as <c>+5491155550000</c>. The spaces, dots, dashes and brackets people
+    /// write in one are left out.
     /// </summary>
     /// <param name="written">What was written.</param>
     public static string? Phone(string? written)
@@ -48,7 +49,8 @@ public static partial class ContactText
     }
 
     /// <summary>
-    /// The address of a site, as the public opens it. Whoever writes <c>laesquina.com</c> means <c>https://laesquina.com</c>.
+    /// The address of a site, as the public opens it. Whoever writes <c>laesquina.com</c> means
+    /// <c>https://laesquina.com</c>.
     /// </summary>
     /// <param name="written">What was written.</param>
     public static string? Website(string? written)
@@ -75,8 +77,8 @@ public static partial class ContactText
     public static string? X(string? written) => UserOf(written, XShape());
 
     /// <summary>
-    /// The name alone: many write it with the <c>@</c> before it. One of dots alone is nobody's, and its link would go to the
-    /// front page of the network.
+    /// The name alone: many write it with the <c>@</c> before it. One of dots alone is nobody's, and its link would go
+    /// to the front page of the network.
     /// </summary>
     private static string? UserOf(string? written, Regex shape)
     {
@@ -86,8 +88,8 @@ public static partial class ContactText
     }
 
     /// <summary>
-    /// A name with a dot, over the web. What is written before an <c>@</c> looks like the site and is not where it goes,
-    /// what nobody sees hides where that is, and no address has quotes or angles: they end the link of a page.
+    /// A name with a dot, over the web. What is written before an <c>@</c> looks like the site and is not where it
+    /// goes, what nobody sees hides where that is, and no address has quotes or angles: they end the link of a page.
     /// </summary>
     private static bool IsOfASite(string address) =>
         WrittenText.IsAddress(address)
@@ -100,7 +102,8 @@ public static partial class ContactText
         && HasADot(host);
 
     /// <summary>
-    /// The name of the site as it is asked for, or nothing when it is none: the framework takes some that it cannot write.
+    /// The name of the site as it is asked for, or nothing when it is none: the framework takes some that it cannot
+    /// write.
     /// </summary>
     private static string? NameOf(Uri uri)
     {

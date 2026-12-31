@@ -3,12 +3,12 @@ using Frappe.Platform.Primitives;
 namespace Frappe.Platform.Application.Abstractions;
 
 /// <summary>
-/// Writes a part of what a command does before the rest of it, for what the rest finds in its way: a unique name is free only
-/// once the row that had it gives it up. It is committed with the rest, or not at all.
+/// Writes a part of what a command does before the rest of it, for what the rest finds in its way: a unique name is
+/// free only once the row that had it gives it up. It is committed with the rest, or not at all.
 /// </summary>
 /// <remarks>
-/// The version that a caller sends in <c>If-Match</c> is not of this part. What it read is forgotten once it is written, so the
-/// rest is judged by what the rest reads.
+/// The version that a caller sends in <c>If-Match</c> is not of this part. What it read is forgotten once it is
+/// written, so the rest is judged by what the rest reads.
 /// </remarks>
 public interface IWriteFirst
 {

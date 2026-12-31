@@ -7,8 +7,9 @@ using static Frappe.Branches.UnitTests.TimetableBuilder;
 namespace Frappe.Branches.UnitTests.Timetables;
 
 /// <summary>
-/// A food truck stops on Tuesdays from twelve to three, and is never open without a place: an extra opening only makes that stop longer, also
-/// once it took the place of another one or the one it leaned on is over. 16 February 2027 is a Tuesday.
+/// A food truck stops on Tuesdays from twelve to three, and is never open without a place: an extra opening only makes
+/// that stop longer, also once it took the place of another one or the one it leaned on is over. 16 February 2027 is a
+/// Tuesday.
 /// </summary>
 public sealed class OpeningWithNoPlaceTests
 {

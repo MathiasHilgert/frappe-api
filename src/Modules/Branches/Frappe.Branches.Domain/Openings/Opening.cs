@@ -4,19 +4,21 @@ using Frappe.Branches.Domain.Timetables;
 namespace Frappe.Branches.Domain.Openings;
 
 /// <summary>
-/// Whether a branch is open. It is never kept: it follows from what is loaded now and from the instant that is asked. It does
-/// not remember: of an instant long ago it says what would be of it with the hours and the life the branch has today.
+/// Whether a branch is open. It is never kept: it follows from what is loaded now and from the instant that is asked.
+/// It does not remember: of an instant long ago it says what would be of it with the hours and the life the branch has
+/// today.
 /// </summary>
 internal static class Opening
 {
     /// <summary>
-    /// How many days are looked at after the last one that anything loaded speaks of. From there on each week is like the one
-    /// before, and a second one is there because a change of the clock may skip a shift of the first.
+    /// How many days are looked at after the last one that anything loaded speaks of. From there on each week is like
+    /// the one before, and a second one is there because a change of the clock may skip a shift of the first.
     /// </summary>
     private const int DaysAfterTheLastSaid = 15;
 
     /// <summary>Whether it is open at an instant, for the branch and for each way of serving.</summary>
-    /// <param name="isBusinessActive">Whether the business works now. When it does not, none of its branches does.</param>
+    /// <param name="isBusinessActive">Whether the business works now. When it does not, none of its branches
+    /// does.</param>
     /// <param name="life">Whether the branch is in service.</param>
     /// <param name="offers">The ways it serves.</param>
     /// <param name="timetable">Everything loaded about its time.</param>
@@ -60,8 +62,8 @@ internal static class Opening
         new(IsOpen: false, AcceptsOrders: false, layer, OpenUntil: null, OrdersUntil: null, OpensAt: null);
 
     /// <summary>
-    /// Its doors may be open while no way of serving takes orders, or while the last one that does is about to stop: a branch says
-    /// no more than the ways of serving that are open.
+    /// Its doors may be open while no way of serving takes orders, or while the last one that does is about to stop: a
+    /// branch says no more than the ways of serving that are open.
     /// </summary>
     private static Openness LimitedBy(Openness branch, IReadOnlyList<Openness> open)
     {
@@ -108,8 +110,8 @@ internal static class Opening
     }
 
     /// <summary>
-    /// When the last order of an opening is taken. One that is no longer than that margin takes them until it closes: whoever
-    /// opens for so little wants to sell.
+    /// When the last order of an opening is taken. One that is no longer than that margin takes them until it closes:
+    /// whoever opens for so little wants to sell.
     /// </summary>
     private static DateTimeOffset LastOrderOf(Timetable timetable, Service? service, DateTimeOffset end, DateOnly day)
     {
@@ -132,7 +134,9 @@ internal static class Opening
         return end - start <= margin ? end : end - margin;
     }
 
-    /// <summary>The first instant after this one that it is not as it is now, and the day of work that ended there.</summary>
+    /// <summary>
+    /// The first instant after this one that it is not as it is now, and the day of work that ended there.
+    /// </summary>
     private static (DateTimeOffset At, DateOnly LastDay)? NextChange(
         BranchLife life,
         Timetable timetable,
@@ -164,8 +168,8 @@ internal static class Opening
     }
 
     /// <summary>
-    /// Whether a day is open, or closed, from its first instant to its last. Most days of a long closure are, and of what
-    /// never closes: there are up to two years of them, and nothing to look for inside.
+    /// Whether a day is open, or closed, from its first instant to its last. Most days of a long closure are, and of
+    /// what never closes: there are up to two years of them, and nothing to look for inside.
     /// </summary>
     private static bool IsAllTheSame(Timetable timetable, DateOnly date, Service? service, bool isOpen)
     {

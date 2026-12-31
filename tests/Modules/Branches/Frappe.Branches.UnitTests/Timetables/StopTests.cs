@@ -75,7 +75,9 @@ public sealed class StopTests
         await Assert.That(truck.Stops.Count).IsEqualTo(4);
     }
 
-    /// <summary>The day that is cancelled is free for another place, and then the first one does not come back to it.</summary>
+    /// <summary>
+    /// The day that is cancelled is free for another place, and then the first one does not come back to it.
+    /// </summary>
     [Test]
     public async Task DayThatIsCancelled_IsFreeForAnotherStop()
     {
@@ -113,7 +115,9 @@ public sealed class StopTests
         Result Cancel(StopId id, string which) => truck.Cancel(id, Date(which), isCancelled: true, WorkingTruck, Noon);
     }
 
-    /// <summary>It is said with the day it began. What passed stays as it was, and so do the days that somebody cancelled.</summary>
+    /// <summary>
+    /// It is said with the day it began. What passed stays as it was, and so do the days that somebody cancelled.
+    /// </summary>
     [Test]
     public async Task StopThatBegan_ChangesFromNowOn_AndKeepsItsCancelledDays()
     {
@@ -140,7 +144,8 @@ public sealed class StopTests
     }
 
     /// <summary>
-    /// It is there until the night, and from now on it goes at an hour that passed: today stays as it was, and is never left with none.
+    /// It is there until the night, and from now on it goes at an hour that passed: today stays as it was, and is never
+    /// left with none.
     /// </summary>
     [Test]
     [Arguments("2027-02-09")]
@@ -164,7 +169,9 @@ public sealed class StopTests
         await Assert.That(truck.AsTimetable(hasStops: true).StopAt(evening)).IsEqualTo(today);
     }
 
-    /// <summary>It could never be taken away: one that passed is not touched. A weekly one goes the next week.</summary>
+    /// <summary>
+    /// It could never be taken away: one that passed is not touched. A weekly one goes the next week.
+    /// </summary>
     [Test]
     public async Task StopOfToday_AtAnHourThatPassed_IsNotLoaded()
     {
@@ -354,7 +361,9 @@ public sealed class StopTests
         await Assert.That(closed.Error).IsEqualTo(BranchErrors.RequiredInService);
     }
 
-    /// <summary>One that never worked has no day behind to respect: its clock is the one of its city since ever.</summary>
+    /// <summary>
+    /// One that never worked has no day behind to respect: its clock is the one of its city since ever.
+    /// </summary>
     [Test]
     public async Task FoodTruckThatNeverWorked_TakesTheClockOfItsCityAtOnce()
     {

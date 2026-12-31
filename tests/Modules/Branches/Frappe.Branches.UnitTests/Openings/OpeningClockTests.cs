@@ -4,8 +4,8 @@ using static Frappe.Branches.UnitTests.TimetableBuilder;
 namespace Frappe.Branches.UnitTests.Openings;
 
 /// <summary>
-/// Days with an hour less or more. In New York the clocks of 2027 go from 02:00 to 03:00 on 14 March (07:00 UTC), and from
-/// 02:00 to 01:00 on 7 November (06:00 UTC); both are Sundays.
+/// Days with an hour less or more. In New York the clocks of 2027 go from 02:00 to 03:00 on 14 March (07:00 UTC), and
+/// from 02:00 to 01:00 on 7 November (06:00 UTC); both are Sundays.
 /// </summary>
 public sealed class OpeningClockTests
 {

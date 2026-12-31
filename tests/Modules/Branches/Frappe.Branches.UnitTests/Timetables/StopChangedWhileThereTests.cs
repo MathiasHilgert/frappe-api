@@ -10,8 +10,8 @@ using static Frappe.Branches.UnitTests.TimetableBuilder;
 namespace Frappe.Branches.UnitTests.Timetables;
 
 /// <summary>
-/// A food truck is at its weekly stop, from five to half past eleven, and somebody moves that stop to another day: it does not close in the
-/// middle of the night. 16 February 2027 is a Tuesday.
+/// A food truck is at its weekly stop, from five to half past eleven, and somebody moves that stop to another day: it
+/// does not close in the middle of the night. 16 February 2027 is a Tuesday.
 /// </summary>
 public sealed class StopChangedWhileThereTests
 {

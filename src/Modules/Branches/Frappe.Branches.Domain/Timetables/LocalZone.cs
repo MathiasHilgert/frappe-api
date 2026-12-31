@@ -30,8 +30,8 @@ internal sealed record LocalZone : IValueObject<string>
     public DateTimeOffset There(DateTimeOffset instant) => TimeZoneInfo.ConvertTime(instant, _zone);
 
     /// <summary>
-    /// The instant a clock on the wall shows this. When the clocks go forward, an hour that is skipped is the first one that
-    /// exists; when they go back, an hour that happens twice is the first of the two.
+    /// The instant a clock on the wall shows this. When the clocks go forward, an hour that is skipped is the first one
+    /// that exists; when they go back, an hour that happens twice is the first of the two.
     /// </summary>
     /// <param name="day">The day.</param>
     /// <param name="minute">The minutes since its midnight; more than a day for an hour of the next one.</param>

@@ -12,7 +12,9 @@ using Microsoft.Extensions.Options;
 
 namespace Frappe.Hosts.IntegrationTests;
 
-/// <summary>A body that cannot be taken as it came says which of its fields is wrong, and nothing of the code.</summary>
+/// <summary>
+/// A body that cannot be taken as it came says which of its fields is wrong, and nothing of the code.
+/// </summary>
 [ClassDataSource<HostsApp>(Shared = SharedType.PerTestSession)]
 public sealed class RequestBodyTests(HostsApp app)
 {
@@ -72,8 +74,8 @@ public sealed class RequestBodyTests(HostsApp app)
     }
 
     /// <summary>
-    /// The names come from a message of the framework, which cuts a long list short. This looks at every body of the API, and
-    /// at whatever is inside one.
+    /// The names come from a message of the framework, which cuts a long list short. This looks at every body of the
+    /// API, and at whatever is inside one.
     /// </summary>
     [Test]
     public async Task EveryFieldThatMustCome_IsNamed_InEveryBodyOfTheApi()
@@ -96,8 +98,8 @@ public sealed class RequestBodyTests(HostsApp app)
     }
 
     /// <summary>
-    /// A number, an identifier or an option that did not come reads as the first of its kind: somebody who left out which document they
-    /// accept had accepted the terms.
+    /// A number, an identifier or an option that did not come reads as the first of its kind: somebody who left out
+    /// which document they accept had accepted the terms.
     /// </summary>
     [Test]
     public async Task WhatIsNeverEmpty_MustCome_InEveryBodyOfTheApi()

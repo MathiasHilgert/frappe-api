@@ -8,8 +8,8 @@ using static Frappe.Branches.UnitTests.TimetableBuilder;
 namespace Frappe.Branches.UnitTests.Timetables;
 
 /// <summary>
-/// A stop from twelve to three, given up at eight in the evening of the same day: the food truck was there, so it stays written. 10
-/// February 2027 is a Wednesday.
+/// A stop from twelve to three, given up at eight in the evening of the same day: the food truck was there, so it stays
+/// written. 10 February 2027 is a Wednesday.
 /// </summary>
 public sealed class StopOverTodayTests
 {
@@ -71,7 +71,9 @@ public sealed class StopOverTodayTests
         await AssertWasThereTodayAsync(last);
     }
 
-    /// <summary>It was there at noon, so it is not said in the evening that it goes at nine. The same again changes nothing.</summary>
+    /// <summary>
+    /// It was there at noon, so it is not said in the evening that it goes at nine. The same again changes nothing.
+    /// </summary>
     [Test]
     public async Task StopThatIsOver_IsNotSaidAgain_InAnotherWay()
     {
@@ -90,7 +92,8 @@ public sealed class StopOverTodayTests
     }
 
     /// <summary>
-    /// A weekly one that is said in another way is so from its next day on: where it was before stays written, today too once it left.
+    /// A weekly one that is said in another way is so from its next day on: where it was before stays written, today
+    /// too once it left.
     /// </summary>
     [Test]
     [Arguments("2027-01-27", DayOfWeek.Wednesday, "21:00-23:00", "20:00", "2027-01-27 2027-02-10")]
@@ -218,7 +221,9 @@ public sealed class StopOverTodayTests
         await Assert.That(truck.Stops.Any(one => one.IsPublic)).IsFalse();
     }
 
-    /// <summary>It is over, and nothing else of it changes: whoever finds out that it was a home hides it all the same.</summary>
+    /// <summary>
+    /// It is over, and nothing else of it changes: whoever finds out that it was a home hides it all the same.
+    /// </summary>
     [Test]
     public async Task StopThatIsOver_IsHidden()
     {
@@ -358,7 +363,9 @@ public sealed class StopOverTodayTests
         await Assert.That(truck.StopsAhead(Evening)).Count().IsEqualTo(Schedule.MaxWeeklyStops);
     }
 
-    /// <summary>It began on Monday to go on Fridays. Said on Wednesday to go on Tuesdays, it was not there the day before.</summary>
+    /// <summary>
+    /// It began on Monday to go on Fridays. Said on Wednesday to go on Tuesdays, it was not there the day before.
+    /// </summary>
     [Test]
     [Arguments(DayOfWeek.Tuesday, "12:00-15:00", "2027-02-11")]
     [Arguments(DayOfWeek.Wednesday, "12:00-15:00", "2027-02-11")]
@@ -407,7 +414,9 @@ public sealed class StopOverTodayTests
         await Assert.That(truck.Stops.Single()).IsEqualTo(ending);
     }
 
-    /// <summary>It was there at noon: nobody can say in the evening that it was not, nor that it was when it did not go.</summary>
+    /// <summary>
+    /// It was there at noon: nobody can say in the evening that it was not, nor that it was when it did not go.
+    /// </summary>
     [Test]
     public async Task VisitOfToday_IsNotCancelled_NorBroughtBack_OnceItIsOver()
     {

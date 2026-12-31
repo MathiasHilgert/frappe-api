@@ -11,7 +11,8 @@ namespace Frappe.Branches.Presentation.Stops;
 /// <summary>Where a food truck goes, and when: once, or every week.</summary>
 /// <param name="Hours">Its hours, of the day it starts.</param>
 /// <param name="IsPublic">
-/// Whether others see its place. It has to be said: a stop may be somebody's home. When they do not, they see its hours and its city.
+/// Whether others see its place. It has to be said: a stop may be somebody's home. When they do not, they see its hours
+/// and its city.
 /// </param>
 /// <param name="Place">Where it is.</param>
 /// <param name="Date">Its day, for one that goes once. This or <c>repeats</c>, and only one.</param>

@@ -15,7 +15,8 @@ internal static class BranchSteps
     public const string BuenosAires = "AR-02000010";
 
     /// <summary>
-    /// Of the messages of a business, the ones that are not the turn of a job: a job that any test runs leaves one to every business.
+    /// Of the messages of a business, the ones that are not the turn of a job: a job that any test runs leaves one to
+    /// every business.
     /// </summary>
     public const string NoJob = "subject NOT LIKE '%._internal.job.%'";
 
@@ -139,7 +140,9 @@ internal static class BranchSteps
         };
     }
 
-    /// <summary>Gives a branch all it lacks to be put in service, and reads it again. Its contact is the one of its business.</summary>
+    /// <summary>
+    /// Gives a branch all it lacks to be put in service, and reads it again. Its contact is the one of its business.
+    /// </summary>
     public static async Task<JsonElement> ReadyAsync(
         this HttpClient client,
         JsonElement branch,
@@ -173,7 +176,9 @@ internal static class BranchSteps
             ),
         ];
 
-    /// <summary>Changes the time of a branch as somebody who has just read it that way: its schedule has its own version.</summary>
+    /// <summary>
+    /// Changes the time of a branch as somebody who has just read it that way: its schedule has its own version.
+    /// </summary>
     public static Task<HttpResponseMessage> PutAsync(
         this HttpClient client,
         JsonElement branch,

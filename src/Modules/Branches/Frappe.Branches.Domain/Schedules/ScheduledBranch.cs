@@ -5,7 +5,9 @@ namespace Frappe.Branches.Domain.Schedules;
 /// </summary>
 internal sealed record ScheduledBranch
 {
-    /// <summary>Whether it is a food truck: it is open only at its stops, and a date or a period only closes it.</summary>
+    /// <summary>
+    /// Whether it is a food truck: it is open only at its stops, and a date or a period only closes it.
+    /// </summary>
     public required bool HasStops { get; init; }
 
     /// <summary>Whether it works: it keeps hours on some day, and others hear of what changes.</summary>

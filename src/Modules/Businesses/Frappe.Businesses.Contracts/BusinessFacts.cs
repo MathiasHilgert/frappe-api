@@ -2,8 +2,8 @@ namespace Frappe.Businesses.Contracts;
 
 /// <summary>What a business says of itself.</summary>
 /// <param name="IsActive">
-/// Whether it works. One that is closed and may still be opened again, or that support suspended, does not: neither does
-/// anything of it.
+/// Whether it works. One that is closed and may still be opened again, or that support suspended, does not: neither
+/// does anything of it.
 /// </param>
 /// <param name="Name">What it is called. A name is never translated.</param>
 /// <param name="Language">The language it writes in.</param>

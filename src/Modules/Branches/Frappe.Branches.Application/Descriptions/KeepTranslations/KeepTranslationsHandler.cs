@@ -6,8 +6,8 @@ using Frappe.Platform.Primitives;
 namespace Frappe.Branches.Application.Descriptions.KeepTranslations;
 
 /// <summary>
-/// The answers of every language arrive at once, so each one holds the row: they wait for their turn, and none has to be sent
-/// again.
+/// The answers of every language arrive at once, so each one holds the row: they wait for their turn, and none has to
+/// be sent again.
 /// </summary>
 internal sealed class KeepTranslationsHandler(IBranchRepository branches) : ICommandHandler<KeepTranslations, Result>
 {

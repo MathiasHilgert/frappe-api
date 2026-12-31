@@ -221,7 +221,9 @@ internal static class TimetableErrors
         return Error.Validation(PastDayEndCode, $"{loaded}: {why}");
     }
 
-    /// <summary>The hour the day ends would cut what is loaded. It names each one, so somebody changes them first.</summary>
+    /// <summary>
+    /// The hour the day ends would cut what is loaded. It names each one, so somebody changes them first.
+    /// </summary>
     public static Error DayEndCrosses(TimeOnly dayEnd, IEnumerable<LoadedShift> cut) =>
         Error.BusinessRule(
             DayEndCrossesCode,
@@ -234,7 +236,9 @@ internal static class TimetableErrors
             $"These have hours of their own, so they have to be said for these days too: {string.Join(", ", services.Select(ServiceCode.Of))}."
         );
 
-    /// <summary>The other way round: the week changes, and what was loaded before it does not say them. It names each one.</summary>
+    /// <summary>
+    /// The other way round: the week changes, and what was loaded before it does not say them. It names each one.
+    /// </summary>
     public static Error LoadedWithoutServices(IEnumerable<(string Days, List<Service> Missing)> loaded)
     {
         var each = loaded.Select(one => $"{one.Days} ({string.Join(", ", one.Missing.Select(ServiceCode.Of))})");
@@ -244,7 +248,9 @@ internal static class TimetableErrors
         );
     }
 
-    /// <summary>In the small hours it says of which night they are, which is what was mistaken most of the time.</summary>
+    /// <summary>
+    /// In the small hours it says of which night they are, which is what was mistaken most of the time.
+    /// </summary>
     public static Error MomentOutside(Moment moment, DayOfWeek day, DayLimits limits)
     {
         var night = moment.IsAfterMidnight(limits)

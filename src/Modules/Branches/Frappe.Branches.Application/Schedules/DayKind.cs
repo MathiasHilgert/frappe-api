@@ -1,8 +1,8 @@
 namespace Frappe.Branches.Application.Schedules;
 
 /// <summary>
-/// How a day is said. Closed and all day are words, and never a pair of hours. The numbers are apart, so two words that are sent
-/// at once add up to none of them, and are refused.
+/// How a day is said. Closed and all day are words, and never a pair of hours. The numbers are apart, so two words that
+/// are sent at once add up to none of them, and are refused.
 /// </summary>
 internal enum DayKind
 {

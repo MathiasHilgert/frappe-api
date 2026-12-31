@@ -361,8 +361,8 @@ public sealed class AuditStoreTests(WidgetsApp app)
         );
         await write.ExecuteNonQueryAsync();
 
-        // Whoever writes never ends here, so any wait for them fails, however long it is. Other tests of this database hold a
-        // lock for a moment, and those are waited for as in production.
+        // Whoever writes never ends here, so any wait for them fails, however long it is. Other tests of this database
+        // hold a lock for a moment, and those are waited for as in production.
         await app.MigrateAsync(FrappeApp.RuntimeRole);
 
         await Assert.That(work.Connection).IsNotNull();

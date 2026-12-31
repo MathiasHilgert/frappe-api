@@ -7,8 +7,9 @@ using static Frappe.Branches.UnitTests.TimetableBuilder;
 namespace Frappe.Branches.UnitTests.Openings;
 
 /// <summary>
-/// What holds of any timetable around the days the clocks change. It is asked at each instant where something of these cases
-/// may change, and a minute before and after: every minute of the week took eight seconds, and the mutation runs it for each mutant.
+/// What holds of any timetable around the days the clocks change. It is asked at each instant where something of these
+/// cases may change, and a minute before and after: every minute of the week took eight seconds, and the mutation runs
+/// it for each mutant.
 /// </summary>
 [SuppressMessage("Security", "CA5394:Do not use insecure randomness", Justification = "The same cases on every run.")]
 public sealed class OpeningPropertyTests
@@ -67,8 +68,8 @@ public sealed class OpeningPropertyTests
     }
 
     /// <summary>
-    /// The minutes of a week when a clock of the branch shows one of the hours of these cases, or when what is changed now begins or
-    /// ends, each with the one before and the one after. The clocks are read without the code under test.
+    /// The minutes of a week when a clock of the branch shows one of the hours of these cases, or when what is changed
+    /// now begins or ends, each with the one before and the one after. The clocks are read without the code under test.
     /// </summary>
     private static IEnumerable<int> MinutesToAsk(Timetable timetable, DateTimeOffset start)
     {

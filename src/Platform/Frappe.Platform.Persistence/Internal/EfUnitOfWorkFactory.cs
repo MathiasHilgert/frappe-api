@@ -35,8 +35,8 @@ internal sealed class EfUnitOfWorkFactory(
         try
         {
             await using var batch = new NpgsqlBatch(connection.Connection, transaction);
-            // What a query reads in several statements is of one moment: nobody deletes in between what the next one looks for.
-            // Since it writes nothing, it never has to be tried again.
+            // What a query reads in several statements is of one moment: nobody deletes in between what the next one
+            // looks for. Since it writes nothing, it never has to be tried again.
             if (options.ReadOnly)
                 batch.BatchCommands.Add(new("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY"));
 
@@ -94,7 +94,8 @@ internal sealed class EfUnitOfWorkFactory(
                 }
                 catch (DbUpdateConcurrencyException exception) when (!PostgresRetryStrategy.IsTransient(exception))
                 {
-                    // The provider says the same of a deadlock, in which nobody changed what was read: that one is run again.
+                    // The provider says the same of a deadlock, in which nobody changed what was read: that one is run
+                    // again.
                     return PersistenceErrors.ConcurrencyConflict;
                 }
                 catch (DbUpdateException exception) when (Translate(exception) is { } error)

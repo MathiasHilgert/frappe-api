@@ -6,7 +6,9 @@ using static Frappe.Branches.UnitTests.TimetableBuilder;
 
 namespace Frappe.Branches.UnitTests.Timetables;
 
-/// <summary>Breakfast, lunch and the rest: they inform, inside the hours of the branch. 29 December 2026 is a Tuesday.</summary>
+/// <summary>
+/// Breakfast, lunch and the rest: they inform, inside the hours of the branch. 29 December 2026 is a Tuesday.
+/// </summary>
 public sealed class MomentTests
 {
     private static readonly Timetable Open = TimetableBuilder.Palermo;
@@ -34,7 +36,9 @@ public sealed class MomentTests
             .IsEqualTo(isInside ? null : TimetableErrors.MomentOutsideCode);
     }
 
-    /// <summary>Two shifts that touch are one opening. What is open all day is, from the start of the day of work to its end.</summary>
+    /// <summary>
+    /// Two shifts that touch are one opening. What is open all day is, from the start of the day of work to its end.
+    /// </summary>
     [Test]
     public async Task Moment_MayGoFromAShiftToTheNext_AndAnywhereInADayThatNeverCloses()
     {
@@ -125,8 +129,8 @@ public sealed class MomentTests
     }
 
     /// <summary>
-    /// What starts before the day of work does is of its night, as all that is sold then: on Tuesday, half past midnight is the one from
-    /// Tuesday to Wednesday.
+    /// What starts before the day of work does is of its night, as all that is sold then: on Tuesday, half past
+    /// midnight is the one from Tuesday to Wednesday.
     /// </summary>
     [Test]
     [Arguments("2026-12-29", "happy_hour 00:30-02:00")]
@@ -157,7 +161,9 @@ public sealed class MomentTests
             .And.Contains("before 05:00 is of the night of the day before");
     }
 
-    /// <summary>Another end of the day never takes a moment from the morning to the night, nor the other way round.</summary>
+    /// <summary>
+    /// Another end of the day never takes a moment from the morning to the night, nor the other way round.
+    /// </summary>
     [Test]
     [Arguments("06:00-10:00", 11)]
     [Arguments("01:00-03:00", 0)]
@@ -171,7 +177,9 @@ public sealed class MomentTests
         await Assert.That(refused.Error.Message).Contains($"breakfast of Monday {shift}");
     }
 
-    /// <summary>From that day on the night goes on until seven, so half past six is of the night of the day that changes.</summary>
+    /// <summary>
+    /// From that day on the night goes on until seven, so half past six is of the night of the day that changes.
+    /// </summary>
     [Test]
     public async Task Moment_OnTheDayTheEndChanges_IsOfItsOwnNight()
     {
@@ -220,8 +228,8 @@ public sealed class MomentTests
     }
 
     /// <summary>
-    /// A day that never closes has nothing that is cut, and it starts later: what was before is of the day before, where nobody
-    /// loaded it.
+    /// A day that never closes has nothing that is cut, and it starts later: what was before is of the day before,
+    /// where nobody loaded it.
     /// </summary>
     [Test]
     public async Task DayEnd_NeverLeavesAMomentOutside()

@@ -54,7 +54,9 @@ internal sealed record Stop
     [Auditable]
     public IReadOnlyList<DateOnly> Cancelled { get; private init; } = [];
 
-    /// <summary>The stop it was written apart from, when it is what is left of one that changed. None for the rest.</summary>
+    /// <summary>
+    /// The stop it was written apart from, when it is what is left of one that changed. None for the rest.
+    /// </summary>
     public StopId? PartOf { get; private init; }
 
     /// <summary>The same for a stop and for all that was written apart from it, wherever each is.</summary>
@@ -127,7 +129,9 @@ internal sealed record Stop
             Cancelled = [.. Cancelled.Where(one => one != day).Concat(isCancelled ? [day] : []).Order()],
         };
 
-    /// <summary>The same one with the days that were cancelled before and it still goes, and of the same stop.</summary>
+    /// <summary>
+    /// The same one with the days that were cancelled before and it still goes, and of the same stop.
+    /// </summary>
     public Stop Keeping(Stop before)
     {
         ArgumentNullException.ThrowIfNull(before);
@@ -139,8 +143,8 @@ internal sealed record Stop
     }
 
     /// <summary>
-    /// This one, said in another way after it was somewhere: where it was, with an id of its own, and the new one from the next day on.
-    /// Nothing goes on when the new one had no day left.
+    /// This one, said in another way after it was somewhere: where it was, with an id of its own, and the new one from
+    /// the next day on. Nothing goes on when the new one had no day left.
     /// </summary>
     /// <param name="said">What it is now.</param>
     /// <param name="passed">What is left of this one.</param>

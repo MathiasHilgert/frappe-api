@@ -41,7 +41,9 @@ internal static class BranchBuilder
         return branch;
     }
 
-    /// <summary>One that works, and has since it was put in service. It is brought there by hand, as the database would.</summary>
+    /// <summary>
+    /// One that works, and has since it was put in service. It is brought there by hand, as the database would.
+    /// </summary>
     public static Branch InService()
     {
         var branch = Palermo();

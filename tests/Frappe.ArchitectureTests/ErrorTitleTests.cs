@@ -3,7 +3,9 @@ using Frappe.Platform.Http;
 
 namespace Frappe.ArchitectureTests;
 
-/// <summary>Whoever reads an error is told in their language what happened: every code has a title of its own.</summary>
+/// <summary>
+/// Whoever reads an error is told in their language what happened: every code has a title of its own.
+/// </summary>
 public sealed class ErrorTitleTests
 {
     private const string Platform = "platform";
@@ -32,7 +34,9 @@ public sealed class ErrorTitleTests
             )
             .IsEmpty();
 
-    /// <summary>A code that has none is answered with the title of its status, which says nothing of what happened.</summary>
+    /// <summary>
+    /// A code that has none is answered with the title of its status, which says nothing of what happened.
+    /// </summary>
     [Test]
     [MethodDataSource(nameof(Modules))]
     public async Task EveryCode_HasATitle_InEveryLanguage(string module)
@@ -51,7 +55,9 @@ public sealed class ErrorTitleTests
             await Assert.That(WithoutACode(CodesOf(module), Titles(module, language))).IsEmpty();
     }
 
-    /// <summary>It is read by a person, so it is one sentence with no full stop, no value and no name of the code.</summary>
+    /// <summary>
+    /// It is read by a person, so it is one sentence with no full stop, no value and no name of the code.
+    /// </summary>
     [Test]
     [MethodDataSource(nameof(Modules))]
     public async Task EveryTitle_IsAShortSentenceForAPerson(string module)

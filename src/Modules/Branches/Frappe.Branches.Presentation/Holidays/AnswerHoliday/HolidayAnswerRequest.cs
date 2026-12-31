@@ -20,8 +20,8 @@ namespace Frappe.Branches.Presentation.Holidays.AnswerHoliday;
 /// <param name="Hours">When they open that day, only for other hours.</param>
 /// <param name="Services">What each way of serving has of its own that day.</param>
 /// <param name="Replaces">
-/// Whether it takes the place of what somebody loaded that day by hand, or for another holiday. If not, that branch is left as it is and
-/// answers <c>alreadyHasOne</c>: nobody loses those hours without being told.
+/// Whether it takes the place of what somebody loaded that day by hand, or for another holiday. If not, that branch is
+/// left as it is and answers <c>alreadyHasOne</c>: nobody loses those hours without being told.
 /// </param>
 internal sealed record HolidayAnswerRequest(
     [property: JsonRequired] string Calendar,

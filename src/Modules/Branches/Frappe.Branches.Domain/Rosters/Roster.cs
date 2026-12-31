@@ -3,13 +3,15 @@ using Frappe.Platform.Domain;
 namespace Frappe.Branches.Domain.Rosters;
 
 /// <summary>
-/// How many branches a business may have. Its row is held while one is created or opened again, so two at the same time take
-/// turns and never pass the maximum. It says nothing of whether the business works: that is asked each time.
+/// How many branches a business may have. Its row is held while one is created or opened again, so two at the same time
+/// take turns and never pass the maximum. It says nothing of whether the business works: that is asked each time.
 /// </summary>
 [AuditReadBy(Branches.BranchPermissions.View)]
 internal sealed class Roster : AggregateRoot<RosterId>
 {
-    /// <summary>What every business has until whoever runs the platform raises it. One closed for good does not count.</summary>
+    /// <summary>
+    /// What every business has until whoever runs the platform raises it. One closed for good does not count.
+    /// </summary>
     public const int Default = 50;
 
     /// <summary>The most it is raised to.</summary>

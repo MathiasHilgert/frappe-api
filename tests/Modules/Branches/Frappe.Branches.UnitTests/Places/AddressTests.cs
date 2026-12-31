@@ -36,7 +36,9 @@ public sealed class AddressTests
             .IsEqualTo((Obelisk, "C1414", "Mercado de Palermo"));
     }
 
-    /// <summary>What is kept is read for years: another shape takes another number, and this one is still read.</summary>
+    /// <summary>
+    /// What is kept is read for years: another shape takes another number, and this one is still read.
+    /// </summary>
     [Test]
     public async Task StoredText_NeverChangesItsShape()
     {
@@ -149,7 +151,9 @@ public sealed class AddressTests
         await Assert.That(working.Events().OfType<BranchMoved>()).Count().IsEqualTo(1);
     }
 
-    /// <summary>The pin was a little off: it is the same place, whichever way it is said, and nobody is told of a move.</summary>
+    /// <summary>
+    /// The pin was a little off: it is the same place, whichever way it is said, and nobody is told of a move.
+    /// </summary>
     [Test]
     [Arguments(false)]
     [Arguments(true)]
@@ -168,7 +172,10 @@ public sealed class AddressTests
         await Assert.That(branch.Events()[^1]).IsTypeOf<BranchChanged>();
     }
 
-    /// <summary>Whoever took a session cannot walk a branch across the city by small steps: each one is measured from where it was put.</summary>
+    /// <summary>
+    /// Whoever took a session cannot walk a branch across the city by small steps: each one is measured from where it
+    /// was put.
+    /// </summary>
     [Test]
     public async Task ManySmallCorrections_NeverAddUpToAMove()
     {

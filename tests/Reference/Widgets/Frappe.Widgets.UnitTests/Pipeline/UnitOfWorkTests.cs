@@ -56,7 +56,10 @@ public sealed class UnitOfWorkTests
         await Assert.That(outcome.Steps).IsEquivalentTo(TriggerPipelineOrder.Steps, CollectionOrdering.Matching);
     }
 
-    /// <summary>The version that the caller sent is of what the rest changes. It counts again after the part, however that one ends.</summary>
+    /// <summary>
+    /// The version that the caller sent is of what the rest changes. It counts again after the part, however that one
+    /// ends.
+    /// </summary>
     [Test]
     [Arguments(true)]
     [Arguments(false)]

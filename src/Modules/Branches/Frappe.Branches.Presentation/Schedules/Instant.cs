@@ -6,8 +6,8 @@ using Frappe.Platform.Primitives;
 namespace Frappe.Branches.Presentation.Schedules;
 
 /// <summary>
-/// An instant as a client writes it: <c>2026-12-29T17:00:00-03:00</c>. JSON would take one with no offset as of the clock of
-/// the server, which is of no branch.
+/// An instant as a client writes it: <c>2026-12-29T17:00:00-03:00</c>. JSON would take one with no offset as of the
+/// clock of the server, which is of no branch.
 /// </summary>
 internal sealed partial record Instant
 {
@@ -50,7 +50,9 @@ internal sealed partial record Instant
         return instant.IsSuccess ? LiveEnd.Create(minutes, instant.Value.Value, restOfDay) : instant.Error;
     }
 
-    /// <summary>What RFC 3339 takes, with the seconds left out if somebody likes. Without its offset it is none.</summary>
+    /// <summary>
+    /// What RFC 3339 takes, with the seconds left out if somebody likes. Without its offset it is none.
+    /// </summary>
     [GeneratedRegex(
         @"^(?<clock>[\d-]{10}T\d\d:\d\d(:\d\d(\.\d{1,7})?)?)((?<=\.\d{7})\d+)?(?<offset>Z|[+-]\d\d:\d\d)$",
         RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant,

@@ -8,7 +8,9 @@ using static Frappe.Branches.UnitTests.TimetableBuilder;
 
 namespace Frappe.Branches.UnitTests.Timetables;
 
-/// <summary>The place of a stop may be somebody's home: hiding it is never refused, and showing it again is an act of its own.</summary>
+/// <summary>
+/// The place of a stop may be somebody's home: hiding it is never refused, and showing it again is an act of its own.
+/// </summary>
 public sealed class HiddenStopTests
 {
     private static readonly DateTimeOffset Now = At("2027-02-16 20:52");
@@ -30,7 +32,9 @@ public sealed class HiddenStopTests
         await Assert.That(truck.HideStop(StopId.New(), isHeardOf: true, Now).Error).IsEqualTo(StopErrors.NotFound);
     }
 
-    /// <summary>It was at one stop, and goes every week from now on, at an hour that passed today: tonight is of the same stop.</summary>
+    /// <summary>
+    /// It was at one stop, and goes every week from now on, at an hour that passed today: tonight is of the same stop.
+    /// </summary>
     [Test]
     [Arguments(true)]
     [Arguments(false)]
@@ -94,7 +98,9 @@ public sealed class HiddenStopTests
         await AssertAllAreHiddenAsync(truck);
     }
 
-    /// <summary>Somebody showed tonight on its own, and hides the stop again, in either way: tonight goes too.</summary>
+    /// <summary>
+    /// Somebody showed tonight on its own, and hides the stop again, in either way: tonight goes too.
+    /// </summary>
     [Test]
     [Arguments(true)]
     [Arguments(false)]

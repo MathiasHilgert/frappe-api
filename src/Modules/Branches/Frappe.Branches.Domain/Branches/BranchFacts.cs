@@ -5,8 +5,8 @@ using Frappe.Platform.Domain;
 namespace Frappe.Branches.Domain.Branches;
 
 /// <summary>
-/// What other modules hear of a branch, whole: whoever missed one hears it all in the next. Neither its address nor its contact,
-/// which may be of a person, nor why it closed, which is for its owner.
+/// What other modules hear of a branch, whole: whoever missed one hears it all in the next. Neither its address nor its
+/// contact, which may be of a person, nor why it closed, which is for its owner.
 /// </summary>
 internal sealed record BranchFacts(
     BranchState State,

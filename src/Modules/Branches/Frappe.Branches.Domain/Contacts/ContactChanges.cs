@@ -2,7 +2,9 @@ using Frappe.Platform.Domain;
 
 namespace Frappe.Branches.Domain.Contacts;
 
-/// <summary>What changes of how the public reaches a branch. A field that is emptied is the one of its business again.</summary>
+/// <summary>
+/// What changes of how the public reaches a branch. A field that is emptied is the one of its business again.
+/// </summary>
 internal sealed record ContactChanges
 {
     /// <summary>All of it is of its business again.</summary>

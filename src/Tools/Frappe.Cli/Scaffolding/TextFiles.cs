@@ -2,7 +2,8 @@ namespace Frappe.Cli.Scaffolding;
 
 /// <summary>
 /// The files where a module writes one kind of texts of the system, one for each language. The English of a new text
-/// follows from a name. Nobody can guess the Spanish one, so it is left marked, and a test fails until a person writes it.
+/// follows from a name. Nobody can guess the Spanish one, so it is left marked, and a test fails until a person writes
+/// it.
 /// </summary>
 /// <param name="kind">How the name of the files ends: <c>AuditTexts</c>.</param>
 internal sealed class TextFiles(string kind)

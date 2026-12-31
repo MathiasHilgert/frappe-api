@@ -18,7 +18,10 @@ internal sealed record SpecialDate(DateOnly Day, [property: Auditable] DayPlan P
     [Auditable]
     public string? HolidayKey { get; init; }
 
-    /// <summary>Whether that holiday is kept another day now, or not in the city of the branch, so somebody looks at this one again.</summary>
+    /// <summary>
+    /// Whether that holiday is kept another day now, or not in the city of the branch, so somebody looks at this one
+    /// again.
+    /// </summary>
     public bool NeedsReview { get; init; }
 
     /// <summary>The holiday it answers. None when somebody just loaded the day.</summary>

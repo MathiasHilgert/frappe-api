@@ -44,7 +44,9 @@ public sealed class ConversionTests(BranchesApp app)
         await Assert.That(truck.Line("missing")).IsEqualTo(string.Empty);
     }
 
-    /// <summary>Its address, its hours and what it had loaded with hours of its own do not come back, so somebody confirms it.</summary>
+    /// <summary>
+    /// Its address, its hours and what it had loaded with hours of its own do not come back, so somebody confirms it.
+    /// </summary>
     [Test]
     public async Task BranchWithAPlace_IsToldWhatItLoses_BeforeItGoesOnTheRoad()
     {
@@ -90,7 +92,9 @@ public sealed class ConversionTests(BranchesApp app)
         await Assert.That(nothing.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
     }
 
-    /// <summary>Once their day came they are its hours, though nobody touched them, and nothing else is ahead.</summary>
+    /// <summary>
+    /// Once their day came they are its hours, though nobody touched them, and nothing else is ahead.
+    /// </summary>
     [Test]
     public async Task NextHoursThatBegan_AreNotToldAsMoreThatIsLost()
     {
@@ -119,7 +123,9 @@ public sealed class ConversionTests(BranchesApp app)
             .And.DoesNotContain("its next hours");
     }
 
-    /// <summary>It may put a branch somewhere else, so it asks for what a move asks: whoever has the session is not enough.</summary>
+    /// <summary>
+    /// It may put a branch somewhere else, so it asks for what a move asks: whoever has the session is not enough.
+    /// </summary>
     [Test]
     public async Task Conversion_AsksForTheRecentProof()
     {

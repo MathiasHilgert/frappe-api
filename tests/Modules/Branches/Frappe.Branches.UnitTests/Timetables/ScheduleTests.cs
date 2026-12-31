@@ -19,7 +19,9 @@ public sealed class ScheduleTests
             .IsEqualTo(new DayRule(Date("2027-01-04"), BuenosAires, Time("05:00")));
     }
 
-    /// <summary>Created at two in the morning and moved at once: the night that is not over yet goes on being of its first city.</summary>
+    /// <summary>
+    /// Created at two in the morning and moved at once: the night that is not over yet goes on being of its first city.
+    /// </summary>
     [Test]
     public async Task BranchCreatedAndMovedInTheSameNight_KeepsTheZoneOfThatNight()
     {
@@ -208,7 +210,9 @@ public sealed class ScheduleTests
         await Assert.That(HoursOf(Day("09:00-13:00")).OpensFor([Service.Pickup])).IsTrue();
     }
 
-    /// <summary>Of one in preparation only its owners know. From the day it works on, what is told is always all of it.</summary>
+    /// <summary>
+    /// Of one in preparation only its owners know. From the day it works on, what is told is always all of it.
+    /// </summary>
     [Test]
     public async Task ScheduleOfABranchThatWorks_IsToldWhole_AndNobodyHearsOfOneInPreparation()
     {
@@ -262,7 +266,9 @@ public sealed class ScheduleTests
         await Assert.That(schedule.Periods[^1].Id).IsEqualTo(closed.Id);
     }
 
-    /// <summary>What is loaded for several branches is a part of each: one that two of them shared would be kept by one alone.</summary>
+    /// <summary>
+    /// What is loaded for several branches is a part of each: one that two of them shared would be kept by one alone.
+    /// </summary>
     [Test]
     public async Task WhatIsLoadedForSeveral_IsOfEachOne()
     {

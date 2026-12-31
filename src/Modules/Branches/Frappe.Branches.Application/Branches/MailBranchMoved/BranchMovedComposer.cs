@@ -6,7 +6,10 @@ using Frappe.Platform.Primitives;
 
 namespace Frappe.Branches.Application.Branches.MailBranchMoved;
 
-/// <summary>Writes to each owner. The mail never carries the address: it may be a home, and whoever reads it can see it in the console.</summary>
+/// <summary>
+/// Writes to each owner. The mail never carries the address: it may be a home, and whoever reads it can see it in the
+/// console.
+/// </summary>
 internal sealed class BranchMovedComposer(BranchMails mails, IConsoleLinks console, ICurrentPrincipal caller)
     : INotificationComposer<BranchMovedNotification>
 {

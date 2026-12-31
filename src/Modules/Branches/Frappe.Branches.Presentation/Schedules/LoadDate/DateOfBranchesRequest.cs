@@ -12,7 +12,8 @@ namespace Frappe.Branches.Presentation.Schedules.LoadDate;
 /// <param name="Hours">When they are open on it.</param>
 /// <param name="Services">What each way of serving has of its own.</param>
 /// <param name="Reason">Why they are closed: a code of <c>/v1/branch-options</c>.</param>
-/// <param name="Replaces">Whether it takes the place of what a branch already has that day. If not, that branch is left as it is.</param>
+/// <param name="Replaces">Whether it takes the place of what a branch already has that day. If not, that branch is left
+/// as it is.</param>
 internal sealed record DateOfBranchesRequest(
     IReadOnlyList<Guid> BranchIds,
     [property: JsonRequired] DateOnly Date,

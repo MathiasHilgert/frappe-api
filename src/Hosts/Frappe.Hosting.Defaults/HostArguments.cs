@@ -6,14 +6,17 @@ using Frappe.Platform.Triggers;
 namespace Frappe.Hosting.Defaults;
 
 /// <summary>
-/// What a host may be started with: settings, the probe and, in the Jobs host, a command. The framework takes no notice of
-/// any other argument, and the host would start next to the one that already works.
+/// What a host may be started with: settings, the probe and, in the Jobs host, a command. The framework takes no notice
+/// of any other argument, and the host would start next to the one that already works.
 /// </summary>
 public static class HostArguments
 {
     private const string Prefix = "--";
 
-    /// <summary>What the names of the settings of the telemetry start with. They are the ones of its standard, and have no section.</summary>
+    /// <summary>
+    /// What the names of the settings of the telemetry start with. They are the ones of its standard, and have no
+    /// section.
+    /// </summary>
     private const string OfTheTelemetry = "OTEL_";
 
     /// <summary>The settings with no section that the framework reads before any other.</summary>
@@ -67,8 +70,8 @@ public static class HostArguments
     }
 
     /// <summary>
-    /// The first one that is no setting. A name with no section is of one only when a host reads it: the framework takes any other
-    /// in silence, and whoever asked the Migrator for <c>--dry-run=true</c> would have it migrate.
+    /// The first one that is no setting. A name with no section is of one only when a host reads it: the framework
+    /// takes any other in silence, and whoever asked the Migrator for <c>--dry-run=true</c> would have it migrate.
     /// </summary>
     private static string? FindUnknown(string[] args)
     {
@@ -78,7 +81,8 @@ public static class HostArguments
             var name = argument.StartsWith(Prefix, StringComparison.Ordinal) ? argument[Prefix.Length..] : string.Empty;
             var equals = name.IndexOf('=', StringComparison.Ordinal);
 
-            // The tests of a host write every one of its settings, and with them each section, which is empty by itself.
+            // The tests of a host write every one of its settings, and with them each section, which is empty by
+            // itself.
             if (equals > 0 && equals == name.Length - 1 && IsSectionOf(args, name[..equals]))
                 continue;
 

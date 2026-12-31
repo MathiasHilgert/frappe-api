@@ -112,8 +112,8 @@ internal static class ModelConventions
     }
 
     /// <summary>
-    /// PostgreSQL looks at a foreign key without row-level security: by its id alone, a row of a tenant could hang from the
-    /// row of another. So a key between two tables of a tenant is of the tenant and the id together.
+    /// PostgreSQL looks at a foreign key without row-level security: by its id alone, a row of a tenant could hang from
+    /// the row of another. So a key between two tables of a tenant is of the tenant and the id together.
     /// </summary>
     private static void CarryTheTenantInItsKeys(IMutableEntityType entity)
     {
@@ -147,8 +147,8 @@ internal static class ModelConventions
     }
 
     /// <summary>
-    /// A part takes it from what owns it. If it were given to the part, EF Core would not write it when the part takes the place
-    /// of another one with its key.
+    /// A part takes it from what owns it. If it were given to the part, EF Core would not write it when the part takes
+    /// the place of another one with its key.
     /// </summary>
     private static void GiveFromTheStart(IMutableEntityType entity, IMutableProperty tenant)
     {
@@ -159,7 +159,10 @@ internal static class ModelConventions
         tenant.SetValueGeneratorFactory((_, _) => new TenantGenerator());
     }
 
-    /// <summary>What cannot be written with the tenant in the key is told while the model is built, and not when a row is deleted.</summary>
+    /// <summary>
+    /// What cannot be written with the tenant in the key is told while the model is built, and not when a row is
+    /// deleted.
+    /// </summary>
     private static void EnsureTheTenantGoesWith(IMutableForeignKey key)
     {
         var (part, whole) = (key.DeclaringEntityType.ClrType.Name, key.PrincipalEntityType.ClrType.Name);

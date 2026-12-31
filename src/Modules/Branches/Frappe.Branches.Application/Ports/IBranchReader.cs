@@ -15,8 +15,8 @@ internal interface IBranchReader
     Task<IReadOnlyList<StoredBranch>> ListWorkingAsync(CancellationToken cancellationToken);
 
     /// <summary>
-    /// At most <paramref name="take"/> of the ones in service after one, by their ids. One whose last day ended is not, though nobody wrote it
-    /// down yet.
+    /// At most <paramref name="take"/> of the ones in service after one, by their ids. One whose last day ended is not,
+    /// though nobody wrote it down yet.
     /// </summary>
     Task<IReadOnlyList<StoredBranch>> ListInServiceAsync(
         DateTimeOffset now,
@@ -37,8 +37,8 @@ internal interface IBranchReader
     );
 
     /// <summary>
-    /// At most <paramref name="take"/> of them by name, after the last one of the page before: those that are closed for good,
-    /// or the rest.
+    /// At most <paramref name="take"/> of them by name, after the last one of the page before: those that are closed
+    /// for good, or the rest.
     /// </summary>
     Task<IReadOnlyList<StoredBranch>> ListAsync(
         bool areClosedForGood,

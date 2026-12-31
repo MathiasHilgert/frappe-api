@@ -26,9 +26,9 @@ public sealed partial class SchemaTests(HostsApp app)
         """;
 
     /// <summary>
-    /// Row-level security does not look at a foreign key: by its id alone, a row could hang from one of another tenant. One
-    /// that is by its id alone may stay next to the one that carries the tenant, until a release takes it away.
-    /// The tables of the platform are not here: a line of the audit may be of no tenant, and only the platform writes them.
+    /// Row-level security does not look at a foreign key: by its id alone, a row could hang from one of another tenant.
+    /// One that is by its id alone may stay next to the one that carries the tenant, until a release takes it away. The
+    /// tables of the platform are not here: a line of the audit may be of no tenant, and only the platform writes them.
     /// </summary>
     private const string KeysWithoutTheirTenant = """
         WITH keys AS (

@@ -12,13 +12,17 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Frappe.Hosts.IntegrationTests;
 
-/// <summary>Whoever has to sign in first is told that and nothing else, whatever is wrong with what they sent.</summary>
+/// <summary>
+/// Whoever has to sign in first is told that and nothing else, whatever is wrong with what they sent.
+/// </summary>
 [ClassDataSource<HostsApp>(Shared = SharedType.PerTestSession)]
 public sealed class NoSessionTests(HostsApp app)
 {
     private const string Json = "application/json";
 
-    /// <summary>What the framework or the platform refuses before an endpoint runs, each for a reason of its own.</summary>
+    /// <summary>
+    /// What the framework or the platform refuses before an endpoint runs, each for a reason of its own.
+    /// </summary>
     private static readonly (string Text, string? Type)[] Bodies =
     [
         (string.Empty, null),

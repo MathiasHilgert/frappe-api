@@ -26,8 +26,8 @@ public sealed class LockOrderTests(HolidaysApp app)
     };
 
     /// <summary>
-    /// The answer holds the schedule of a branch and names the branch in what it writes; whoever moves or deletes it holds the branch and
-    /// waits for its schedule.
+    /// The answer holds the schedule of a branch and names the branch in what it writes; whoever moves or deletes it
+    /// holds the branch and waits for its schedule.
     /// </summary>
     [Test]
     [Arguments("relocation")]
@@ -50,7 +50,8 @@ public sealed class LockOrderTests(HolidaysApp app)
         await WaitingAsync(1, "0 seconds");
         var acting = ActAsync();
 
-        // Longer than PostgreSQL takes to look for a circle: whoever finds one from here on is the answer, which nobody repeats.
+        // Longer than PostgreSQL takes to look for a circle: whoever finds one from here on is the answer, which nobody
+        // repeats.
         await WaitingAsync(2, "1.5 seconds");
         await gate.ReleaseAsync();
 
@@ -82,7 +83,10 @@ public sealed class LockOrderTests(HolidaysApp app)
         }
     }
 
-    /// <summary>The hourly job holds a branch whose last day came, and a business that changed is about to write what that branch needs.</summary>
+    /// <summary>
+    /// The hourly job holds a branch whose last day came, and a business that changed is about to write what that
+    /// branch needs.
+    /// </summary>
     [Test]
     public async Task WhatABranchNeeds_LookedAtTwiceAtOnce_IsWrittenOnce()
     {

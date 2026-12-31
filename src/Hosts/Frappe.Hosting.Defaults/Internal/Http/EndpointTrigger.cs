@@ -32,8 +32,8 @@ internal static class EndpointTrigger
     }
 
     /// <summary>
-    /// Refuses whoever has to sign in first. It is the pipeline that does, as with any other refusal, so it is counted and
-    /// logged like one; nothing of the request is read, and no tenant is looked for.
+    /// Refuses whoever has to sign in first. It is the pipeline that does, as with any other refusal, so it is counted
+    /// and logged like one; nothing of the request is read, and no tenant is looked for.
     /// </summary>
     public static async Task RefuseAsync(EndpointPlan plan, HttpContext http)
     {

@@ -18,7 +18,8 @@ internal sealed class DeleteBranchHandler(
 {
     public async ValueTask<Result> Handle(DeleteBranch command, CancellationToken cancellationToken)
     {
-        // The schedule goes with it, and whoever answers a holiday holds that one and names the branch: they take turns here.
+        // The schedule goes with it, and whoever answers a holiday holds that one and names the branch: they take turns
+        // here.
         await rosters.HoldAsync(new RosterId(caller.TenantId!.Value.Value), cancellationToken);
         if (await branches.GetAsync(command.BranchId, cancellationToken) is not { } branch)
             return BranchErrors.NotFound(command.BranchId);

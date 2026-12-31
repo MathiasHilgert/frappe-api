@@ -10,7 +10,10 @@ public sealed class PersonalDataOptions
 {
     public const string Section = "PersonalData";
 
-    /// <summary>The 256-bit master encryption keys in Base64, by key id: letters from a to z, digits, <c>-</c>, <c>_</c> and <c>.</c>, as <c>k1</c>.</summary>
+    /// <summary>
+    /// The 256-bit master encryption keys in Base64, by key id: letters from a to z, digits, <c>-</c>, <c>_</c> and
+    /// <c>.</c>, as <c>k1</c>.
+    /// </summary>
     public IDictionary<string, string> Keys { get; } = new Dictionary<string, string>(StringComparer.Ordinal);
 
     /// <summary>The id of the key new values are encrypted with. Older keys stay listed so old values decrypt.</summary>

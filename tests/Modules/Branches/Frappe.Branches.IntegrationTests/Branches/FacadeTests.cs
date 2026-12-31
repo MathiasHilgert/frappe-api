@@ -86,7 +86,9 @@ public sealed class FacadeTests(BranchesApp app)
             app.AskAsync(business, (branches, token) => branches.GetOpeningAsync(branch.Id(), service, at, token));
     }
 
-    /// <summary>As far as the API tells it, and no further: what is asked there is refused, and never a failure of who asks.</summary>
+    /// <summary>
+    /// As far as the API tells it, and no further: what is asked there is refused, and never a failure of who asks.
+    /// </summary>
     [Test]
     [Arguments("in 25 months")]
     [Arguments("25 months ago")]
@@ -134,7 +136,10 @@ public sealed class FacadeTests(BranchesApp app)
         await Assert.That(told.Value.DecidedBy).IsEqualTo("week");
     }
 
-    /// <summary>The job writes it down within the hour. Whoever starts to follow the branches meanwhile would take a closed one for open.</summary>
+    /// <summary>
+    /// The job writes it down within the hour. Whoever starts to follow the branches meanwhile would take a closed one
+    /// for open.
+    /// </summary>
     [Test]
     public async Task BranchWhoseLastDayEnded_IsNotInService_ThoughNobodyWroteItDown()
     {

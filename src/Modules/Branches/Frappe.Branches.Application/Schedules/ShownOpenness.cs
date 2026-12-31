@@ -8,7 +8,8 @@ namespace Frappe.Branches.Application.Schedules;
 /// <param name="OpenUntil">When it closes. None while it is closed, and for what never closes.</param>
 /// <param name="OpensAt">When it opens. None while it is open, and when nothing that is loaded says it.</param>
 /// <param name="AcceptsOrders">
-/// Whether it still takes orders. It may stop some minutes before it closes. A branch takes them only while some way of serving does.
+/// Whether it still takes orders. It may stop some minutes before it closes. A branch takes them only while some way of
+/// serving does.
 /// </param>
 /// <param name="OrdersUntil">
 /// When the last order of this opening is taken, also once that passed. None while nothing takes them for now.

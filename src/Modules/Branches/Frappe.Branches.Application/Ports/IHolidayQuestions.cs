@@ -4,8 +4,8 @@ using Frappe.Branches.Domain.Holidays;
 namespace Frappe.Branches.Application.Ports;
 
 /// <summary>
-/// What the business of the work was asked of each holiday, and what it answered. Whoever changes any holds the row of the business
-/// first, so two at once take turns, also for the one that nobody asked yet.
+/// What the business of the work was asked of each holiday, and what it answered. Whoever changes any holds the row of
+/// the business first, so two at once take turns, also for the one that nobody asked yet.
 /// </summary>
 internal interface IHolidayQuestions
 {

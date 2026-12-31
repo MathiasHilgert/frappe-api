@@ -146,7 +146,9 @@ public sealed class DatesAndPausesTests
             .IsEqualTo(TimetableErrors.LiveNotFound);
     }
 
-    /// <summary>The clock of the server that made the first one was ahead: the second one was done later, and wins.</summary>
+    /// <summary>
+    /// The clock of the server that made the first one was ahead: the second one was done later, and wins.
+    /// </summary>
     [Test]
     public async Task LastThingThatWasDone_Wins_WhateverTheClocksSay()
     {
@@ -172,7 +174,9 @@ public sealed class DatesAndPausesTests
         await Assert.That(schedule.Events().OfType<ScheduleLiveChanged>().Last().Schedule.InForce).Count().IsEqualTo(2);
     }
 
-    /// <summary>It began while the closure waited for its turn, with a later instant than the one of the closure.</summary>
+    /// <summary>
+    /// It began while the closure waited for its turn, with a later instant than the one of the closure.
+    /// </summary>
     [Test]
     public async Task ChangeThatBeganWhileOneWaited_IsEndedToo()
     {

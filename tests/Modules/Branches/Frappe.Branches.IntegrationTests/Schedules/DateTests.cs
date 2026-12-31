@@ -233,7 +233,9 @@ public sealed class DateTests(BranchesApp app)
         await Assert.That(await refused.ProblemAsync()).Contains("branches.branch.not_in_service");
     }
 
-    /// <summary>One opens delivery and another pauses everything at once: the last thing that was done wins, however soon.</summary>
+    /// <summary>
+    /// One opens delivery and another pauses everything at once: the last thing that was done wins, however soon.
+    /// </summary>
     [Test]
     public async Task PauseOfEverything_RightAfterAnOpening_StopsItToo()
     {

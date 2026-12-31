@@ -7,7 +7,8 @@ namespace Frappe.Branches.Application.Branches;
 /// <summary>What a branch tells of itself, in the closest language there is to the one of whoever reads.</summary>
 /// <param name="Text">What it says.</param>
 /// <param name="Language">The language it is in, which may be another than the one that was asked for.</param>
-/// <param name="IsInherited">Whether it is what its business tells, because the branch tells nothing of its own.</param>
+/// <param name="IsInherited">Whether it is what its business tells, because the branch tells nothing of its
+/// own.</param>
 internal sealed record ShownDescription(string Text, string Language, bool IsInherited)
 {
     public static ShownDescription? Of(TranslatedText? own, BusinessText? inherited, ICurrentLocale current)

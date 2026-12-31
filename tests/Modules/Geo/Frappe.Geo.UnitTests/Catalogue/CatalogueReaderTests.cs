@@ -33,7 +33,9 @@ public sealed class CatalogueReaderTests
         await Assert.That(content.Countries["AR"].Currencies[0]).IsEqualTo("ARS");
     }
 
-    /// <summary>A language with no name of its own is read in its general one, as Brazil in Portuguese, and never in another.</summary>
+    /// <summary>
+    /// A language with no name of its own is read in its general one, as Brazil in Portuguese, and never in another.
+    /// </summary>
     [Test]
     public async Task EveryNameOfAHoliday_IsInEveryLanguageOfTheCatalogue()
     {

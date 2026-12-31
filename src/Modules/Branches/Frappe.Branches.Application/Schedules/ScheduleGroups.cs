@@ -5,7 +5,9 @@ using Frappe.Platform.Primitives;
 
 namespace Frappe.Branches.Application.Schedules;
 
-/// <summary>Does the same in several branches, and tells what happened in each: one that cannot never stops the others.</summary>
+/// <summary>
+/// Does the same in several branches, and tells what happened in each: one that cannot never stops the others.
+/// </summary>
 internal sealed class ScheduleGroups(HeldSchedules schedules, ICurrentLocale current, TimeProvider time)
 {
     public async ValueTask<GroupResponse> EachAsync(

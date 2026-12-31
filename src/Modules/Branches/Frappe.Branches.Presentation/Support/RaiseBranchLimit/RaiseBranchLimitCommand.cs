@@ -9,8 +9,8 @@ using Command = Frappe.Branches.Application.Support.RaiseBranchLimit.RaiseBranch
 namespace Frappe.Branches.Presentation.Support.RaiseBranchLimit;
 
 /// <summary>
-/// <c>raise-branch-limit --tenant 0198... --limit 80 --reason "A chain" --by Eva</c>: how many branches that business may have, without
-/// the ones closed for good.
+/// <c>raise-branch-limit --tenant 0198... --limit 80 --reason "A chain" --by Eva</c>: how many branches that business
+/// may have, without the ones closed for good.
 /// </summary>
 [OperatorCommand("raise-branch-limit", InTenant = true)]
 internal sealed class RaiseBranchLimitCommand(ICommandHandler<Command, Result> handler) : IOperatorCommand

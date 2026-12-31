@@ -7,8 +7,8 @@ using Frappe.Platform.Testing;
 namespace Frappe.Branches.IntegrationTests.Branches;
 
 /// <summary>
-/// What the review of the life of a branch found, over HTTP and against what others hear. The job that writes down the closures
-/// visits every business, so it never runs next to these.
+/// What the review of the life of a branch found, over HTTP and against what others hear. The job that writes down the
+/// closures visits every business, so it never runs next to these.
 /// </summary>
 [NotInParallel(nameof(SettleBranchesTests))]
 [ClassDataSource<BranchesApp>(Shared = SharedType.PerTestSession)]
@@ -113,7 +113,9 @@ public sealed class LastDayPassedTests(BranchesApp app)
         await Assert.That(await ToldSinceAsync(business, 0)).DoesNotContain("Plan secreto");
     }
 
-    /// <summary>The job writes it down at some minute of the next hour. Until then it is listed as it is read.</summary>
+    /// <summary>
+    /// The job writes it down at some minute of the next hour. Until then it is listed as it is read.
+    /// </summary>
     [Test]
     [Arguments(-3, "Otra", "Palermo")]
     [Arguments(1, "Otra Palermo", "")]
@@ -199,7 +201,9 @@ public sealed class LastDayPassedTests(BranchesApp app)
         await Assert.That(reopened.IsSuccessStatusCode).IsEqualTo(isTaken);
     }
 
-    /// <summary>What is written down of others is no change of the one that the caller read: only that one is judged.</summary>
+    /// <summary>
+    /// What is written down of others is no change of the one that the caller read: only that one is judged.
+    /// </summary>
     [Test]
     public async Task OldVersion_IsRefused_AndNothingOfTheOthersIsWrittenDown()
     {

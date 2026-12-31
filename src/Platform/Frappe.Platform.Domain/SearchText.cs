@@ -23,8 +23,8 @@ public static class SearchText
             if (Rune.GetUnicodeCategory(letter) is UnicodeCategory.NonSpacingMark)
                 continue;
 
-            // By its capital, since two small letters may share one: a sigma is written in another way at the end of a word. The sharp s of
-            // German has none, and is written with two.
+            // By its capital, since two small letters may share one: a sigma is written in another way at the end of a
+            // word. The sharp s of German has none, and is written with two.
             if (letter.Value is SharpS or CapitalSharpS)
                 folded.Append("ss");
             else

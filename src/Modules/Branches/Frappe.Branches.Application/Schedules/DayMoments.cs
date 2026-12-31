@@ -7,7 +7,9 @@ using Frappe.Platform.Primitives;
 
 namespace Frappe.Branches.Application.Schedules;
 
-/// <summary>The moments of the day that somebody may load. What nobody chooses any more stays with whoever had it.</summary>
+/// <summary>
+/// The moments of the day that somebody may load. What nobody chooses any more stays with whoever had it.
+/// </summary>
 internal sealed class DayMoments(IBranchOptions options)
 {
     /// <summary>What is wrong with the moments of some hours; nothing when they have none.</summary>

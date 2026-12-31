@@ -36,7 +36,9 @@ public sealed class LifeTests(BranchesApp app)
             .IsEqualTo("frappe.branches.branch.launched.v1 frappe.branches.schedule.changed.v1");
     }
 
-    /// <summary>Whatever others hear carries the whole branch, and nothing of where somebody lives nor of how to call them.</summary>
+    /// <summary>
+    /// Whatever others hear carries the whole branch, and nothing of where somebody lives nor of how to call them.
+    /// </summary>
     [Test]
     public async Task WhatOthersHear_IsWhole_AndHasNothingPersonal()
     {

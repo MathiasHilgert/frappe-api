@@ -7,7 +7,9 @@ namespace Frappe.Branches.Application.Holidays;
 /// <summary>Asks Geo for the holidays of the cities of some branches.</summary>
 internal sealed class HolidaysOfPlaces(IGeoFacade geo)
 {
-    /// <summary>The last day of a year that starts one day. Geo answers of no more, and one in four has a day more.</summary>
+    /// <summary>
+    /// The last day of a year that starts one day. Geo answers of no more, and one in four has a day more.
+    /// </summary>
     public static DateOnly LastOfTheYear(DateOnly first) => first.AddYears(1).AddDays(-1);
 
     /// <summary>One question for all of them, however many cities they are in.</summary>

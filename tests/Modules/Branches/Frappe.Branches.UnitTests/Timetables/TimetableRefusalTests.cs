@@ -4,7 +4,9 @@ using static Frappe.Branches.UnitTests.TimetableBuilder;
 
 namespace Frappe.Branches.UnitTests.Timetables;
 
-/// <summary>What is refused, and only that: what it advises would be taken, and what it names is still to come.</summary>
+/// <summary>
+/// What is refused, and only that: what it advises would be taken, and what it names is still to come.
+/// </summary>
 public sealed partial class TimetableRefusalTests
 {
     private static readonly Timetable NoWaysOfTheirOwn = Of(HoursOf(Day("09:00-13:00")));
@@ -161,7 +163,10 @@ public sealed partial class TimetableRefusalTests
             .IsEqualTo(accepted);
     }
 
-    /// <summary>The day it changes starts at the hour of before, for a stop as for a date: the order of two acts changes nothing.</summary>
+    /// <summary>
+    /// The day it changes starts at the hour of before, for a stop as for a date: the order of two acts changes
+    /// nothing.
+    /// </summary>
     [Test]
     [Arguments("2027-01-05", true)]
     [Arguments("2027-01-06", false)]

@@ -3,7 +3,9 @@ using Frappe.Platform.Domain;
 
 namespace Frappe.Branches.Application.Descriptions.GetDescription;
 
-/// <summary>What whoever edits the description of a branch needs: the original, and what there is in each language.</summary>
+/// <summary>
+/// What whoever edits the description of a branch needs: the original, and what there is in each language.
+/// </summary>
 /// <param name="Text">What the branch tells.</param>
 /// <param name="Language">The language it is written in.</param>
 /// <param name="Translations">Every other language there is, also those with nothing yet.</param>
@@ -17,7 +19,8 @@ internal sealed record BranchDescriptionResponse(
 {
     /// <summary>The text with every language it could be read in.</summary>
     /// <param name="text">The text as it is stored.</param>
-    /// <param name="languages">The languages a translation may be written in, also those that nobody translates to by itself.</param>
+    /// <param name="languages">The languages a translation may be written in, also those that nobody translates to by
+    /// itself.</param>
     /// <param name="version">The version of the branch.</param>
     public static BranchDescriptionResponse Of(TranslatedText text, IEnumerable<Locale> languages, long version) =>
         new(

@@ -14,7 +14,9 @@ public sealed class CopyTests(BranchesApp app)
     private static readonly string[] Tags = ["wifi"];
     private static readonly string[] Pickup = ["pickup"];
 
-    /// <summary>What it is like comes; who it is, where it is, how it is reached and what happened to it do not.</summary>
+    /// <summary>
+    /// What it is like comes; who it is, where it is, how it is reached and what happened to it do not.
+    /// </summary>
     [Test]
     public async Task Copy_TakesHowItWorks_AndNothingOfWhatIsOnlyOfTheOther()
     {

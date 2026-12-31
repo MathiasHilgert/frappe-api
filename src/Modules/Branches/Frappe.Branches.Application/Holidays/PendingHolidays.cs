@@ -9,7 +9,8 @@ namespace Frappe.Branches.Application.Holidays;
 internal sealed class PendingHolidays(IHolidayQuestions questions, IGeoFacade geo, TimeProvider time)
 {
     /// <summary>
-    /// The next one first. A day that was loaded meanwhile waits for nobody. Geo is asked for their names only when there is any.
+    /// The next one first. A day that was loaded meanwhile waits for nobody. Geo is asked for their names only when
+    /// there is any.
     /// </summary>
     public async ValueTask<Result<IReadOnlyList<ShownPendingHoliday>>> OfAsync(
         StoredBranch stored,
