@@ -4,6 +4,7 @@ using Frappe.Identity.IntegrationTests.Registrations;
 using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using TUnit.Assertions.Enums;
 
 namespace Frappe.Identity.IntegrationTests.Sessions;
@@ -206,6 +207,34 @@ public sealed class SessionTests(IdentityApp app)
         await Assert.That(await app.ScalarAsOwnerAsync<long>("SELECT last_value FROM public.uses")).IsEqualTo(1);
         await Assert.That(await app.ScalarAsOwnerAsync<bool>("SELECT is_called FROM public.uses")).IsTrue();
         await app.ExecuteAsOwnerAsync("DROP TRIGGER count_use ON identity.sessions");
+    }
+
+    [Test]
+    public async Task SessionThatSomebodyHolds_IsUsedMeanwhile_AndWrittenByTheNextRequest()
+    {
+        var person = await app.SignedUpAsync();
+        await app.ExecuteAsOwnerAsync(
+            $"UPDATE identity.sessions SET last_used_at = now() - interval '1 hour' WHERE subject_id = '{person.Id}'"
+        );
+
+        await using (NpgsqlConnection holder = new(app.OwnerConnectionString))
+        {
+            await holder.OpenAsync();
+            await using var transaction = await holder.BeginTransactionAsync();
+            await using NpgsqlCommand hold = new(
+                "SELECT 1 FROM identity.sessions WHERE subject_id = $1 FOR UPDATE",
+                holder,
+                transaction
+            );
+            hold.Parameters.Add(new() { Value = person.Id });
+            await hold.ExecuteNonQueryAsync();
+
+            await Assert.That(await person.Client.IsSignedInAsync().WaitAsync(TimeSpan.FromSeconds(10))).IsTrue();
+            await Assert.That(await IsRecentAsync(person.Id)).IsFalse();
+        }
+
+        await Assert.That(await person.Client.IsSignedInAsync()).IsTrue();
+        await Assert.That(await IsRecentAsync(person.Id)).IsTrue();
     }
 
     [Test]

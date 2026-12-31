@@ -437,7 +437,6 @@ public sealed class SameMomentTests
         public Task<IReadOnlyList<Branch>> HoldEndingAsync(
             DateOnly day,
             BranchId? but,
-            int take,
             bool waits,
             CancellationToken cancellationToken
         ) => throw new NotSupportedException();

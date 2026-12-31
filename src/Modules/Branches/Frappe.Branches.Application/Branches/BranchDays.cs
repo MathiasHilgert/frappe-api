@@ -16,9 +16,6 @@ internal sealed class BranchDays(
     IWriteFirst first
 )
 {
-    // One transaction, so a bounded batch: what is left waits for the next time.
-    private const int BatchSize = 50;
-
     /// <summary>The days of work of one that is there: whoever asks holds its row, or has just read it.</summary>
     public async ValueTask<Timetable> OfAsync(BranchId id, CancellationToken cancellationToken)
     {
@@ -97,7 +94,7 @@ internal sealed class BranchDays(
     {
         // Nowhere is it a later day than one after the one of UTC, and that one has not ended there.
         var today = DateOnly.FromDateTime(now.UtcDateTime);
-        var ending = await repository.HoldEndingAsync(today, but, BatchSize, waits, cancellationToken);
+        var ending = await repository.HoldEndingAsync(today, but, waits, cancellationToken);
         if (ending.Count == 0)
             return 0;
 

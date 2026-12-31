@@ -150,6 +150,35 @@ public sealed class LastDayPassedTests(BranchesApp app)
         await Assert.That(await LifeToldAsync(business)).IsEqualTo("launched closed");
     }
 
+    /// <summary>A business that was given a higher maximum may end more of them in a day than most ever have.</summary>
+    [Test]
+    [Arguments("created")]
+    [Arguments("renamed")]
+    public async Task BranchWhoseLastDayEnded_LeavesItsName_HoweverManyEndedBeforeIt(string act)
+    {
+        const int before = 60;
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        var ended = await WorkingAsync(client);
+        await app.ExecuteAsOwnerAsync($"UPDATE branches.rosters SET raised_to = 100 WHERE id = '{business}'");
+        var other = await client.NewAsync("Otra");
+        await app.EndedLikeAsync(ended.Id(), before);
+        await SetAsync(ended, "last_day = current_date - 3, closing_reason = 'sold'");
+
+        using var taken = act is "created"
+            ? await client.CreateAsync("Palermo")
+            : await client.EditAsync(other, new { name = "Palermo" });
+
+        await Assert.That(taken.IsSuccessStatusCode ? string.Empty : await taken.ProblemAsync()).IsEmpty();
+        await Assert
+            .That(
+                await app.ScalarAsOwnerAsync<long>(
+                    $"SELECT count(*) FROM branches.branches WHERE tenant_id = '{business}' AND closed_for_good_at IS NOT NULL"
+                )
+            )
+            .IsEqualTo(before + 1);
+    }
+
     /// <summary>The older of the two is written first, so each order is asked for.</summary>
     [Test]
     [Arguments(true)]

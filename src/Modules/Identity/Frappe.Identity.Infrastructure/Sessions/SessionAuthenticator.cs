@@ -35,7 +35,11 @@ internal sealed partial class SessionAuthenticator(
           AND session.proven_at >= subject.sessions_valid_from
         """;
 
-    private const string Touch = "UPDATE identity.sessions SET last_used_at = $1 WHERE id = $2 AND last_used_at <= $3";
+    // Whoever holds it is another request that uses it, or one that closes it: nobody waits for them to be let in.
+    private const string Touch = """
+        UPDATE identity.sessions SET last_used_at = $1
+        WHERE id = (SELECT id FROM identity.sessions WHERE id = $2 AND last_used_at <= $3 FOR NO KEY UPDATE SKIP LOCKED)
+        """;
 
     public string Scheme => "Bearer";
 

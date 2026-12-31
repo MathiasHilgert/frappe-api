@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Frappe.Platform.Triggers.Internal;
 
@@ -19,7 +20,8 @@ internal sealed class TriggerPipeline(
     TriggerChecks checks,
     IUnitOfWorkFactory unitOfWork,
     TriggerAudit audit,
-    TimeProvider time
+    TimeProvider time,
+    ILogger<TriggerPipeline> logger
 ) : ITriggerPipeline
 {
     public async ValueTask<TriggerOutcome<T>> RunAsync<T>(
@@ -38,9 +40,30 @@ internal sealed class TriggerPipeline(
         return await telemetry.ObserveAsync(
             run,
             work,
-            () => retry.ExecuteAsync((number, token) => AttemptAsync(run, work, number, token), cancellationToken),
+            () => AttemptAsync(run, work, cancellationToken),
             cancellationToken
         );
+    }
+
+    private async ValueTask<TriggerOutcome<T>> AttemptAsync<T>(
+        TriggerRun run,
+        TriggerWork<T> work,
+        CancellationToken cancellationToken
+    )
+    {
+        try
+        {
+            return await retry.ExecuteAsync(
+                (number, token) => AttemptAsync(run, work, number, token),
+                cancellationToken
+            );
+        }
+        catch (WaitedTooLongException exception)
+        {
+            // The unit of work that waited was rolled back on the way here.
+            Log.WaitedTooLong(logger, exception, run.Descriptor.Name);
+            return new(TriggerStatus.Failed, default, PlatformErrors.WaitedTooLong, []);
+        }
     }
 
     /// <summary>Each attempt runs in a fresh scope: fresh adapters, no domain events left from a failed attempt.</summary>

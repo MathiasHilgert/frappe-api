@@ -29,4 +29,13 @@ public sealed class PersistenceOptions
 
     /// <summary>The delay before the first retry; each later retry doubles it.</summary>
     public TimeSpan RetryBaseDelay { get; set; } = TimeSpan.FromMilliseconds(100);
+
+    /// <summary>
+    /// How long a statement of a unit of work that writes may take, all that it waits for somebody else included. Past it,
+    /// whoever asked is told to come back, and it is not run again: it waited already. It is longer than a migration waits
+    /// for a table (<c>Migrator:LockTimeout</c>), which would refuse the requests of that moment, and shorter than the 30
+    /// seconds in which the connection gives up on all the statements it sent at once, whose caller is told the same.
+    /// </summary>
+    [Range(typeof(TimeSpan), "00:00:01", "00:00:28")]
+    public TimeSpan StatementTimeout { get; set; } = TimeSpan.FromSeconds(25);
 }
