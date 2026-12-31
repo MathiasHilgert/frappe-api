@@ -185,7 +185,7 @@ public sealed class TranslationDeskTests
     [Test]
     public async Task OpenUnitOfWork_IsRefused_BeforeAnythingIsPaid()
     {
-        _unitOfWork.IsOpen = true;
+        _unitOfWork.IsActive = true;
 
         await Assert
             .That(async () => await AskAsync(TextFixtures.Batch(TextFixtures.Text("a", "Flan"))))

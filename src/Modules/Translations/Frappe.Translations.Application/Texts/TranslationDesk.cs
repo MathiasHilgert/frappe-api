@@ -16,7 +16,7 @@ internal sealed class TranslationDesk(
     ICallAllowance allowance,
     IContentMemory memory,
     TranslationSettings settings,
-    IAfterCommit afterCommit,
+    IUnitOfWorkState unitOfWork,
     TimeProvider time
 )
 {
@@ -158,13 +158,11 @@ internal sealed class TranslationDesk(
 
     /// <summary>
     /// Another module asks for this, where no analyzer sees it: a transaction of its own open for seconds would hold its
-    /// rows and a connection. What waits for a commit runs at once when there is none to wait for.
+    /// rows and a connection.
     /// </summary>
     private void RefuseAnOpenTransaction()
     {
-        var isOpen = true;
-        afterCommit.Run(() => isOpen = false);
-        if (isOpen)
+        if (unitOfWork.IsActive)
         {
             throw new InvalidOperationException(
                 "Texts are translated with no unit of work open: ask from a handler marked [ExternalEffect], between two of them."
