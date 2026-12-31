@@ -178,6 +178,21 @@ public sealed class ProfileTests(LegalApp app)
         await Assert.That((await ReadAsync(person)).GetProperty("pendingDocuments").GetArrayLength()).IsEqualTo(0);
     }
 
+    /// <summary>Two documents written in one word are none, and never the second one.</summary>
+    [Test]
+    public async Task TwoDocumentsAtOnce_AreRefused()
+    {
+        var person = await SignedUpAsync();
+
+        using var refused = await AcceptAsync(person, "0", "terms, privacy");
+
+        await Assert.That(refused.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert
+            .That(await refused.Content.ReadAsStringAsync())
+            .Contains("identity.legal_document.unknown")
+            .And.Contains("\"field\":\"document\"");
+    }
+
     [Test]
     public async Task NobodySignedIn_ReadsAndChangesNothing()
     {
@@ -207,11 +222,11 @@ public sealed class ProfileTests(LegalApp app)
         return await person.Client.SendAsync(request);
     }
 
-    private static Task<HttpResponseMessage> AcceptAsync(SessionSteps.Person person, string version) =>
-        person.Client.PostAsJsonAsync(
-            RegistrationSteps.At("v1/me/legal-acceptances"),
-            new { document = "terms", version }
-        );
+    private static Task<HttpResponseMessage> AcceptAsync(
+        SessionSteps.Person person,
+        string version,
+        string document = "terms"
+    ) => person.Client.PostAsJsonAsync(RegistrationSteps.At("v1/me/legal-acceptances"), new { document, version });
 
     private Task PublishAsync(string version) =>
         app.ExecuteAsOwnerAsync(
