@@ -3,7 +3,7 @@ using Frappe.Platform.Primitives;
 
 namespace Frappe.Branches.Application.Schedules.SetNextHours;
 
-internal sealed class SetNextHoursHandler(HeldSchedules schedules, TimeProvider time)
+internal sealed class SetNextHoursHandler(HeldSchedules schedules, DayMoments moments, TimeProvider time)
     : ICommandHandler<SetNextHours, Result>
 {
     public async ValueTask<Result> Handle(SetNextHours command, CancellationToken cancellationToken)
@@ -13,6 +13,9 @@ internal sealed class SetNextHoursHandler(HeldSchedules schedules, TimeProvider 
             return held.Error;
 
         var (schedule, hasStops, branch) = held.Value;
+        if (await moments.RefusalOfAsync(command.Next.Hours, schedule, cancellationToken) is { } refused)
+            return refused;
+
         return schedule.PlanNext(command.Next, hasStops, held.Value.IsInService, branch.Offers, time.GetUtcNow());
     }
 }

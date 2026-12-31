@@ -435,6 +435,12 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | A food truck is never in two places at once, however many people load its stops, and is never open without one | `StopTests` |
 | The place of a stop is kept encrypted, and neither the audit nor another module is told it | `StopTests.PlaceOfAStop_IsKeptEncrypted_AndNobodyElseHearsIt`, `StopTests.WhatOthersHear_OfAStop_IsItsHoursAndItsCity` |
 | A branch that becomes a food truck, or stops being one, is the same branch, loses no stop without being told, and never shows its new address by itself | `ConversionTests` |
+| Breakfast, lunch and the rest are inside the hours of the branch, are cut to the ones of a date, and never open nor close anything | `MomentTests` |
+| A business is asked once for each holiday, and reminded once of the branches that said nothing; however many answer at once, none is lost | `HolidayQuestionTests`, `HolidayTests.ManyWhoAnswerAtOnce_AreAllHeard` |
+| Nobody is told that a holiday moved when its day was not looked at or its calendar is not loaded, and one that came back takes the mark away | `KeptHolidaysTests.Holiday_IsJudged_OnlyWhereItsDayWasLookedAt`, `HolidayEdgeTests`, `UnknownCalendarTests` |
+| The holidays of a business cost the same for one city or for many | `BranchStatementTests.Holidays_AskTheSame_ForOneCityOrForMany`, `HolidayJobTests.HolidaysOfManyPlaces_ComeAtOnce` |
+| A holiday changes no hours by itself, also when it moves: somebody answers, and what was loaded for the old day is marked | `HolidayDatesTests`, `HolidayTests.HolidayThatMoves_ChangesNoHours_AndIsAskedAgain` |
+| What a branch needs is told once while it goes on, and telling it changes nothing of the branch | `BranchAttentionTests`, `AttentionTests` |
 | Every instant is of one day of work and of one only, also when the clocks change or the day ends at another hour, and the change that is said is the first one | `OpeningPropertyTests`, `OpeningClockTests` |
 | What passes the end of the day of work is refused with a way to write it that would be taken, and an end that would cut something still to come names it | `TimetableTests.SaturdayFromMidnightToThree_IsRefused_AndSaysToWriteItOnFriday`, `TimetableTests.DayEndThatCutsWhatIsLoaded_IsRefused_AndNamesEachOne`, `TimetableRefusalTests` |
 | A food truck is never open without a stop | `OpeningTests.FoodTruck_StaysLongerAtItsStop_AndOpensNowhereWithoutOne`, `OpeningTests.ExtraOpeningOfAFoodTruck_OnlyMakesAStopLonger`, `OpeningTests.FoodTruck_IsOnlyClosedByADateOrAPeriod` |

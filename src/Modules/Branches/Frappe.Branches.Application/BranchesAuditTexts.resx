@@ -315,4 +315,70 @@
   <data name="action.restore_stop" xml:space="preserve">
     <value>Bring back a cancelled day of a stop</value>
   </data>
+  <data name="action.ask_holidays" xml:space="preserve">
+    <value>Ask what the branches do on the next holidays</value>
+  </data>
+  <data name="action.answer_holiday" xml:space="preserve">
+    <value>Say what some branches do on a holiday</value>
+  </data>
+  <data name="action.list_branch_holidays" xml:space="preserve">
+    <value>See the next holidays of the branches</value>
+  </data>
+  <data name="field.schedule.dates.calendar" xml:space="preserve">
+    <value>Calendar of the holiday</value>
+  </data>
+  <data name="field.schedule.dates.holiday_key" xml:space="preserve">
+    <value>Holiday of the day</value>
+  </data>
+  <data name="field.schedule.dates.needs_review" xml:space="preserve">
+    <value>The day needs to be looked at again</value>
+  </data>
+  <data name="resource.holiday_question" xml:space="preserve">
+    <value>Holiday of the branches</value>
+  </data>
+  <data name="field.holiday_question.calendar" xml:space="preserve">
+    <value>Calendar</value>
+  </data>
+  <data name="field.holiday_question.key" xml:space="preserve">
+    <value>Holiday</value>
+  </data>
+  <data name="field.holiday_question.day" xml:space="preserve">
+    <value>Day</value>
+  </data>
+  <data name="field.holiday_question.replies.asked_on" xml:space="preserve">
+    <value>Asked on</value>
+  </data>
+  <data name="field.holiday_question.reminded_on" xml:space="preserve">
+    <value>Reminded on</value>
+  </data>
+  <data name="field.holiday_question.is_gone" xml:space="preserve">
+    <value>It is not that day any more</value>
+  </data>
+  <data name="field.holiday_question.moved_to" xml:space="preserve">
+    <value>Moved to</value>
+  </data>
+  <data name="field.holiday_question.replies.branch_id" xml:space="preserve">
+    <value>Branch</value>
+  </data>
+  <data name="field.holiday_question.replies.answer" xml:space="preserve">
+    <value>What it does</value>
+  </data>
+  <data name="action.look_at_branches" xml:space="preserve">
+    <value>Look at what the branches need</value>
+  </data>
+  <data name="resource.branch_attention" xml:space="preserve">
+    <value>Notices of a branch</value>
+  </data>
+  <data name="field.branch_attention.no_contact_at" xml:space="preserve">
+    <value>Told that it has no contact</value>
+  </data>
+  <data name="field.branch_attention.no_stops_ahead_at" xml:space="preserve">
+    <value>Told that it has no stops ahead</value>
+  </data>
+  <data name="field.branch_attention.closed_without_end_at" xml:space="preserve">
+    <value>Told that it is closed with no end</value>
+  </data>
+  <data name="field.branch_attention.long_in_preparation_at" xml:space="preserve">
+    <value>Told that it has long been in preparation</value>
+  </data>
 </root>

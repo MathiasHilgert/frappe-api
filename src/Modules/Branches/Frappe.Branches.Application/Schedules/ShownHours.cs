@@ -6,10 +6,24 @@ namespace Frappe.Branches.Application.Schedules;
 /// <param name="Week">The hours of the branch.</param>
 /// <param name="LastOrderMinutes">How many minutes before it closes it takes the last order.</param>
 /// <param name="Services">What each way of serving has of its own.</param>
-internal sealed record ShownHours(ShownWeek Week, int LastOrderMinutes, ShownServicesHours Services)
+/// <param name="Moments">Breakfast, lunch and the rest, inside the hours of the branch.</param>
+internal sealed record ShownHours(
+    ShownWeek Week,
+    int LastOrderMinutes,
+    ShownServicesHours Services,
+    IReadOnlyList<ShownMoment> Moments
+)
 {
-    public static ShownHours? Of(Hours? hours) =>
-        hours is null
-            ? null
-            : new(ShownWeek.Of(hours.Week), hours.LastOrder.Value, ShownServicesHours.Of(hours.Services));
+    public static ShownHours? Of(Hours? hours)
+    {
+        if (hours is null)
+            return null;
+
+        return new(
+            ShownWeek.Of(hours.Week),
+            hours.LastOrder.Value,
+            ShownServicesHours.Of(hours.Services),
+            [.. hours.Moments.Select(ShownMoment.Of)]
+        );
+    }
 }

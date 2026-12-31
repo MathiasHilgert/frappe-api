@@ -410,6 +410,9 @@ public sealed class SameMomentTests
             CancellationToken cancellationToken
         ) => throw new NotSupportedException();
 
+        public Task<IReadOnlyList<StoredBranch>> ListWorkingAsync(CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public Task<IReadOnlyList<TypedBranch>> FindBranchesAsync(
             IReadOnlyCollection<BranchId> ids,
             CancellationToken cancellationToken
@@ -435,6 +438,11 @@ public sealed class SameMomentTests
 
         public Task<BranchType?> FindTypeAsync(BranchTypeCode code, CancellationToken cancellationToken) =>
             Task.FromResult<BranchType?>(null);
+
+        public Task<IReadOnlySet<MomentCode>> OfferedAsync(
+            IReadOnlyCollection<MomentCode> moments,
+            CancellationToken cancellationToken
+        ) => throw new NotSupportedException();
 
         public Task<IReadOnlySet<TagCode>> OfferedAsync(
             IReadOnlyCollection<TagCode> tags,

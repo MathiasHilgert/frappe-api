@@ -46,9 +46,27 @@ branches.branch website: kept
 branches.branch whatsapp: personal
 branches.branch x: kept
 branches.branch: shown to branches.branch.view
+branches.branch_attention closed_without_end_at: kept
+branches.branch_attention long_in_preparation_at: kept
+branches.branch_attention no_contact_at: kept
+branches.branch_attention no_stops_ahead_at: kept
+branches.branch_attention: shown to branches.branch.view
+branches.holiday_question calendar: kept
+branches.holiday_question day: kept
+branches.holiday_question is_gone: kept
+branches.holiday_question key: kept
+branches.holiday_question moved_to: kept
+branches.holiday_question reminded_on: kept
+branches.holiday_question replies.answer: kept
+branches.holiday_question replies.asked_on: kept
+branches.holiday_question replies.branch_id: kept
+branches.holiday_question: shown to branches.branch.view
 branches.roster raised_to: kept
 branches.roster: shown to branches.branch.view
+branches.schedule dates.calendar: kept
 branches.schedule dates.day: kept
+branches.schedule dates.holiday_key: kept
+branches.schedule dates.needs_review: kept
 branches.schedule dates.plan: kept
 branches.schedule dates.reason: kept
 branches.schedule hours: kept

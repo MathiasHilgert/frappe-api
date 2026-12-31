@@ -1,0 +1,178 @@
+using Frappe.Branches.Domain.Branches;
+using Frappe.Branches.Domain.Holidays;
+using Frappe.Branches.Domain.Holidays.Events;
+using static Frappe.Branches.UnitTests.TimetableBuilder;
+
+namespace Frappe.Branches.UnitTests.Holidays;
+
+/// <summary>What a business is asked of a holiday, and what it answers. The day is 1 May 2027.</summary>
+public sealed class HolidayQuestionTests
+{
+    private static readonly DateTimeOffset Now = At("2027-04-16 09:00");
+
+    private static readonly Holiday LabourDay = new("AR", "labour-day", Date("2027-05-01"));
+
+    private readonly BranchId _palermo = BranchId.New();
+    private readonly BranchId _centro = BranchId.New();
+
+    /// <summary>One request for the business, that names its branches, and one reminder for the ones that did not answer.</summary>
+    [Test]
+    public async Task Business_IsAskedOnce_AndRemindedOnce_OfWhatIsLeft()
+    {
+        var question = HolidayQuestion.Of(LabourDay);
+
+        question.Ask([_palermo, _centro], Date("2027-04-16"), Now);
+        question.Ask([_palermo, _centro], Date("2027-04-17"), Now);
+        question.Answer(_palermo, HolidayAnswer.AsUsual, isInService: true, Now);
+        question.Ask([_palermo, _centro], Date("2027-04-27"), Now);
+        question.Ask([_palermo, _centro], Date("2027-04-28"), Now);
+        question.Ask([_palermo, _centro], Date("2027-04-29"), Now);
+
+        await Assert.That(Told(question)).IsEqualTo("asked 2, AsUsual, reminded 1");
+        await Assert.That(question.Events().OfType<HolidayReminded>().Single().Branches.Single()).IsEqualTo(_centro);
+    }
+
+    [Test]
+    public async Task Nobody_IsReminded_WhenEveryBranchAnswered_OrNeedsNoAnswerAnyMore()
+    {
+        var answered = HolidayQuestion.Of(LabourDay);
+        answered.Ask([_palermo], Date("2027-04-16"), Now);
+        answered.Answer(_palermo, HolidayAnswer.Closed, isInService: true, Now);
+        answered.Ask([_palermo], Date("2027-04-28"), Now);
+
+        var loadedByHand = HolidayQuestion.Of(LabourDay);
+        loadedByHand.Ask([_palermo], Date("2027-04-16"), Now);
+        loadedByHand.Ask([], Date("2027-04-28"), Now);
+
+        await Assert.That(Told(answered)).IsEqualTo("asked 1, Closed");
+        await Assert.That(answered.Replies.Single().AskedOn).IsEqualTo(Date("2027-04-16"));
+        await Assert.That(Told(loadedByHand)).IsEqualTo("asked 1");
+    }
+
+    /// <summary>Whoever is asked when there is no time left is not told the same thing twice in a row.</summary>
+    [Test]
+    [Arguments("2027-04-27", "asked 1, reminded 1")]
+    [Arguments("2027-04-28", "asked 1")]
+    [Arguments("2027-04-30", "asked 1")]
+    public async Task HolidayThatIsAskedLate_HasNoReminder(string asked, string expected)
+    {
+        var question = HolidayQuestion.Of(LabourDay);
+
+        for (var day = Date(asked); day <= LabourDay.Day; day = day.AddDays(1))
+            question.Ask([_palermo], day, Now);
+
+        await Assert.That(Told(question)).IsEqualTo(expected);
+    }
+
+    /// <summary>One that was put in service after the rest were asked is asked alone.</summary>
+    [Test]
+    public async Task BranchThatBeganLater_IsAskedAlone()
+    {
+        var question = HolidayQuestion.Of(LabourDay);
+        question.Ask([_palermo], Date("2027-04-16"), Now);
+
+        question.Ask([_palermo, _centro], Date("2027-04-20"), Now);
+
+        await Assert.That(Told(question)).IsEqualTo("asked 1, asked 1");
+        await Assert.That(question.Events().OfType<HolidayAsked>().Last().Branches.Single()).IsEqualTo(_centro);
+    }
+
+    /// <summary>The rest were asked in time and are reminded. It was asked yesterday.</summary>
+    [Test]
+    public async Task BranchThatIsAskedLate_IsNotReminded_ThoughAnotherIs()
+    {
+        var question = HolidayQuestion.Of(LabourDay);
+        question.Ask([_palermo], Date("2027-04-16"), Now);
+
+        question.Ask([_palermo, _centro], Date("2027-04-28"), Now);
+        question.Ask([_palermo, _centro], Date("2027-04-29"), Now);
+
+        var alone = HolidayQuestion.Of(LabourDay);
+        alone.Ask([_palermo], Date("2027-04-16"), Now);
+        alone.Answer(_palermo, HolidayAnswer.Closed, isInService: true, Now);
+        alone.Ask([_centro], Date("2027-04-29"), Now);
+        alone.Ask([_centro], Date("2027-04-30"), Now);
+
+        await Assert.That(Told(question)).IsEqualTo("asked 1, reminded 1, asked 1");
+        await Assert.That(question.Events().OfType<HolidayReminded>().Single().Branches.Single()).IsEqualTo(_palermo);
+        await Assert.That(Told(alone)).IsEqualTo("asked 1, Closed, asked 1");
+    }
+
+    [Test]
+    public async Task BranchThatAnsweredBefore_IsNotAsked()
+    {
+        var question = HolidayQuestion.Of(LabourDay);
+        question.Answer(_palermo, HolidayAnswer.OtherHours, isInService: true, Now);
+
+        question.Ask([_palermo], Date("2027-04-16"), Now);
+
+        await Assert.That(Told(question)).IsEqualTo("OtherHours");
+        await Assert.That(question.AnswerOf(_palermo)).IsEqualTo(HolidayAnswer.OtherHours);
+        await Assert.That(question.AnswerOf(_centro)).IsNull();
+    }
+
+    /// <summary>Another answer takes its place, and the same one again is no news.</summary>
+    [Test]
+    public async Task Answer_IsTheLastOne()
+    {
+        var question = HolidayQuestion.Of(LabourDay);
+
+        question.Answer(_palermo, HolidayAnswer.Closed, isInService: true, Now);
+        question.Answer(_palermo, HolidayAnswer.Closed, isInService: true, Now);
+        question.Answer(_palermo, HolidayAnswer.AsUsual, isInService: true, Now);
+        question.Answer(_centro, HolidayAnswer.Closed, isInService: false, Now);
+
+        await Assert.That(Told(question)).IsEqualTo("Closed, AsUsual");
+        await Assert.That(question.AnswerOf(_palermo)).IsEqualTo(HolidayAnswer.AsUsual);
+        await Assert.That(question.AnswerOf(_centro)).IsEqualTo(HolidayAnswer.Closed);
+    }
+
+    /// <summary>The new day is another question: of this one nobody is asked any more.</summary>
+    [Test]
+    public async Task HolidayThatMoved_IsAskedNoMore()
+    {
+        var question = HolidayQuestion.Of(LabourDay);
+        question.Ask([_palermo], Date("2027-04-16"), Now);
+
+        var isNews = question.IsNoLonger(Date("2027-05-03"));
+        var again = question.IsNoLonger(Date("2027-05-03"));
+        question.Ask([_palermo], Date("2027-04-28"), Now);
+
+        await Assert.That((isNews, again)).IsEqualTo((true, false));
+        await Assert.That((question.IsGone, question.MovedTo)).IsEqualTo((true, Date("2027-05-03")));
+        await Assert.That(Told(question)).IsEqualTo("asked 1");
+    }
+
+    /// <summary>A decree moved it and another one took that back: it is asked as before.</summary>
+    [Test]
+    public async Task HolidayThatCameBack_IsAskedAgain()
+    {
+        var question = HolidayQuestion.Of(LabourDay);
+        question.Ask([_palermo], Date("2027-04-16"), Now);
+        question.IsNoLonger(Date("2027-05-03"));
+
+        var isNews = question.IsBack();
+        var again = question.IsBack();
+        question.Ask([_palermo], Date("2027-04-28"), Now);
+
+        await Assert.That((isNews, again)).IsEqualTo((true, false));
+        await Assert.That((question.IsGone, question.MovedTo)).IsEqualTo((false, null));
+        await Assert.That(Told(question)).IsEqualTo("asked 1, reminded 1");
+    }
+
+    private static string Told(HolidayQuestion question) =>
+        string.Join(
+            ", ",
+            question
+                .Events()
+                .Select(one =>
+                    one switch
+                    {
+                        HolidayAsked asked => $"asked {asked.Branches.Count}",
+                        HolidayReminded reminded => $"reminded {reminded.Branches.Count}",
+                        HolidayAnswered answered => $"{answered.Answer}",
+                        _ => "?",
+                    }
+                )
+        );
+}

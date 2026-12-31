@@ -11,6 +11,9 @@ public interface IGeoFacade
     /// <summary>The most places one call names.</summary>
     const int MaxLocalities = 101;
 
+    /// <summary>The most places whose holidays are asked at once.</summary>
+    const int MaxPlacesOfHolidays = 500;
+
     ValueTask<Result<GeoCountry>> GetCountryAsync(string code, CancellationToken cancellationToken);
 
     /// <summary>The currencies the platform accepts in a country, the default first.</summary>
@@ -48,6 +51,36 @@ public interface IGeoFacade
         string countryCode,
         string? divisionCode,
         string? localityCode,
+        DateOnly first,
+        DateOnly last,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>
+    /// The holidays of some localities between two days, both included and at most a year apart. It asks the same of the database for
+    /// one or for many.
+    /// </summary>
+    /// <param name="localityCodes">At most <see cref="MaxPlacesOfHolidays"/>. One that never was makes it fail.</param>
+    /// <param name="first">The first day.</param>
+    /// <param name="last">The last one.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    ValueTask<Result<GeoHolidaysOfLocalities>> ListHolidaysOfLocalitiesAsync(
+        IReadOnlyList<string> localityCodes,
+        DateOnly first,
+        DateOnly last,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>
+    /// The holidays that some calendars list between two days, by date: for whoever knows already which calendars, and asks what
+    /// is still kept and its name. A calendar that is not there lists none.
+    /// </summary>
+    /// <param name="places">The countries and divisions that keep them: at most <see cref="MaxPlacesOfHolidays"/>.</param>
+    /// <param name="first">The first day.</param>
+    /// <param name="last">The last one, at most a year later.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    ValueTask<Result<IReadOnlyList<GeoKeptHoliday>>> ListHolidaysOfCalendarsAsync(
+        IReadOnlyList<string> places,
         DateOnly first,
         DateOnly last,
         CancellationToken cancellationToken

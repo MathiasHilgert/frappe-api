@@ -18,6 +18,10 @@ internal static class StoredHours
     private const string WeekKey = "week";
     private const string LastOrderKey = "last_order";
     private const string ServicesKey = "services";
+    private const string MomentsKey = "moments";
+    private const string MomentKey = "moment";
+    private const string DaysKey = "days";
+    private const string HoursKey = "hours";
 
     public static string Write(Hours hours)
     {
@@ -37,6 +41,7 @@ internal static class StoredHours
             [WeekKey] = Write(hours.Week),
             [LastOrderKey] = hours.LastOrder.Value,
             [ServicesKey] = services,
+            [MomentsKey] = new JsonArray([.. hours.Moments.Select(Write)]),
         }.ToJsonString();
     }
 
@@ -50,7 +55,11 @@ internal static class StoredHours
             Enum.GetValues<Service>()
                 .Where(service => services.ContainsKey(Name(service)))
                 .ToDictionary(service => service, service => ReadService(services[Name(service)]!))
-        );
+        )
+        {
+            // The ones that were kept before there were moments have none.
+            Moments = [.. (hours[MomentsKey]?.AsArray() ?? []).Select(moment => ReadMoment(moment!))],
+        };
     }
 
     /// <summary>What is open on a date: the day of the branch, and of each way of serving that has its own.</summary>
@@ -92,6 +101,24 @@ internal static class StoredHours
             { IsClosed: true } => JsonValue.Create(Closed),
             _ => new JsonArray([.. day.Shifts.Select(shift => (JsonNode)JsonValue.Create(shift.ToString()))]),
         };
+
+    private static JsonNode Write(Moment moment) =>
+        new JsonObject
+        {
+            [MomentKey] = moment.Code.Value,
+            [DaysKey] = new JsonArray([.. moment.Days.Select(day => (JsonNode)JsonValue.Create(Name(day)))]),
+            [HoursKey] = moment.Shift.ToString(),
+        };
+
+    private static Moment ReadMoment(JsonNode moment)
+    {
+        var days = moment[DaysKey]!.AsArray().Select(day => day!.GetValue<string>()).ToHashSet(StringComparer.Ordinal);
+        return Moment.FromStorage(
+            new(moment[MomentKey]!.GetValue<string>()),
+            [.. Week.Days.Where(day => days.Contains(Name(day)))],
+            ReadShift(moment[HoursKey]!.GetValue<string>())
+        );
+    }
 
     private static ServiceHours ReadService(JsonNode own) =>
         new(

@@ -54,4 +54,10 @@
   <data name="action.list_locality_names" xml:space="preserve">
     <value>Read the names of some places</value>
   </data>
+  <data name="action.list_holidays_of_localities" xml:space="preserve">
+    <value>Read the holidays of some places</value>
+  </data>
+  <data name="action.list_holidays_of_calendars" xml:space="preserve">
+    <value>Read what some holiday calendars list</value>
+  </data>
 </root>

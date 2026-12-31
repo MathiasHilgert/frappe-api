@@ -11,6 +11,7 @@ namespace Frappe.Geo.Application.Holidays.ListHolidays;
 /// <param name="Category">Its category.</param>
 /// <param name="CategoryName">The name of its category.</param>
 /// <param name="IsDayOff">Whether the law gives the day off.</param>
+/// <param name="IsCommercial">Whether it is a day that people buy, as Mother's Day.</param>
 /// <param name="Community">Its community.</param>
 /// <param name="CommunityName">The name of its community.</param>
 /// <param name="IsProvisional">Whether a decree may still move it.</param>
@@ -23,6 +24,7 @@ internal sealed record HolidayRow(
     string Category,
     LocalizedText CategoryName,
     bool IsDayOff,
+    bool IsCommercial,
     string? Community,
     LocalizedText? CommunityName,
     bool IsProvisional

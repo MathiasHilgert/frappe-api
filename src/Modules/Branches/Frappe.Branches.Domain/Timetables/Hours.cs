@@ -1,13 +1,44 @@
 using Frappe.Branches.Domain.Branches;
+using Frappe.Platform.Primitives;
 
 namespace Frappe.Branches.Domain.Timetables;
 
 /// <summary>The hours of a branch in a normal week, and the ones each way of serving has of its own.</summary>
 internal sealed record Hours(Week Week, LastOrder LastOrder, IReadOnlyDictionary<Service, ServiceHours> Services)
 {
+    /// <summary>Seven days with three moments of hours apart are as many as anybody says.</summary>
+    public const int MaxMoments = 21;
+
+    /// <summary>The parts of the day with a name, in their order.</summary>
+    public IReadOnlyList<Moment> Moments { get; init; } = [];
+
     /// <summary>The ways of serving that do not follow the hours of the branch.</summary>
     public IEnumerable<Service> WithTheirOwn =>
         Services.Where(service => service.Value.Week is not null).Select(service => service.Key).Order();
+
+    /// <summary>The same hours with these moments. One is at one time on each day, and two of them may overlap.</summary>
+    public static Result<Hours> With(Hours hours, IReadOnlyList<Moment> moments)
+    {
+        ArgumentNullException.ThrowIfNull(hours);
+        ArgumentNullException.ThrowIfNull(moments);
+        if (moments.Count > MaxMoments)
+            return TimetableErrors.TooManyMoments;
+
+        var said = moments.SelectMany(moment => moment.Days.Select(day => (moment.Code, day))).ToList();
+        if (said.Count != said.Distinct().Count())
+            return TimetableErrors.MomentRepeated;
+
+        return hours with
+        {
+            Moments =
+            [
+                .. moments
+                    .OrderBy(moment => moment.Shift.StartMinute)
+                    .ThenBy(moment => moment.Code.Value, StringComparer.Ordinal)
+                    .ThenBy(moment => ((int)moment.Days[0] + 6) % 7),
+            ],
+        };
+    }
 
     /// <summary>
     /// Whether there is any day that it opens for one of these ways of serving. The hours of one that is not offered open
@@ -37,10 +68,11 @@ internal sealed record Hours(Week Week, LastOrder LastOrder, IReadOnlyDictionary
         other is not null
         && Week.Equals(other.Week)
         && LastOrder == other.LastOrder
+        && Moments.SequenceEqual(other.Moments)
         && Services.Count == other.Services.Count
         && Services.All(own => other.Services.TryGetValue(own.Key, out var others) && own.Value == others);
 
-    public override int GetHashCode() => HashCode.Combine(Week, LastOrder, Services.Count);
+    public override int GetHashCode() => HashCode.Combine(Week, LastOrder, Services.Count, Moments.Count);
 
     private ServiceHours? OwnOf(Service? service) => service is { } one ? Services.GetValueOrDefault(one) : null;
 }

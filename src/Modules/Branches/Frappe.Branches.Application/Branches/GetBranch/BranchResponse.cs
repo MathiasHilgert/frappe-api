@@ -1,3 +1,4 @@
+using Frappe.Branches.Application.Holidays;
 using Frappe.Branches.Application.Schedules;
 using Frappe.Branches.Domain.Branches;
 using Frappe.Platform.Application.Abstractions;
@@ -26,6 +27,7 @@ namespace Frappe.Branches.Application.Branches.GetBranch;
 /// <param name="ClosingReason">Why it closed, or is about to. No customer sees it.</param>
 /// <param name="Opening">Whether it is open now.</param>
 /// <param name="Schedule">Everything loaded about its time.</param>
+/// <param name="PendingHolidays">The holidays that are near and nobody said anything of, the next one first.</param>
 /// <param name="Permissions">What the caller may do with it now. Whoever may edit branches may always hide the address of one, also closed for good.</param>
 /// <param name="Version">What a change of it sends back.</param>
 internal sealed record BranchResponse(
@@ -50,11 +52,12 @@ internal sealed record BranchResponse(
     string? ClosingReason,
     ShownOpening Opening,
     ShownSchedule Schedule,
+    IReadOnlyList<ShownPendingHoliday> PendingHolidays,
     IReadOnlyList<string> Permissions,
     long Version
 ) : IRevised
 {
     // What its business, its hours and Geo say changes apart from it: none of that makes an edit of the branch stale.
     string IRevised.Revision =>
-        $"{State}:{IsBusinessActive}:{Locality.Name}:{Schedule.Version}:{Schedule.TimeZone}:{Schedule.Live.Count}:{Opening}:{string.Join(',', Missing)}:{string.Join(',', Permissions)}\n{Contact.Inherited}\n{Description?.Language}\n{Description?.Text}";
+        $"{State}:{IsBusinessActive}:{Locality.Name}:{Schedule.Version}:{Schedule.TimeZone}:{Schedule.Live.Count}:{Opening}:{string.Join(',', PendingHolidays)}:{string.Join(',', Missing)}:{string.Join(',', Permissions)}\n{Contact.Inherited}\n{Description?.Language}\n{Description?.Text}";
 }

@@ -1,3 +1,4 @@
+using Frappe.Branches.Application.Holidays;
 using Frappe.Branches.Application.Ports;
 using Frappe.Branches.Domain.Branches;
 using Frappe.Businesses.Contracts;
@@ -10,6 +11,7 @@ internal sealed class GetBranchHandler(
     IBranchReader branches,
     IBusinessesFacade businesses,
     BranchPlaces places,
+    PendingHolidays holidays,
     BranchPresenter presenter
 ) : IQueryHandler<GetBranch, Result<BranchResponse>>
 {
@@ -29,6 +31,16 @@ internal sealed class GetBranchHandler(
         if (names.IsFailure)
             return names.Error;
 
-        return presenter.Present(stored, business.Value, names.Value, (stored.Branch.Version, stored.Schedule.Version));
+        var pending = await holidays.OfAsync(stored, cancellationToken);
+        if (pending.IsFailure)
+            return pending.Error;
+
+        return presenter.Present(
+            stored,
+            business.Value,
+            names.Value,
+            pending.Value,
+            (stored.Branch.Version, stored.Schedule.Version)
+        );
     }
 }

@@ -8,6 +8,7 @@ namespace Frappe.Branches.Infrastructure.Persistence;
 internal sealed class BranchesConstraints : IConstraintErrors
 {
     public const string UniqueName = "ix_branches_name";
+    public const string UniqueQuestion = "ix_holiday_questions_day";
 
     public IReadOnlyDictionary<string, Error> Map { get; } =
         new Dictionary<string, Error>(StringComparer.Ordinal) { [UniqueName] = BranchErrors.NameTaken };

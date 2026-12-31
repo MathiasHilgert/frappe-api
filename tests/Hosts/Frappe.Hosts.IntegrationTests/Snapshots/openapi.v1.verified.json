@@ -834,6 +834,271 @@
         }
       }
     },
+    "/v1/businesses/{businessId}/branch-holiday-answers": {
+      "post": {
+        "tags": [
+          "branches"
+        ],
+        "operationId": "answerHoliday",
+        "parameters": [
+          {
+            "name": "businessId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A value the caller chooses for this request. Repeating the request with the same value has one effect and the same response.",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HolidayAnswerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "headers": {
+              "Retry-After": {
+                "description": "The seconds to wait before sending the request again.",
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "The seconds to wait before sending the request again.",
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/businesses/{businessId}/branch-holidays": {
+      "get": {
+        "tags": [
+          "branches"
+        ],
+        "operationId": "listBranchHolidays",
+        "parameters": [
+          {
+            "name": "businessId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BranchHolidaysResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "headers": {
+              "Retry-After": {
+                "description": "The seconds to wait before sending the request again.",
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "The seconds to wait before sending the request again.",
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            },
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/businesses/{businessId}/branch-periods": {
       "post": {
         "tags": [
@@ -16932,6 +17197,70 @@
           }
         }
       },
+      "BranchHoliday": {
+        "required": [
+          "calendar",
+          "key",
+          "date",
+          "name",
+          "isDayOff",
+          "isCommercial",
+          "isAsked",
+          "branches"
+        ],
+        "type": "object",
+        "properties": {
+          "calendar": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "name": {
+            "type": "string"
+          },
+          "isDayOff": {
+            "type": "boolean"
+          },
+          "isCommercial": {
+            "type": "boolean"
+          },
+          "isAsked": {
+            "type": "boolean"
+          },
+          "branches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BranchOnAHoliday"
+            }
+          }
+        }
+      },
+      "BranchHolidaysResponse": {
+        "required": [
+          "holidays",
+          "missingCalendars"
+        ],
+        "type": "object",
+        "properties": {
+          "holidays": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BranchHoliday"
+            }
+          },
+          "missingCalendars": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "BranchLanguagesRequest": {
         "required": [
           "turnedOff"
@@ -16946,6 +17275,40 @@
           }
         },
         "additionalProperties": false
+      },
+      "BranchOnAHoliday": {
+        "required": [
+          "branchId",
+          "answer",
+          "lastYear"
+        ],
+        "type": "object",
+        "properties": {
+          "branchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "answer": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HolidayAnswer"
+              }
+            ]
+          },
+          "lastYear": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HolidayAnswer"
+              }
+            ]
+          }
+        }
       },
       "BranchOptionsResponse": {
         "required": [
@@ -17005,6 +17368,7 @@
           "closingReason",
           "opening",
           "schedule",
+          "pendingHolidays",
           "permissions",
           "version"
         ],
@@ -17106,6 +17470,12 @@
           },
           "schedule": {
             "$ref": "#/components/schemas/ShownSchedule"
+          },
+          "pendingHolidays": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShownPendingHoliday"
+            }
           },
           "permissions": {
             "type": "array",
@@ -18767,6 +19137,67 @@
           }
         }
       },
+      "HolidayAnswer": {
+        "enum": [
+          "asUsual",
+          "closed",
+          "otherHours"
+        ],
+        "type": "string"
+      },
+      "HolidayAnswerRequest": {
+        "required": [
+          "calendar",
+          "key",
+          "date",
+          "branchIds",
+          "answer"
+        ],
+        "type": "object",
+        "properties": {
+          "calendar": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "branchIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "answer": {
+            "$ref": "#/components/schemas/HolidayAnswer"
+          },
+          "hours": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DayRequest"
+              }
+            ]
+          },
+          "services": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ServicesDayRequest"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "HolidayCategoryReference": {
         "required": [
           "code",
@@ -18791,6 +19222,7 @@
           "name",
           "category",
           "isDayOff",
+          "isCommercial",
           "community",
           "isProvisional"
         ],
@@ -18820,6 +19252,9 @@
             "$ref": "#/components/schemas/HolidayCategoryReference"
           },
           "isDayOff": {
+            "type": "boolean"
+          },
+          "isCommercial": {
             "type": "boolean"
           },
           "community": {
@@ -18888,6 +19323,15 @@
                 "$ref": "#/components/schemas/ServicesHoursRequest"
               }
             ]
+          },
+          "moments": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/MomentRequest"
+            }
           }
         },
         "additionalProperties": false
@@ -19316,6 +19760,29 @@
             "type": "boolean"
           }
         }
+      },
+      "MomentRequest": {
+        "required": [
+          "moment",
+          "days",
+          "hours"
+        ],
+        "type": "object",
+        "properties": {
+          "moment": {
+            "type": "string"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Weekday"
+            }
+          },
+          "hours": {
+            "$ref": "#/components/schemas/ShiftRequest"
+          }
+        },
+        "additionalProperties": false
       },
       "MyInvitation": {
         "required": [
@@ -20920,7 +21387,9 @@
           "date",
           "hours",
           "services",
-          "reason"
+          "reason",
+          "holiday",
+          "needsReview"
         ],
         "type": "object",
         "properties": {
@@ -20939,6 +21408,19 @@
               "null",
               "string"
             ]
+          },
+          "holiday": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ShownHolidayName"
+              }
+            ]
+          },
+          "needsReview": {
+            "type": "boolean"
           }
         }
       },
@@ -20999,11 +21481,27 @@
           }
         }
       },
+      "ShownHolidayName": {
+        "required": [
+          "calendar",
+          "key"
+        ],
+        "type": "object",
+        "properties": {
+          "calendar": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          }
+        }
+      },
       "ShownHours": {
         "required": [
           "week",
           "lastOrderMinutes",
-          "services"
+          "services",
+          "moments"
         ],
         "type": "object",
         "properties": {
@@ -21016,6 +21514,55 @@
           },
           "services": {
             "$ref": "#/components/schemas/ShownServicesHours"
+          },
+          "moments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShownMoment"
+            }
+          }
+        }
+      },
+      "ShownMoment": {
+        "required": [
+          "moment",
+          "days",
+          "hours"
+        ],
+        "type": "object",
+        "properties": {
+          "moment": {
+            "type": "string"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Weekday"
+            }
+          },
+          "hours": {
+            "$ref": "#/components/schemas/ShownShift"
+          }
+        }
+      },
+      "ShownMomentOfADay": {
+        "required": [
+          "moment",
+          "from",
+          "to"
+        ],
+        "type": "object",
+        "properties": {
+          "moment": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -21040,7 +21587,9 @@
           "businessDay",
           "branch",
           "services",
-          "stopId"
+          "stopId",
+          "moments",
+          "holiday"
         ],
         "type": "object",
         "properties": {
@@ -21060,6 +21609,22 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "moments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShownMomentOfADay"
+            }
+          },
+          "holiday": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ShownPendingHoliday"
+              }
+            ]
           }
         }
       },
@@ -21110,6 +21675,30 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "ShownPendingHoliday": {
+        "required": [
+          "calendar",
+          "key",
+          "date",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "calendar": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "name": {
+            "type": "string"
           }
         }
       },

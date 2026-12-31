@@ -29,6 +29,11 @@ internal sealed class BranchReader(BranchesDbContext context) : IBranchReader
             .AsSplitQuery()
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<StoredBranch>> ListWorkingAsync(CancellationToken cancellationToken) =>
+        await Whole(context.Branches.Where(branch => branch.ClosedForGoodAt == null))
+            .AsSplitQuery()
+            .ToListAsync(cancellationToken);
+
     public Task<TypedBranch?> FindBranchAsync(BranchId id, CancellationToken cancellationToken) =>
         Typed(context.Branches.Where(branch => branch.Id == id)).SingleOrDefaultAsync(cancellationToken);
 

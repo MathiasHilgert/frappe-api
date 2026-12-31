@@ -1,5 +1,7 @@
+using Frappe.Branches.Application.Attention;
 using Frappe.Branches.Application.Branches;
 using Frappe.Branches.Application.Descriptions;
+using Frappe.Branches.Application.Holidays;
 using Frappe.Branches.Application.Mails;
 using Frappe.Branches.Application.Options;
 using Frappe.Branches.Application.Ports;
@@ -7,6 +9,7 @@ using Frappe.Branches.Application.Schedules;
 using Frappe.Branches.Application.Stops;
 using Frappe.Branches.Infrastructure.Persistence;
 using Frappe.Branches.Infrastructure.Persistence.Branches;
+using Frappe.Branches.Infrastructure.Persistence.Holidays;
 using Frappe.Branches.Infrastructure.Persistence.Options;
 using Frappe.Branches.Infrastructure.Translations;
 using Frappe.Platform.Modules;
@@ -36,6 +39,11 @@ public sealed class BranchesModule : IModule
         module.Services.TryAddScoped<ClosingReasons>();
         module.Services.TryAddScoped<BranchDays>();
         module.Services.TryAddScoped<StopPlaces>();
+        module.Services.TryAddScoped<DayMoments>();
+        module.Services.TryAddScoped<IHolidayQuestions, HolidayQuestions>();
+        module.Services.TryAddScoped<HolidaysOfPlaces>();
+        module.Services.TryAddScoped<PendingHolidays>();
+        module.Services.TryAddScoped<BranchWatch>();
         module.Services.TryAddScoped<DescriptionTranslator>();
         module.Services.TryAddScoped<BranchMails>();
         module.Services.TryAddSingleton<IConsoleLinks, ConsoleLinks>();

@@ -32,6 +32,16 @@ internal sealed class BranchOptions(BranchesDbContext context) : IBranchOptions
             .Select(tag => tag.Id)
             .ToHashSetAsync(cancellationToken);
 
+    public async Task<IReadOnlySet<MomentCode>> OfferedAsync(
+        IReadOnlyCollection<MomentCode> moments,
+        CancellationToken cancellationToken
+    ) =>
+        await context
+            .Moments.AsNoTracking()
+            .Where(moment => moments.Contains(moment.Id) && !moment.IsRetired)
+            .Select(moment => moment.Id)
+            .ToHashSetAsync(cancellationToken);
+
     private IQueryable<TOption> InOrder<TOption, TCode>()
         where TOption : Option<TCode>
         where TCode : struct, IEquatable<TCode> =>

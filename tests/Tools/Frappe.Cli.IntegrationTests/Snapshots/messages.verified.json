@@ -96,6 +96,25 @@
       ]
     }
   },
+  "frappe.branches.branch.attention_needed.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "branchId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "what": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "branchId",
+        "what"
+      ]
+    }
+  },
   "frappe.branches.branch.changed.v1": {
     "kind": "event",
     "schema": {
@@ -452,6 +471,73 @@
       ]
     }
   },
+  "frappe.branches.holiday.answered.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "calendar": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string",
+          "format": "date"
+        },
+        "branchId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "answer": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "calendar",
+        "key",
+        "date",
+        "branchId",
+        "answer"
+      ]
+    }
+  },
+  "frappe.branches.holiday.asked.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "calendar": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string",
+          "format": "date"
+        },
+        "branchIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "isReminder": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "calendar",
+        "key",
+        "date",
+        "branchIds",
+        "isReminder"
+      ]
+    }
+  },
   "frappe.branches.schedule.changed.v1": {
     "kind": "event",
     "schema": {
@@ -570,12 +656,52 @@
                       "lastOrderMinutes"
                     ]
                   }
+                },
+                "moments": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "moment": {
+                        "type": "string"
+                      },
+                      "days": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "hours": {
+                        "type": "object",
+                        "properties": {
+                          "from": {
+                            "type": "string",
+                            "format": "time"
+                          },
+                          "to": {
+                            "type": "string",
+                            "format": "time"
+                          }
+                        },
+                        "required": [
+                          "from",
+                          "to"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "moment",
+                      "days",
+                      "hours"
+                    ]
+                  }
                 }
               },
               "required": [
                 "week",
                 "lastOrderMinutes",
-                "services"
+                "services",
+                "moments"
               ]
             },
             "nextHours": {
@@ -599,12 +725,16 @@
                     },
                     "services": {
                       "$ref": "#/properties/schedule/properties/hours/properties/services"
+                    },
+                    "moments": {
+                      "$ref": "#/properties/schedule/properties/hours/properties/moments"
                     }
                   },
                   "required": [
                     "week",
                     "lastOrderMinutes",
-                    "services"
+                    "services",
+                    "moments"
                   ]
                 }
               },
@@ -643,12 +773,16 @@
                       },
                       "services": {
                         "$ref": "#/properties/schedule/properties/hours/properties/services"
+                      },
+                      "moments": {
+                        "$ref": "#/properties/schedule/properties/hours/properties/moments"
                       }
                     },
                     "required": [
                       "week",
                       "lastOrderMinutes",
-                      "services"
+                      "services",
+                      "moments"
                     ]
                   }
                 },
@@ -953,12 +1087,52 @@
                       "lastOrderMinutes"
                     ]
                   }
+                },
+                "moments": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "moment": {
+                        "type": "string"
+                      },
+                      "days": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "hours": {
+                        "type": "object",
+                        "properties": {
+                          "from": {
+                            "type": "string",
+                            "format": "time"
+                          },
+                          "to": {
+                            "type": "string",
+                            "format": "time"
+                          }
+                        },
+                        "required": [
+                          "from",
+                          "to"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "moment",
+                      "days",
+                      "hours"
+                    ]
+                  }
                 }
               },
               "required": [
                 "week",
                 "lastOrderMinutes",
-                "services"
+                "services",
+                "moments"
               ]
             },
             "nextHours": {
@@ -982,12 +1156,16 @@
                     },
                     "services": {
                       "$ref": "#/properties/schedule/properties/hours/properties/services"
+                    },
+                    "moments": {
+                      "$ref": "#/properties/schedule/properties/hours/properties/moments"
                     }
                   },
                   "required": [
                     "week",
                     "lastOrderMinutes",
-                    "services"
+                    "services",
+                    "moments"
                   ]
                 }
               },
@@ -1026,12 +1204,16 @@
                       },
                       "services": {
                         "$ref": "#/properties/schedule/properties/hours/properties/services"
+                      },
+                      "moments": {
+                        "$ref": "#/properties/schedule/properties/hours/properties/moments"
                       }
                     },
                     "required": [
                       "week",
                       "lastOrderMinutes",
-                      "services"
+                      "services",
+                      "moments"
                     ]
                   }
                 },

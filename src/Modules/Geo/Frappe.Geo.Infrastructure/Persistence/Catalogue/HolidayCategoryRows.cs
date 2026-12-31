@@ -27,10 +27,10 @@ internal static class HolidayCategoryRows
             {
                 var name = LocalizedText.Create(entry.Name).Value;
                 if (stored.Remove((code, category), out var row))
-                    row.Describe(name, entry.DayOff);
+                    row.Describe(name, entry.DayOff, entry.Commercial);
                 else
                     context.HolidayCategories.Add(
-                        HolidayCategory.List(new CountryCode(code), category, name, entry.DayOff)
+                        HolidayCategory.List(new CountryCode(code), category, name, entry.DayOff, entry.Commercial)
                     );
             }
         }

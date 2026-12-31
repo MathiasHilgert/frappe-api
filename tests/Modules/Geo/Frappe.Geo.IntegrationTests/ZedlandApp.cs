@@ -34,7 +34,7 @@ public sealed class ZedlandApp : GeoApp
               "officialTypes": { "national": "rest" },
               "categories": {
                 "rest": { "dayOff": true, "name": { "en": "Rest day" } },
-                "shop": { "dayOff": false, "name": { "en": "Shopping day" } }
+                "shop": { "dayOff": false, "commercial": true, "name": { "en": "Shopping day" } }
               },
               "communities": {},
               "rules": [

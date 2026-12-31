@@ -11,6 +11,9 @@ internal interface IBranchReader
     /// <summary>Several, each with its schedule. The ones that are not there are not answered.</summary>
     Task<IReadOnlyList<StoredBranch>> FindAsync(IReadOnlyCollection<BranchId> ids, CancellationToken cancellationToken);
 
+    /// <summary>Every one that is not closed for good, each with its schedule.</summary>
+    Task<IReadOnlyList<StoredBranch>> ListWorkingAsync(CancellationToken cancellationToken);
+
     /// <summary>A branch alone, for whoever has its schedule already.</summary>
     Task<TypedBranch?> FindBranchAsync(BranchId id, CancellationToken cancellationToken);
 

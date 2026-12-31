@@ -20,6 +20,11 @@ internal static class TimetableErrors
     public const string DayEndCrossesCode = "branches.schedule.day_end_crosses";
     public const string DayEndTooLateCode = "branches.schedule.day_end_too_late";
     public const string ServicesMissingCode = "branches.schedule.services_missing";
+    public const string MomentOutsideCode = "branches.schedule.moment_outside";
+    public const string MomentRepeatedCode = "branches.schedule.moment_repeated";
+    public const string MomentWithNoDaysCode = "branches.schedule.moment_has_no_days";
+    public const string MomentsOnlyInAWeekCode = "branches.schedule.moments_not_expected";
+    public const string TooManyMomentsCode = "branches.schedule.too_many_moments";
     public const string PeriodOrderCode = "branches.schedule.period_ends_before_it_starts";
     public const string PeriodWithNoEndCode = "branches.schedule.period_needs_an_end";
     public const string OnlyStopsCode = "branches.schedule.only_stops";
@@ -82,6 +87,27 @@ internal static class TimetableErrors
     public static readonly Error LastOrder = Error.Validation(
         LastOrderCode,
         $"The last order is taken from 0 to {Timetables.LastOrder.MaxMinutes} minutes before closing."
+    );
+
+    public static readonly Error MomentRepeated = Error.Validation(
+        MomentRepeatedCode,
+        "A moment is at one time on each day of the week."
+    );
+
+    public static readonly Error MomentWithNoDays = Error.Validation(
+        MomentWithNoDaysCode,
+        "A moment says at least one day of the week."
+    );
+
+    /// <summary>The ones of the week are cut to the hours of a date and of a period.</summary>
+    public static readonly Error MomentsOnlyInAWeek = Error.Validation(
+        MomentsOnlyInAWeekCode,
+        "Only the hours of every week say moments: in a period they are cut to its hours."
+    );
+
+    public static readonly Error TooManyMoments = Error.Validation(
+        TooManyMomentsCode,
+        $"The hours have up to {Hours.MaxMoments} moments."
     );
 
     public static readonly Error PeriodOrder = Error.Validation(
@@ -205,6 +231,12 @@ internal static class TimetableErrors
         Error.Validation(
             ServicesMissingCode,
             $"These have hours of their own, so they have to be said for these days too: {string.Join(", ", services)}."
+        );
+
+    public static Error MomentOutside(Moment moment, DayOfWeek day) =>
+        Error.Validation(
+            MomentOutsideCode,
+            $"A moment is inside the hours of the branch, and {moment.Code.Value} {moment.Shift} is not on {day}."
         );
 
     /// <summary>A night that starts at eight, for whoever has a day of work that such a night fits in.</summary>

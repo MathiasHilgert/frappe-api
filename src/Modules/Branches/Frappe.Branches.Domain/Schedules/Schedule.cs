@@ -1,4 +1,5 @@
 using Frappe.Branches.Domain.Branches;
+using Frappe.Branches.Domain.Holidays;
 using Frappe.Branches.Domain.Openings;
 using Frappe.Branches.Domain.Schedules.Events;
 using Frappe.Branches.Domain.Timetables;
@@ -342,6 +343,55 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     }
 
     /// <summary>
+    /// What it does on a holiday, in place of what the day had. "As usual" follows the hours of that day, so it takes away only what
+    /// another answer had loaded.
+    /// </summary>
+    /// <param name="holiday">The holiday.</param>
+    /// <param name="plan">What is open on it; none for "as usual".</param>
+    /// <param name="hasStops">Whether it is of a food truck, which a holiday only closes.</param>
+    /// <param name="isInService">Whether its branch works, so others hear of it.</param>
+    /// <param name="now">The instant.</param>
+    public Result Answer(Holiday holiday, DayPlan? plan, bool hasStops, bool isInService, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(holiday);
+        if (plan is null)
+            return _dates.Exists(date => date.Day == holiday.Day && date.Answers == holiday.Name)
+                ? Unload(holiday.Day, isInService, now)
+                : MayStillChange(holiday.Day, now);
+
+        SpecialDate date = new(holiday.Day, plan) { Calendar = holiday.Calendar, HolidayKey = holiday.Key };
+        return Load(date, Loading.Replaces, hasStops, isInService, now);
+    }
+
+    /// <summary>
+    /// That holiday is not that day any more. What was loaded for it stays, and is marked for somebody to look at. It says whether
+    /// there was anything to mark.
+    /// </summary>
+    public bool LookAgainAt(Holiday holiday)
+    {
+        ArgumentNullException.ThrowIfNull(holiday);
+        var index = _dates.FindIndex(date =>
+            date.Day == holiday.Day && date.Answers == holiday.Name && !date.NeedsReview
+        );
+        if (index < 0)
+            return false;
+
+        _dates[index] = _dates[index] with { NeedsReview = true };
+        return true;
+    }
+
+    /// <summary>That holiday is that day after all, so nobody has to look at what was loaded for it.</summary>
+    public void IsKeptAfterAll(Holiday holiday)
+    {
+        ArgumentNullException.ThrowIfNull(holiday);
+        var index = _dates.FindIndex(date =>
+            date.Day == holiday.Day && date.Answers == holiday.Name && date.NeedsReview
+        );
+        if (index >= 0)
+            _dates[index] = _dates[index] with { NeedsReview = false };
+    }
+
+    /// <summary>
     /// Says what some days in a row are like, whole, in place of the period with its id. Two never hold the same day: what another
     /// one has on those days is refused, or gives way when this one replaces it.
     /// </summary>
@@ -474,18 +524,19 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     }
 
     /// <summary>
-    /// It goes there no more. A weekly one that began ends yesterday: the days that passed stay as they were.
+    /// It goes there no more. The days that it was there stay written, today too once it left.
     /// </summary>
     public Result Unload(StopId id, bool isInService, DateTimeOffset now)
     {
-        var today = AsTimetable(hasStops: true).DayOf(now);
+        var timetable = AsTimetable(hasStops: true);
         if (_stops.Find(stop => stop.Id == id) is not { } stop)
             return Result.Success;
 
-        if (stop.LastDay < today)
+        var passed = timetable.PassedOf(stop, now);
+        if (passed is not null && passed.LastDay == stop.LastDay)
             return StopErrors.Passed;
 
-        Replace(stop, stop.FirstDay < today ? stop.EndingBefore(today) : null, today);
+        Replace(stop, passed, timetable.DayOf(now));
         Tell(isInService, now);
         return Result.Success;
     }
@@ -496,9 +547,13 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         if (_stops.Find(stop => stop.Id == id) is not { } stop)
             return StopErrors.NotFound;
 
-        var today = AsTimetable(hasStops: true).DayOf(now);
+        var timetable = AsTimetable(hasStops: true);
+        var today = timetable.DayOf(now);
         if (stop.Weekday is null || day < today || !stop.WouldGoOn(day))
             return StopErrors.NotOnThatDay;
+
+        if (day == today && timetable.HasLeft(stop, now))
+            return StopErrors.Passed;
 
         if (day > today.AddMonths(Branch.MonthsAhead))
             return TimetableErrors.DateTooFar;
@@ -549,12 +604,7 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     {
         var timetable = AsTimetable(hasStops: true);
         var today = timetable.DayOf(now);
-        Stop[] passed =
-        [
-            .. _stops
-                .Where(stop => stop.FirstDay < today || timetable.IsOver(stop, now))
-                .Select(stop => stop.LastDay < today || stop.Weekday is null ? stop : stop.EndingBefore(today)),
-        ];
+        Stop[] passed = [.. _stops.Select(stop => timetable.PassedOf(stop, now)).OfType<Stop>()];
         _stops.Clear();
         _stops.AddRange(passed);
         EndWhere(change => change.IsOpen, now);
@@ -640,6 +690,9 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         if (after is not null)
             _stops.Add(after);
     }
+
+    private Result MayStillChange(DateOnly day, DateTimeOffset now) =>
+        day < AsTimetable(hasStops: false).DayOf(now) ? TimetableErrors.DatePassed : Result.Success;
 
     /// <summary>One rule for each day: a second change of the same day takes the place of the first, or undoes it.</summary>
     private void Follow(DateOnly from, LocalZone zone, TimeOnly endsAt)
