@@ -1,6 +1,5 @@
 using Frappe.Branches.Domain.Branches;
 using Frappe.Branches.Domain.Holidays;
-using Frappe.Branches.Domain.Openings;
 using Frappe.Branches.Domain.Schedules.Events;
 using Frappe.Branches.Domain.Timetables;
 using Frappe.Platform.Domain;
@@ -28,11 +27,9 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     public const int MaxDates = 100;
 
     /// <summary>
-    /// How long a date that passed is kept, and what was changed at the moment. Nothing asks for them later, and the audit says
-    /// what there was.
+    /// How long a date, a period and a stop that passed are kept. Nothing asks for them later, and the audit says what there was.
     /// </summary>
-    private const int DaysOfWhatPassed = 60;
-    private const int DaysOfAnEndedChange = 2;
+    public const int DaysOfWhatPassed = 60;
 
     private readonly List<DayRule> _rules = [];
     private readonly List<SpecialDate> _dates = [];
@@ -73,6 +70,10 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     public LocalZone Zone => LastRule.Zone;
 
     private DayRule LastRule => _rules.MaxBy(rule => rule.From)!;
+
+    private Itinerary Itinerary => new(_stops);
+
+    private LiveLog LiveLog => new(_live);
 
     /// <summary>The one of a new branch: no hours yet, in the zone of its city and with the usual end of the day.</summary>
     public static Schedule Of(BranchId branch, LocalZone zone, DateTimeOffset now)
@@ -158,9 +159,6 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     {
         var today = AsTimetable(hasStops: false).DayOf(now);
         var (hours, next) = HoursOn(today);
-
-        // The clock of another server may be a little ahead: what somebody did there before this is done.
-        var latest = _live.Select(change => change.EndedAt ?? change.From).Append(now).Max();
         return new(
             [.. _rules.OrderBy(rule => rule.From)],
             hours,
@@ -168,7 +166,7 @@ internal sealed class Schedule : AggregateRoot<BranchId>
             [.. _periods.Where(period => !(period.LastDay < today)).OrderBy(period => period.FirstDay)],
             StopsFrom(today),
             [.. _dates.Where(date => date.Day >= today).OrderBy(date => date.Day)],
-            [.. _live.Where(change => change.IsInForceAt(latest)).OrderBy(change => change.From)]
+            LiveLog.InForceAt(now)
         );
     }
 
@@ -185,27 +183,13 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     /// <summary>
     /// The stops that a food truck still goes to, which it needs to be in service. One of today that is over is not one of them.
     /// </summary>
-    public IReadOnlyList<Stop> StopsAhead(DateTimeOffset now)
-    {
-        var timetable = AsTimetable(hasStops: true);
-        var today = timetable.DayOf(now);
-        return
-        [
-            .. _stops.Where(stop => stop.NextOn(timetable.IsOver(stop, now) ? today.AddDays(1) : today) is not null),
-        ];
-    }
+    public IReadOnlyList<Stop> StopsAhead(DateTimeOffset now) => Itinerary.Ahead(AsTimetable(hasStops: true), now);
 
     /// <summary>
     /// The stops of a day of work or later, the next one first. A branch with hours of its own goes nowhere, though the stops of when it was a
     /// food truck stay written.
     /// </summary>
-    public IReadOnlyList<Stop> StopsFrom(DateOnly today) =>
-        [
-            .. _stops
-                .Where(stop => HoursOn(today) is (null, null) && stop.NextOn(today) is not null)
-                .OrderBy(stop => stop.NextOn(today))
-                .ThenBy(stop => stop.Shift.StartMinute),
-        ];
+    public IReadOnlyList<Stop> StopsFrom(DateOnly today) => HoursOn(today) is (null, null) ? Itinerary.From(today) : [];
 
     /// <summary>The normal week from now on, whole.</summary>
     /// <param name="hours">The week.</param>
@@ -363,7 +347,7 @@ internal sealed class Schedule : AggregateRoot<BranchId>
 
         // The same date is loaded for several branches, and each keeps its own.
         _dates.Add(date with { });
-        EndOpeningsWithNoStop(branch.HasStops, now);
+        LiveLog.EndOpeningsWithNoStop(AsTimetable(branch.HasStops), now);
         Tell(branch.IsInService, now);
         return Result.Success;
     }
@@ -507,7 +491,7 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         _periods.AddRange(
             left.Where(one => !(one.LastDay < today.AddDays(-DaysOfWhatPassed))).OrderBy(one => one.FirstDay)
         );
-        EndOpeningsWithNoStop(branch.HasStops, now);
+        LiveLog.EndOpeningsWithNoStop(AsTimetable(branch.HasStops), now);
         Tell(branch.IsInService, now);
         if (period.LastDay is null && before is not { LastDay: null })
             Raise(new ScheduleClosedWithoutEnd(Id, now));
@@ -552,62 +536,9 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     public Result Load(Stop stop, ScheduledBranch branch, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(stop);
-        if (!branch.HasStops)
-            return StopErrors.NotAFoodTruck;
-
-        var timetable = AsTimetable(branch.HasStops);
-        var today = timetable.DayOf(now);
-        var before = _stops.Find(one => one.Id == stop.Id);
-
-        if (before is not null && OnlyHides(stop, before, branch.IsInService, now))
-            return Result.Success;
-
-        var tonight = LeftForTonight(stop, timetable, now);
-        if (stop.IsPublic && (before is { IsPublic: false } || tonight is { IsPublic: false }))
-            return StopErrors.ShownApart;
-
-        var isKept = stop.FirstDay == before?.FirstDay;
-        if (
-            stop.LastDay < today
-            || before?.LastDay < today
-            || (!isKept && (stop.FirstDay < today || before?.FirstDay < today))
-        )
-            return StopErrors.Passed;
-
-        var furthest = today.AddMonths(Branch.MonthsAhead);
-        if (stop.FirstDay > furthest || stop.LastDay > furthest)
-            return TimetableErrors.DateTooFar;
-
-        // Only once it is of a day that somebody may load: the calendar has no day before its first one.
-        var accepted = timetable.Accepts(stop);
-        if (accepted.IsFailure)
-            return accepted;
-
-        var loaded = before is null ? stop : stop.Keeping(before);
-        if (loaded.Equals(before))
-            return Result.Success;
-
-        var changed = timetable.Change(tonight ?? before, loaded, now);
-        if (changed.IsFailure)
-            return changed.Error;
-
-        Stop[] others = [.. _stops.Where(one => one.Id != stop.Id && one.Id != tonight?.Id)];
-        (var passed, loaded) = changed.Value;
-        loaded = AfterToday(before is null ? loaded : loaded.Keeping(before), before, others, timetable, now);
-        if (others.Any(one => loaded.Meets(one, today)))
-            return StopErrors.Overlaps;
-
-        if (!HasRoomFor(stop, others, timetable, now))
-            return StopErrors.TooMany;
-
-        Replace(before, loaded, today);
-        Replace(tonight, passed, today);
-        if (!loaded.IsPublic)
-            HideWhereItWas(loaded, before, now);
-
-        EndOpeningsWithNoStop(branch.HasStops, now);
-        Tell(branch.IsInService, now);
-        return Result.Success;
+        return branch.HasStops
+            ? TellTheStops(Itinerary.Load(stop, AsTimetable(hasStops: true), now), branch.IsInService, now)
+            : StopErrors.NotAFoodTruck;
     }
 
     /// <summary>
@@ -617,82 +548,22 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     /// <param name="id">The stop.</param>
     /// <param name="isHeardOf">Whether others heard of its branch, so they hear this too.</param>
     /// <param name="now">The instant.</param>
-    public Result HideStop(StopId id, bool isHeardOf, DateTimeOffset now)
-    {
-        if ((_stops.Find(stop => stop.Id == id) ?? _stops.Find(stop => stop.PartOf == id)) is not { } stop)
-            return StopErrors.NotFound;
-
-        if (HideWhereItWas(stop.Hidden(), stop, now))
-            Tell(isHeardOf, now);
-
-        return Result.Success;
-    }
+    public Result HideStop(StopId id, bool isHeardOf, DateTimeOffset now) =>
+        TellTheStops(Itinerary.Hide(id, AsTimetable(hasStops: true), now), isHeardOf, now);
 
     /// <summary>Others see the place of a stop that was hidden, from now on. What is written apart of before, or of tonight, stays hidden.</summary>
-    public Result PublishStop(StopId id, bool isInService, DateTimeOffset now)
-    {
-        if (_stops.Find(stop => stop.Id == id) is not { } stop)
-            return StopErrors.NotFound;
-
-        if (stop.IsPublic)
-            return Result.Success;
-
-        if (AsTimetable(hasStops: true).IsDone(stop, now))
-            return StopErrors.Passed;
-
-        _stops[_stops.IndexOf(stop)] = stop.Shown();
-        Tell(isInService, now);
-        return Result.Success;
-    }
+    public Result PublishStop(StopId id, bool isInService, DateTimeOffset now) =>
+        TellTheStops(Itinerary.Publish(id, AsTimetable(hasStops: true), now), isInService, now);
 
     /// <summary>
     /// It goes there no more. The days that it was there stay written, today too once it left.
     /// </summary>
-    public Result Unload(StopId id, bool isInService, DateTimeOffset now)
-    {
-        var timetable = AsTimetable(hasStops: true);
-        if (_stops.Find(stop => stop.Id == id) is not { } stop)
-            return Result.Success;
-
-        var passed = timetable.PassedOf(stop, now);
-        if (passed is not null && passed.LastDay == stop.LastDay)
-            return StopErrors.Passed;
-
-        Replace(stop, passed, timetable.DayOf(now));
-        EndOpeningsWithNoStop(hasStops: true, now);
-        Tell(isInService, now);
-        return Result.Success;
-    }
+    public Result Unload(StopId id, bool isInService, DateTimeOffset now) =>
+        TellTheStops(Itinerary.Unload(id, AsTimetable(hasStops: true), now), isInService, now);
 
     /// <summary>It does not go one day of a weekly stop, or goes again. Another one may have been loaded there meanwhile.</summary>
-    public Result Cancel(StopId id, DateOnly day, bool isCancelled, ScheduledBranch branch, DateTimeOffset now)
-    {
-        if (_stops.Find(stop => stop.Id == id) is not { } stop)
-            return StopErrors.NotFound;
-
-        var timetable = AsTimetable(hasStops: true);
-        var today = timetable.DayOf(now);
-        if (stop.Weekday is null || day < today || !stop.WouldGoOn(day))
-            return StopErrors.NotOnThatDay;
-
-        if (day == today && timetable.HasLeft(stop, now))
-            return StopErrors.Passed;
-
-        if (day > today.AddMonths(Branch.MonthsAhead))
-            return TimetableErrors.DateTooFar;
-
-        var changed = stop.Cancelling(day, isCancelled);
-        if (changed.Equals(stop))
-            return Result.Success;
-
-        if (!isCancelled && _stops.Exists(one => one.Id != id && one.IsOn(day) && changed.Meets(one, day)))
-            return StopErrors.Overlaps;
-
-        Replace(stop, changed, today);
-        EndOpeningsWithNoStop(hasStops: true, now);
-        Tell(branch.IsInService, now);
-        return Result.Success;
-    }
+    public Result Cancel(StopId id, DateOnly day, bool isCancelled, ScheduledBranch branch, DateTimeOffset now) =>
+        TellTheStops(Itinerary.Cancel(id, day, isCancelled, AsTimetable(hasStops: true), now), branch.IsInService, now);
 
     /// <summary>
     /// Its branch becomes a food truck, and goes to its first stop: it has no hours any more, and only what closes it stays of its
@@ -704,7 +575,7 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         (Hours, NextHours, NextHoursFrom) = (null, null, null);
         _dates.RemoveAll(date => !date.Plan.IsClosed);
         _periods.RemoveAll(period => period.Hours is not null);
-        EndWhere(change => change.IsOpen, now);
+        LiveLog.EndWhere(change => change.IsOpen, now);
         return Load(first, new ScheduledBranch { HasStops = true, IsInService = isInService }, now);
     }
 
@@ -728,10 +599,8 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     {
         var timetable = AsTimetable(hasStops: true);
         var today = timetable.DayOf(now);
-        Stop[] passed = [.. _stops.Select(stop => timetable.PassedOf(stop, now)).OfType<Stop>()];
-        _stops.Clear();
-        _stops.AddRange(passed);
-        EndWhere(change => change.IsOpen, now);
+        Itinerary.End(timetable, now);
+        LiveLog.EndWhere(change => change.IsOpen, now);
         if (!hasWorked)
             StartIn(zone);
         else if (Zone != zone)
@@ -752,32 +621,16 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     public Result<LiveChange> Change(LiveChange change, bool hasStops, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(change);
-        var timetable = AsTimetable(hasStops);
-        if (change.Until <= now)
-            return TimetableErrors.LiveEndPassed;
+        var changed = LiveLog.Change(change, AsTimetable(hasStops), now);
+        if (changed.IsFailure)
+            return changed;
 
-        if (change.Until > timetable.BoundsOf(timetable.DayOf(now)).End)
-            return TimetableErrors.LiveTooLate;
+        var kept = changed.Value;
+        if (!kept.IsOpen)
+            Raise(new SchedulePaused(Id, LiveScopes.ScopeOf(kept.Service), now));
 
-        // The last thing that was done wins, and the clock of another server may be a little ahead: it begins after all there is.
-        if (_live.Count > 0 && _live.Max(before => before.From) is var last && last >= change.From)
-            change = change with { From = last.AddMicroseconds(1) };
-
-        // The one it takes the place of is no place to be at any more.
-        var left = Ended(_live, IsReplaced, now);
-        if (hasStops && change.IsOpen && !MakesAStopLonger(change, left))
-            return StopErrors.NeedsAPlace;
-
-        EndWhere(IsReplaced, now);
-        _live.RemoveAll(before => before.End < now.AddDays(-DaysOfAnEndedChange));
-        _live.Add(change);
-        if (!change.IsOpen)
-            Raise(new SchedulePaused(Id, LiveScopes.ScopeOf(change.Service), now));
-
-        Raise(new ScheduleLiveChanged(Id, now, FactsAt(change.From)));
-        return change;
-
-        bool IsReplaced(LiveChange before) => before.Service == change.Service && (change.IsOpen || !before.IsOpen);
+        Raise(new ScheduleLiveChanged(Id, now, FactsAt(kept.From)));
+        return kept;
     }
 
     /// <summary>Ends a pause, or an extra opening, before its time. One that is over already stays as it was.</summary>
@@ -790,9 +643,9 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         if (!_live.Exists(change => change.Id == id && change.IsOpen == isOpen))
             return TimetableErrors.LiveNotFound;
 
-        if (EndWhere(change => change.Id == id, now))
+        if (LiveLog.EndWhere(change => change.Id == id, now))
         {
-            EndOpeningsWithNoStop(branch.HasStops, now);
+            LiveLog.EndOpeningsWithNoStop(AsTimetable(branch.HasStops), now);
             Raise(new ScheduleLiveChanged(Id, now, FactsAt(now)));
         }
 
@@ -802,57 +655,12 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     /// <summary>Its branch is closed for good: nothing that was changed at the moment waits for it to come back.</summary>
     public void EndAll(bool isInService, DateTimeOffset now)
     {
-        if (EndWhere(_ => true, now) && isInService)
+        if (LiveLog.EndWhere(_ => true, now) && isInService)
             Raise(new ScheduleLiveChanged(Id, now, FactsAt(now)));
     }
 
     /// <summary>Its branch begins to work: other modules hear when it is open, with what they hear of the branch.</summary>
     public void Launch(DateTimeOffset now) => Tell(isInService: true, now);
-
-    /// <summary>
-    /// Whether another of its kind may be loaded. The weekly ones that end today are counted apart: one of them may be what is left for tonight
-    /// of one that goes on.
-    /// </summary>
-    private static bool HasRoomFor(Stop stop, Stop[] others, Timetable timetable, DateTimeOffset now)
-    {
-        var today = timetable.DayOf(now);
-        var alike = others.Count(one =>
-            (one.Weekday is null) == (stop.Weekday is null)
-            && (one.LastDay <= today) == (stop.LastDay <= today)
-            && !timetable.IsDone(one, now)
-        );
-        return alike < (stop.Weekday is null ? MaxSingleStops : MaxWeeklyStops);
-    }
-
-    /// <summary>
-    /// It was today already and those hours are over, so that is written, and the same stop goes on from tomorrow: it is no other one that it
-    /// would meet. It is not taken away from where the truck is now, on a second visit of the day.
-    /// </summary>
-    private static Stop AfterToday(Stop loaded, Stop? before, Stop[] others, Timetable timetable, DateTimeOffset now)
-    {
-        var today = timetable.DayOf(now);
-        var isThereAgain = before?.IsOn(today) is true && !timetable.HasLeft(loaded, now);
-        return !isThereAgain && others.Any(one => one.Root == loaded.Root && loaded.Meets(one, today))
-            ? loaded.StartingOn(today.AddDays(1)) ?? loaded
-            : loaded;
-    }
-
-    /// <summary>The same changes, with the ones of these that go on ended now.</summary>
-    private static List<LiveChange> Ended(
-        IEnumerable<LiveChange> live,
-        Predicate<LiveChange> isIt,
-        DateTimeOffset now
-    ) =>
-        [
-            .. live.Select(change =>
-                change.End <= now || change.End <= change.From || !isIt(change)
-                    ? change
-                    : change with
-                    {
-                        EndedAt = change.From > now ? change.From : now,
-                    }
-            ),
-        ];
 
     /// <summary>
     /// When the day began to end at another hour with the next hours, or after them, nobody looked at a week that was going to be over by then.
@@ -880,89 +688,6 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         (Hours, NextHours, NextHoursFrom) = (hours, next?.Hours, next?.From);
     }
 
-    /// <summary>A food truck is never open without a place, so an opening that touches no stop would open nothing.</summary>
-    private bool MakesAStopLonger(LiveChange opening, IEnumerable<LiveChange> left)
-    {
-        var timetable = AsTimetable(hasStops: true) with { Live = [.. left, opening] };
-        var today = OpenDay.Of(timetable, timetable.DayOf(opening.From), opening.Service);
-        return today.At(opening.From) is (true, OpeningLayer.Live);
-    }
-
-    /// <summary>
-    /// What is left for tonight of a stop that was moved to another day while the truck was there, when it is said to be today again: it gives
-    /// way, as the stop would if nobody had moved it. None when it is not today, or those hours are over.
-    /// </summary>
-    private Stop? LeftForTonight(Stop said, Timetable timetable, DateTimeOffset now)
-    {
-        var today = timetable.DayOf(now);
-        return said.IsOn(today)
-            ? _stops.Find(one => one.PartOf == said.Id && one.IsOn(today) && !timetable.HasLeft(one, now))
-            : null;
-    }
-
-    /// <summary>
-    /// The openings of a food truck that make no stop longer any more, since the stop is gone or its day is closed: they open nothing, so
-    /// they end, and nobody is told that they go on.
-    /// </summary>
-    private void EndOpeningsWithNoStop(bool hasStops, DateTimeOffset now)
-    {
-        if (!hasStops)
-            return;
-
-        // What pauses them says nothing of where the truck is.
-        var timetable = AsTimetable(hasStops) with { Live = [.. _live.Where(change => change.IsOpen)] };
-        var today = timetable.DayOf(now);
-        EndWhere(change => change.IsOpen && !IsAtAStop(change), now);
-
-        bool IsAtAStop(LiveChange opening) =>
-            OpenDay.Of(timetable, today, opening.Service).At(opening.From > now ? opening.From : now)
-                is (true, OpeningLayer.Live);
-    }
-
-    /// <summary>Whoever finds out that it was a home hides it, also once it is over. It says whether that is all there was to do.</summary>
-    private bool OnlyHides(Stop said, Stop before, bool isInService, DateTimeOffset now)
-    {
-        var hidden = before.Hidden();
-        if (before.LastDay < AsTimetable(hasStops: true).DayOf(now) || said.Keeping(before) != hidden)
-            return false;
-
-        if (HideWhereItWas(hidden, before, now))
-            Tell(isInService, now);
-
-        return true;
-    }
-
-    /// <summary>
-    /// What is written of the same stop goes with it, wherever it was: it may be a home, and it was one then too. So does another stop that
-    /// ended there, or ends today. It says whether there was any left to hide.
-    /// </summary>
-    private bool HideWhereItWas(Stop hidden, Stop? before, DateTimeOffset now)
-    {
-        var timetable = AsTimetable(hasStops: true);
-        var today = timetable.DayOf(now);
-        var isNews = false;
-        for (var index = 0; index < _stops.Count; index++)
-        {
-            var stop = _stops[index];
-            var isOver = timetable.IsDone(stop, now) || (stop.Weekday is not null && stop.LastDay <= today);
-            var isThere = stop.Place == hidden.Place || stop.Place == before?.Place;
-            if (!stop.IsPublic || (stop.Root != hidden.Root && !(isThere && isOver)))
-                continue;
-
-            _stops[index] = stop.Hidden();
-            isNews = true;
-        }
-
-        return isNews;
-    }
-
-    private void Replace(Stop? before, Stop? after, DateOnly today)
-    {
-        _stops.RemoveAll(stop => stop.Id == before?.Id || stop.LastDay < today.AddDays(-DaysOfWhatPassed));
-        if (after is not null)
-            _stops.Add(after);
-    }
-
     /// <summary>One rule for each day: a second change of the same day takes the place of the first, or undoes it.</summary>
     private void Follow(DateOnly from, LocalZone zone, TimeOnly endsAt)
     {
@@ -971,25 +696,24 @@ internal sealed class Schedule : AggregateRoot<BranchId>
             _rules.Add(new(from, zone, endsAt));
     }
 
+    /// <summary>What changed of its stops reaches its openings, which may have been there only by one of them, and the others.</summary>
+    private Result TellTheStops(Result<ItineraryChange> changed, bool isHeardOf, DateTimeOffset now)
+    {
+        if (changed.IsFailure)
+            return changed.Error;
+
+        if (changed.Value is ItineraryChange.Route)
+            LiveLog.EndOpeningsWithNoStop(AsTimetable(hasStops: true), now);
+
+        if (changed.Value is not ItineraryChange.None)
+            Tell(isHeardOf, now);
+
+        return Result.Success;
+    }
+
     private void Tell(bool isInService, DateTimeOffset now)
     {
         if (isInService)
             Raise(new ScheduleChanged(Id, now, FactsAt(now)));
-    }
-
-    /// <summary>
-    /// Ends the ones of these that go on. It says whether there was any. One that somebody began while this one waited for its turn
-    /// may begin after now: it ends where it begins.
-    /// </summary>
-    private bool EndWhere(Predicate<LiveChange> isIt, DateTimeOffset now)
-    {
-        var after = Ended(_live, isIt, now);
-        if (after.SequenceEqual(_live))
-            return false;
-
-        for (var index = 0; index < after.Count; index++)
-            _live[index] = after[index];
-
-        return true;
     }
 }

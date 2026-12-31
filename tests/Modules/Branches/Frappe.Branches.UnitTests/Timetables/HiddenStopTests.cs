@@ -108,11 +108,7 @@ public sealed class HiddenStopTests
         );
         Must(truck.PublishStop(tonight.Id, isInService: true, Now));
 
-        Must(
-            isOnItsOwn
-                ? truck.HideStop(stop.Id, true, Now)
-                : truck.Load(going, WorkingTruck, Now)
-        );
+        Must(isOnItsOwn ? truck.HideStop(stop.Id, true, Now) : truck.Load(going, WorkingTruck, Now));
 
         await AssertAllAreHiddenAsync(truck);
     }
