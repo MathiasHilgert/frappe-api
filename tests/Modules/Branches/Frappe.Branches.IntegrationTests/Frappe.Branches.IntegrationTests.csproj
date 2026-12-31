@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Platform\Frappe.Platform.Testing\Frappe.Platform.Testing.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Branches\Frappe.Branches.Application\Frappe.Branches.Application.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Branches\Frappe.Branches.Contracts\Frappe.Branches.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Branches\Frappe.Branches.Domain\Frappe.Branches.Domain.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Branches\Frappe.Branches.Infrastructure\Frappe.Branches.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Branches\Frappe.Branches.Presentation\Frappe.Branches.Presentation.csproj" />
+  </ItemGroup>
+</Project>

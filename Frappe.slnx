@@ -15,6 +15,13 @@
     <Project Path="src/Modules/Audit/Frappe.Audit.Infrastructure/Frappe.Audit.Infrastructure.csproj" />
     <Project Path="src/Modules/Audit/Frappe.Audit.Presentation/Frappe.Audit.Presentation.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Branches/">
+    <Project Path="src/Modules/Branches/Frappe.Branches.Application/Frappe.Branches.Application.csproj" />
+    <Project Path="src/Modules/Branches/Frappe.Branches.Contracts/Frappe.Branches.Contracts.csproj" />
+    <Project Path="src/Modules/Branches/Frappe.Branches.Domain/Frappe.Branches.Domain.csproj" />
+    <Project Path="src/Modules/Branches/Frappe.Branches.Infrastructure/Frappe.Branches.Infrastructure.csproj" />
+    <Project Path="src/Modules/Branches/Frappe.Branches.Presentation/Frappe.Branches.Presentation.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Businesses/">
     <Project Path="src/Modules/Businesses/Frappe.Businesses.Application/Frappe.Businesses.Application.csproj" />
     <Project Path="src/Modules/Businesses/Frappe.Businesses.Contracts/Frappe.Businesses.Contracts.csproj" />
@@ -82,6 +89,10 @@
   <Folder Name="/tests/Modules/Audit/">
     <Project Path="tests/Modules/Audit/Frappe.Audit.IntegrationTests/Frappe.Audit.IntegrationTests.csproj" />
     <Project Path="tests/Modules/Audit/Frappe.Audit.UnitTests/Frappe.Audit.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Modules/Branches/">
+    <Project Path="tests/Modules/Branches/Frappe.Branches.IntegrationTests/Frappe.Branches.IntegrationTests.csproj" />
+    <Project Path="tests/Modules/Branches/Frappe.Branches.UnitTests/Frappe.Branches.UnitTests.csproj" />
   </Folder>
   <Folder Name="/tests/Modules/Businesses/">
     <Project Path="tests/Modules/Businesses/Frappe.Businesses.IntegrationTests/Frappe.Businesses.IntegrationTests.csproj" />
