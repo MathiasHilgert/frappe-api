@@ -235,7 +235,7 @@
     <value>El último pedido antes del cierre no es válido</value>
   </data>
   <data name="branches.schedule.loaded_without_services" xml:space="preserve">
-    <value>A algo ya cargado le faltan los horarios de una forma de servir</value>
+    <value>A algo ya cargado le falta el horario de una forma de atender</value>
   </data>
   <data name="branches.schedule.moment_has_no_days" xml:space="preserve">
     <value>Los días de un momento del día no son válidos</value>
