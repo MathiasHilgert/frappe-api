@@ -60,17 +60,25 @@ internal sealed class BranchPlaces(IGeoFacade geo)
         return distance > FarFromTheCity && !confirmsDistance ? BranchErrors.PointIsFar(distance.Value) : place;
     }
 
-    /// <summary>The names of some cities, by their code, in one question.</summary>
+    /// <summary>The names of some cities, by their code: in one question, unless they are more than Geo names at once.</summary>
     public async ValueTask<Result<IReadOnlyDictionary<string, string>>> NameAsync(
         IEnumerable<LocalityCode> localities,
         CancellationToken cancellationToken
     )
     {
         string[] codes = [.. localities.Select(locality => locality.Value).Distinct(StringComparer.Ordinal)];
-        var named = await geo.ListLocalityNamesAsync(codes, cancellationToken);
-        return named.IsSuccess
-            ? named.Value.ToDictionary(one => one.Code, one => one.Name, StringComparer.Ordinal)
-            : named.Error;
+        Dictionary<string, string> names = new(StringComparer.Ordinal);
+        foreach (var some in codes.Chunk(IGeoFacade.MaxLocalities))
+        {
+            var named = await geo.ListLocalityNamesAsync(some, cancellationToken);
+            if (named.IsFailure)
+                return named.Error;
+
+            foreach (var one in named.Value)
+                names[one.Code] = one.Name;
+        }
+
+        return names;
     }
 
     /// <summary>Whether a branch of that country may work in that money.</summary>
