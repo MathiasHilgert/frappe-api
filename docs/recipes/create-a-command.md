@@ -40,7 +40,9 @@ again from the command as it is now: [add an endpoint](add-an-endpoint.md).
   `[VersionOf<Branch>]` which one the `If-Match` is of.
 - A command carries value objects, typed ids, enums, booleans and dates. Any other value gets a value object with a
   `Create` that validates it.
-- The handler never saves and never opens a transaction.
+- The handler never saves and never opens a transaction. When a row has to give something unique up before another takes it, as a
+  branch that ended and one that takes its name, the first part goes through `IWriteFirst`: it is written before the rest, and
+  committed with it.
 - Time comes from `TimeProvider`.
 - What it changes is audited by itself, under its name: `orders.place_order`. Before renaming the class, keep the old name
   with `[Audited(Name = "place_order")]`: the history is searched by it, and `actions.verified.txt` shows the change.

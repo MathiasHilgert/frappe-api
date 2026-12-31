@@ -11,9 +11,14 @@ internal interface IBranchRepository
 
     /// <summary>
     /// At most <paramref name="take"/> of the ones whose last day is that one or before and that nobody closed yet, held, the
-    /// oldest first. One that somebody holds is left for the next time.
+    /// oldest first. One that somebody holds is left for the next time, and <paramref name="but"/> for whoever asks.
     /// </summary>
-    Task<IReadOnlyList<Branch>> HoldEndingAsync(DateOnly day, int take, CancellationToken cancellationToken);
+    Task<IReadOnlyList<Branch>> HoldEndingAsync(
+        DateOnly day,
+        BranchId? but,
+        int take,
+        CancellationToken cancellationToken
+    );
 
     /// <summary>When one that was read was created.</summary>
     DateTimeOffset CreatedAt(Branch branch);

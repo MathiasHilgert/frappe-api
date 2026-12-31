@@ -36,7 +36,18 @@ internal sealed class EditBranchHandler(
         if (refused is not null)
             return refused;
 
+        // The name may be the one of a branch whose last day ended, which nobody wrote down until now.
         var now = time.GetUtcNow();
+        if (
+            command.Changes.Name is { } name
+            && !string.Equals(name.Folded, branch.FoldedName, StringComparison.Ordinal)
+        )
+        {
+            var others = await days.SettleOthersAsync(branch.Id, now, cancellationToken);
+            if (others.IsFailure)
+                return others;
+        }
+
         var before = branch.Description;
         var isWatched = branch.Life.State is BranchState.InService && command.Changes.Contact.TouchHowItIsReached;
         var business = isWatched ? await businesses.GetAsync(cancellationToken) : null;

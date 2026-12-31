@@ -6,6 +6,7 @@ using Frappe.Platform.Persistence.Internal.Messaging;
 using Frappe.Platform.Primitives;
 using Frappe.Platform.Triggers;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -119,6 +120,35 @@ internal sealed class EfUnitOfWorkFactory(
             return null;
         }
 
+        public async ValueTask<T> RunPartAsync<T>(
+            Func<CancellationToken, ValueTask<T>> work,
+            CancellationToken cancellationToken
+        )
+            where T : IOutcome<T>
+        {
+            ArgumentNullException.ThrowIfNull(work);
+            if (connection.Contexts.Any(context => context.ChangeTracker.HasChanges()))
+                throw new InvalidOperationException(
+                    "Something was changed already: what is written first goes before it."
+                );
+
+            HashSet<object> readBefore = new(
+                Entries().Select(entry => entry.Entity),
+                ReferenceEqualityComparer.Instance
+            );
+            var result = await work(cancellationToken);
+            if (result.IsFailure)
+                return result;
+
+            if (await FlushAsync(cancellationToken) is { } error)
+                return T.Failure(error);
+
+            foreach (var entry in Entries().Where(entry => !readBefore.Contains(entry.Entity)).ToList())
+                entry.State = EntityState.Detached;
+
+            return result;
+        }
+
         public async ValueTask<Error?> CommitAsync(CancellationToken cancellationToken)
         {
             try
@@ -162,6 +192,9 @@ internal sealed class EfUnitOfWorkFactory(
         }
 
         public ValueTask DisposeAsync() => RollbackAsync(CancellationToken.None);
+
+        private IEnumerable<EntityEntry> Entries() =>
+            connection.Contexts.SelectMany(context => context.ChangeTracker.Entries());
 
         /// <summary>The messages and the entry of the audit leave together, in one round trip.</summary>
         private async ValueTask WriteAsync(List<OutboxEntry> messages, CancellationToken cancellationToken)

@@ -69,6 +69,12 @@ public sealed class LostConnectionApp : IdentityApp
     {
         public ValueTask<Error?> FlushAsync(CancellationToken cancellationToken) => real.FlushAsync(cancellationToken);
 
+        public ValueTask<T> RunPartAsync<T>(
+            Func<CancellationToken, ValueTask<T>> work,
+            CancellationToken cancellationToken
+        )
+            where T : IOutcome<T> => real.RunPartAsync(work, cancellationToken);
+
         public async ValueTask<Error?> CommitAsync(CancellationToken cancellationToken)
         {
             var error = await real.CommitAsync(cancellationToken);

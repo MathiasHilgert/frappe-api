@@ -128,7 +128,9 @@ public sealed class BranchStatementTests(CrowdedApp app)
         await AssertIsIndexedAsync(business, [.. one, .. many]);
     }
 
-    /// <summary>Whoever deletes holds the row of the business before.</summary>
+    /// <summary>
+    /// Whoever takes another name looks first for the branches whose last day ended, and whoever deletes holds the row of the business.
+    /// </summary>
     [Test]
     public async Task EditingAndDeleting_ReadIt_AndSaveOnce()
     {
@@ -138,14 +140,18 @@ public sealed class BranchStatementTests(CrowdedApp app)
         using var recorder = new StatementRecorder();
 
         using var edited = await client.EditAsync(branch, new { name = "Belgrano" });
+        var renaming = recorder.Statements.Count;
+        var renamed = await client.JsonAsync($"branches/{branch.Id()}");
+        recorder.Clear();
+        using var written = await client.EditAsync(renamed, new { name = "BELGRANO" });
         var editing = recorder.Statements.Count;
         recorder.Clear();
-        using var deleted = await client.ChangeAsync(HttpMethod.Delete, branch, version: 2);
+        using var deleted = await client.ChangeAsync(HttpMethod.Delete, branch, version: 3);
 
         await Assert
-            .That((edited.StatusCode, deleted.StatusCode))
-            .IsEqualTo((HttpStatusCode.NoContent, HttpStatusCode.NoContent));
-        await Assert.That((editing, recorder.Statements.Count)).IsEqualTo((2, 3));
+            .That((edited.StatusCode, written.StatusCode, deleted.StatusCode))
+            .IsEqualTo((HttpStatusCode.NoContent, HttpStatusCode.NoContent, HttpStatusCode.NoContent));
+        await Assert.That((renaming, editing, recorder.Statements.Count)).IsEqualTo((3, 2, 3));
     }
 
     [Test]

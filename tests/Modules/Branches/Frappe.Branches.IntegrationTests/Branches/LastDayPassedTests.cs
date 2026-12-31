@@ -138,15 +138,7 @@ public sealed class LastDayPassedTests(BranchesApp app)
         using var client = app.Owner(business);
         var ended = await WorkingAsync(client);
         await SetAsync(ended, "last_day = current_date - 3, closing_reason = 'sold'");
-        await app.ExecuteAsOwnerAsync(
-            $"""
-            INSERT INTO branches.branches (id, tenant_id, name, folded_name, type, offers, country, locality_code, is_address_public,
-                currency, language, tags, created_at, created_by, modified_at, modified_by, version)
-            SELECT gen_random_uuid(), tenant_id, 'B' || n, 'b' || n, type, offers, country, locality_code, is_address_public,
-                currency, language, tags, created_at, created_by, modified_at, modified_by, version
-            FROM branches.branches, generate_series(1, 49) AS n WHERE tenant_id = '{business}'
-            """
-        );
+        await FillAsync(business, 49);
 
         using var created = await client.CreateAsync("Palermo");
         using var full = await client.CreateAsync("Una más");
@@ -154,6 +146,82 @@ public sealed class LastDayPassedTests(BranchesApp app)
         await Assert.That(created.StatusCode).IsEqualTo(HttpStatusCode.Created);
         await Assert.That(await full.ProblemAsync()).Contains("branches.branch.limit_reached");
         await Assert.That(await LifeToldAsync(business)).IsEqualTo("launched closed");
+    }
+
+    /// <summary>The older of the two is written first, so each order is asked for.</summary>
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task BranchWhoseLastDayEnded_LeavesItsName_ToOneThatIsRenamed(bool isEndedOlder)
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        var (_, other) = await EndedAndOtherAsync(client, isEndedOlder);
+
+        using var renamed = await client.EditAsync(other, new { name = "Palermo" });
+
+        await Assert.That(await renamed.ProblemAsync()).IsEmpty();
+        await Assert.That((await ReadAsync(client, other)).Text("name")).IsEqualTo("Palermo");
+        await Assert.That(await LifeToldAsync(business)).IsEqualTo("launched closed");
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task BranchWhoseLastDayEnded_LeavesItsName_ToOneThatIsReopened(bool isEndedOlder)
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        var (_, other) = await EndedAndOtherAsync(client, isEndedOlder);
+        await SetAsync(other, "closed_for_good_at = now(), closing_reason = 'sold'");
+
+        using var reopened = await client.ActAsync(HttpMethod.Post, other, "reopening", new { name = "Palermo" });
+
+        await Assert.That(await reopened.ProblemAsync()).IsEmpty();
+        await Assert.That((await ReadAsync(client, other)).Text("name")).IsEqualTo("Palermo");
+        await Assert.That(await LifeToldAsync(business)).IsEqualTo("launched closed");
+    }
+
+    /// <summary>Fifty is the maximum: the one that ended is one of them until somebody writes it down.</summary>
+    [Test]
+    [Arguments(49, true)]
+    [Arguments(50, false)]
+    public async Task BranchWhoseLastDayEnded_LeavesItsPlace_ToOneThatIsReopened(int others, bool isTaken)
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        var (_, other) = await EndedAndOtherAsync(client, isEndedOlder: true);
+        await SetAsync(other, "closed_for_good_at = now(), closing_reason = 'sold'");
+        await FillAsync(business, others);
+
+        using var reopened = await client.ActAsync(HttpMethod.Post, other, "reopening", new { });
+
+        await Assert.That(reopened.IsSuccessStatusCode).IsEqualTo(isTaken);
+    }
+
+    /// <summary>What is written down of others is no change of the one that the caller read: only that one is judged.</summary>
+    [Test]
+    public async Task OldVersion_IsRefused_AndNothingOfTheOthersIsWrittenDown()
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        var (ended, other) = await EndedAndOtherAsync(client, isEndedOlder: true);
+        using var edited = await client.EditAsync(other, new { name = "Tercera" });
+        edited.EnsureSuccessStatusCode();
+        await SetAsync(ended, "closed_for_good_at = NULL");
+        var before = await CountAsync(business);
+
+        using var stale = await client.EditAsync(other, new { name = "Palermo" });
+
+        await Assert.That(stale.StatusCode).IsEqualTo(HttpStatusCode.PreconditionFailed);
+        await Assert.That(await ToldSinceAsync(business, before)).IsEmpty();
+        await Assert
+            .That(
+                await app.ScalarAsOwnerAsync<bool>(
+                    $"SELECT closed_for_good_at IS NULL FROM branches.branches WHERE id = '{ended.Id()}'"
+                )
+            )
+            .IsTrue();
     }
 
     private static async Task<string> NamesAsync(HttpClient client, string path) =>
@@ -205,6 +273,28 @@ public sealed class LastDayPassedTests(BranchesApp app)
         await DoAsync(client, ready, "launch");
         return await ReadAsync(client, ready);
     }
+
+    /// <summary>"Palermo", whose last day passed and nobody wrote it down, and another one.</summary>
+    private async Task<(JsonElement Ended, JsonElement Other)> EndedAndOtherAsync(HttpClient client, bool isEndedOlder)
+    {
+        var first = isEndedOlder ? await WorkingAsync(client) : await client.NewAsync("Otra");
+        var second = isEndedOlder ? await client.NewAsync("Otra") : await WorkingAsync(client);
+        var (ended, other) = isEndedOlder ? (first, second) : (second, first);
+        await SetAsync(ended, "last_day = current_date - 3, closing_reason = 'sold'");
+        return (ended, await ReadAsync(client, other));
+    }
+
+    /// <summary>More branches of a business, copied from one that it has.</summary>
+    private Task FillAsync(TenantId business, int many) =>
+        app.ExecuteAsOwnerAsync(
+            $"""
+            INSERT INTO branches.branches (id, tenant_id, name, folded_name, type, offers, country, locality_code, is_address_public,
+                currency, language, tags, created_at, created_by, modified_at, modified_by, version)
+            SELECT gen_random_uuid(), tenant_id, 'B' || n, 'b' || n, type, offers, country, locality_code, is_address_public,
+                currency, language, tags, created_at, created_by, modified_at, modified_by, version
+            FROM (SELECT * FROM branches.branches WHERE tenant_id = '{business}' LIMIT 1) AS one, generate_series(1, {many}) AS n
+            """
+        );
 
     /// <summary>What a branch reads as, what the act answers, and what others hear of it.</summary>
     private async Task<string> ActOnAsync(TenantId business, string facts, string method, string path)

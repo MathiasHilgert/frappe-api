@@ -17,6 +17,7 @@ internal sealed class BranchRepository(BranchesDbContext context) : IBranchRepos
 
     public async Task<IReadOnlyList<Branch>> HoldEndingAsync(
         DateOnly day,
+        BranchId? but,
         int take,
         CancellationToken cancellationToken
     ) =>
@@ -24,7 +25,7 @@ internal sealed class BranchRepository(BranchesDbContext context) : IBranchRepos
             .Branches.FromSql(
                 $"""
                 SELECT * FROM branches.branches
-                WHERE last_day <= {day} AND closed_for_good_at IS NULL
+                WHERE last_day <= {day} AND closed_for_good_at IS NULL AND id <> {but?.Value ?? Guid.Empty}
                 ORDER BY last_day, id LIMIT {take} FOR NO KEY UPDATE SKIP LOCKED
                 """
             )

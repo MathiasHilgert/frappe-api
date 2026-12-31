@@ -23,6 +23,10 @@ internal sealed class ReopenBranchHandler(
             return BranchErrors.NotFound(command.BranchId);
 
         var now = time.GetUtcNow();
+        var others = await days.SettleOthersAsync(branch.Id, now, cancellationToken);
+        if (others.IsFailure)
+            return others;
+
         var isCounted = branch.ClosedForGoodAt is null;
         var settled = await days.SettleAsync(branch, now, cancellationToken);
         if (settled.IsFailure)

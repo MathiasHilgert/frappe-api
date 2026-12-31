@@ -19,6 +19,7 @@ using Frappe.Branches.Domain.Schedules.Events;
 using Frappe.Branches.Domain.Timetables;
 using Frappe.Branches.UnitTests.Holidays;
 using Frappe.Businesses.Contracts;
+using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Application.Abstractions.Localization;
 using Frappe.Platform.Application.Abstractions.Tenancy;
@@ -287,7 +288,7 @@ public sealed class SameMomentTests
                         _world,
                         new(new CityOf("America/Argentina/Cordoba")),
                         Mails(),
-                        new(_world, _world, Mails()),
+                        new(_world, _world, Mails(), _world),
                         NoQuestions.InForce(new CityOf("America/Argentina/Cordoba")),
                         clock
                     ).Handle(
@@ -351,7 +352,7 @@ public sealed class SameMomentTests
     }
 
     /// <summary>One branch in service with its schedule, which is closed at noon.</summary>
-    private sealed class World : IScheduleRepository, IBranchReader, IBranchRepository, IBranchOptions
+    private sealed class World : IScheduleRepository, IBranchReader, IBranchRepository, IBranchOptions, IWriteFirst
     {
         public static readonly ClosingReasonCode Sold = new("sold");
 
@@ -437,9 +438,13 @@ public sealed class SameMomentTests
 
         public Task<IReadOnlyList<Branch>> HoldEndingAsync(
             DateOnly day,
+            BranchId? but,
             int take,
             CancellationToken cancellationToken
         ) => throw new NotSupportedException();
+
+        public ValueTask<T> RunAsync<T>(Func<CancellationToken, ValueTask<T>> work, CancellationToken cancellationToken)
+            where T : IOutcome<T> => throw new NotSupportedException();
 
         public Task<ClosingReason?> FindReasonAsync(ClosingReasonCode code, CancellationToken cancellationToken) =>
             Task.FromResult<ClosingReason?>(ClosingReason.List(Sold, SoldText, position: 0, isForGood: true));
