@@ -60,6 +60,8 @@ internal sealed class Business : AggregateRoot<BusinessId>
 
     public BusinessLife Life => new(ClosedAt, ClosesOn, SuspendedAt, ArchivedAt, ErasedAt);
 
+    private OwnerInvitations OwnerInvitations => new(_invitations, Life.State);
+
     /// <summary>A business is born open, and whoever creates it is its primary owner.</summary>
     /// <param name="id">The id it is born with. Whoever creates it was given one to work in.</param>
     /// <param name="creator">Whoever creates it.</param>
@@ -87,15 +89,11 @@ internal sealed class Business : AggregateRoot<BusinessId>
         if (isOwner)
             return OwnerErrors.AlreadyOwner;
 
-        var waiting = _invitations.Where(one => one.EndedAt is null).ToList();
-        if (waiting.Exists(one => one.Email == email))
-            return OwnerInvitationErrors.AlreadyOpen;
+        var invited = OwnerInvitations.Add(email, by, MostOwners - _owners.Count, now);
+        if (invited.IsFailure)
+            return invited.Error;
 
-        if (_owners.Count + waiting.Count >= MostOwners)
-            return OwnerErrors.LimitReached;
-
-        var invitation = OwnerInvitation.Of(email, by, now);
-        _invitations.Add(invitation);
+        var invitation = invited.Value;
         Raise(new OwnerInvited(Id, invitation.Id, by, now, invitation.ExpiresAt));
         return invitation;
     }
@@ -106,12 +104,13 @@ internal sealed class Business : AggregateRoot<BusinessId>
         if (RefusalOf(by) is { } refused)
             return refused;
 
-        if (Waiting(id, now) is not { } invitation)
-            return OwnerInvitationErrors.NotFound;
+        var found = OwnerInvitations.Find(id, now);
+        if (found.IsFailure)
+            return found.Error;
 
-        invitation.SendAgain(now);
-        Raise(new InvitationSentAgain(Id, id, invitation.Number, now));
-        return invitation;
+        found.Value.SendAgain(now);
+        Raise(new InvitationSentAgain(Id, id, found.Value.Number, now));
+        return found;
     }
 
     public Result CancelInvitation(OwnerInvitationId id, PersonId by, DateTimeOffset now)
@@ -119,10 +118,11 @@ internal sealed class Business : AggregateRoot<BusinessId>
         if (RefusalOf(by) is { } refused)
             return refused;
 
-        if (Waiting(id, now) is not { } invitation)
-            return OwnerInvitationErrors.NotFound;
+        var found = OwnerInvitations.Find(id, now);
+        if (found.IsFailure)
+            return found.Error;
 
-        invitation.End(now);
+        found.Value.End(now);
         Raise(new InvitationCancelled(Id, id, now));
         return Result.Success;
     }
@@ -134,7 +134,7 @@ internal sealed class Business : AggregateRoot<BusinessId>
     /// <param name="now">The current time.</param>
     public Result Accept(OwnerInvitationId id, PersonId person, InvitedEmail email, DateTimeOffset now)
     {
-        var answered = Answer(id, email, now);
+        var answered = OwnerInvitations.FindFor(email, id, now);
         if (answered.IsFailure)
             return answered.Error;
 
@@ -153,7 +153,7 @@ internal sealed class Business : AggregateRoot<BusinessId>
     /// </summary>
     public Result Decline(OwnerInvitationId id, InvitedEmail email, DateTimeOffset now)
     {
-        var answered = Answer(id, email, now);
+        var answered = OwnerInvitations.FindFor(email, id, now);
         if (answered.IsFailure)
             return answered.Error;
 
@@ -164,10 +164,11 @@ internal sealed class Business : AggregateRoot<BusinessId>
     /// <summary>Whoever has the link says no without an account.</summary>
     public Result RefuseLink(OwnerInvitationId id, int number, DateTimeOffset now)
     {
-        if (Waiting(id, now) is not { } invitation || !invitation.IsGoodFor(number, now))
-            return OwnerInvitationErrors.NotFound;
+        var answered = OwnerInvitations.FindByLink(id, number, now);
+        if (answered.IsFailure)
+            return answered.Error;
 
-        invitation.Refuse(now);
+        answered.Value.Refuse(now);
         return Result.Success;
     }
 
@@ -401,8 +402,7 @@ internal sealed class Business : AggregateRoot<BusinessId>
         if (TransferOffer is { } offer && offer.WaitsAt(now) && offer.OfferedAt <= sentUntil)
             TransferOfferExpiresAt = now;
 
-        foreach (var invitation in _invitations.Where(one => one.WaitsAt(now) && one.SentAt <= sentUntil))
-            invitation.CutShort(now);
+        OwnerInvitations.CutShort(sentUntil, now);
     }
 
     /// <summary>
@@ -432,7 +432,7 @@ internal sealed class Business : AggregateRoot<BusinessId>
         }
 
         EndWhatIsOver(now);
-        _invitations.RemoveAll(one => one.EndedAt is { } ended && ended + OwnerInvitation.Kept <= now);
+        OwnerInvitations.Forget(now);
     }
 
     /// <summary>
@@ -453,17 +453,6 @@ internal sealed class Business : AggregateRoot<BusinessId>
             return OwnershipTransferErrors.NotFound;
 
         return offer.PersonId == person ? null : OwnershipTransferErrors.OtherPerson;
-    }
-
-    private OwnerInvitation? Waiting(OwnerInvitationId id, DateTimeOffset now) =>
-        Life.State is BusinessState.Open ? _invitations.Find(one => one.Id == id && one.WaitsAt(now)) : null;
-
-    private Result<OwnerInvitation> Answer(OwnerInvitationId id, InvitedEmail email, DateTimeOffset now)
-    {
-        if (Waiting(id, now) is not { } invitation)
-            return OwnerInvitationErrors.NotFound;
-
-        return invitation.Email == email ? invitation : OwnerInvitationErrors.OtherAddress;
     }
 
     private Result TakeOut(PersonId person, DateTimeOffset now)
@@ -520,11 +509,8 @@ internal sealed class Business : AggregateRoot<BusinessId>
 
     private void CancelInvitations(Func<OwnerInvitation, bool> which, DateTimeOffset now)
     {
-        foreach (var invitation in _invitations.Where(one => one.EndedAt is null && which(one)))
-        {
-            invitation.End(now);
+        foreach (var invitation in OwnerInvitations.End(which, now))
             Raise(new InvitationCancelled(Id, invitation.Id, now));
-        }
     }
 
     private void EndWhatIsOver(DateTimeOffset now)
@@ -535,14 +521,12 @@ internal sealed class Business : AggregateRoot<BusinessId>
             Raise(new OwnershipTransferExpired(Id, offer.PersonId, now));
         }
 
-        foreach (var invitation in _invitations.Where(one => one.EndedAt is null && !one.WaitsAt(now)))
+        foreach (var invitation in OwnerInvitations.EndWhatIsOver(now))
         {
-            var isRefused = invitation.RefusedAt is not null;
-            invitation.End(now);
             Raise(
-                isRefused
-                    ? new InvitationDeclined(Id, invitation.Id, now)
-                    : new InvitationExpired(Id, invitation.Id, now)
+                invitation.RefusedAt is null
+                    ? new InvitationExpired(Id, invitation.Id, now)
+                    : new InvitationDeclined(Id, invitation.Id, now)
             );
         }
     }
