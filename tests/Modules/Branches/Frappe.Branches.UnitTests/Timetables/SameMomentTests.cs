@@ -398,6 +398,7 @@ public sealed class SameMomentTests
         public Task<BranchRoom> RoomAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<IReadOnlyList<StoredBranch>> ListInServiceAsync(
+            DateTimeOffset now,
             BranchId? after,
             int take,
             CancellationToken cancellationToken

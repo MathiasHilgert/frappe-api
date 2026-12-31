@@ -134,6 +134,30 @@ public sealed class FacadeTests(BranchesApp app)
         await Assert.That(told.Value.DecidedBy).IsEqualTo("week");
     }
 
+    /// <summary>The job writes it down within the hour. Whoever starts to follow the branches meanwhile would take a closed one for open.</summary>
+    [Test]
+    public async Task BranchWhoseLastDayEnded_IsNotInService_ThoughNobodyWroteItDown()
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        var ended = await client.WorkingAsync("Uno");
+        var closing = await client.WorkingAsync("Dos");
+        var working = await client.WorkingAsync("Tres");
+        await app.ExecuteAsOwnerAsync(
+            $"""
+            UPDATE branches.branches SET last_day = current_date - 3, closing_reason = 'sold' WHERE id = '{ended.Id()}';
+            UPDATE branches.branches SET last_day = current_date + 3, closing_reason = 'sold' WHERE id = '{closing.Id()}';
+            """
+        );
+
+        var first = await app.AskAsync(business, (branches, token) => branches.ListAsync(after: null, 1, token));
+        var second = await app.AskAsync(business, (branches, token) => branches.ListAsync(first.Value.Next, 1, token));
+
+        await Assert.That(first.Value.Branches.Single().BranchId).IsEqualTo(closing.Id());
+        await Assert.That(second.Value.Branches.Single().BranchId).IsEqualTo(working.Id());
+        await Assert.That(second.Value.Next).IsNull();
+    }
+
     [Test]
     public async Task BranchesOfAnotherBusiness_AreNotRead()
     {

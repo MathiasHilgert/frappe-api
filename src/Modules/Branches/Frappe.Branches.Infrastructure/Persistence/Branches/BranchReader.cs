@@ -36,6 +36,7 @@ internal sealed class BranchReader(BranchesDbContext context) : IBranchReader
             .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<StoredBranch>> ListInServiceAsync(
+        DateTimeOffset now,
         BranchId? after,
         int take,
         CancellationToken cancellationToken
@@ -43,8 +44,15 @@ internal sealed class BranchReader(BranchesDbContext context) : IBranchReader
     {
         var page = context.Branches.FromSql(
             $"""
-            SELECT * FROM branches.branches
-            WHERE launched_at IS NOT NULL AND closed_for_good_at IS NULL
+            SELECT * FROM branches.branches AS branch
+            WHERE launched_at IS NOT NULL
+              AND NOT (closed_for_good_at IS NOT NULL OR last_day IS NOT NULL AND (
+                  SELECT (branch.last_day + 1 + rule.ends_at) AT TIME ZONE rule.time_zone <= {now}
+                  FROM branches.day_rules AS rule
+                  WHERE rule.schedule_id = branch.id AND rule.tenant_id = branch.tenant_id
+                  ORDER BY rule.from_day <= branch.last_day DESC, abs(rule.from_day - branch.last_day)
+                  LIMIT 1
+              ))
               AND ({after?.Value}::uuid IS NULL OR id > {after?.Value})
             ORDER BY id LIMIT {take}
             """

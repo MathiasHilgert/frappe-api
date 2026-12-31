@@ -14,8 +14,12 @@ internal interface IBranchReader
     /// <summary>Every one that is not closed for good, each with its schedule.</summary>
     Task<IReadOnlyList<StoredBranch>> ListWorkingAsync(CancellationToken cancellationToken);
 
-    /// <summary>At most <paramref name="take"/> of the ones in service after one, by their ids.</summary>
+    /// <summary>
+    /// At most <paramref name="take"/> of the ones in service after one, by their ids. One whose last day ended is not, though nobody wrote it
+    /// down yet.
+    /// </summary>
     Task<IReadOnlyList<StoredBranch>> ListInServiceAsync(
+        DateTimeOffset now,
         BranchId? after,
         int take,
         CancellationToken cancellationToken
