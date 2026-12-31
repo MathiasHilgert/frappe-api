@@ -3,11 +3,12 @@ using Frappe.Branches.Application.Schedules;
 using Frappe.Branches.Domain.Branches;
 using Frappe.Businesses.Contracts;
 using Frappe.Platform.Application.Abstractions.Authorization;
+using Frappe.Platform.Application.Abstractions.Localization;
 
 namespace Frappe.Branches.Application.Branches;
 
 /// <summary>Turns a branch into what one of its owners is shown.</summary>
-internal sealed class BranchPresenter(ICallerPermissions caller, TimeProvider time)
+internal sealed class BranchPresenter(ICallerPermissions caller, ICurrentLocale current, TimeProvider time)
 {
     /// <summary>What the platform numbers a row with when it saves it for the first time.</summary>
     public const long FirstVersion = 1;
@@ -69,6 +70,7 @@ internal sealed class BranchPresenter(ICallerPermissions caller, TimeProvider ti
             branch.IsAddressPublic,
             branch.Currency.Value,
             branch.Language.Value,
+            ShownDescription.Of(branch.Description, business.Description, current),
             [.. branch.Tags.Select(tag => tag.Value)],
             ContactOf(branch, business.Contact),
             MissingOf(stored, business, opening.BusinessDay),

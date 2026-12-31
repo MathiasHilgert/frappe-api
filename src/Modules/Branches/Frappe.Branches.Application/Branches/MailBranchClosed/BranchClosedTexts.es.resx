@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>{0} se cerró para siempre</value>
+  </data>
+  <data name="TitleOfLastDay" xml:space="preserve">
+    <value>{0} cierra el {1:M}</value>
+  </data>
+  <data name="Body" xml:space="preserve">
+    <value>{0} cerró esta sucursal de {1}. Ya no figura abierta, y conservas toda su historia.</value>
+  </data>
+  <data name="BodyOfTheirs" xml:space="preserve">
+    <value>Cerraste esta sucursal de {0}. Ya no figura abierta, y conservas toda su historia.</value>
+  </data>
+  <data name="BodyOfLastDay" xml:space="preserve">
+    <value>{0} eligió ese día como el último. Hasta entonces funciona como siempre.</value>
+  </data>
+  <data name="BodyOfLastDayOfTheirs" xml:space="preserve">
+    <value>Elegiste ese día como el último. Hasta entonces funciona como siempre.</value>
+  </data>
+  <data name="Button" xml:space="preserve">
+    <value>Ver la sucursal</value>
+  </data>
+  <data name="Footer" xml:space="preserve">
+    <value>¿No sabías nada? Háblalo con {0}, o reábrela cuando quieras.</value>
+  </data>
+  <data name="FooterOfTheirs" xml:space="preserve">
+    <value>Puedes reabrirla cuando quieras.</value>
+  </data>
+</root>

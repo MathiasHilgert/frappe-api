@@ -2,6 +2,7 @@ using System.Globalization;
 using Frappe.Branches.Application.Branches;
 using Frappe.Branches.Application.Branches.CloseBranch;
 using Frappe.Branches.Application.Branches.RelocateBranch;
+using Frappe.Branches.Application.Mails;
 using Frappe.Branches.Application.Options;
 using Frappe.Branches.Application.Ports;
 using Frappe.Branches.Application.Schedules;
@@ -16,7 +17,10 @@ using Frappe.Branches.Domain.Places;
 using Frappe.Branches.Domain.Schedules;
 using Frappe.Branches.Domain.Schedules.Events;
 using Frappe.Branches.Domain.Timetables;
+using Frappe.Businesses.Contracts;
 using Frappe.Geo.Contracts;
+using Frappe.Platform.Application.Abstractions.Authorization;
+using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Domain;
 using Frappe.Platform.Primitives;
 using Microsoft.Extensions.Time.Testing;
@@ -97,7 +101,7 @@ public sealed class SameMomentTests
         };
 
         Must(
-            await new CloseBranchHandler(_world, _world, _world, _clock).Handle(
+            await new CloseBranchHandler(_world, _world, _world, Mails(), _clock).Handle(
                 new(_world.Branch.Id, World.Sold),
                 CancellationToken.None
             )
@@ -217,6 +221,13 @@ public sealed class SameMomentTests
         return started.Value;
     }
 
+    /// <summary>Of a business with no owners, so none leaves.</summary>
+    private BranchMails Mails()
+    {
+        NobodyToWriteTo nobody = new();
+        return new(_world, nobody, null!, nobody, null!);
+    }
+
     private int ToldInForce() => _world.Schedule.Events().OfType<ScheduleChanged>().Last().Schedule.InForce.Count;
 
     private async Task ChangeAsync(string change)
@@ -255,6 +266,7 @@ public sealed class SameMomentTests
                         _world,
                         _world,
                         new(new CityOfAnotherZone()),
+                        Mails(),
                         new(_world),
                         _clock
                     ).Handle(
@@ -286,6 +298,31 @@ public sealed class SameMomentTests
             new(_world.Branch.Id, new(change.Id), change.IsOpen),
             CancellationToken.None
         );
+
+    /// <summary>A business with no owners, so no mail leaves.</summary>
+    private sealed class NobodyToWriteTo : IBusinessesFacade, ICurrentPrincipal
+    {
+        public PrincipalKind Kind => PrincipalKind.User;
+
+        public Actor Actor => throw new NotSupportedException();
+
+        public string? SubjectId { get; } = Guid.CreateVersion7().ToString();
+
+        public string? SessionId => null;
+
+        public DateTimeOffset? ProvenAt => null;
+
+        public TenantId? TenantId => null;
+
+        public ValueTask<Result<IReadOnlyList<Guid>>> ListOwnersAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Result.Of<IReadOnlyList<Guid>>([]));
+
+        public ValueTask<Result<BusinessFacts>> GetAsync(CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public ValueTask<Result<ReadOnlyMemory<byte>?>> GetMailLogoAsync(CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+    }
 
     /// <summary>One branch in service with its schedule, which is closed at noon.</summary>
     private sealed class World : IScheduleRepository, IBranchReader, IBranchRepository, IBranchOptions

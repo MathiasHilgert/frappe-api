@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>{0} cambió de dirección</value>
+  </data>
+  <data name="Body" xml:space="preserve">
+    <value>{0} la cambió el {1:M} a las {1:HH:mm}. Revisa que esté bien: ahí van a ir tus clientes.</value>
+  </data>
+  <data name="BodyOfTheirs" xml:space="preserve">
+    <value>La cambiaste el {0:M} a las {0:HH:mm}. Revisa que esté bien: ahí van a ir tus clientes.</value>
+  </data>
+  <data name="Button" xml:space="preserve">
+    <value>Ver la dirección</value>
+  </data>
+  <data name="Footer" xml:space="preserve">
+    <value>¿No fue nadie de tu equipo? Cambia tu contraseña y escríbenos a {0}.</value>
+  </data>
+</root>

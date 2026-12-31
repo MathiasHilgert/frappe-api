@@ -24,6 +24,7 @@ branches.branch closed_for_good_at: kept
 branches.branch closing_reason: kept
 branches.branch country: kept
 branches.branch currency: kept
+branches.branch description: kept
 branches.branch email: personal
 branches.branch facebook: kept
 branches.branch first_launched_at: kept

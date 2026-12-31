@@ -397,6 +397,10 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | Reading a list of branches asks the database the same as reading one, and never fails because somebody is deleting one of them | `BranchStatementTests.Reading_AsksTheSame_ForOneAndForAList`, `BranchTests.ListWhileBranchesComeAndGo_NeverFails` |
 | The database refuses a branch in service that serves in no way, a closing without a reason and a limit out of its range | `BranchConstraintTests` |
 | A branch that worked once is never deleted | `BranchTests.BranchThatWorkedOnce_IsNotDeleted` |
+| A branch copied from another takes how that one works, and never its name, its address, its contact, its dates nor its history; one of another business is not copied | `CopyTests` |
+| What a branch tells of itself is translated by itself, what a person translated is not replaced, and whoever translates is not told whose it is | `DescriptionTests` |
+| Every owner is told, in their language, that a branch was closed, that it has a last day or that it moved, and no mail says its address nor why it was closed | `BranchMailTests` |
+| A mail tells what somebody decided while it is still so, and never in the name of one what another decided later | `BranchClosedComposerTests` |
 | The address of a branch is kept encrypted, and neither the audit nor a log says it | `PlaceTests.FirstAddress_IsKeptEncrypted_AndNoLongerMissing`, `PlaceTests.AuditOfAnAddress_SaysThatItChanged_AndNotWhatItWas`, `AddressTests.WhereSomebodyMayLive_NeverAppearsInALog` |
 | A point that is more than 30 kilometres away from its city is told with the distance, and kept when somebody confirms it | `PlaceTests.PointFarFromTheCity_IsToldWithItsDistance_AndKeptWhenItIsConfirmed` |
 | A hidden address is shown by one act alone, which asks for the password | `PlaceTests.HiddenAddress_IsPublishedWithThePassword_AndHiddenWithoutIt`, `AddressTests.HiddenAddress_IsShownByOneActAlone` |

@@ -249,4 +249,22 @@
   <data name="field.schedule.periods.reason" xml:space="preserve">
     <value>Reason of the period</value>
   </data>
+  <data name="action.write_translation" xml:space="preserve">
+    <value>Write a translation of the description of a branch</value>
+  </data>
+  <data name="action.delete_translation" xml:space="preserve">
+    <value>Delete a translation of the description of a branch</value>
+  </data>
+  <data name="action.turn_off_languages" xml:space="preserve">
+    <value>Choose the languages of the description of a branch</value>
+  </data>
+  <data name="action.keep_translations" xml:space="preserve">
+    <value>Keep what a machine translated of a branch</value>
+  </data>
+  <data name="action.get_description" xml:space="preserve">
+    <value>See the description of a branch</value>
+  </data>
+  <data name="field.branch.description" xml:space="preserve">
+    <value>Description</value>
+  </data>
 </root>

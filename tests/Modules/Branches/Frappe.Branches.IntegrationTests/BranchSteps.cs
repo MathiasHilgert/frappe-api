@@ -34,19 +34,15 @@ internal static class BranchSteps
     public static Uri At(string path) => new(path, UriKind.Relative);
 
     /// <summary>An owner: they may do everything.</summary>
-    public static HttpClient Owner(this BranchesApp app, TenantId business) => app.HttpFor(business, Everything);
+    public static HttpClient Owner(this BranchesApp app, TenantId business) => app.As(business, Guid.CreateVersion7());
+
+    /// <summary>A certain person, who is an owner and has just proved again who they are.</summary>
+    public static HttpClient ProvenOwner(this BranchesApp app, TenantId business, Guid person) =>
+        app.As(business, person, TimeProvider.System.GetUtcNow());
 
     /// <summary>The same one, who has just proved again who they are.</summary>
     public static HttpClient ProvenOwner(this BranchesApp app, TenantId business) =>
-        app.Http(
-            new TestSession
-            {
-                Memberships = [business],
-                Permissions = Everything,
-                ProvenAt = TimeProvider.System.GetUtcNow(),
-            },
-            business
-        );
+        app.ProvenOwner(business, Guid.CreateVersion7());
 
     public static Task<HttpResponseMessage> CreateAsync(
         this HttpClient client,
@@ -78,6 +74,13 @@ internal static class BranchSteps
 
     public static Task<HttpResponseMessage> EditAsync(this HttpClient client, JsonElement branch, object changes) =>
         client.ChangeAsync(HttpMethod.Patch, branch, changes);
+
+    /// <summary>Takes away one that a test does not look at any more: a business has a maximum of them.</summary>
+    public static async Task DeleteNowAsync(this HttpClient client, JsonElement branch)
+    {
+        using var deleted = await client.ChangeAsync(HttpMethod.Delete, branch);
+        deleted.EnsureSuccessStatusCode();
+    }
 
     /// <summary>Changes a branch as somebody who has just read it that way.</summary>
     public static Task<HttpResponseMessage> ChangeAsync(
@@ -265,4 +268,21 @@ internal static class BranchSteps
     /// <summary>What went wrong: its code, or the codes of each field.</summary>
     public static async Task<string> ProblemAsync(this HttpResponseMessage response) =>
         await response.Content.ReadAsStringAsync();
+
+    private static HttpClient As(
+        this BranchesApp app,
+        TenantId business,
+        Guid person,
+        DateTimeOffset? provenAt = null
+    ) =>
+        app.Http(
+            new TestSession
+            {
+                Subject = person.ToString(),
+                Memberships = [business],
+                Permissions = Everything,
+                ProvenAt = provenAt,
+            },
+            business
+        );
 }

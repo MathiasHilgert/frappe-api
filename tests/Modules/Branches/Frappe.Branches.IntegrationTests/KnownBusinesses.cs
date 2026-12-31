@@ -21,8 +21,11 @@ internal sealed class KnownBusinesses
     );
 
     private readonly ConcurrentDictionary<Guid, BusinessFacts> _said = new();
+    private readonly ConcurrentDictionary<Guid, IReadOnlyList<Guid>> _owners = new();
 
     public BusinessFacts Of(TenantId business) => _said.GetValueOrDefault(business.Value, Usual);
+
+    public void Owned(TenantId business, params Guid[] owners) => _owners[business.Value] = owners;
 
     public void Say(TenantId business, BusinessFacts facts) => _said[business.Value] = facts;
 
@@ -33,7 +36,7 @@ internal sealed class KnownBusinesses
             ValueTask.FromResult(Result.Of(businesses.Of(caller.TenantId!.Value)));
 
         public ValueTask<Result<IReadOnlyList<Guid>>> ListOwnersAsync(CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Result.Of<IReadOnlyList<Guid>>([]));
+            ValueTask.FromResult(Result.Of(businesses._owners.GetValueOrDefault(caller.TenantId!.Value.Value, [])));
 
         public ValueTask<Result<ReadOnlyMemory<byte>?>> GetMailLogoAsync(CancellationToken cancellationToken) =>
             ValueTask.FromResult(Result.Of<ReadOnlyMemory<byte>?>(null));

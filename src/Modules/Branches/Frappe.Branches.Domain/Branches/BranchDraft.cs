@@ -4,7 +4,7 @@ using Frappe.Platform.Domain;
 
 namespace Frappe.Branches.Domain.Branches;
 
-/// <summary>A branch to create, with what its type proposes and what its city says.</summary>
+/// <summary>A branch to create, with what its type proposes, or the one it is copied from has, and what its city says.</summary>
 internal sealed record BranchDraft(
     BranchName Name,
     BranchTypeCode Type,
@@ -13,5 +13,6 @@ internal sealed record BranchDraft(
     CountryCode Country,
     LocalityCode Locality,
     CurrencyCode Currency,
-    Locale Language
+    Locale Language,
+    IReadOnlyCollection<TagCode> Tags
 );

@@ -1,5 +1,8 @@
 using System.Net;
+using Frappe.Branches.Application.Descriptions.KeepTranslations;
 using Frappe.Platform.Application.Abstractions.Tenancy;
+using Frappe.Platform.Domain;
+using Frappe.Platform.Primitives;
 using Frappe.Platform.Testing;
 
 namespace Frappe.Branches.IntegrationTests.Statements;
@@ -27,6 +30,75 @@ public sealed class BranchStatementTests(CrowdedApp app)
             business,
             OfBranches(recorder).Where(statement => !statement.Text.Contains("INSERT", StringComparison.Ordinal))
         );
+    }
+
+    /// <summary>
+    /// The other one is held with its schedule, and the four lists of this are read once they are: whatever it has loaded. Then its
+    /// type, besides what any creation asks.
+    /// </summary>
+    [Test]
+    public async Task Copying_ReadsTheOtherOneOnce()
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        var other = await client.WorkingAsync("First");
+        using var recorder = new StatementRecorder();
+
+        using var copied = await client.PostOnceAsync(
+            "branches",
+            new
+            {
+                name = "Second",
+                locality = BranchSteps.BuenosAires,
+                copyFrom = other.Id(),
+            }
+        );
+
+        await Assert.That(copied.StatusCode).IsEqualTo(HttpStatusCode.Created);
+        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(11);
+        await AssertIsIndexedAsync(
+            business,
+            OfBranches(recorder).Where(statement => !statement.Text.Contains("INSERT", StringComparison.Ordinal))
+        );
+    }
+
+    /// <summary>What a machine is told of it needs the name of its type.</summary>
+    [Test]
+    public async Task Describing_ReadsTheBranchAndItsType_AndSavesOnce()
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        var branch = await client.NewAsync();
+        using var recorder = new StatementRecorder();
+
+        using var told = await client.EditAsync(branch, new { description = "Un patio con parra" });
+        var telling = recorder.Statements.Count;
+        recorder.Clear();
+        await client.JsonAsync($"branches/{branch.Id()}/description");
+
+        await Assert.That(told.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await Assert.That((telling, recorder.Statements.Count)).IsEqualTo((3, 1));
+        await AssertIsIndexedAsync(business, recorder.Statements);
+    }
+
+    /// <summary>The answers of every language come at once: each one waits for its turn, and none has to be sent again.</summary>
+    [Test]
+    public async Task AnswerOfAMachine_HoldsTheBranch()
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        var branch = await client.NewAsync();
+        using var told = await client.EditAsync(branch, new { description = "Un patio con parra" });
+        told.EnsureSuccessStatusCode();
+        using var recorder = new StatementRecorder();
+
+        var kept = await app.SystemFor(business)
+            .SendAsync<KeepTranslations, Result>(
+                new(new(branch.Id()), [new(Locale.Create("en").Value, "A yard", "x")])
+            );
+
+        await Assert.That(kept.Value!.IsSuccess).IsTrue();
+        await Assert.That(recorder.Statements[0].Text).Contains("FOR UPDATE");
     }
 
     [Test]

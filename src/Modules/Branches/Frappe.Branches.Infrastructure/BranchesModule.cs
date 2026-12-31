@@ -1,10 +1,13 @@
 using Frappe.Branches.Application.Branches;
+using Frappe.Branches.Application.Descriptions;
+using Frappe.Branches.Application.Mails;
 using Frappe.Branches.Application.Options;
 using Frappe.Branches.Application.Ports;
 using Frappe.Branches.Application.Schedules;
 using Frappe.Branches.Infrastructure.Persistence;
 using Frappe.Branches.Infrastructure.Persistence.Branches;
 using Frappe.Branches.Infrastructure.Persistence.Options;
+using Frappe.Branches.Infrastructure.Translations;
 using Frappe.Platform.Modules;
 using Frappe.Platform.Persistence;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,7 +23,7 @@ public sealed class BranchesModule : IModule
     public void Register(IModuleBuilder module)
     {
         ArgumentNullException.ThrowIfNull(module);
-        module.AddDbContext<BranchesDbContext>();
+        module.AddDbContext<BranchesDbContext>().LinksToConsole();
         module.Services.TryAddScoped<IBranchReader, BranchReader>();
         module.Services.TryAddScoped<IBranchOptions, BranchOptions>();
         module.Services.TryAddScoped<BranchCatalogue>();
@@ -31,5 +34,9 @@ public sealed class BranchesModule : IModule
         module.Services.TryAddScoped<LiveChanges>();
         module.Services.TryAddScoped<ClosingReasons>();
         module.Services.TryAddScoped<BranchDays>();
+        module.Services.TryAddScoped<DescriptionTranslator>();
+        module.Services.TryAddScoped<BranchMails>();
+        module.Services.TryAddSingleton<IConsoleLinks, ConsoleLinks>();
+        module.Services.TryAddSingleton<ITextContext, TextContext>();
     }
 }

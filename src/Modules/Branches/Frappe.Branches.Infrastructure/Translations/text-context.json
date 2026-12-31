@@ -1,0 +1,20 @@
+{
+  "description": {
+    "de": "Text, mit dem sich eine Filiale eines Gastronomiebetriebs ihren Gästen vorstellt",
+    "en": "Text in which a branch of a food business introduces itself to its customers",
+    "es": "Texto con el que una sucursal de un negocio gastronómico se presenta a sus clientes",
+    "fr": "Texte par lequel un point de vente d'un établissement de restauration se présente à ses clients",
+    "it": "Testo con cui una sede di un locale si presenta ai suoi clienti",
+    "pt": "Texto com que um estabelecimento de um negócio de restauração se apresenta aos clientes",
+    "pt-BR": "Texto com que uma unidade de um negócio de alimentação se apresenta aos clientes"
+  },
+  "typeOfBranch": {
+    "de": "Art der Filiale",
+    "en": "Type of branch",
+    "es": "Tipo de sucursal",
+    "fr": "Type de point de vente",
+    "it": "Tipo di sede",
+    "pt": "Tipo de estabelecimento",
+    "pt-BR": "Tipo de unidade"
+  }
+}

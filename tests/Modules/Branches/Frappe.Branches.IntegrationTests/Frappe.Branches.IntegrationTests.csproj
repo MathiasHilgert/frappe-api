@@ -12,5 +12,8 @@
     <ProjectReference Include="..\..\..\..\src\Modules\Businesses\Frappe.Businesses.Contracts\Frappe.Businesses.Contracts.csproj" />
     <ProjectReference Include="..\..\..\..\src\Modules\Geo\Frappe.Geo.Infrastructure\Frappe.Geo.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\..\src\Modules\Geo\Frappe.Geo.Presentation\Frappe.Geo.Presentation.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Identity\Frappe.Identity.Contracts\Frappe.Identity.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Translations\Frappe.Translations.Infrastructure\Frappe.Translations.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Translations\Frappe.Translations.Presentation\Frappe.Translations.Presentation.csproj" />
   </ItemGroup>
 </Project>

@@ -1,5 +1,6 @@
 using System.Globalization;
 using Frappe.Branches.Domain.Options;
+using Frappe.Platform.Domain;
 using Frappe.Platform.Primitives;
 
 namespace Frappe.Branches.Domain.Branches;
@@ -24,10 +25,18 @@ internal static class BranchErrors
     public const string PointIsFarCode = "branches.branch.point_is_far";
     public const string NoAddressCode = "branches.address.missing";
     public const string HasStopsCode = "branches.address.has_stops";
+    public const string NoDescriptionCode = "branches.description.missing";
+    public const string UnreadLanguageCode = "branches.description.unread_language";
+    public const string TooManyLanguagesCode = "branches.description.too_many_languages";
+    public const string TypeOrCopyCode = "branches.branch.type_or_copy";
+    public const string CopiedNotFoundCode = "branches.branch.copied_not_found";
     public const string TooManyTagsCode = "branches.tag.too_many";
 
     /// <summary>More than there are to choose: a list that is longer is not looked into.</summary>
     public const int MaxTags = 50;
+
+    /// <summary>More than the languages there are: a list that is longer is not looked into.</summary>
+    public const int MaxTurnedOff = 100;
 
     /// <summary>Whatever its case and its accents. One that is closed for good leaves its name to another.</summary>
     public static readonly Error NameTaken = Error.Conflict(
@@ -87,6 +96,34 @@ internal static class BranchErrors
         "The platform does not speak this language."
     );
 
+    /// <summary>What it tells then is of its business, which is where it is translated.</summary>
+    public static readonly Error NoDescription = Error.NotFound(
+        NoDescriptionCode,
+        "The branch tells nothing of its own."
+    );
+
+    public static readonly Error UnreadLanguage = Error.Validation(
+        UnreadLanguageCode,
+        "Nobody reads the platform in this language."
+    );
+
+    public static readonly Error TooManyLanguages = Error.Validation(
+        TooManyLanguagesCode,
+        $"Up to {MaxTurnedOff} languages are turned off."
+    );
+
+    /// <summary>One that is copied brings its type.</summary>
+    public static readonly Error TypeOrCopy = Error.Validation(
+        TypeOrCopyCode,
+        "Say the type of the branch, or the branch it is copied from, and only one of them."
+    );
+
+    /// <summary>It says the same of one of another business.</summary>
+    public static readonly Error CopiedNotFound = Error.Validation(
+        CopiedNotFoundCode,
+        "There is no such branch in the business."
+    );
+
     public static readonly Error TooManyTags = Error.Validation(
         TooManyTagsCode,
         $"A branch says up to {MaxTags} tags."
@@ -132,6 +169,23 @@ internal static class BranchErrors
         }
 
         return errors.Count == 0 ? null : Error.Validation(errors);
+    }
+
+    /// <summary>The languages nobody reads, each by its place; none when somebody reads them all.</summary>
+    public static Error? UnreadLanguages(IEnumerable<Locale> languages, Func<Locale, bool> isRead)
+    {
+        FieldError[] errors =
+        [
+            .. languages
+                .Index()
+                .Where(language => !isRead(language.Item))
+                .Select(language => new FieldError(
+                    $"turnedOff[{language.Index}]",
+                    UnreadLanguageCode,
+                    UnreadLanguage.Message
+                )),
+        ];
+        return errors.Length == 0 ? null : Error.Validation(errors);
     }
 
     /// <summary>The tags that nobody can choose, each by its place; none when all of them are on offer.</summary>
