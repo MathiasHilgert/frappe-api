@@ -65,6 +65,19 @@ public sealed class ClosingTests
     }
 
     [Test]
+    public async Task ClosedWhileItIsSuspended_IsNotClosedTwice()
+    {
+        var business = WithTwo();
+        BusinessBuilder.Must(business.Suspend(SuspensionReason.Misuse, Now));
+        BusinessBuilder.Must(business.Close(_juana, Now));
+
+        var again = business.Close(_juana, Now.AddDays(1));
+
+        await Assert.That(again.Error.Code).IsEqualTo(BusinessErrors.AlreadyClosedCode);
+        await Assert.That(business.ClosesOn).IsEqualTo(End);
+    }
+
+    [Test]
     public async Task OpenedAgain_ItIsAsItWas_AndMayBeClosedAnew()
     {
         var business = WithTwo();
