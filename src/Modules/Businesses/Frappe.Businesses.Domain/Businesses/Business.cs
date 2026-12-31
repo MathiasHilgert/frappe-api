@@ -367,44 +367,29 @@ internal sealed class Business : AggregateRoot<BusinessId>
 
     /// <summary>
     /// Undoes what somebody did here with the account of its primary owner. It is theirs again if it was handed over, and
-    /// whoever was let in from that account, or by somebody who had the business because of it, is out. Whoever has it for any
-    /// other reason keeps it, also when they came in like that: its owner chose them since, with the account in their hands.
+    /// whoever was let in from that account, or by somebody who had the business because of it, is out. What came from it is
+    /// for <see cref="StolenAccount"/> to say.
     /// </summary>
     public Result<TakeoverUndone> UndoTakeover(StolenAccount stolen, DateTimeOffset now)
     {
         if (PrimaryOwnerId is not { } primary)
             return BusinessErrors.Erased;
 
-        var isGivenBack = primary != stolen.PersonId && stolen.HandedOver is not null;
-        var stays = isGivenBack ? stolen.PersonId : primary;
-        var gone = _owners
-            .Where(owner => owner.PersonId != stolen.PersonId && owner.PersonId != stays)
-            .Where(owner => stolen.Decided(owner.LetInAt))
-            .Select(owner => owner.PersonId)
-            .ToList();
-        if (!isGivenBack && gone.Count == 0)
+        if (stolen.WhatToUndo(primary, _owners) is not { } undone)
             return BusinessErrors.NothingToUndo;
 
         EndWhatIsOver(now);
-        if (TransferOffer is { } offer && (stolen.Decided(offer.OfferedAt) || gone.Contains(offer.PersonId)))
+        if (TransferOffer is { } offer && (stolen.Decided(offer.OfferedAt) || undone.Out.Contains(offer.PersonId)))
             Withdraw(offer.PersonId, now);
 
         CancelInvitations(invitation => stolen.Decided(invitation.SentAt), now);
-        if (isGivenBack)
-        {
-            if (!_owners.Exists(owner => owner.PersonId == stolen.PersonId))
-            {
-                _owners.Add(Owner.Of(stolen.PersonId, now));
-                Raise(new OwnerRestored(Id, stolen.PersonId, now));
-            }
+        if (undone.PreviousOwnerId is { } previous)
+            GiveBack(stolen.PersonId, previous, now);
 
-            PrimaryOwnerId = stolen.PersonId;
-            Raise(new OwnershipGivenBack(Id, primary, stolen.PersonId, now));
-        }
+        foreach (var person in undone.Out)
+            Expel(person, now);
 
-        _owners.RemoveAll(owner => gone.Contains(owner.PersonId));
-        gone.ForEach(person => Raise(new OwnerExpelled(Id, person, now)));
-        return new TakeoverUndone(isGivenBack ? primary : null, gone);
+        return undone;
     }
 
     /// <summary>
@@ -494,6 +479,24 @@ internal sealed class Business : AggregateRoot<BusinessId>
             Withdraw(person, now);
 
         return Result.Success;
+    }
+
+    private void GiveBack(PersonId person, PersonId previous, DateTimeOffset now)
+    {
+        if (!_owners.Exists(owner => owner.PersonId == person))
+        {
+            _owners.Add(Owner.Of(person, now));
+            Raise(new OwnerRestored(Id, person, now));
+        }
+
+        PrimaryOwnerId = person;
+        Raise(new OwnershipGivenBack(Id, previous, person, now));
+    }
+
+    private void Expel(PersonId person, DateTimeOffset now)
+    {
+        _owners.RemoveAll(owner => owner.PersonId == person);
+        Raise(new OwnerExpelled(Id, person, now));
     }
 
     private void Withdraw(PersonId offeredTo, DateTimeOffset now)

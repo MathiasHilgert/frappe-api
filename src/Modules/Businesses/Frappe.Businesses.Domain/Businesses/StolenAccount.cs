@@ -37,6 +37,27 @@ internal sealed class StolenAccount(
         return who.PersonId == PersonId ? IsTaken(at) : who.BecauseOf is not null;
     }
 
+    /// <summary>
+    /// What has to change in the business so that nothing of what was decided from the account is left; none when nothing is.
+    /// Whoever has it by right keeps it, also when they came in like that: its owner chose them since, with the account in
+    /// their hands.
+    /// </summary>
+    /// <param name="current">Who the primary owner is at this moment, also after an earlier theft was undone.</param>
+    /// <param name="owners">Everybody who owns it.</param>
+    public TakeoverUndone? WhatToUndo(PersonId current, IReadOnlyList<Owner> owners)
+    {
+        var isGivenBack = current != PersonId && HandedOver is not null;
+        var stays = isGivenBack ? PersonId : current;
+        List<PersonId> gone =
+        [
+            .. owners
+                .Where(owner => owner.PersonId != PersonId && owner.PersonId != stays)
+                .Where(owner => Decided(owner.LetInAt))
+                .Select(owner => owner.PersonId),
+        ];
+        return isGivenBack || gone.Count > 0 ? new(isGivenBack ? current : null, gone) : null;
+    }
+
     private bool IsTaken(DateTimeOffset at) => at >= takenAt && at <= givenBackAt;
 
     /// <summary>Goes over what happened until then, in order. A transfer that was undone leaves things as they were before it.</summary>
