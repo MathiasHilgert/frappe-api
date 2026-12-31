@@ -45,9 +45,9 @@ public sealed class BranchStatementTests(CrowdedApp app)
         await client.JsonAsync("branches");
         var many = recorder.Statements.ToList();
 
-        // The branches with their schedules, the three lists of these, and the names of their cities to Geo.
-        await Assert.That(one).Count().IsEqualTo(5);
-        await Assert.That(many).Count().IsEqualTo(5);
+        // The branches with their schedules, the four lists of these, and the names of their cities to Geo.
+        await Assert.That(one).Count().IsEqualTo(6);
+        await Assert.That(many).Count().IsEqualTo(6);
         await AssertIsIndexedAsync(business, [.. one, .. many]);
     }
 
@@ -91,9 +91,9 @@ public sealed class BranchStatementTests(CrowdedApp app)
             }
         );
 
-        // The branch, its type, its schedule held and read with its three lists, and the save. The rest is of Geo, as for a new one.
+        // The branch, its type, its schedule held and read with its four lists, and the save. The rest is of Geo, as for a new one.
         await Assert.That(set.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
-        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(8);
+        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(9);
         await AssertIsIndexedAsync(
             business,
             OfBranches(recorder).Where(one => one.Text.StartsWith("SELECT", StringComparison.Ordinal))
@@ -114,10 +114,10 @@ public sealed class BranchStatementTests(CrowdedApp app)
         await client.JsonAsync($"branches/{branch.Id()}/opening?at=2027-06-29T10:00");
         var asking = recorder.Statements.ToList();
 
-        // The schedule is held, and read once it is, with one more for each of its lists: rules, dates and what was changed at the
-        // moment. Then its branch, and the save. An opening is the branch with its schedule, and those three lists.
+        // The schedule is held, and read once it is, with one more for each of its lists: rules, dates, periods and what was
+        // changed at the moment. Then its branch, and the save. An opening is the branch with its schedule, and those four lists.
         await Assert.That(set.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
-        await Assert.That((setting.Count, asking.Count)).IsEqualTo((7, 4));
+        await Assert.That((setting.Count, asking.Count)).IsEqualTo((8, 5));
         await AssertIsIndexedAsync(
             business,
             [.. setting.Where(one => one.Text.StartsWith("SELECT", StringComparison.Ordinal)), .. asking]
@@ -134,13 +134,41 @@ public sealed class BranchStatementTests(CrowdedApp app)
 
         using var launched = await client.ActAsync(HttpMethod.Post, branch, "launch");
 
-        // The branch held, its schedule held and read with its three lists, its type, and the save of both.
+        // The branch held, its schedule held and read with its four lists, its type, and the save of both.
         await Assert.That(launched.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
-        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(8);
+        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(9);
         await AssertIsIndexedAsync(
             business,
             OfBranches(recorder).Where(one => one.Text.StartsWith("SELECT", StringComparison.Ordinal))
         );
+    }
+
+    /// <summary>Holding them, five for the schedules with their lists, one for the branches, and one save for all.</summary>
+    [Test]
+    [Arguments(1)]
+    [Arguments(6)]
+    public async Task Group_AsksTheSame_ForOneBranchOrForMany(int count)
+    {
+        using var client = app.Owner(await app.NewTenantAsync());
+        List<Guid> branchIds = [];
+        for (var index = 0; index < count; index++)
+            branchIds.Add((await client.NewAsync($"Sucursal {index}")).Id());
+
+        var today = (await client.JsonAsync($"branches/{branchIds[0]}")).Today();
+        using var recorder = new StatementRecorder();
+
+        using var loaded = await client.LoadAsync(
+            "branch-special-dates",
+            new
+            {
+                branchIds,
+                date = today.AddDays(3),
+                hours = new { kind = "closed" },
+            }
+        );
+
+        await Assert.That(loaded.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(8);
     }
 
     [Test]
@@ -175,7 +203,11 @@ public sealed class BranchStatementTests(CrowdedApp app)
             INSERT INTO branches.live_changes (id, schedule_id, tenant_id, is_open, starts_at, ends_at)
             SELECT gen_random_uuid(), id, tenant_id, false, now() - interval '9 days', now() - interval '8 days'
             FROM branches.schedules, generate_series(1, 5000) AS n WHERE id = '{branch.Id()}';
+            INSERT INTO branches.periods (id, schedule_id, tenant_id, first_day, final_day)
+            SELECT gen_random_uuid(), id, tenant_id, date '2000-01-01' + n, date '2000-01-01' + n
+            FROM branches.schedules, generate_series(1, 5000) AS n WHERE id = '{branch.Id()}';
             ANALYZE branches.special_dates;
+            ANALYZE branches.periods;
             ANALYZE branches.live_changes;
             """
         );

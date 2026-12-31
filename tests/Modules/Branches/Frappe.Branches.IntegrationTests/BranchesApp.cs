@@ -2,6 +2,7 @@ using System.Globalization;
 using Frappe.Branches.Infrastructure;
 using Frappe.Businesses.Contracts;
 using Frappe.Geo.Infrastructure;
+using Frappe.Platform.Scheduling;
 using Frappe.Platform.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using TUnit.Core.Interfaces;
@@ -17,6 +18,8 @@ public class BranchesApp() : FrappeApp([new BranchesModule(), new GeoModule()]),
     private static readonly string[] Languages = ["de", "en", "es", "es-AR", "fr", "it", "pt", "pt-BR"];
 
     internal KnownBusinesses Businesses { get; } = new();
+
+    internal JobLauncher Launcher => Services.GetRequiredService<JobLauncher>();
 
     public virtual Task InitializeAsync() => StartAsync();
 
@@ -35,6 +38,7 @@ public class BranchesApp() : FrappeApp([new BranchesModule(), new GeoModule()]),
 
     protected override void Configure(IServiceCollection services)
     {
+        services.AddFrappeJobLauncher();
         services.AddSingleton(Businesses);
         services.AddScoped<IBusinessesFacade, KnownBusinesses.Facade>();
     }

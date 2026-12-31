@@ -324,6 +324,9 @@ public sealed class LifeTests(BranchesApp app)
 
     private async Task<string> SubjectsAsync(TenantId business) =>
         await app.ScalarAsOwnerAsync<string>(
-            $"SELECT string_agg(subject, ' ' ORDER BY subject) FROM branches.outbox_messages WHERE tenant_id = '{business}'"
+            $"""
+            SELECT string_agg(subject, ' ' ORDER BY subject) FROM branches.outbox_messages
+            WHERE tenant_id = '{business}' AND {BranchSteps.NoJob}
+            """
         ) ?? string.Empty;
 }

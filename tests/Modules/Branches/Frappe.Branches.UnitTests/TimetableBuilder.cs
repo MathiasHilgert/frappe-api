@@ -99,7 +99,7 @@ internal static class TimetableBuilder
     }
 
     public static Period ClosedFrom(string first, string? last) =>
-        Period.Create(Date(first), last is null ? null : Date(last), hours: null).Value;
+        Period.Create(PeriodId.New(), Date(first), last is null ? null : Date(last), hours: null).Value;
 
     public static LiveChange Paused(string from, string until, Service? service = null) =>
         new(LiveChangeId.New(), service, IsOpen: false, At(from), At(until), Reason: null);

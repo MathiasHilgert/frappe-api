@@ -1,3 +1,4 @@
+using Frappe.Branches.Domain.Schedules;
 using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Primitives;
 
@@ -16,6 +17,6 @@ internal sealed class SetSpecialDateHandler(HeldSchedules schedules, ClosingReas
             return refused;
 
         var (schedule, hasStops, _) = held.Value;
-        return schedule.Load(command.Date, hasStops, held.Value.IsInService, time.GetUtcNow());
+        return schedule.Load(command.Date, Loading.Replaces, hasStops, held.Value.IsInService, time.GetUtcNow());
     }
 }

@@ -1,16 +1,22 @@
 using System.Globalization;
 using Frappe.Branches.Application.Branches;
 using Frappe.Branches.Application.Branches.CloseBranch;
+using Frappe.Branches.Application.Branches.RelocateBranch;
 using Frappe.Branches.Application.Options;
 using Frappe.Branches.Application.Ports;
 using Frappe.Branches.Application.Schedules;
 using Frappe.Branches.Application.Schedules.EndLiveChange;
+using Frappe.Branches.Application.Schedules.LoadDate;
+using Frappe.Branches.Application.Schedules.LoadPeriod;
+using Frappe.Branches.Application.Schedules.SetSpecialDate;
 using Frappe.Branches.Domain.Branches;
 using Frappe.Branches.Domain.Openings;
 using Frappe.Branches.Domain.Options;
+using Frappe.Branches.Domain.Places;
 using Frappe.Branches.Domain.Schedules;
 using Frappe.Branches.Domain.Schedules.Events;
 using Frappe.Branches.Domain.Timetables;
+using Frappe.Geo.Contracts;
 using Frappe.Platform.Domain;
 using Frappe.Platform.Primitives;
 using Microsoft.Extensions.Time.Testing;
@@ -136,6 +142,56 @@ public sealed class SameMomentTests
         await Assert.That(_world.Schedule.Live.Single().EndedAt).IsNotNull();
     }
 
+    /// <summary>
+    /// Whoever changes something else of the schedule waits for its row too, and tells which pauses are in force: one that began
+    /// meanwhile is.
+    /// </summary>
+    [Test]
+    [Arguments("date of one")]
+    [Arguments("date of a group")]
+    [Arguments("period of a group")]
+    [Arguments("another place")]
+    public async Task PauseThatBeganWhileItWaited_IsToldAsInForce(string change)
+    {
+        _clock.SetUtcNow(Second("12:00:00.000"));
+        _world.WhileItWaits = async () =>
+        {
+            _clock.SetUtcNow(Second("12:01:00.000"));
+            await StartAsync(LiveScope.All, isOpen: false, new(_world), _clock);
+        };
+
+        await ChangeAsync(change);
+
+        await Assert.That(ToldInForce()).IsEqualTo(1);
+    }
+
+    /// <summary>The same with one that somebody ended meanwhile: it is not.</summary>
+    [Test]
+    [Arguments("date of one")]
+    [Arguments("date of a group")]
+    [Arguments("period of a group")]
+    [Arguments("another place")]
+    public async Task PauseThatWasEndedWhileItWaited_IsNotToldAsInForce(string change)
+    {
+        var pause = await StartAsync(LiveScope.All, isOpen: false);
+        _clock.SetUtcNow(Second("12:01:00.000"));
+        _world.WhileItWaits = async () =>
+        {
+            _clock.SetUtcNow(Second("12:02:00.000"));
+            World others = new(_world);
+            Must(
+                await new EndLiveChangeHandler(new(others, others, _clock), _clock).Handle(
+                    new(_world.Branch.Id, new(pause.Id), IsOpen: false),
+                    CancellationToken.None
+                )
+            );
+        };
+
+        await ChangeAsync(change);
+
+        await Assert.That(ToldInForce()).IsEqualTo(0);
+    }
+
     private static DateTimeOffset Second(string text) =>
         new(
             DateTime.ParseExact("2027-02-10 " + text, "yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture),
@@ -159,6 +215,55 @@ public sealed class SameMomentTests
             CancellationToken.None
         );
         return started.Value;
+    }
+
+    private int ToldInForce() => _world.Schedule.Events().OfType<ScheduleChanged>().Last().Schedule.InForce.Count;
+
+    private async Task ChangeAsync(string change)
+    {
+        HeldSchedules held = new(_world, _world, _clock);
+        ClosingReasons reasons = new(_world);
+        var id = _world.Branch.Id;
+        switch (change)
+        {
+            case "date of one":
+                Must(
+                    await new SetSpecialDateHandler(held, reasons, _clock).Handle(
+                        new(id, ClosedOn("2027-02-20")),
+                        CancellationToken.None
+                    )
+                );
+                break;
+            case "date of a group":
+                var date = await new LoadDateHandler(new(held, _clock), reasons).Handle(
+                    new([id], ClosedOn("2027-02-20"), Loading.LeavesWhatThereIs),
+                    CancellationToken.None
+                );
+                await Assert.That(date.Value.Results.Single().Outcome).IsEqualTo(GroupOutcome.Loaded);
+                break;
+            case "period of a group":
+                var period = await new LoadPeriodHandler(new(held, _clock), reasons).Handle(
+                    new([id], ClosedFrom("2027-02-20", "2027-02-21"), Loading.LeavesWhatThereIs),
+                    CancellationToken.None
+                );
+                await Assert.That(period.Value.Results.Single().Outcome).IsEqualTo(GroupOutcome.Loaded);
+                break;
+            default:
+                Must(
+                    await new RelocateBranchHandler(
+                        _world,
+                        _world,
+                        _world,
+                        new(new CityOfAnotherZone()),
+                        new(_world),
+                        _clock
+                    ).Handle(
+                        new(id, World.Somewhere, new("AR-14014010"), ConfirmsDistance: true),
+                        CancellationToken.None
+                    )
+                );
+                break;
+        }
     }
 
     private bool DeliveryAt(string text) =>
@@ -186,6 +291,10 @@ public sealed class SameMomentTests
     private sealed class World : IScheduleRepository, IBranchReader, IBranchRepository, IBranchOptions
     {
         public static readonly ClosingReasonCode Sold = new("sold");
+
+        public static readonly Address Somewhere = Address.Of(
+            new("Honduras", "5500", null, null, null, null, null, AddressSource.ByHand)
+        );
 
         private static readonly LocalizedText SoldText = LocalizedText.FromStorage(
             new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = "Sold" }
@@ -237,6 +346,27 @@ public sealed class SameMomentTests
         public Task<TypedBranch?> FindBranchAsync(BranchId id, CancellationToken cancellationToken) =>
             Task.FromResult<TypedBranch?>(new(Working(), HasStops: false));
 
+        async Task<IReadOnlyList<Schedule>> IScheduleRepository.HoldAsync(
+            IReadOnlyCollection<BranchId> branches,
+            CancellationToken cancellationToken
+        ) => [(await ((IScheduleRepository)this).HoldAsync(Branch.Id, cancellationToken))!];
+
+        public Task<IReadOnlyList<StoredBranch>> FindAsync(
+            IReadOnlyCollection<BranchId> ids,
+            CancellationToken cancellationToken
+        ) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<TypedBranch>> FindBranchesAsync(
+            IReadOnlyCollection<BranchId> ids,
+            CancellationToken cancellationToken
+        ) => Task.FromResult<IReadOnlyList<TypedBranch>>([new(Branch, HasStops: false)]);
+
+        public Task<IReadOnlyList<Branch>> HoldEndingAsync(
+            DateOnly day,
+            int take,
+            CancellationToken cancellationToken
+        ) => throw new NotSupportedException();
+
         public Task<ClosingReason?> FindReasonAsync(ClosingReasonCode code, CancellationToken cancellationToken) =>
             Task.FromResult<ClosingReason?>(ClosingReason.List(Sold, SoldText, position: 0, isForGood: true));
 
@@ -250,7 +380,7 @@ public sealed class SameMomentTests
         public Task<StoredOptions> ReadAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<BranchType?> FindTypeAsync(BranchTypeCode code, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
+            Task.FromResult<BranchType?>(null);
 
         public Task<IReadOnlySet<TagCode>> OfferedAsync(
             IReadOnlyCollection<TagCode> tags,
@@ -275,5 +405,55 @@ public sealed class SameMomentTests
             Must(branch.Edit(new() { Offers = [.. EveryService] }, Today, BranchBuilder.Now));
             return branch;
         }
+    }
+
+    /// <summary>Whatever is asked, it is Córdoba, whose clocks have rules of their own.</summary>
+    private sealed class CityOfAnotherZone : IGeoFacade
+    {
+        public ValueTask<Result<GeoLocality>> GetLocalityAsync(string code, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<Result<GeoLocality>>(
+                new GeoLocality(
+                    code,
+                    "AR",
+                    "Córdoba",
+                    new("AR-X", "Córdoba", "province"),
+                    Within: [],
+                    Government: null,
+                    PartOf: null,
+                    "America/Argentina/Cordoba",
+                    Centre: null,
+                    IsRetired: false
+                )
+            );
+
+        public ValueTask<Result<GeoCountry>> GetCountryAsync(string code, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<Result<GeoCountry>>(
+                new GeoCountry(code, "Argentina", "America/Argentina/Buenos_Aires", "ARS", IsRetired: false)
+            );
+
+        public ValueTask<Result<IReadOnlyList<GeoCurrency>>> ListCurrenciesOfAsync(
+            string countryCode,
+            CancellationToken cancellationToken
+        ) => throw new NotSupportedException();
+
+        public ValueTask<Result<GeoDivision>> GetDivisionAsync(string code, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public ValueTask<Result<IReadOnlyList<GeoLocalityReference>>> ListLocalityNamesAsync(
+            IReadOnlyList<string> codes,
+            CancellationToken cancellationToken
+        ) => throw new NotSupportedException();
+
+        public ValueTask<Result<IReadOnlyList<GeoLanguage>>> ListLanguagesAsync(CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public ValueTask<Result<GeoHolidays>> ListHolidaysAsync(
+            string countryCode,
+            string? divisionCode,
+            string? localityCode,
+            DateOnly first,
+            DateOnly last,
+            CancellationToken cancellationToken
+        ) => throw new NotSupportedException();
     }
 }

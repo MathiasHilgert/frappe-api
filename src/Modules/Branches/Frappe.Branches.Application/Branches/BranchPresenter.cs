@@ -13,22 +13,22 @@ internal sealed class BranchPresenter(ICallerPermissions caller, TimeProvider ti
     public const long FirstVersion = 1;
 
     /// <summary>What it lacks to be put in service. Nothing is lacking once it is closed for good.</summary>
-    public static IReadOnlyList<Missing> MissingOf(StoredBranch stored, BusinessFacts business)
+    public static IReadOnlyList<Missing> MissingOf(StoredBranch stored, BusinessFacts business, DateOnly today)
     {
         if (stored.Branch.Life.State is BranchState.ClosedForGood)
             return [];
 
-        return ReadinessOf(stored, business).Missing;
+        return ReadinessOf(stored, business, today).Missing;
     }
 
     /// <summary>What it has of what it needs to be put in service.</summary>
-    public static Readiness ReadinessOf(StoredBranch stored, BusinessFacts business)
+    public static Readiness ReadinessOf(StoredBranch stored, BusinessFacts business, DateOnly today)
     {
         ArgumentNullException.ThrowIfNull(stored);
         return new(
             stored.HasStops,
             stored.Branch.Address is not null,
-            stored.Schedule.OpensFor(stored.Branch.Offers),
+            stored.Schedule.OpensFor(stored.Branch.Offers, today),
             IsReached(stored.Branch, business),
             stored.Branch.Offers.Count > 0
         );
@@ -71,7 +71,7 @@ internal sealed class BranchPresenter(ICallerPermissions caller, TimeProvider ti
             branch.Language.Value,
             [.. branch.Tags.Select(tag => tag.Value)],
             ContactOf(branch, business.Contact),
-            MissingOf(stored, business),
+            MissingOf(stored, business, opening.BusinessDay),
             branch.LastDay,
             branch.ClosingReason?.Value,
             opening,

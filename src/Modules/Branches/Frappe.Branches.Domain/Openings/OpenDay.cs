@@ -69,7 +69,7 @@ internal sealed class OpenDay
                 .Distinct()
                 .Order(),
         ];
-        return new(day, start, layer, shifts, live, moments, timetable.Dates.GetValueOrDefault(day)?.Reason);
+        return new(day, start, layer, shifts, live, moments, timetable.ReasonOf(day));
 
         // An instant is of one day of work only, so what is out of it does not count.
         (DateTimeOffset From, DateTimeOffset To) Clip(Shift shift)

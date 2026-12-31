@@ -49,7 +49,7 @@ internal sealed class EditBranchHandler(
         if (isServing && branch.Life.State is BranchState.InService)
         {
             var schedule = (await schedules.HoldAsync(branch.Id, cancellationToken))!;
-            if (!schedule.OpensFor(branch.Offers))
+            if (!schedule.OpensFor(branch.Offers, schedule.AsTimetable(hasStops: false).DayOf(now)))
                 return BranchErrors.RequiredInService;
         }
 

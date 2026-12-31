@@ -13,6 +13,9 @@ namespace Frappe.Branches.Domain.Schedules;
 [AuditReadBy(BranchPermissions.View)]
 internal sealed class Schedule : AggregateRoot<BranchId>
 {
+    /// <summary>How many periods it may have that did not end yet.</summary>
+    public const int MaxPeriods = 10;
+
     /// <summary>How many dates it may have from today on.</summary>
     public const int MaxDates = 100;
 
@@ -20,11 +23,12 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     /// How long a date that passed is kept, and what was changed at the moment. Nothing asks for them later, and the audit says
     /// what there was.
     /// </summary>
-    private const int DaysOfAPassedDate = 60;
+    private const int DaysOfWhatPassed = 60;
     private const int DaysOfAnEndedChange = 2;
 
     private readonly List<DayRule> _rules = [];
     private readonly List<SpecialDate> _dates = [];
+    private readonly List<Period> _periods = [];
     private readonly List<LiveChange> _live = [];
 
     private Schedule(BranchId id)
@@ -36,12 +40,22 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     /// <summary>The days that are not like the others.</summary>
     public IReadOnlyList<SpecialDate> Dates => _dates;
 
+    /// <summary>Days in a row that are closed or have hours of their own.</summary>
+    public IReadOnlyList<Period> Periods => _periods;
+
     /// <summary>What somebody changed at the moment, and what ended a little while ago.</summary>
     public IReadOnlyList<LiveChange> Live => _live;
 
     /// <summary>The normal week. None until somebody loads it, and for a food truck.</summary>
     [Auditable]
     public Hours? Hours { get; private set; }
+
+    /// <summary>The normal week from a day to come on. None when nothing changes.</summary>
+    [Auditable]
+    public Hours? NextHours { get; private set; }
+
+    /// <summary>The first day the next hours count for.</summary>
+    public DateOnly? NextHoursFrom { get; private set; }
 
     /// <summary>The one of its city, from the last rule on.</summary>
     public LocalZone Zone => LastRule.Zone;
@@ -86,10 +100,26 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     /// <summary>Everything that says when it is open.</summary>
     /// <param name="hasStops">Whether it is a food truck, which its type says.</param>
     public Timetable AsTimetable(bool hasStops) =>
-        new(hasStops, _rules, Hours, Next: null, _dates.ToDictionary(date => date.Day), [], [], _live);
+        new(
+            hasStops,
+            _rules,
+            Hours,
+            NextHours is { } next && NextHoursFrom is { } from ? new(next, from) : null,
+            _dates.ToDictionary(date => date.Day),
+            _periods,
+            [],
+            _live
+        );
 
-    /// <summary>Whether it opens on some day for one of these ways of serving, which a branch needs to be in service.</summary>
-    public bool OpensFor(IReadOnlyCollection<Service> offers) => Hours?.OpensFor(offers) is true;
+    /// <summary>
+    /// Whether it opens on some day for one of these ways of serving, which a branch needs to be in service: with the hours of a day
+    /// of work, and with the ones that are still ahead of it.
+    /// </summary>
+    public bool OpensFor(IReadOnlyCollection<Service> offers, DateOnly today)
+    {
+        var (hours, next) = HoursOn(today);
+        return (hours ?? next?.Hours)?.OpensFor(offers) is true && (next?.Hours ?? hours)!.OpensFor(offers);
+    }
 
     /// <summary>The normal week from now on, whole.</summary>
     /// <param name="hours">The week.</param>
@@ -113,10 +143,68 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         if (isInService && !hours.OpensFor(offers))
             return BranchErrors.RequiredInService;
 
+        TakeNextHours(AsTimetable(hasStops).DayOf(now));
         if (hours.Equals(Hours))
             return Result.Success;
 
         Hours = hours;
+        Tell(isInService, now);
+        return Result.Success;
+    }
+
+    /// <summary>The normal week from a day to come on. There is one at a time: these take the place of the ones there were.</summary>
+    /// <param name="next">The week, and its first day.</param>
+    /// <param name="hasStops">Whether it is of a food truck, which has none.</param>
+    /// <param name="isInService">Whether its branch works, so it keeps hours on some day.</param>
+    /// <param name="offers">The ways its branch serves.</param>
+    /// <param name="now">The instant.</param>
+    public Result PlanNext(
+        NextHours next,
+        bool hasStops,
+        bool isInService,
+        IReadOnlyCollection<Service> offers,
+        DateTimeOffset now
+    )
+    {
+        ArgumentNullException.ThrowIfNull(next);
+        var timetable = AsTimetable(hasStops);
+        var today = timetable.DayOf(now);
+        if (next.From <= today)
+            return TimetableErrors.NextHoursNotAhead;
+
+        if (next.From > today.AddMonths(Branch.MonthsAhead))
+            return TimetableErrors.DateTooFar;
+
+        var accepted = timetable.Accepts(next.Hours);
+        if (accepted.IsFailure)
+            return accepted;
+
+        if (isInService && !next.Hours.OpensFor(offers))
+            return BranchErrors.RequiredInService;
+
+        TakeNextHours(today);
+        if (NextHoursFrom == next.From && next.Hours.Equals(NextHours))
+            return Result.Success;
+
+        (NextHours, NextHoursFrom) = (next.Hours, next.From);
+        Tell(isInService, now);
+        return Result.Success;
+    }
+
+    /// <summary>The normal week goes on as it is. Once the next hours began they are the normal ones, and stay.</summary>
+    /// <param name="isInService">Whether its branch works, so it keeps hours on some day.</param>
+    /// <param name="offers">The ways its branch serves.</param>
+    /// <param name="now">The instant.</param>
+    public Result UnplanNext(bool isInService, IReadOnlyCollection<Service> offers, DateTimeOffset now)
+    {
+        TakeNextHours(AsTimetable(hasStops: false).DayOf(now));
+        if (NextHours is null)
+            return Result.Success;
+
+        if (isInService && Hours?.OpensFor(offers) is not true)
+            return BranchErrors.RequiredInService;
+
+        (NextHours, NextHoursFrom) = (null, null);
         Tell(isInService, now);
         return Result.Success;
     }
@@ -141,8 +229,13 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         return Result.Success;
     }
 
-    /// <summary>Says what a day is like, whole, in place of what was said of it before.</summary>
-    public Result Load(SpecialDate date, bool hasStops, bool isInService, DateTimeOffset now)
+    /// <summary>Says what a day is like, whole.</summary>
+    /// <param name="date">The day and its plan.</param>
+    /// <param name="loading">What is done with what was said of it before.</param>
+    /// <param name="hasStops">Whether it is of a food truck, which a date only closes.</param>
+    /// <param name="isInService">Whether its branch works, so others hear of it.</param>
+    /// <param name="now">The instant.</param>
+    public Result Load(SpecialDate date, Loading loading, bool hasStops, bool isInService, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(date);
         var timetable = AsTimetable(hasStops);
@@ -154,6 +247,9 @@ internal sealed class Schedule : AggregateRoot<BranchId>
             return TimetableErrors.DateTooFar;
 
         var before = _dates.Find(one => one.Day == date.Day);
+        if (before is not null && loading is Loading.LeavesWhatThereIs)
+            return TimetableErrors.AlreadyLoaded;
+
         if (date.Equals(before))
             return Result.Success;
 
@@ -164,7 +260,7 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         if (accepted.IsFailure)
             return accepted;
 
-        _dates.RemoveAll(one => one.Day == date.Day || one.Day < today.AddDays(-DaysOfAPassedDate));
+        _dates.RemoveAll(one => one.Day == date.Day || one.Day < today.AddDays(-DaysOfWhatPassed));
         _dates.Add(date);
         Tell(isInService, now);
         return Result.Success;
@@ -183,6 +279,81 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     }
 
     /// <summary>
+    /// Says what some days in a row are like, whole, in place of the period with its id. Two never hold the same day: what another
+    /// one has on those days is refused, or gives way when this one replaces it.
+    /// </summary>
+    /// <param name="period">The days and their hours.</param>
+    /// <param name="loading">What is done with the other periods of those days.</param>
+    /// <param name="hasStops">Whether it is of a food truck, which a period only closes.</param>
+    /// <param name="isInService">Whether its branch works, so others hear of it.</param>
+    /// <param name="now">The instant.</param>
+    public Result Load(Period period, Loading loading, bool hasStops, bool isInService, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(period);
+        var timetable = AsTimetable(hasStops);
+        var today = timetable.DayOf(now);
+        var before = _periods.Find(one => one.Id == period.Id);
+
+        // One that began keeps its first day, and may still change when it ends.
+        var isKept = period.FirstDay == before?.FirstDay;
+        if (
+            period.LastDay < today
+            || before?.LastDay < today
+            || (!isKept && (period.FirstDay < today || before?.FirstDay < today))
+        )
+            return TimetableErrors.PeriodPassed;
+
+        var furthest = today.AddMonths(Branch.MonthsAhead);
+        if (period.FirstDay > furthest || period.LastDay > furthest)
+            return TimetableErrors.DateTooFar;
+
+        var others = _periods.Where(one => one.Id != period.Id).ToList();
+        if (loading is Loading.LeavesWhatThereIs && others.Exists(one => one.Overlaps(period.Days)))
+            return TimetableErrors.PeriodOverlaps;
+
+        if (period.Equals(before) && !others.Exists(one => one.Overlaps(period.Days)))
+            return Result.Success;
+
+        var accepted = timetable.Accepts(period);
+        if (accepted.IsFailure)
+            return accepted;
+
+        List<Period> left = [.. others.SelectMany(one => one.Without(period.Days)), period];
+        if (left.Count(one => !(one.LastDay < today)) > MaxPeriods)
+            return TimetableErrors.TooManyPeriods;
+
+        _periods.Clear();
+        _periods.AddRange(
+            left.Where(one => !(one.LastDay < today.AddDays(-DaysOfWhatPassed))).OrderBy(one => one.FirstDay)
+        );
+        Tell(isInService, now);
+        if (period.LastDay is null && before is not { LastDay: null })
+            Raise(new ScheduleClosedWithoutEnd(Id, now));
+
+        return Result.Success;
+    }
+
+    /// <summary>
+    /// Those days are as any others again. One that began ends yesterday: the days that passed stay as they were.
+    /// </summary>
+    public Result Unload(PeriodId id, bool isInService, DateTimeOffset now)
+    {
+        var today = AsTimetable(hasStops: false).DayOf(now);
+        var index = _periods.FindIndex(period => period.Id == id);
+        if (index < 0)
+            return Result.Success;
+
+        if (_periods[index].LastDay < today)
+            return TimetableErrors.PeriodPassed;
+
+        var left = _periods[index].Without(new(today, Last: null)).ToList();
+        _periods.RemoveAt(index);
+        _periods.InsertRange(index, left);
+        Tell(isInService, now);
+        return Result.Success;
+    }
+
+    /// <summary>
     /// Pauses the branch, or one way it serves, or opens it outside its hours. It ends by itself with the day of work at the
     /// latest, and takes the place of the one of the same scope that was in force.
     /// </summary>
@@ -194,7 +365,10 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     {
         ArgumentNullException.ThrowIfNull(change);
         var timetable = AsTimetable(hasStops);
-        if (change.Until <= now || change.Until > timetable.BoundsOf(timetable.DayOf(now)).End)
+        if (change.Until <= now)
+            return TimetableErrors.LiveEndPassed;
+
+        if (change.Until > timetable.BoundsOf(timetable.DayOf(now)).End)
             return TimetableErrors.LiveTooLate;
 
         if (hasStops && change.IsOpen)
@@ -232,6 +406,22 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     /// <summary>Its branch begins to work: other modules hear when it is open, with what they hear of the branch.</summary>
     public void Launch(DateTimeOffset now) => Tell(isInService: true, now);
 
+    /// <summary>Once their day came, the next hours are the normal ones.</summary>
+    private void TakeNextHours(DateOnly today)
+    {
+        var (hours, next) = HoursOn(today);
+        (Hours, NextHours, NextHoursFrom) = (hours, next?.Hours, next?.From);
+    }
+
+    /// <summary>The normal week of a day of work, and the one that is still ahead of it: whoever asks need not have touched them.</summary>
+    private (Hours? Hours, NextHours? Next) HoursOn(DateOnly today)
+    {
+        if (NextHours is not { } next || NextHoursFrom is not { } from)
+            return (Hours, null);
+
+        return from <= today ? (next, null) : (Hours, new(next, from));
+    }
+
     /// <summary>One rule for each day: a second change of the same day takes the place of the first, or undoes it.</summary>
     private void Follow(DateOnly from, LocalZone zone, TimeOnly endsAt)
     {
@@ -249,9 +439,12 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     private ScheduleFacts FactsAt(DateTimeOffset now)
     {
         var today = AsTimetable(hasStops: false).DayOf(now);
+        var (hours, next) = HoursOn(today);
         return new(
             [.. _rules.OrderBy(rule => rule.From)],
-            Hours,
+            hours,
+            next,
+            [.. _periods.Where(period => !(period.LastDay < today)).OrderBy(period => period.FirstDay)],
             [.. _dates.Where(date => date.Day >= today).OrderBy(date => date.Day)],
             [.. _live.Where(change => change.IsInForceAt(now)).OrderBy(change => change.From)]
         );

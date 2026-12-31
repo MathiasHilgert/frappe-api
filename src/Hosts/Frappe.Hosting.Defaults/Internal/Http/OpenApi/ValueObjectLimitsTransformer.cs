@@ -38,6 +38,9 @@ internal sealed class ValueObjectLimitsTransformer : IOpenApiSchemaTransformer
         if (Constant(valueObject, "MaxLength") is { } maxLength)
             schema.MaxLength = Convert.ToInt32(maxLength, CultureInfo.InvariantCulture);
 
+        if (Constant(valueObject, "Format") is string format)
+            schema.Format = format;
+
         return Task.CompletedTask;
     }
 

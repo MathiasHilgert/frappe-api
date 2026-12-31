@@ -8,8 +8,16 @@ internal interface IBranchReader
 {
     Task<StoredBranch?> FindAsync(BranchId id, CancellationToken cancellationToken);
 
+    /// <summary>Several, each with its schedule. The ones that are not there are not answered.</summary>
+    Task<IReadOnlyList<StoredBranch>> FindAsync(IReadOnlyCollection<BranchId> ids, CancellationToken cancellationToken);
+
     /// <summary>A branch alone, for whoever has its schedule already.</summary>
     Task<TypedBranch?> FindBranchAsync(BranchId id, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<TypedBranch>> FindBranchesAsync(
+        IReadOnlyCollection<BranchId> ids,
+        CancellationToken cancellationToken
+    );
 
     /// <summary>
     /// At most <paramref name="take"/> of them by name, after the last one of the page before: those that are closed for good,

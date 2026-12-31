@@ -65,7 +65,7 @@ public sealed partial class TimetableRefusalTests
     public async Task HoursOfAFoodTruck_AreRefused_AndAClosureIsNot()
     {
         var hours = HoursOf(Day("09:00-13:00"));
-        var period = Period.Create(Date("2027-01-05"), Date("2027-01-20"), hours).Value;
+        var period = Period.Create(PeriodId.New(), Date("2027-01-05"), Date("2027-01-20"), hours).Value;
 
         await Assert.That(FoodTruck.Accepts(hours).Error).IsEqualTo(TimetableErrors.OnlyStops);
         await Assert.That(FoodTruck.Accepts(period).Error).IsEqualTo(TimetableErrors.OnlyStops);
@@ -111,7 +111,7 @@ public sealed partial class TimetableRefusalTests
         await Assert.That(refused.Error.Code).IsEqualTo(TimetableErrors.ServicesMissingCode);
 
         static Period OpenFrom(string first, string last) =>
-            Period.Create(Date(first), Date(last), HoursOf(Day("10:00-16:00"))).Value;
+            Period.Create(PeriodId.New(), Date(first), Date(last), HoursOf(Day("10:00-16:00"))).Value;
     }
 
     [Test]
@@ -121,7 +121,7 @@ public sealed partial class TimetableRefusalTests
         var timetable = Of(late) with
         {
             Next = new(late, Date("2027-03-01")),
-            Periods = [Period.Create(Date("2027-01-10"), Date("2027-01-20"), late).Value],
+            Periods = [Period.Create(PeriodId.New(), Date("2027-01-10"), Date("2027-01-20"), late).Value],
         };
 
         var refused = timetable.Accepts(EndsAtThreeFromTuesday);
@@ -138,7 +138,12 @@ public sealed partial class TimetableRefusalTests
     {
         var timetable = NoWaysOfTheirOwn with
         {
-            Periods = [Period.Create(Date("2027-01-01"), Date(lastDay), Only(DayOfWeek.Saturday, "20:00-04:00")).Value],
+            Periods =
+            [
+                Period
+                    .Create(PeriodId.New(), Date("2027-01-01"), Date(lastDay), Only(DayOfWeek.Saturday, "20:00-04:00"))
+                    .Value,
+            ],
         };
 
         await Assert.That(timetable.Accepts(EndsAtThreeFromTuesday).IsSuccess).IsEqualTo(accepted);

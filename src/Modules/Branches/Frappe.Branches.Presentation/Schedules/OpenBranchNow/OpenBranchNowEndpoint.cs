@@ -30,7 +30,7 @@ internal sealed class OpenBranchNowEndpoint : IEndpoint
 
                     var result = await handler.Handle(command.Value, cancellationToken);
                     return result.ToCreated(change =>
-                        $"/v1/businesses/{businessId}/branches/{branchId}/extra-openings/{change.Id}"
+                        $"/v1/businesses/{businessId}/branches/{branchId.Value}/extra-openings/{change.Id}"
                     );
                 }
             )

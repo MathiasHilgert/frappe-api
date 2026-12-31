@@ -79,11 +79,13 @@ public sealed class HoursTests
         var day = Date("2027-01-05");
 
         await Assert
-            .That(Period.Create(day, day.AddDays(-1), hours: null).Error)
+            .That(Period.Create(PeriodId.New(), day, day.AddDays(-1), hours: null).Error)
             .IsEqualTo(TimetableErrors.PeriodOrder);
-        await Assert.That(Period.Create(day, lastDay: null, hours).Error).IsEqualTo(TimetableErrors.PeriodWithNoEnd);
-        await Assert.That(Period.Create(day, day, hours).IsSuccess).IsTrue();
-        await Assert.That(Period.Create(day, lastDay: null, hours: null).IsSuccess).IsTrue();
+        await Assert
+            .That(Period.Create(PeriodId.New(), day, lastDay: null, hours).Error)
+            .IsEqualTo(TimetableErrors.PeriodWithNoEnd);
+        await Assert.That(Period.Create(PeriodId.New(), day, day, hours).IsSuccess).IsTrue();
+        await Assert.That(Period.Create(PeriodId.New(), day, lastDay: null, hours: null).IsSuccess).IsTrue();
     }
 
     [Test]

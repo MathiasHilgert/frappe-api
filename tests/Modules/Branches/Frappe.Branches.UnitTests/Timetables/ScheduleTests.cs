@@ -193,7 +193,7 @@ public sealed class ScheduleTests
 
         await Assert.That(refused.Error).IsEqualTo(BranchErrors.RequiredInService);
         Must(schedule.Plan(closed, hasStops: false, isInService: false, EveryService, At("2027-01-04 12:00")));
-        await Assert.That(schedule.OpensFor(EveryService)).IsFalse();
+        await Assert.That(schedule.OpensFor(EveryService, Date("2027-01-04"))).IsFalse();
         Must(
             schedule.Plan(
                 HoursOf(DayHours.Closed, delivery: Day("19:00-23:00")),
@@ -203,7 +203,7 @@ public sealed class ScheduleTests
                 At("2027-01-04 12:00")
             )
         );
-        await Assert.That(schedule.OpensFor(EveryService)).IsTrue();
+        await Assert.That(schedule.OpensFor(EveryService, Date("2027-01-04"))).IsTrue();
     }
 
     [Test]

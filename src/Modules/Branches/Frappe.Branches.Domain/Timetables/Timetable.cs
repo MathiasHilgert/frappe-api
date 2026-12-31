@@ -1,5 +1,6 @@
 using System.Globalization;
 using Frappe.Branches.Domain.Branches;
+using Frappe.Branches.Domain.Options;
 using Frappe.Platform.Primitives;
 
 namespace Frappe.Branches.Domain.Timetables;
@@ -96,6 +97,12 @@ internal sealed record Timetable(
 
         return (OpeningLayer.Week, UsualOf(day)?.WeekOf(service)[day.DayOfWeek] ?? DayHours.Closed);
     }
+
+    /// <summary>Why a day of work is closed, when whoever closed that date or that period said it.</summary>
+    public ClosingReasonCode? ReasonOf(DateOnly day) =>
+        Dates.TryGetValue(day, out var date)
+            ? date.Reason
+            : Periods.FirstOrDefault(period => period.Holds(day))?.Reason;
 
     /// <summary>How long before it closes on a day of work the last order is taken.</summary>
     public LastOrder LastOrderOf(DateOnly day, Service? service) =>

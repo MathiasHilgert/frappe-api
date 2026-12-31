@@ -207,4 +207,46 @@
   <data name="field.schedule.live.ended_at" xml:space="preserve">
     <value>Terminó</value>
   </data>
+  <data name="action.set_next_hours" xml:space="preserve">
+    <value>Cargar el próximo horario de una sucursal</value>
+  </data>
+  <data name="action.clear_next_hours" xml:space="preserve">
+    <value>Quitar el próximo horario de una sucursal</value>
+  </data>
+  <data name="action.set_period" xml:space="preserve">
+    <value>Cargar un período de una sucursal</value>
+  </data>
+  <data name="action.clear_period" xml:space="preserve">
+    <value>Quitar un período de una sucursal</value>
+  </data>
+  <data name="action.load_date" xml:space="preserve">
+    <value>Cargar una fecha en varias sucursales</value>
+  </data>
+  <data name="action.load_period" xml:space="preserve">
+    <value>Cargar un período en varias sucursales</value>
+  </data>
+  <data name="action.settle_branches" xml:space="preserve">
+    <value>Cerrar las sucursales cuyo último día terminó</value>
+  </data>
+  <data name="field.schedule.next_hours" xml:space="preserve">
+    <value>Próximo horario</value>
+  </data>
+  <data name="field.schedule.next_hours_from" xml:space="preserve">
+    <value>Primer día del próximo horario</value>
+  </data>
+  <data name="field.schedule.periods.id" xml:space="preserve">
+    <value>Período</value>
+  </data>
+  <data name="field.schedule.periods.first_day" xml:space="preserve">
+    <value>Primer día del período</value>
+  </data>
+  <data name="field.schedule.periods.last_day" xml:space="preserve">
+    <value>Último día del período</value>
+  </data>
+  <data name="field.schedule.periods.hours" xml:space="preserve">
+    <value>Horario del período</value>
+  </data>
+  <data name="field.schedule.periods.reason" xml:space="preserve">
+    <value>Motivo del período</value>
+  </data>
 </root>

@@ -22,7 +22,7 @@ public sealed class DateTests(BranchesApp app)
         using var set = await client.PutAsync(branch, $"special-dates/{Text(day)}", Closed);
         var read = await ReadAsync(client, branch);
         var opening = await OpeningAsync(client, branch, day, "10:00");
-        using var cleared = await client.ClearAsync(read, day);
+        using var cleared = await client.ClearAsync(read, $"special-dates/{Text(day)}");
         var after = await ReadAsync(client, branch);
 
         await Assert.That(set.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
@@ -133,6 +133,9 @@ public sealed class DateTests(BranchesApp app)
             .That((first.StatusCode, second.StatusCode))
             .IsEqualTo((HttpStatusCode.Created, HttpStatusCode.Created));
         await Assert.That((await second.JsonAsync()).GetRawText()).IsEqualTo(pause.GetRawText());
+        await Assert
+            .That(first.Headers.Location!.OriginalString)
+            .EndsWith($"/branches/{branch.Id()}/pauses/{pause.Id()}");
         await Assert.That(Service(paused, "delivery").Text("decidedBy")).IsEqualTo("live");
         await Assert.That(Service(paused, "delivery").Text("reason")).IsEqualTo("vacation");
         await Assert
@@ -162,6 +165,9 @@ public sealed class DateTests(BranchesApp app)
 
         await Assert.That(opened.StatusCode).IsEqualTo(HttpStatusCode.Created);
         await Assert
+            .That(opened.Headers.Location!.OriginalString)
+            .EndsWith($"/branches/{branch.Id()}/extra-openings/{(await opened.JsonAsync()).Id()}");
+        await Assert
             .That((doors.GetProperty("isOpen").GetBoolean(), doors.Text("decidedBy")))
             .IsEqualTo((true, "live"));
         await Assert.That(doors.Text("openUntil")).EndsWith("T05:00:00-03:00");
@@ -172,8 +178,10 @@ public sealed class DateTests(BranchesApp app)
     [Arguments("""{"service":"all","minutes":5,"restOfDay":true}""", 400, "branches.live.end_invalid")]
     [Arguments("""{"service":"all","minutes":0}""", 400, "branches.live.end_invalid")]
     [Arguments("""{"service":"all","minutes":99999999}""", 422, "branches.live.too_late")]
-    [Arguments("""{"service":"all","until":"2020-01-01T00:00:00Z"}""", 422, "branches.live.too_late")]
+    [Arguments("""{"service":"all","until":"2020-01-01T00:00:00Z"}""", 422, "branches.live.end_passed")]
     [Arguments("""{"service":"all","until":"9999-12-31T23:59:59Z"}""", 422, "branches.live.too_late")]
+    [Arguments("""{"service":"all","until":"2020-01-01T00:00:00"}""", 400, "branches.live.instant_invalid")]
+    [Arguments("""{"service":"all","until":"2020-01-01"}""", 400, "branches.live.instant_invalid")]
     [Arguments("""{"service":"everything","minutes":5}""", 400, "platform.request")]
     [Arguments("""{"minutes":5}""", 400, "platform.request")]
     [Arguments("""{"service":"all","minutes":1,"reason":"sold"}""", 400, "branches.reason.unknown")]
@@ -333,7 +341,7 @@ public sealed class DateTests(BranchesApp app)
         using var other = app.Owner(await app.NewTenantAsync());
 
         using var date = await other.PutAsync(branch, $"special-dates/{Text(Today(branch))}", Closed);
-        using var clear = await other.ClearAsync(branch, Today(branch));
+        using var clear = await other.ClearAsync(branch, $"special-dates/{Text(Today(branch))}");
         using var pausing = await other.PostAsync(branch, "pauses", new { service = "all", minutes = 5 });
         using var ending = await other.DeleteAsync(BranchSteps.At($"branches/{branch.Id()}/pauses/{id}"));
 

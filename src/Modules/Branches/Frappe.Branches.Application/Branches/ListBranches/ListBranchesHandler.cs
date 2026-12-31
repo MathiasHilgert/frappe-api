@@ -64,7 +64,7 @@ internal sealed class ListBranchesHandler(
                 type,
                 new(locality, names.Value[locality]),
                 stored.Branch.Life.StateOn(opening.BusinessDay),
-                BranchPresenter.MissingOf(stored, business.Value),
+                BranchPresenter.MissingOf(stored, business.Value, opening.BusinessDay),
                 opening.Branch
             );
         }

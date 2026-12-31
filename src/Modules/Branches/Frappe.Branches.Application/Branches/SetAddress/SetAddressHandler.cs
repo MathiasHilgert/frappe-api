@@ -48,7 +48,7 @@ internal sealed class SetAddressHandler(
         if (branch.FirstLaunchedAt is null)
             schedule.StartIn(place.Value.Zone);
         else
-            schedule.MoveTo(place.Value.Zone, isInService: false, now);
+            schedule.MoveTo(place.Value.Zone, isInService: false, time.GetKeptNow());
 
         return Result.Success;
     }
