@@ -141,6 +141,46 @@ internal sealed record Timetable(
         return Fits(date.Plan.CutBy(limits, Text(date.Day)), limits);
     }
 
+    /// <summary>Whether a stop may be loaded: it is over before its day of work is. Whether it meets another is not looked at here.</summary>
+    public Result Accepts(Stop stop)
+    {
+        ArgumentNullException.ThrowIfNull(stop);
+        if (!OpensOnlyAtStops)
+            return StopErrors.NotAFoodTruck;
+
+        var limits = stop.Weekday is null ? LimitsOf(stop.FirstDay) : DayLimits.Of(LastRule);
+        return Fits(stop.Shift.FitsIn(limits) ? [] : [Loaded(stop)], limits);
+    }
+
+    /// <summary>Whether a stop of the day of work of an instant ended before it.</summary>
+    public bool IsOver(Stop stop, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(stop);
+        var today = DayOf(now);
+        return stop.IsOn(today) && ZoneOf(today).InstantOf(today, stop.Shift.EndMinute) <= now;
+    }
+
+    /// <summary>
+    /// The stop a food truck is at, at an instant that it is open: the one of that hour, or the one that somebody made longer. None
+    /// when it is at none.
+    /// </summary>
+    public Stop? StopAt(DateTimeOffset instant)
+    {
+        var day = DayOf(instant);
+        var zone = ZoneOf(day);
+        return Stops.Where(stop => stop.IsOn(day)).MinBy(stop => Away(stop.Shift));
+
+        // How far it is from its hours. The one that ends at an instant is a little further than the one that starts there.
+        TimeSpan Away(Shift shift)
+        {
+            var (from, to) = (zone.InstantOf(day, shift.StartMinute), zone.InstantOf(day, shift.EndMinute));
+            if (instant < from)
+                return from - instant;
+
+            return instant < to ? TimeSpan.Zero : instant - to + TimeSpan.FromTicks(1);
+        }
+    }
+
     /// <summary>Whether what a period says may be loaded. Whether it has the days of another one is not looked at here.</summary>
     public Result Accepts(Period period)
     {
@@ -185,12 +225,10 @@ internal sealed record Timetable(
                     ?? []
                 ),
             .. Stops
-                .Where(stop => IsStillToCome(stop) && !stop.Shift.FitsIn(limits))
-                .Select(stop => new LoadedShift(
-                    stop.Shift,
-                    $"stop of {stop.Weekday?.ToString() ?? Text(stop.FirstDay)}",
-                    Service: null
-                )),
+                .Where(stop =>
+                    IsStillToCome(stop) && !stop.Shift.FitsIn(stop.Weekday is null ? LimitsOn(stop.FirstDay) : limits)
+                )
+                .Select(Loaded),
         ];
         return cut.Length == 0 ? Result.Success : TimetableErrors.DayEndCrosses(rule.EndsAt, cut);
 
@@ -212,6 +250,9 @@ internal sealed record Timetable(
         Rules.Where(rule => rule.From <= day).MaxBy(rule => rule.From) ?? Rules.MinBy(rule => rule.From)!;
 
     private static string Text(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    private static LoadedShift Loaded(Stop stop) =>
+        new(stop.Shift, $"stop of {stop.Weekday?.ToString() ?? Text(stop.FirstDay)}", Service: null);
 
     private static Result Fits(IEnumerable<LoadedShift> cut, DayLimits limits) =>
         cut.FirstOrDefault() is { } first ? TimetableErrors.PastDayEnd(first, limits) : Result.Success;

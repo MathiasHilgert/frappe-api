@@ -16,7 +16,7 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229134433_Descriptions";
+    public override string LastMigrationId => "20261229135704_Stops";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -910,6 +910,82 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
                             .HasConstraintName("fk_special_dates_schedules_tenant_id_schedule_id");
                     });
 
+                b.OwnsMany("Frappe.Branches.Domain.Timetables.Stop", "Stops", b1 =>
+                    {
+                        b1.Property<Guid>("schedule_id")
+                            .HasColumnType("uuid")
+                            .HasColumnName("schedule_id");
+
+                        b1.Property<Guid>("Id")
+                            .HasColumnType("uuid")
+                            .HasColumnName("id");
+
+                        b1.PrimitiveCollection<DateOnly[]>("Cancelled")
+                            .IsRequired()
+                            .HasColumnType("date[]")
+                            .HasColumnName("cancelled");
+
+                        b1.Property<DateOnly>("FirstDay")
+                            .HasColumnType("date")
+                            .HasColumnName("first_day");
+
+                        b1.Property<TimeOnly>("From")
+                            .HasColumnType("time without time zone")
+                            .HasColumnName("starts_at");
+
+                        b1.Property<bool>("IsPublic")
+                            .HasColumnType("boolean")
+                            .HasColumnName("is_public");
+
+                        b1.Property<DateOnly?>("LastDay")
+                            .HasColumnType("date")
+                            .HasColumnName("final_day");
+
+                        b1.Property<string>("Locality")
+                            .IsRequired()
+                            .HasMaxLength(40)
+                            .HasColumnType("character varying(40)")
+                            .HasColumnName("locality_code");
+
+                        b1.Property<string>("PlaceProtected")
+                            .HasColumnType("text")
+                            .HasColumnName("place");
+
+                        b1.Property<Guid>("TenantId")
+                            .HasColumnType("uuid")
+                            .HasColumnName("tenant_id");
+
+                        b1.Property<TimeOnly>("To")
+                            .HasColumnType("time without time zone")
+                            .HasColumnName("ends_at");
+
+                        b1.Property<int?>("Weekday")
+                            .HasColumnType("integer")
+                            .HasColumnName("weekday");
+
+                        b1.HasKey("schedule_id", "Id")
+                            .HasName("pk_stops");
+
+                        b1.HasIndex("TenantId", "schedule_id")
+                            .HasDatabaseName("ix_stops_tenant_id_schedule_id");
+
+                        b1.ToTable("stops", "branches", t =>
+                            {
+                                t.HasCheckConstraint("ck_stops_hours", "starts_at <> ends_at");
+
+                                t.HasCheckConstraint("ck_stops_once", "weekday IS NOT NULL OR final_day = first_day");
+
+                                t.HasCheckConstraint("ck_stops_order", "final_day >= first_day");
+
+                                t.HasCheckConstraint("ck_stops_weekday", "weekday BETWEEN 1 AND 7");
+                            });
+
+                        b1.WithOwner()
+                            .HasForeignKey("TenantId", "schedule_id")
+                            .HasPrincipalKey("TenantId", "Id")
+                            .HasConstraintName("fk_stops_schedules_tenant_id_schedule_id");
+                    });
+
                 b.Navigation("Dates");
 
                 b.Navigation("Live");
@@ -917,6 +993,8 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Periods");
 
                 b.Navigation("Rules");
+
+                b.Navigation("Stops");
             });
 #pragma warning restore 612, 618
     }

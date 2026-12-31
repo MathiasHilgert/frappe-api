@@ -171,8 +171,8 @@ public sealed class TimetableTests
         {
             Stops =
             [
-                Stop.Once(Date("2027-01-04"), Shift("20:00-04:00")),
-                Stop.Once(Date("2027-01-05"), Shift("20:00-04:00")),
+                Once("2027-01-04", "20:00-04:00"),
+                Once("2027-01-05", "20:00-04:00"),
                 Weekly(DayOfWeek.Tuesday, "21:00-04:00"),
                 Weekly(DayOfWeek.Tuesday, "12:00-15:00"),
             ],

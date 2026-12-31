@@ -4,6 +4,7 @@ using Frappe.Branches.Application.Mails;
 using Frappe.Branches.Application.Options;
 using Frappe.Branches.Application.Ports;
 using Frappe.Branches.Application.Schedules;
+using Frappe.Branches.Application.Stops;
 using Frappe.Branches.Infrastructure.Persistence;
 using Frappe.Branches.Infrastructure.Persistence.Branches;
 using Frappe.Branches.Infrastructure.Persistence.Options;
@@ -34,6 +35,7 @@ public sealed class BranchesModule : IModule
         module.Services.TryAddScoped<LiveChanges>();
         module.Services.TryAddScoped<ClosingReasons>();
         module.Services.TryAddScoped<BranchDays>();
+        module.Services.TryAddScoped<StopPlaces>();
         module.Services.TryAddScoped<DescriptionTranslator>();
         module.Services.TryAddScoped<BranchMails>();
         module.Services.TryAddSingleton<IConsoleLinks, ConsoleLinks>();

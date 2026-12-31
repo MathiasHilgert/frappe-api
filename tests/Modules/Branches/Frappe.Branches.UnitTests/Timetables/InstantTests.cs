@@ -10,7 +10,10 @@ public sealed class InstantTests
     [Arguments("2026-12-29T17:00-03:00")]
     [Arguments("2026-12-29T17:00:00-03:00")]
     [Arguments("2026-12-29T17:00:00.000-03:00")]
+    [Arguments("2026-12-29T17:00:00.00000001-03:00")]
+    [Arguments("2026-12-29T17:00:00.000000000-03:00")]
     [Arguments("2026-12-29T20:00:00Z")]
+    [Arguments("2026-12-29t20:00:00z")]
     [Arguments("2026-12-29T20:00Z")]
     [Arguments("2026-12-30T01:45:00+05:45")]
     public async Task Instant_IsReadWithItsOffset(string text) =>
@@ -24,6 +27,8 @@ public sealed class InstantTests
     [Arguments("2026-12-29T17:00:00.000")]
     [Arguments("2026-12-29")]
     [Arguments("17:00")]
+    [Arguments("2026-12-29T17:00:00.-03:00")]
+    [Arguments("2026-12-29T17:00:00.00000000")]
     [Arguments("0001-01-01T00:00:00+14:00")]
     [Arguments("")]
     public async Task InstantOfNoClock_IsRefused(string text) =>

@@ -1,59 +1,161 @@
+using Frappe.Branches.Domain.Places;
+using Frappe.Platform.Domain;
+using Frappe.Platform.Primitives;
+
 namespace Frappe.Branches.Domain.Timetables;
 
-/// <summary>When a food truck is somewhere: on one date, or on the same day of every week.</summary>
+/// <summary>When and where a food truck is somewhere: on one date, or on the same day of every week.</summary>
 internal sealed record Stop
 {
     private Stop(
+        StopId id,
         DayOfWeek? weekday,
         DateOnly firstDay,
         DateOnly? lastDay,
-        Shift shift,
-        IReadOnlySet<DateOnly> cancelled
+        TimeOnly from,
+        TimeOnly to,
+        LocalityCode locality,
+        bool isPublic
     )
     {
+        Id = id;
         Weekday = weekday;
         FirstDay = firstDay;
         LastDay = lastDay;
-        Shift = shift;
-        Cancelled = cancelled;
+        From = from;
+        To = to;
+        Locality = locality;
+        IsPublic = isPublic;
     }
 
-    /// <summary>None for the one of a single date.</summary>
-    public DayOfWeek? Weekday { get; }
+    public StopId Id { get; private init; }
 
-    public DateOnly FirstDay { get; }
+    /// <summary>None for the one of a single date.</summary>
+    public DayOfWeek? Weekday { get; private init; }
+
+    public DateOnly FirstDay { get; private init; }
 
     /// <summary>None for a weekly one that nobody ended.</summary>
-    public DateOnly? LastDay { get; }
+    public DateOnly? LastDay { get; private init; }
 
-    public Shift Shift { get; }
+    public TimeOnly From { get; private init; }
 
-    /// <summary>The days a weekly one does not go.</summary>
-    public IReadOnlySet<DateOnly> Cancelled { get; }
+    public TimeOnly To { get; private init; }
 
-    public static Stop Once(DateOnly day, Shift shift) => new(weekday: null, day, day, shift, new HashSet<DateOnly>());
+    public LocalityCode Locality { get; private init; }
 
-    public static Stop Weekly(
+    /// <summary>It may be the home of somebody.</summary>
+    public StopPlace Place { get; private init; } = null!;
+
+    /// <summary>Whether others see the place. Whoever loads it says so: nothing is told by silence.</summary>
+    public bool IsPublic { get; private init; }
+
+    /// <summary>The days a weekly one does not go, in order.</summary>
+    [Auditable]
+    public IReadOnlyList<DateOnly> Cancelled { get; private init; } = [];
+
+    public Shift Shift => Shift.Create(From, To).Value;
+
+    public static Stop Once(StopId id, DateOnly day, Shift shift, StopSpot spot) =>
+        Of(id, weekday: null, day, day, shift, spot);
+
+    /// <summary>The same day of every week, from a day on. One that would never go is a mistake.</summary>
+    public static Result<Stop> Weekly(
+        StopId id,
         DayOfWeek weekday,
         DateOnly firstDay,
         DateOnly? lastDay,
         Shift shift,
-        IReadOnlySet<DateOnly> cancelled
-    ) => new(weekday, firstDay, lastDay, shift, cancelled);
+        StopSpot spot
+    )
+    {
+        if (lastDay < firstDay || !new DaySpan(firstDay, lastDay).Has(weekday))
+            return StopErrors.Never;
 
-    public bool IsOn(DateOnly day) =>
-        FirstDay <= day
-        && !(day > LastDay)
-        && (Weekday is null || Weekday == day.DayOfWeek)
-        && !Cancelled.Contains(day);
+        return Of(id, weekday, firstDay, lastDay, shift, spot);
+    }
+
+    public bool IsOn(DateOnly day) => WouldGoOn(day) && !Cancelled.Contains(day);
+
+    /// <summary>Whether it goes that day, or did until somebody cancelled it.</summary>
+    public bool WouldGoOn(DateOnly day) =>
+        FirstDay <= day && !(day > LastDay) && (Weekday is null || Weekday == day.DayOfWeek);
+
+    /// <summary>The first day it goes, from one on. None when it goes no more.</summary>
+    public DateOnly? NextOn(DateOnly from)
+    {
+        var day = from > FirstDay ? from : FirstDay;
+        if (Weekday is { } weekday)
+            day = day.AddDays(((int)weekday - (int)day.DayOfWeek + 7) % 7);
+
+        while (Cancelled.Contains(day))
+            day = day.AddDays(7);
+
+        return IsOn(day) ? day : null;
+    }
+
+    /// <summary>Whether they would have it in two places at once on some day, from one on.</summary>
+    public bool Meets(Stop other, DateOnly from)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        var (mine, theirs) = (Shift, other.Shift);
+        if (mine.StartMinute >= theirs.EndMinute || theirs.StartMinute >= mine.EndMinute)
+            return false;
+
+        if (Weekday is not null && other.Weekday is not null && Weekday != other.Weekday)
+            return false;
+
+        for (var day = NextOn(from); day is { } one && !(one > other.LastDay); day = NextOn(one.AddDays(1)))
+        {
+            if (other.IsOn(one))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>The same one without a day, or with it again.</summary>
+    public Stop Cancelling(DateOnly day, bool isCancelled) =>
+        this with
+        {
+            Cancelled = [.. Cancelled.Where(one => one != day).Concat(isCancelled ? [day] : []).Order()],
+        };
+
+    /// <summary>The same one with the days that were cancelled before and it still goes.</summary>
+    public Stop Keeping(Stop before)
+    {
+        ArgumentNullException.ThrowIfNull(before);
+        return Weekday is null ? this : this with { Cancelled = [.. before.Cancelled.Where(WouldGoOn)] };
+    }
+
+    /// <summary>A weekly one that goes no more from a day on.</summary>
+    public Stop EndingBefore(DateOnly day) =>
+        this with
+        {
+            LastDay = day.AddDays(-1),
+            Cancelled = [.. Cancelled.Where(one => one < day)],
+        };
 
     public bool Equals(Stop? other) =>
         other is not null
+        && Id == other.Id
         && Weekday == other.Weekday
         && FirstDay == other.FirstDay
         && LastDay == other.LastDay
         && Shift == other.Shift
-        && Cancelled.SetEquals(other.Cancelled);
+        && Locality == other.Locality
+        && Place == other.Place
+        && IsPublic == other.IsPublic
+        && Cancelled.SequenceEqual(other.Cancelled);
 
-    public override int GetHashCode() => HashCode.Combine(Weekday, FirstDay, LastDay, Shift);
+    public override int GetHashCode() => HashCode.Combine(Id, Weekday, FirstDay, LastDay, From, To);
+
+    private static Stop Of(
+        StopId id,
+        DayOfWeek? weekday,
+        DateOnly firstDay,
+        DateOnly? lastDay,
+        Shift shift,
+        StopSpot spot
+    ) => new(id, weekday, firstDay, lastDay, shift.From, shift.To, spot.Locality, spot.IsPublic) { Place = spot.Place };
 }

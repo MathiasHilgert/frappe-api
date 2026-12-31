@@ -1,5 +1,6 @@
 using Frappe.Branches.Domain.Branches;
 using Frappe.Branches.Domain.Options;
+using Frappe.Branches.Domain.Places;
 using Frappe.Branches.Domain.Schedules;
 using Frappe.Branches.Domain.Timetables;
 using Microsoft.EntityFrameworkCore;
@@ -27,6 +28,8 @@ internal sealed class ScheduleConfiguration : IEntityTypeConfiguration<Schedule>
         builder.OwnsMany(schedule => schedule.Dates, KeepDates);
         builder.OwnsMany(schedule => schedule.Periods, KeepPeriods);
         builder.Navigation(schedule => schedule.Periods).UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.OwnsMany(schedule => schedule.Stops, KeepStops);
+        builder.Navigation(schedule => schedule.Stops).UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.OwnsMany(schedule => schedule.Live, KeepLive);
         builder.Navigation(schedule => schedule.Dates).UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.Navigation(schedule => schedule.Live).UsePropertyAccessMode(PropertyAccessMode.Field);
@@ -65,6 +68,31 @@ internal sealed class ScheduleConfiguration : IEntityTypeConfiguration<Schedule>
         periods.Property(period => period.Hours).HasColumnName("week");
         periods.Ignore(period => period.Days);
         periods.HasOne<ClosingReason>().WithMany().HasForeignKey(period => period.Reason);
+    }
+
+    private static void KeepStops(OwnedNavigationBuilder<Schedule, Stop> stops)
+    {
+        stops.ToTable("stops", table =>
+        {
+            table.HasCheckConstraint("ck_stops_order", "final_day >= first_day");
+            table.HasCheckConstraint("ck_stops_weekday", "weekday BETWEEN 1 AND 7");
+            table.HasCheckConstraint("ck_stops_once", "weekday IS NOT NULL OR final_day = first_day");
+            table.HasCheckConstraint("ck_stops_hours", "starts_at <> ends_at");
+        });
+        stops.WithOwner().HasForeignKey("schedule_id");
+        stops.HasKey("schedule_id", nameof(Stop.Id));
+        stops.Property(stop => stop.Id).ValueGeneratedNever();
+
+        // Monday is 1 and Sunday is 7, as everywhere but in .NET.
+        stops
+            .Property(stop => stop.Weekday)
+            .HasConversion(day => day == DayOfWeek.Sunday ? 7 : (short)day!, stored => (DayOfWeek)(stored % 7));
+        stops.Property(stop => stop.LastDay).HasColumnName("final_day");
+        stops.Property(stop => stop.From).HasColumnName("starts_at");
+        stops.Property(stop => stop.To).HasColumnName("ends_at");
+        stops.Property(stop => stop.Locality).HasColumnName("locality_code").HasMaxLength(LocalityCode.MaxLength);
+        stops.PrimitiveCollection(stop => stop.Cancelled);
+        stops.Ignore(stop => stop.Shift);
     }
 
     private static void KeepLive(OwnedNavigationBuilder<Schedule, LiveChange> live)

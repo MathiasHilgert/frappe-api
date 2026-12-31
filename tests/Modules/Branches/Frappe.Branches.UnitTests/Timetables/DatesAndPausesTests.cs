@@ -228,7 +228,7 @@ public sealed class DatesAndPausesTests
 
         await Assert
             .That(schedule.Change(Opened("2027-02-10 12:00", "2027-02-10 13:00"), hasStops: true, Noon).Error)
-            .IsEqualTo(TimetableErrors.NeedsAPlace);
+            .IsEqualTo(StopErrors.NeedsAPlace);
         await Assert
             .That(schedule.Change(Paused("2027-02-10 12:00", "2027-02-10 13:00"), hasStops: true, Noon).IsSuccess)
             .IsTrue();
@@ -293,6 +293,7 @@ public sealed class DatesAndPausesTests
             [],
             Hours: null,
             Next: null,
+            [],
             [],
             [On("2027-02-14", Day("20:00-02:00"), delivery: DayHours.AllDay)],
             [pause]

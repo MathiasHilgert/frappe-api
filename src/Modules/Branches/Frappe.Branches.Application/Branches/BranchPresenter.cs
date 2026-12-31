@@ -14,24 +14,28 @@ internal sealed class BranchPresenter(ICallerPermissions caller, ICurrentLocale 
     public const long FirstVersion = 1;
 
     /// <summary>What it lacks to be put in service. Nothing is lacking once it is closed for good.</summary>
-    public static IReadOnlyList<Missing> MissingOf(StoredBranch stored, BusinessFacts business, DateOnly today)
+    public static IReadOnlyList<Missing> MissingOf(StoredBranch stored, BusinessFacts business, DateTimeOffset now)
     {
         if (stored.Branch.Life.State is BranchState.ClosedForGood)
             return [];
 
-        return ReadinessOf(stored, business, today).Missing;
+        return ReadinessOf(stored, business, now).Missing;
     }
 
     /// <summary>What it has of what it needs to be put in service.</summary>
-    public static Readiness ReadinessOf(StoredBranch stored, BusinessFacts business, DateOnly today)
+    public static Readiness ReadinessOf(StoredBranch stored, BusinessFacts business, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(stored);
+        var (branch, schedule, hasStops) = stored;
+        var opensSometime = hasStops
+            ? schedule.StopsAhead(now).Count > 0
+            : schedule.OpensFor(branch.Offers, schedule.AsTimetable(hasStops).DayOf(now));
         return new(
-            stored.HasStops,
-            stored.Branch.Address is not null,
-            stored.Schedule.OpensFor(stored.Branch.Offers, today),
-            IsReached(stored.Branch, business),
-            stored.Branch.Offers.Count > 0
+            hasStops,
+            branch.Address is not null,
+            opensSometime,
+            IsReached(branch, business),
+            branch.Offers.Count > 0
         );
     }
 
@@ -43,12 +47,12 @@ internal sealed class BranchPresenter(ICallerPermissions caller, ICurrentLocale 
     /// <summary>All of it as it is now.</summary>
     /// <param name="stored">The branch.</param>
     /// <param name="business">What its business says.</param>
-    /// <param name="locality">Its city.</param>
+    /// <param name="names">What its city is called, and the ones of its stops, by their codes.</param>
     /// <param name="versions">The ones it has, or is about to be saved with.</param>
     public BranchResponse Present(
         StoredBranch stored,
         BusinessFacts business,
-        NamedLocality locality,
+        IReadOnlyDictionary<string, string> names,
         (long Branch, long Schedule) versions
     )
     {
@@ -64,7 +68,7 @@ internal sealed class BranchPresenter(ICallerPermissions caller, ICurrentLocale 
             branch.Type.Value,
             branch.Offers,
             branch.Country.Value,
-            locality,
+            new(branch.Locality.Value, names[branch.Locality.Value]),
             branch.Neighbourhood?.Value,
             ShownAddress.Of(branch.Address),
             branch.IsAddressPublic,
@@ -73,11 +77,11 @@ internal sealed class BranchPresenter(ICallerPermissions caller, ICurrentLocale 
             ShownDescription.Of(branch.Description, business.Description, current),
             [.. branch.Tags.Select(tag => tag.Value)],
             ContactOf(branch, business.Contact),
-            MissingOf(stored, business, opening.BusinessDay),
+            MissingOf(stored, business, now),
             branch.LastDay,
             branch.ClosingReason?.Value,
             opening,
-            ShownSchedule.Of(stored.Schedule, now, versions.Schedule),
+            ShownSchedule.Of(stored.Schedule, names, now, versions.Schedule),
             [.. BranchPermissions.All.Where(permission => MayUse(permission, state, business))],
             versions.Branch
         );

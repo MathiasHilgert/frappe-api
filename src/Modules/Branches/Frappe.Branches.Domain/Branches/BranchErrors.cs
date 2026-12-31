@@ -11,6 +11,10 @@ internal static class BranchErrors
     public const string NameTakenCode = "branches.branch.name_taken";
     public const string LimitReachedCode = "branches.branch.limit_reached";
     public const string UnknownLanguageCode = "branches.branch.unknown_language";
+    public const string NothingToConvertCode = "branches.type.nothing_to_convert";
+    public const string StopsAreLostCode = "branches.branch.stops_are_lost";
+    public const string ScheduleChangedCode = "branches.schedule.changed";
+    public const string NeededToConvertCode = "branches.branch.needed_to_convert";
     public const string NeedsConversionCode = "branches.type.needs_conversion";
     public const string WasInServiceCode = "branches.branch.was_in_service";
     public const string RequiredInServiceCode = "branches.branch.required_in_service";
@@ -135,6 +139,22 @@ internal static class BranchErrors
         "A branch becomes a food truck, or stops being one, by its conversion."
     );
 
+    public static readonly Error NothingToConvert = Error.BusinessRule(
+        NothingToConvertCode,
+        "It would go on being a food truck, or not being one: its type is changed with the rest of what it is."
+    );
+
+    /// <summary>Whoever is told how many stops are lost was told of the ones there were then.</summary>
+    public static readonly Error ScheduleChanged = Error.Conflict(
+        ScheduleChangedCode,
+        "Its schedule is at another version than expectedScheduleVersion: read the branch again."
+    );
+
+    public static readonly Error NeededToConvert = Error.Validation(
+        NeededToConvertCode,
+        "A food truck begins with a stop, and what stops being one with an address and hours. Nothing else is said."
+    );
+
     /// <summary>It says the same of one that does not exist and of one of another business.</summary>
     public static Error NotFound(BranchId id) => Error.NotFound(NotFoundCode, $"Branch {id.Value} was not found.");
 
@@ -199,4 +219,12 @@ internal static class BranchErrors
         ];
         return errors.Length == 0 ? null : Error.Validation(errors);
     }
+
+    /// <summary>Somebody confirms it, because nothing brings them back.</summary>
+    /// <param name="stops">How many it still goes to.</param>
+    public static Error StopsAreLost(int stops) =>
+        Error.BusinessRule(
+            StopsAreLostCode,
+            $"It loses the {stops} stops it still goes to. Send it again with confirms if it is right."
+        );
 }

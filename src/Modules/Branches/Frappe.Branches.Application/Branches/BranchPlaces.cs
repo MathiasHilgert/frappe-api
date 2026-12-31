@@ -42,14 +42,13 @@ internal sealed class BranchPlaces(IGeoFacade geo)
     /// </summary>
     public async ValueTask<Result<ChosenPlace>> PutAsync(
         Branch branch,
-        Address address,
+        MapPoint? point,
         LocalityCode locality,
         bool confirmsDistance,
         CancellationToken cancellationToken
     )
     {
         ArgumentNullException.ThrowIfNull(branch);
-        ArgumentNullException.ThrowIfNull(address);
         var place = await ChooseAsync(locality, cancellationToken);
         if (place.IsFailure)
             return BranchErrors.Together(("locality", place.Error))!;
@@ -57,17 +56,17 @@ internal sealed class BranchPlaces(IGeoFacade geo)
         if (place.Value.Country != branch.Country)
             return BranchErrors.OtherCountry;
 
-        var distance = place.Value.Centre is { } centre ? address.Point?.KilometresTo(centre) : null;
+        var distance = place.Value.Centre is { } centre ? point?.KilometresTo(centre) : null;
         return distance > FarFromTheCity && !confirmsDistance ? BranchErrors.PointIsFar(distance.Value) : place;
     }
 
-    /// <summary>The names of the cities of some branches, by their code, in one question.</summary>
+    /// <summary>The names of some cities, by their code, in one question.</summary>
     public async ValueTask<Result<IReadOnlyDictionary<string, string>>> NameAsync(
-        IEnumerable<Branch> branches,
+        IEnumerable<LocalityCode> localities,
         CancellationToken cancellationToken
     )
     {
-        string[] codes = [.. branches.Select(branch => branch.Locality.Value).Distinct(StringComparer.Ordinal)];
+        string[] codes = [.. localities.Select(locality => locality.Value).Distinct(StringComparer.Ordinal)];
         var named = await geo.ListLocalityNamesAsync(codes, cancellationToken);
         return named.IsSuccess
             ? named.Value.ToDictionary(one => one.Code, one => one.Name, StringComparer.Ordinal)

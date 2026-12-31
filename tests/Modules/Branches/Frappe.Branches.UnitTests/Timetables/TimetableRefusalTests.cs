@@ -154,17 +154,24 @@ public sealed partial class TimetableRefusalTests
     [Arguments("2027-01-06", true)]
     public async Task WeeklyStopWithNoSuchDayLeft_IsNotCut(string lastDay, bool accepted)
     {
-        var stop = Stop.Weekly(
-            DayOfWeek.Saturday,
-            Date("2027-01-01"),
-            Date(lastDay),
-            Shift("20:00-04:00"),
-            new HashSet<DateOnly>()
-        );
+        var stop = WeeklyFrom(DayOfWeek.Saturday, "2027-01-01", lastDay, "20:00-04:00");
 
         await Assert
             .That((FoodTruck with { Stops = [stop] }).Accepts(EndsAtThreeFromTuesday).IsSuccess)
             .IsEqualTo(accepted);
+    }
+
+    /// <summary>The day it changes starts at the hour of before, for a stop as for a date: the order of two acts changes nothing.</summary>
+    [Test]
+    [Arguments("2027-01-05", true)]
+    [Arguments("2027-01-06", false)]
+    public async Task StopOfTheDayTheEndChanges_StartsWithTheDay(string day, bool accepted)
+    {
+        var timetable = FoodTruck with { Stops = [Once(day, "05:30-10:00")] };
+
+        var later = timetable.Accepts(new DayRule(Date("2027-01-05"), BuenosAires, Time("08:00")));
+
+        await Assert.That(later.IsSuccess).IsEqualTo(accepted);
     }
 
     [Test]

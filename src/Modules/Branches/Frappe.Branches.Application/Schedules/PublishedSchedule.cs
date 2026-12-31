@@ -16,6 +16,7 @@ internal static class PublishedSchedule
             schedule.Hours is null ? null : Of(schedule.Hours),
             schedule.Next is { } next ? new(next.From, Of(next.Hours)) : null,
             [.. schedule.Periods.Select(Of)],
+            [.. schedule.Stops.Select(Of)],
             [.. schedule.Dates.Select(Of)],
             [.. schedule.InForce.Select(Of)]
         );
@@ -23,6 +24,18 @@ internal static class PublishedSchedule
 
     private static PeriodData Of(Period period) =>
         new(period.FirstDay, period.LastDay, period.Hours is null ? null : Of(period.Hours));
+
+    private static StopData Of(Stop stop) =>
+        new(
+            stop.Id.Value,
+            stop.Weekday is { } weekday ? CodeOf(weekday) : null,
+            stop.FirstDay,
+            stop.LastDay,
+            stop.Cancelled,
+            new(stop.From, stop.To),
+            stop.Locality.Value,
+            stop.IsPublic
+        );
 
     private static SpecialDateData Of(SpecialDate date) =>
         new(

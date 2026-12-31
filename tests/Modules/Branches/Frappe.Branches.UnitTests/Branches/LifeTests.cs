@@ -256,7 +256,15 @@ public sealed class LifeTests
             delivery: DayHours.AllDay,
             deliveryLastOrder: 15
         );
-        ScheduleFacts facts = new([new(Today, TimetableBuilder.BuenosAires, new(5, 0))], hours, Next: null, [], [], []);
+        ScheduleFacts facts = new(
+            [new(Today, TimetableBuilder.BuenosAires, new(5, 0))],
+            hours,
+            Next: null,
+            [],
+            [],
+            [],
+            []
+        );
 
         var told = new ScheduleChangedPublisher().Map(new(BranchId.New(), Now, facts)).Schedule;
 

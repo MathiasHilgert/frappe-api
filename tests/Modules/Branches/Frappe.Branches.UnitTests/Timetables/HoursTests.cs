@@ -91,14 +91,9 @@ public sealed class HoursTests
     [Test]
     public async Task Stop_IsOnItsDays()
     {
-        var weekly = Stop.Weekly(
-            DayOfWeek.Tuesday,
-            Date("2027-01-05"),
-            Date("2027-01-19"),
-            Shift("12:00-15:00"),
-            new HashSet<DateOnly> { Date("2027-01-12") }
-        );
-        var once = Stop.Once(Date("2027-01-06"), Shift("12:00-15:00"));
+        var weekly = WeeklyFrom(DayOfWeek.Tuesday, "2027-01-05", "2027-01-19", "12:00-15:00")
+            .Cancelling(Date("2027-01-12"), isCancelled: true);
+        var once = Once("2027-01-06", "12:00-15:00");
         var days = Enumerable.Range(1, 31).Select(day => new DateOnly(2027, 1, day)).ToArray();
 
         await Assert.That(string.Join(' ', days.Where(weekly.IsOn).Select(day => day.Day))).IsEqualTo("5 19");
@@ -139,12 +134,10 @@ public sealed class HoursTests
         await Assert
             .That(On("2027-01-05", Day("09:00-13:00")))
             .IsNotEqualTo(On("2027-01-05", Day("09:00-13:00"), DayHours.Closed));
-        await Assert
-            .That(Weekly(DayOfWeek.Tuesday, "12:00-15:00", "2027-01-05"))
-            .IsEqualTo(Weekly(DayOfWeek.Tuesday, "12:00-15:00", "2027-01-05"));
-        await Assert
-            .That(Weekly(DayOfWeek.Tuesday, "12:00-15:00", "2027-01-05"))
-            .IsNotEqualTo(Weekly(DayOfWeek.Tuesday, "12:00-15:00"));
+        var stop = Weekly(DayOfWeek.Tuesday, "12:00-15:00");
+        var without = stop.Cancelling(Date("2027-01-05"), isCancelled: true);
+        await Assert.That(without).IsEqualTo(stop.Cancelling(Date("2027-01-05"), isCancelled: true));
+        await Assert.That(without).IsNotEqualTo(stop);
     }
 
     [Test]

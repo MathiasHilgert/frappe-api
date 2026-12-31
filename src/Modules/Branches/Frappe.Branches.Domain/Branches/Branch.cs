@@ -266,6 +266,41 @@ internal sealed class Branch : AggregateRoot<BranchId>
         return Result.Success;
     }
 
+    /// <summary>It becomes a food truck, which has no address: each of its stops says its place.</summary>
+    public Result BecomeFoodTruck(BranchTypeCode type, DateOnly today, DateTimeOffset now)
+    {
+        if (Life.StateOn(today) is BranchState.ClosedForGood)
+            return BranchErrors.ClosedForGood;
+
+        (Type, Address) = (type, null);
+        Raise(new BranchConverted(Id, IsFoodTruck: true, now));
+        Tell(now);
+        return Result.Success;
+    }
+
+    /// <summary>
+    /// It stops being a food truck, and is somewhere. Nobody else sees where until its owner publishes it: they never said that
+    /// others may.
+    /// </summary>
+    public Result SettleAt(
+        BranchTypeCode type,
+        Address address,
+        LocalityCode locality,
+        DateOnly today,
+        DateTimeOffset now
+    )
+    {
+        ArgumentNullException.ThrowIfNull(address);
+        if (Life.StateOn(today) is BranchState.ClosedForGood)
+            return BranchErrors.ClosedForGood;
+
+        (Type, Address, Locality, IsAddressPublic) = (type, address, locality, false);
+        Raise(new AddressSet(Id, address.FoundBy, now));
+        Raise(new BranchConverted(Id, IsFoodTruck: false, now));
+        Tell(now);
+        return Result.Success;
+    }
+
     /// <summary>The only way from hidden to public. It says nothing when it is public already.</summary>
     public Result PublishAddress(DateOnly today, DateTimeOffset now)
     {

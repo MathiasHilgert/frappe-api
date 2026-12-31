@@ -7,6 +7,7 @@ namespace Frappe.Branches.Domain.Schedules;
 /// <param name="Hours">The normal week.</param>
 /// <param name="Next">The normal week from a day to come on.</param>
 /// <param name="Periods">Days in a row that are not like the others, from today on.</param>
+/// <param name="Stops">Where a food truck still goes, the next one first.</param>
 /// <param name="Dates">The days that are not like the others, from today on.</param>
 /// <param name="InForce">What was changed at the moment and goes on.</param>
 internal sealed record ScheduleFacts(
@@ -14,6 +15,7 @@ internal sealed record ScheduleFacts(
     Hours? Hours,
     NextHours? Next,
     IReadOnlyList<Period> Periods,
+    IReadOnlyList<Stop> Stops,
     IReadOnlyList<SpecialDate> Dates,
     IReadOnlyList<LiveChange> InForce
 );

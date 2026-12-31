@@ -432,6 +432,9 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | Pausing everything stops also what was opened on its own before | `OpeningTests.PauseOfEverything_StopsWhatWasOpenedOnItsOwnBefore_AndComesBackToIt` |
 | An opening no longer than the last order takes orders until it closes | `OpeningTests.OpeningNoLongerThanTheLastOrder_TakesOrdersUntilItCloses`, `ShortOpeningTests` |
 | Whether a branch is open follows from what was loaded and from the instant, and the most precise layer decides: the business, its life, what was changed now, a date, a period, the week | `OpeningTests` |
+| A food truck is never in two places at once, however many people load its stops, and is never open without one | `StopTests` |
+| The place of a stop is kept encrypted, and neither the audit nor another module is told it | `StopTests.PlaceOfAStop_IsKeptEncrypted_AndNobodyElseHearsIt`, `StopTests.WhatOthersHear_OfAStop_IsItsHoursAndItsCity` |
+| A branch that becomes a food truck, or stops being one, is the same branch, loses no stop without being told, and never shows its new address by itself | `ConversionTests` |
 | Every instant is of one day of work and of one only, also when the clocks change or the day ends at another hour, and the change that is said is the first one | `OpeningPropertyTests`, `OpeningClockTests` |
 | What passes the end of the day of work is refused with a way to write it that would be taken, and an end that would cut something still to come names it | `TimetableTests.SaturdayFromMidnightToThree_IsRefused_AndSaysToWriteItOnFriday`, `TimetableTests.DayEndThatCutsWhatIsLoaded_IsRefused_AndNamesEachOne`, `TimetableRefusalTests` |
 | A food truck is never open without a stop | `OpeningTests.FoodTruck_StaysLongerAtItsStop_AndOpensNowhereWithoutOne`, `OpeningTests.ExtraOpeningOfAFoodTruck_OnlyMakesAStopLonger`, `OpeningTests.FoodTruck_IsOnlyClosedByADateOrAPeriod` |

@@ -1,6 +1,7 @@
 using System.Globalization;
 using Frappe.Branches.Domain.Branches;
 using Frappe.Branches.Domain.Openings;
+using Frappe.Branches.Domain.Places;
 using Frappe.Branches.Domain.Timetables;
 
 namespace Frappe.Branches.UnitTests;
@@ -21,6 +22,10 @@ internal static class TimetableBuilder
         LastDay: null,
         ClosedForGoodAt: null
     );
+
+    /// <summary>A square of Palermo, that others may see.</summary>
+    public static StopSpot Square { get; } =
+        new(new("AR-02000010"), StopPlace.Of("Plaza Serrano", "Serrano 1500", point: null), IsPublic: true);
 
     public static Timetable Palermo { get; } =
         Of(HoursOf(Day("09:00-13:00", "19:00-01:00"), delivery: Day("19:00-02:00")));
@@ -82,7 +87,15 @@ internal static class TimetableBuilder
     public static Shift Shift(string text) => Domain.Timetables.Shift.Create(Time(text[..5]), Time(text[6..])).Value;
 
     public static Stop Weekly(DayOfWeek weekday, string shift, params string[] cancelled) =>
-        Stop.Weekly(weekday, new(2026, 1, 1), lastDay: null, Shift(shift), cancelled.Select(Date).ToHashSet());
+        cancelled.Aggregate(
+            Stop.Weekly(StopId.New(), weekday, new(2026, 1, 1), lastDay: null, Shift(shift), Square).Value,
+            (stop, day) => stop.Cancelling(Date(day), isCancelled: true)
+        );
+
+    public static Stop WeeklyFrom(DayOfWeek weekday, string first, string? last, string shift) =>
+        Stop.Weekly(StopId.New(), weekday, Date(first), last is null ? null : Date(last), Shift(shift), Square).Value;
+
+    public static Stop Once(string day, string shift) => Stop.Once(StopId.New(), Date(day), Shift(shift), Square);
 
     public static IReadOnlyDictionary<DateOnly, SpecialDate> Dates(params SpecialDate[] dates) =>
         dates.ToDictionary(date => date.Day);
