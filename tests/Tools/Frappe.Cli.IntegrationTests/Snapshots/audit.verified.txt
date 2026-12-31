@@ -21,6 +21,7 @@ audit.verification verified_at: kept
 audit.verification: shown to nobody in a tenant: it belongs to none
 branches.branch address: personal
 branches.branch closed_for_good_at: kept
+branches.branch closing_decided_at: excluded. The last day and the closure are, and their entry says when.
 branches.branch closing_reason: kept
 branches.branch country: kept
 branches.branch currency: kept
@@ -70,6 +71,7 @@ branches.schedule dates.needs_review: kept
 branches.schedule dates.plan: kept
 branches.schedule dates.reason: kept
 branches.schedule hours: kept
+branches.schedule hours_looked_at_with: excluded. Nobody says it: it follows from the week and the end of the day, which are.
 branches.schedule live.ended_at: kept
 branches.schedule live.from: kept
 branches.schedule live.id: kept

@@ -63,6 +63,7 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     /// The end of the day that the normal week was looked at with. It is not the last one when the day began to end at another hour while the
     /// next hours were ahead: nobody looked at a week that was going to be over.
     /// </summary>
+    [NotAudited("Nobody says it: it follows from the week and the end of the day, which are.")]
     public TimeOnly? HoursLookedAtWith { get; private set; }
 
     /// <summary>The normal week from a day to come on. None when nothing changes.</summary>

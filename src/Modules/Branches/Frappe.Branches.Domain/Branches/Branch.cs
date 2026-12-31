@@ -111,6 +111,7 @@ internal sealed class Branch : AggregateRoot<BranchId>
     /// When somebody last decided whether it closes, and when. Nothing decided since tells that a mail about it is still true, and the same day
     /// may be chosen twice.
     /// </summary>
+    [NotAudited("The last day and the closure are, and their entry says when.")]
     public DateTimeOffset? ClosingDecidedAt { get; private set; }
 
     public BranchLife Life => new(LaunchedAt, LastDay, ClosedForGoodAt);
