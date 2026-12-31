@@ -157,6 +157,7 @@ public sealed class MessagingTests
 
     private static bool IsPersonal(Type type) =>
         type.IsDefined(typeof(PersonalAttribute), inherit: false)
+        || type.IsDefined(typeof(PersonalDataAttribute), inherit: false)
         || (Nullable.GetUnderlyingType(type) is { } underlying && IsPersonal(underlying))
         || (type.IsGenericType && type.GetGenericArguments().Any(IsPersonal))
         || (type.IsArray && IsPersonal(type.GetElementType()!));

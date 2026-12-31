@@ -27,6 +27,28 @@ public sealed class AuditReaderTests
         await Assert.That(weights).IsEquivalentTo(["1/1=10", "2/1=20"]);
     }
 
+    /// <summary>A date is a key here and a value there, and whoever looks for one finds both.</summary>
+    [Test]
+    public async Task PartKeyedByAMoment_IsToldAsItsValueIs()
+    {
+        using var context = new DepotDbContext();
+        Depot depot = new(1);
+        depot.Counts.Add(
+            new()
+            {
+                Day = new(2026, 12, 29),
+                Hour = new(21, 30),
+                Seen = new(2026, 12, 29),
+            }
+        );
+        context.Add(depot);
+
+        var seen = Fields(Read(context).Single()).Single(field => field.Is("counts.seen"));
+
+        await Assert.That(seen.Part).IsEqualTo("2026-12-29,21:30:00");
+        await Assert.That(seen.After).IsEqualTo("2026-12-29");
+    }
+
     [Test]
     public async Task PartWhoseAggregateIsNotLoaded_SaysWhichItIs()
     {
@@ -219,6 +241,15 @@ public sealed class AuditReaderTests
         public int Width { get; set; }
     }
 
+    internal sealed class Count
+    {
+        public DateOnly Day { get; set; }
+
+        public TimeOnly Hour { get; set; }
+
+        public DateOnly Seen { get; set; }
+    }
+
     internal sealed class Pallet
     {
         public int Number { get; set; }
@@ -239,6 +270,8 @@ public sealed class AuditReaderTests
         public List<Shelf> Shelves { get; } = [];
 
         public List<Pallet> Pallets { get; } = [];
+
+        public List<Count> Counts { get; } = [];
     }
 
     internal sealed class Yard(int id) : AggregateRoot<int>(id)
@@ -258,6 +291,7 @@ public sealed class AuditReaderTests
             builder.HasKey(depot => depot.Id);
             builder.Property(depot => depot.Id).ValueGeneratedNever();
             builder.OwnsOne(depot => depot.Gate);
+            builder.OwnsMany(depot => depot.Counts).HasKey("DepotId", nameof(Count.Day), nameof(Count.Hour));
             builder.OwnsMany(
                 depot => depot.Shelves,
                 shelf =>

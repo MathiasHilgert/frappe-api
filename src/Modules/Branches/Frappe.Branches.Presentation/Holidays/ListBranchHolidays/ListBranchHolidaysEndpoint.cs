@@ -2,9 +2,11 @@ using System.Globalization;
 using Frappe.Branches.Application.Holidays.ListBranchHolidays;
 using Frappe.Branches.Domain.Holidays;
 using Frappe.Platform.Application.Abstractions;
+using Frappe.Platform.Application.Abstractions.Localization;
 using Frappe.Platform.Http;
 using Frappe.Platform.Primitives;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using Query = Frappe.Branches.Application.Holidays.ListBranchHolidays.ListBranchHolidays;
@@ -19,6 +21,8 @@ internal sealed class ListBranchHolidaysEndpoint : IEndpoint
             async Task<Results<Ok<BranchHolidaysResponse>, ValidationProblem, ProblemHttpResult>> (
                 string? until,
                 IQueryHandler<Query, Result<BranchHolidaysResponse>> handler,
+                ICurrentLocale current,
+                HttpResponse response,
                 CancellationToken cancellationToken
             ) =>
             {
@@ -29,6 +33,9 @@ internal sealed class ListBranchHolidaysEndpoint : IEndpoint
                     return query.ToValidationProblem();
 
                 var result = await handler.Handle(query.Value, cancellationToken);
+                if (result.IsSuccess)
+                    response.Headers.ContentLanguage = current.Reader.Value;
+
                 return result.ToOk();
             }
         );

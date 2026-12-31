@@ -19,23 +19,7 @@ namespace Frappe.Identity.Application;
 [Alert(
     "FrappeIdentityLeakCheckDown",
     "The service of leaked passwords has not answered for an hour: passwords are accepted unchecked.",
-    Expression = """
-        sum(
-          (frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}
-            unless last_over_time(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[30m] offset 30m))
-          or increase(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[30m])
-        ) > 0
-        and sum(
-          (frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"} offset 30m
-            unless last_over_time(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[30m] offset 1h))
-          or increase(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}[30m] offset 30m)
-        ) > 0
-        unless sum(
-          (frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"}
-            unless last_over_time(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"}[1h] offset 1h))
-          or increase(frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"}[1h])
-        ) > 0
-        """
+    Expression = $"{UnansweredLately} and {UnansweredBefore} unless {AnsweredLately}"
 )]
 // One person who forgets is a few. Three wrong for each right one, and many, is somebody trying lists of passwords.
 // Whoever is signed in and proves it again counts on both sides.
@@ -63,6 +47,22 @@ namespace Frappe.Identity.Application;
 internal static class IdentityTelemetry
 {
     public const string MeterName = "Frappe.Identity";
+
+    private const string Unanswered =
+        "frappe_identity_leak_checks_total{frappe_identity_leak_check_answered=\"false\"}";
+
+    private const string Answered = "frappe_identity_leak_checks_total{frappe_identity_leak_check_answered=\"true\"}";
+
+    // What each grew since its last value before the window, and all of it when it had none: one that nobody read for a while
+    // is not new.
+    private const string UnansweredLately =
+        $"sum((last_over_time({Unanswered}[30m]) - last_over_time({Unanswered}[7d] offset 30m) >= 0) or last_over_time({Unanswered}[30m])) > 0";
+
+    private const string UnansweredBefore =
+        $"sum((last_over_time({Unanswered}[30m] offset 30m) - last_over_time({Unanswered}[7d] offset 1h) >= 0) or last_over_time({Unanswered}[30m] offset 30m)) > 0";
+
+    private const string AnsweredLately =
+        $"sum((last_over_time({Answered}[1h]) - last_over_time({Answered}[7d] offset 1h) >= 0) or last_over_time({Answered}[1h])) > 0";
 
     private static readonly Meter Meter = new(MeterName);
 

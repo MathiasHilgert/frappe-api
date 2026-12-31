@@ -18,9 +18,12 @@ internal static class MediaTelemetry
 
     private const string Failed = "frappe_media_pictures_total{frappe_media_outcome=\"failed\"}";
 
-    /// <summary>The first one of a host is a counter that appears already at 1, and that is no increase: it is told apart.</summary>
+    /// <summary>
+    /// What it grew since its last value before the window, and all of it when it had none: the first one of a host is a
+    /// counter that appears already at 1, and one that nobody read for a while is not new.
+    /// </summary>
     private const string Failing =
-        $"sum(({Failed} unless last_over_time({Failed}[30m] offset 30m)) or increase({Failed}[30m])) > 0";
+        $"sum((last_over_time({Failed}[30m]) - last_over_time({Failed}[7d] offset 30m) >= 0) or last_over_time({Failed}[30m])) > 0";
 
     private const string UsedAs = "frappe.media.use";
     private const string Outcome = "frappe.media.outcome";

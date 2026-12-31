@@ -45,7 +45,7 @@ internal sealed class ConventionsOperationTransformer : IOpenApiOperationTransfo
             AddHeader(
                 operation,
                 "If-Match",
-                $"The version the caller means to change, as the ETag of the resource. A resource at another version answers 412.{missing}",
+                $"The version the caller means to change: the ETag of the resource, or the version of the part of it that this changes. When it is at another one the answer is 412.{missing}",
                 required: expected.IsRequired
             );
         }

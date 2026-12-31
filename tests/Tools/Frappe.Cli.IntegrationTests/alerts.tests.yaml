@@ -364,6 +364,65 @@ tests:
         eval_time: 170m
         exp_samples: []
 
+  - name: failures of long ago, and nobody reads the metrics for longer than any of these looks back
+    interval: 1m
+    input_series:
+      - series: 'frappe_platform_job_ticks_total{frappe_job_name="Orders.Purge",frappe_job_outcome="Failed"}'
+        values: "3x100 _x90 3x120"
+      - series: 'frappe_platform_dead_letters_added_total{frappe_module="orders",frappe_messaging_consumer="orders-A"}'
+        values: "3x100 _x90 3x120"
+      - series: 'frappe_media_pictures_total{frappe_media_outcome="failed",frappe_media_use="businesses.logo"}'
+        values: "3x100 _x90 3x120"
+      - series: 'frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}'
+        values: "3x100 _x90 3x120"
+      - series: 'frappe_widgets_heartbeats_total'
+        values: "0+1x320"
+    promql_expr_test:
+      - expr: count by (alertname) (count_over_time(ALERTS{alertstate="firing",alertname=~"FrappeJobFailed|FrappeDeadLetters|FrappeMediaPicturesFailing|FrappeIdentityLeakCheckDown"}[2h]))
+        eval_time: 310m
+        exp_samples: []
+
+  - name: what fails while nobody reads the metrics is told once somebody does
+    interval: 1m
+    input_series:
+      - series: 'frappe_platform_job_ticks_total{frappe_job_name="Orders.Purge",frappe_job_outcome="Failed"}'
+        values: "3x100 _x90 4x120"
+      - series: 'frappe_platform_dead_letters_added_total{frappe_module="orders",frappe_messaging_consumer="orders-A"}'
+        values: "3x100 _x90 5x120"
+      - series: 'frappe_media_pictures_total{frappe_media_outcome="failed",frappe_media_use="businesses.logo"}'
+        values: "3x100 _x90 4x120"
+      - series: 'frappe_widgets_heartbeats_total'
+        values: "0+1x320"
+    promql_expr_test:
+      - expr: count by (alertname) (ALERTS{alertstate="firing",alertname=~"FrappeJobFailed|FrappeDeadLetters|FrappeMediaPicturesFailing"})
+        eval_time: 200m
+        exp_samples:
+          - { labels: '{alertname="FrappeDeadLetters"}', value: 1 }
+          - { labels: '{alertname="FrappeJobFailed"}', value: 1 }
+          - { labels: '{alertname="FrappeMediaPicturesFailing"}', value: 1 }
+
+  - name: the service of leaked passwords goes down while nobody reads the metrics
+    interval: 1m
+    input_series:
+      - series: 'frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="true"}'
+        values: "50x100 _x120 50x120"
+      - series: 'frappe_identity_leak_checks_total{frappe_identity_leak_check_answered="false"}'
+        values: "0x100 _x120 60+1x120"
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FrappeIdentityLeakCheckDown",alertstate="firing"})
+        eval_time: 265m
+        exp_samples: [{ value: 1 }]
+
+  - name: a counter that starts again from nothing, in a host that keeps its name, counts from there
+    interval: 1m
+    input_series:
+      - series: 'frappe_platform_job_ticks_total{frappe_job_name="Orders.Purge",frappe_job_outcome="Failed"}'
+        values: "9x100 1x120"
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FrappeJobFailed",alertstate="firing"})
+        eval_time: 110m
+        exp_samples: [{ value: 1 }]
+
   - name: nobody ever heard from the service of leaked passwords, and few people register
     interval: 1m
     input_series:

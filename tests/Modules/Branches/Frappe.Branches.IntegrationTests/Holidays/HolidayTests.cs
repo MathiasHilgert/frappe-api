@@ -499,6 +499,13 @@ public sealed class HolidayTests(HolidaysApp app)
         "branches.holiday.hours_needed"
     )]
     [Arguments("""{"calendar":"AR","key":"labour-day","date":"DAY"}""", 400, "platform.request")]
+    [Arguments("""{"calendar":"AR","date":"DAY","answer":"closed"}""", 400, "\"field\":\"key\"")]
+    [Arguments("""{"key":"labour-day","date":"DAY","answer":"closed"}""", 400, "\"field\":\"calendar\"")]
+    [Arguments(
+        """{"calendar":"AR","key":"labour-day","date":"DAY","answer":"otherHours","hours":{"kind":"shifts","shifts":[{"from":"12:00"}]}}""",
+        400,
+        "\"field\":\"hours.shifts[0].to\""
+    )]
     [Arguments(
         """{"calendar":"AR","key":"no-such-day","date":"DAY","answer":"closed"}""",
         404,
@@ -563,6 +570,30 @@ public sealed class HolidayTests(HolidaysApp app)
             )
             .IsTrue();
         await Assert.That(listed.GetProperty("missingCalendars").GetRawText()).DoesNotContain($"AR/{Year}");
+    }
+
+    /// <summary>The names are read in more languages than the system speaks, and each answer that says one tells which it is.</summary>
+    [Test]
+    [Arguments("branch-holidays?until=DAY")]
+    [Arguments("branches/ID")]
+    [Arguments("branches/ID/opening?at=DAYT12:30")]
+    public async Task NameOfAHoliday_IsInTheLanguageThatTheAnswerSays(string path)
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        var branch = await client.WorkingAsync();
+        await AskAsync(business, LabourDay.AddDays(-10));
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("fr");
+
+        using var read = await client.GetAsync(
+            BranchSteps.At(
+                path.Replace("DAY", $"{LabourDay:yyyy-MM-dd}", StringComparison.Ordinal)
+                    .Replace("ID", $"{branch.Id()}", StringComparison.Ordinal)
+            )
+        );
+
+        await Assert.That(read.Content.Headers.ContentLanguage).IsEquivalentTo(["fr"]);
+        await Assert.That(await read.Content.ReadAsStringAsync()).Contains("Fête du Travail");
     }
 
     [Test]

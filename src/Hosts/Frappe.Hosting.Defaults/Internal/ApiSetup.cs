@@ -127,6 +127,9 @@ internal static class ApiSetup
             // A field that nobody reads is a mistake of the caller. Ignored, a misspelled edit would answer that it was
             // made.
             json.SerializerOptions.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow;
+
+            // Nor is there a right one of two values for one field: another reader of the same body could take the other.
+            json.SerializerOptions.AllowDuplicateProperties = false;
         });
 
         // A request the framework cannot read is answered by the platform, the same way in every environment:

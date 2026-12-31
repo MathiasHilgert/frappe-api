@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Frappe.Platform.Http;
 using Frappe.Widgets.Domain.Widgets;
 
@@ -5,7 +6,7 @@ namespace Frappe.Widgets.Presentation.Widgets.AssembleWidget;
 
 internal sealed record WidgetPartRequest(
     [property: MapsTo<WidgetName>] string Name,
-    [property: MapsTo<Quantity>] int Quantity
+    [property: MapsTo<Quantity>] [property: JsonRequired] int Quantity
 )
 {
     public WidgetPartDraft ToDraft(RequestValidator v)

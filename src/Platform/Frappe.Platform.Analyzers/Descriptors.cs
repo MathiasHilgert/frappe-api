@@ -118,6 +118,12 @@ internal static class Descriptors
         "'{0}.{1}' is read in the language of the server; use Texts.Of({0}.ResourceManager, locale).Get(nameof({0}.{1}))"
     );
 
+    public static readonly DiagnosticDescriptor DelicateReadOfNothing = Create(
+        "FRAPPE1020",
+        "A delicate read says what it showed",
+        "'{0}' answers '{1}', which is [Audited], and never says what it showed: call IAuditNote.About, or suppress this with the reason"
+    );
+
     private static DiagnosticDescriptor Create(string id, string title, string message) =>
         new(id, title, message, "Frappe", DiagnosticSeverity.Error, isEnabledByDefault: true);
 }

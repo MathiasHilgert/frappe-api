@@ -173,7 +173,7 @@ public sealed class SettleBusinessTests(HousekeepingApp app)
 
     /// <summary>As a mail says it: the day it is everywhere.</summary>
     private static string LastDay(DateTimeOffset end) =>
-        end.ToOffset(TimeSpan.FromHours(-12)).ToString("d 'de' MMMM", CultureInfo.GetCultureInfo("es"));
+        end.ToOffset(TimeSpan.FromHours(-12)).ToString("d 'de' MMMM 'de' yyyy", CultureInfo.GetCultureInfo("es"));
 
     private Task CloseOnAsync(Guid business, string when) =>
         app.ExecuteAsOwnerAsync($"UPDATE businesses.businesses SET closes_on = {when} WHERE id = '{business}'");

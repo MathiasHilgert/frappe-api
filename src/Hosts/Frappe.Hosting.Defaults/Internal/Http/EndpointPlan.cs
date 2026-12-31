@@ -20,6 +20,9 @@ internal sealed record EndpointPlan(
     Type Handler
 )
 {
+    /// <summary>Whether the pipeline refuses whoever comes with no session.</summary>
+    public bool NeedsSession => Descriptor.Policy is not { AdmitsAnyone: true };
+
     public static EndpointPlan For(MethodInfo method, IServiceProvider services)
     {
         var endpoint = EndpointOf(method);

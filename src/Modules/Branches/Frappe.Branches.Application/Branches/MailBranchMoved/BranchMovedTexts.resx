@@ -16,10 +16,10 @@
     <value>{0} has another address</value>
   </data>
   <data name="Body" xml:space="preserve">
-    <value>{0} changed it on {1:M} at {1:t}. Check that it is right: your customers will go there.</value>
+    <value>{0} changed it on {1:M}, {1:yyyy} at {1:t}. Check that it is right: your customers will go there.</value>
   </data>
   <data name="BodyOfTheirs" xml:space="preserve">
-    <value>You changed it on {0:M} at {0:t}. Check that it is right: your customers will go there.</value>
+    <value>You changed it on {0:M}, {0:yyyy} at {0:t}. Check that it is right: your customers will go there.</value>
   </data>
   <data name="Button" xml:space="preserve">
     <value>View the address</value>
@@ -28,9 +28,9 @@
     <value>Was it nobody of your team? Change your password and write to us at {0}.</value>
   </data>
   <data name="BodyOfHidden" xml:space="preserve">
-    <value>{0} changed it on {1:M} at {1:t}. Check that it is right. It is hidden: only its owners see it.</value>
+    <value>{0} changed it on {1:M}, {1:yyyy} at {1:t}. Check that it is right. It is hidden: only its owners see it.</value>
   </data>
   <data name="BodyOfHiddenOfTheirs" xml:space="preserve">
-    <value>You changed it on {0:M} at {0:t}. Check that it is right. It is hidden: only its owners see it.</value>
+    <value>You changed it on {0:M}, {0:yyyy} at {0:t}. Check that it is right. It is hidden: only its owners see it.</value>
   </data>
 </root>

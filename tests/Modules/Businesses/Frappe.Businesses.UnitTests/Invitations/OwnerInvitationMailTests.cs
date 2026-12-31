@@ -15,10 +15,10 @@ public sealed class OwnerInvitationMailTests
     );
 
     [Test]
-    [Arguments("en", "Juana Pérez invited you to La Esquina", "It expires on January 3.", "Don't know Juana?")]
-    [Arguments("es", "Juana Pérez te invitó a La Esquina", "Vence el 3 de enero.", "¿No conoces a Juana?")]
-    [Arguments("es-AR", "Juana Pérez te invitó a La Esquina", "Vence el 3 de enero.", "¿No conocés a Juana?")]
-    [Arguments("es-CO", "Juana Pérez te invitó a La Esquina", "Vence el 3 de enero.", "¿No conoces a Juana?")]
+    [Arguments("en", "Juana Pérez invited you to La Esquina", "It expires on January 3, 2027.", "Don't know Juana?")]
+    [Arguments("es", "Juana Pérez te invitó a La Esquina", "Vence el 3 de enero de 2027.", "¿No conoces a Juana?")]
+    [Arguments("es-AR", "Juana Pérez te invitó a La Esquina", "Vence el 3 de enero de 2027.", "¿No conocés a Juana?")]
+    [Arguments("es-CO", "Juana Pérez te invitó a La Esquina", "Vence el 3 de enero de 2027.", "¿No conoces a Juana?")]
     public async Task Mail_IsWhole_InEachLanguage(string language, string subject, string expires, string stranger)
     {
         var mail = Write(language, new(2027, 1, 4, 11, 59, 0, TimeSpan.Zero));
@@ -39,14 +39,14 @@ public sealed class OwnerInvitationMailTests
     {
         var mail = Write("fr", new(2027, 1, 4, 11, 59, 0, TimeSpan.Zero));
 
-        await Assert.That(mail.Text).Contains("It expires on January 3.");
+        await Assert.That(mail.Text).Contains("It expires on January 3, 2027.");
         await Assert.That(mail.Html!.ToString()).Contains("""<html lang="en">""");
     }
 
     /// <summary>Nobody knows the time zone of whoever reads it: no reader is told a day that is already too late.</summary>
     [Test]
-    [Arguments("2027-01-04T11:59:00Z", "January 3")]
-    [Arguments("2027-01-04T12:00:00Z", "January 4")]
+    [Arguments("2027-01-04T11:59:00Z", "January 3, 2027")]
+    [Arguments("2027-01-04T12:00:00Z", "January 4, 2027")]
     public async Task Expiry_IsADayThatIsNotOverAnywhereBeforeIt(string expiresAt, string told)
     {
         var mail = Write("en", DateTimeOffset.Parse(expiresAt, System.Globalization.CultureInfo.InvariantCulture));

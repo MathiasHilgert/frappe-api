@@ -72,6 +72,7 @@ internal sealed class ApiEdge : IAsyncDisposable
         app.MapGet("/scheme", (HttpContext context) => context.Request.Scheme);
         app.MapGet("/whoami", (HttpContext context) => context.User.FindFirst("sub")?.Value ?? "anonymous");
         app.MapGet("/tenants/{businessId}/strict", () => "ok").RequireRateLimiting(RateLimitPolicies.Strict);
+        app.MapPost("/read", (ReadRequest request) => request.Day.ToString());
         MapLimitedRoutes(app);
         app.MapGet("/boom", string () => throw new InvalidOperationException(SecretDetail));
         app.MapGet("/leak", () =>

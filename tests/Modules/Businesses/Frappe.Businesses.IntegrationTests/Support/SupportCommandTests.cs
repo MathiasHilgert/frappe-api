@@ -109,8 +109,10 @@ public sealed class SupportCommandTests(BusinessesApp app)
             .That(
                 await app.ScalarAsAuditorAsync<long>(
                     $"""
-                    SELECT count(*) FROM platform.audit_entries
-                    WHERE tenant_id = '{business}' AND action LIKE 'businesses.show_business%' AND actor_type = 'operator'
+                    SELECT count(*) FROM platform.audit_entries AS entry
+                    JOIN platform.audit_targets AS target ON target.entry_id = entry.id
+                    WHERE entry.tenant_id = '{business}' AND entry.action LIKE 'businesses.show_business%'
+                      AND entry.actor_type = 'operator' AND target.type = 'businesses.business' AND target.id = '{business}'
                     """
                 )
             )

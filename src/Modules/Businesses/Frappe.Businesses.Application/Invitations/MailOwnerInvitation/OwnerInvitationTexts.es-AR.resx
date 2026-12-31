@@ -16,6 +16,6 @@
     <value>Si aceptás, vas a ser parte de los dueños: vas a poder ver y cambiar todo.</value>
   </data>
   <data name="Footer" xml:space="preserve">
-    <value>Es solo para vos: no la reenvíes. Vence el {0:M}. ¿No conocés a {1}? Podés ignorar este mail.</value>
+    <value>Es solo para vos: no la reenvíes. Vence el {0:M} de {0:yyyy}. ¿No conocés a {1}? Podés ignorar este mail.</value>
   </data>
 </root>

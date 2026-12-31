@@ -17,6 +17,26 @@ public sealed class OperatorCommandHostTests(HostsApp app)
         "--email",
         "ana",
         "--reason",
+        "help",
+        "--by",
+        "Eva"
+    )]
+    [Arguments(
+        "email: It is not an e-mail address",
+        "give-account-back",
+        "--email",
+        "ana",
+        "--reason",
+        "-h",
+        "--by",
+        "Eva"
+    )]
+    [Arguments(
+        "email: It is not an e-mail address",
+        "give-account-back",
+        "--email",
+        "ana",
+        "--reason",
         "Called",
         "--by",
         "Eva"

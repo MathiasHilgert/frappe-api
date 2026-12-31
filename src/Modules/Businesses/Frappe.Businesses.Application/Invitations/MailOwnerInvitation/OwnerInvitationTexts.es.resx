@@ -22,7 +22,7 @@
     <value>Ver la invitación</value>
   </data>
   <data name="Footer" xml:space="preserve">
-    <value>Es solo para ti: no la reenvíes. Vence el {0:M}. ¿No conoces a {1}? Puedes ignorar este correo.</value>
+    <value>Es solo para ti: no la reenvíes. Vence el {0:M} de {0:yyyy}. ¿No conoces a {1}? Puedes ignorar este correo.</value>
   </data>
   <data name="About" xml:space="preserve">
     <value>Frappé es el sistema operativo de los negocios gastronómicos: el salón, la cocina y la caja, en un solo lugar.</value>

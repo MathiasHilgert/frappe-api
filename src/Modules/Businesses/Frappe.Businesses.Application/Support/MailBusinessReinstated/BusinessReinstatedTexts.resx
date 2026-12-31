@@ -19,7 +19,7 @@
     <value>We lifted the suspension, and everything works as before.</value>
   </data>
   <data name="BodyOfClosed" xml:space="preserve">
-    <value>We lifted the suspension, but it is still closed. Whoever is in charge can open it again before {0:M}.</value>
+    <value>We lifted the suspension, but it is still closed. Whoever is in charge can open it again before {0:M}, {0:yyyy}.</value>
   </data>
   <data name="Button" xml:space="preserve">
     <value>View the business</value>

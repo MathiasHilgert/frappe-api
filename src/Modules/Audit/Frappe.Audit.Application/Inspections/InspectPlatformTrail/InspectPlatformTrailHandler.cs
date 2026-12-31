@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Frappe.Audit.Application.Entries;
 using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Application.Abstractions.Auditing;
@@ -6,6 +7,11 @@ using Frappe.Platform.Primitives;
 
 namespace Frappe.Audit.Application.Inspections.InspectPlatformTrail;
 
+[SuppressMessage(
+    "Frappe",
+    "FRAPPE1020:A delicate read says what it showed",
+    Justification = "A list shows many things and is about none of them."
+)]
 internal sealed class InspectPlatformTrailHandler(IAuditorLog log)
     : IQueryHandler<InspectPlatformTrail, Result<CursorPage<AuditLogEntry>>>
 {

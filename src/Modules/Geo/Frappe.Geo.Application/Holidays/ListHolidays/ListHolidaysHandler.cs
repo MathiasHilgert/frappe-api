@@ -4,6 +4,7 @@ using Frappe.Geo.Domain.Divisions;
 using Frappe.Geo.Domain.Localities;
 using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Application.Abstractions.Localization;
+using Frappe.Platform.Domain;
 using Frappe.Platform.Primitives;
 
 namespace Frappe.Geo.Application.Holidays.ListHolidays;
@@ -23,14 +24,13 @@ internal sealed class ListHolidaysHandler(IListHolidaysQueryService holidays, IC
 
         var places = asked.Value;
         int[] years = [.. Enumerable.Range(query.From.Year, query.To.Year - query.From.Year + 1)];
-        var locale = current.Locale;
 
         // Every place is named once, here: a holiday, a calendar and a gap each come with the place to show.
         var named = (await holidays.DivisionsAsync(places, cancellationToken)).ToDictionary(
             division => division.Code,
             StringComparer.Ordinal
         );
-        named[query.Country.Value] = new(query.Country.Value, country.For(locale), PlaceKind.Country(locale));
+        named[query.Country.Value] = new(query.Country.Value, In(country), PlaceKind.Country(current.Locale));
 
         var calendars = await holidays.CalendarsAsync(places, years, cancellationToken);
         var rows = await holidays.HolidaysAsync(places, query.From, query.To, cancellationToken);
@@ -49,11 +49,11 @@ internal sealed class ListHolidaysHandler(IListHolidaysQueryService holidays, IC
                 named[row.Place],
                 row.Date,
                 row.OriginalDate,
-                row.Name.For(locale),
-                new(row.Category, row.CategoryName.For(locale)),
+                In(row.Name),
+                new(row.Category, In(row.CategoryName)),
                 row.IsDayOff,
                 row.IsCommercial,
-                row.Community is { } community ? new(community, row.CommunityName!.For(locale)) : null,
+                row.Community is { } community ? new(community, In(row.CommunityName!)) : null,
                 row.IsProvisional
             ));
         var listed = calendars.Select(calendar => new CalendarItem(
@@ -65,6 +65,9 @@ internal sealed class ListHolidaysHandler(IListHolidaysQueryService holidays, IC
         ));
         return new HolidayList([.. items], [.. listed], [.. missing]);
     }
+
+    /// <summary>A name of the catalogue, which has more languages than the system speaks.</summary>
+    private string In(LocalizedText name) => name.For(current.Reader, current.Locale);
 
     /// <summary>The places whose calendars answer the query: the country, and those above the place it names.</summary>
     private async ValueTask<Result<IReadOnlyList<string>>> PlacesAsync(

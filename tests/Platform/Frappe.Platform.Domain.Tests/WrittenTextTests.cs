@@ -18,6 +18,48 @@ public sealed class WrittenTextTests
     [Arguments("7")]
     public async Task WhatAPersonWrites_IsPlain(string text) => await Assert.That(WrittenText.IsPlain(text)).IsTrue();
 
+    /// <summary>In these a joiner changes how the letters are drawn, so whoever looks sees it.</summary>
+    [Test]
+    [Arguments("ه\u200D")]
+    [Arguments("ک\u200Cتاب\u200Cها")]
+    [Arguments("क\u094D\u200Dष")]
+    [Arguments("क\u094D\u200Cष")]
+    [Arguments("র\u200D\u09CDয")]
+    [Arguments("ශ\u0DCA\u200Dරී")]
+    [Arguments("🏳\uFE0F\u200D🌈")]
+    [Arguments("👩🏽\u200D🚀")]
+    [Arguments("🤦\u200D♂\uFE0F")]
+    [Arguments("🙂\u200D↔\uFE0F")]
+    [Arguments("👨\u200D👩\u200D👧\u200D👦")]
+    [Arguments("👩\u200D\U0001FBFA")]
+    public async Task JoinerThatIsSeen_IsPlain(string text) => await Assert.That(WrittenText.IsPlain(text)).IsTrue();
+
+    /// <summary>Two names that nobody tells apart by looking at them.</summary>
+    [Test]
+    [Arguments("La Es\u200Dquina")]
+    [Arguments("La Es\u200Cquina")]
+    [Arguments("La\u200D Esquina")]
+    [Arguments("La Esquina\u200D")]
+    [Arguments("\u200CLa Esquina")]
+    [Arguments("Ку\u200Dхня")]
+    [Arguments("Ταβέ\u200Cρνα")]
+    [Arguments("7\u200D7")]
+    [Arguments("La\u0301\u200D Esquina")]
+    [Arguments("寿\u200D司")]
+    [Arguments("👩\u200D")]
+    [Arguments("👩\u200Dana")]
+    [Arguments("Ana\u200D👩")]
+    [Arguments("👩\u200C🍳")]
+    [Arguments("👩\u200D\u200D🍳")]
+    [Arguments("می\u200C\u200Cخواهم")]
+    [Arguments("Ana\u200Cمی")]
+    [Arguments("می\u200CAna")]
+    public async Task JoinerThatNobodySees_IsNotPlain(string text)
+    {
+        await Assert.That(WrittenText.IsPlain(text)).IsFalse();
+        await Assert.That(WrittenText.IsPlain(text, hasLines: true)).IsFalse();
+    }
+
     [Test]
     [Arguments("")]
     [Arguments(" ")]

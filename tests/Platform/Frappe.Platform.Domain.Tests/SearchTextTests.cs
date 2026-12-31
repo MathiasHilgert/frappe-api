@@ -8,6 +8,12 @@ public sealed class SearchTextTests
     [Arguments("Güemes", "guemes")]
     [Arguments("São João", "sao joao")]
     [Arguments("9 de Julio", "9 de julio")]
+    [Arguments("ΟΔΟΣ", "οδοσ")]
+    [Arguments("οδός", "οδοσ")]
+    [Arguments("Straße", "strasse")]
+    [Arguments("STRASSE", "strasse")]
+    [Arguments("STRAẞE", "strasse")]
+    [Arguments("КУХНЯ", "кухня")]
     [Arguments("", "")]
     public async Task Fold_DropsAccentsCapitalsAndTheSpacesAround(string name, string folded) =>
         await Assert.That(SearchText.Fold(name)).IsEqualTo(folded);

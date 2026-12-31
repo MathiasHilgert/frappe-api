@@ -43,11 +43,24 @@ internal static class Authentication
         await next(context);
     }
 
-    /// <summary>Answers a credential nobody accepted, before anything runs for it.</summary>
-    public static Task RefuseAsync(HttpContext context, RequestDelegate next) =>
-        context.Features.Get<RejectedCredential>() is null
-            ? next(context)
-            : Problems.WriteAsync(context, StatusCodes.Status401Unauthorized);
+    /// <summary>
+    /// Answers a credential nobody accepted, before anything runs for it, and whoever came with none where one is needed,
+    /// before anything of their request is read: what else is wrong with it is not told to them.
+    /// </summary>
+    public static async Task RefuseAsync(HttpContext context, RequestDelegate next)
+    {
+        if (context.Features.Get<RejectedCredential>() is not null)
+            await Problems.WriteAsync(context, StatusCodes.Status401Unauthorized);
+        else if (
+            context.GetEndpoint()?.Metadata.GetMetadata<EndpointPlan>() is { NeedsSession: true } plan
+            && !HasSession(context)
+        )
+            await EndpointTrigger.RefuseAsync(plan, context);
+        else
+            await next(context);
+    }
+
+    private static bool HasSession(HttpContext context) => context.Features.Get<RequestSession>() is not null;
 
     private static async ValueTask<ICurrentPrincipal?> AuthenticateAsync(HttpContext context, string header)
     {

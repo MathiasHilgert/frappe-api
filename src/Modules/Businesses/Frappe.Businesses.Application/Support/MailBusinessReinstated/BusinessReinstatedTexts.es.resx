@@ -19,7 +19,7 @@
     <value>Todo funciona como antes.</value>
   </data>
   <data name="BodyOfClosed" xml:space="preserve">
-    <value>Pero sigue cerrado: quien está a cargo puede volver a abrirlo antes del {0:M}.</value>
+    <value>Pero sigue cerrado: quien está a cargo puede volver a abrirlo antes del {0:M} de {0:yyyy}.</value>
   </data>
   <data name="Button" xml:space="preserve">
     <value>Ver el negocio</value>

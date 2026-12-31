@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Application.Abstractions.Auditing;
 using Frappe.Platform.Application.Abstractions.Authorization;
@@ -6,6 +7,11 @@ using Frappe.Platform.Primitives;
 
 namespace Frappe.Audit.Application.Entries.ListAuditEntries;
 
+[SuppressMessage(
+    "Frappe",
+    "FRAPPE1020:A delicate read says what it showed",
+    Justification = "A list shows many things and is about none of them."
+)]
 internal sealed class ListAuditEntriesHandler(
     IAuditLog log,
     EntryPresenter presenter,

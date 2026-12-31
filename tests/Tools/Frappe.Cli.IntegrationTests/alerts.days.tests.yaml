@@ -265,11 +265,23 @@ tests:
     alert_rule_test:
       - { eval_time: 169h, alertname: FrappeBranchesOddClosures, exp_alerts: [] }
 
+  - name: a counter of closures that starts again in the same series counts what it has
+    interval: 10m
+    input_series:
+      - series: 'frappe_branches_branch_closed_total{instance="a"}'
+        values: "0+1x40 40x970 25x20"
+    alert_rule_test:
+      - eval_time: 10120m
+        alertname: FrappeBranchesOddClosures
+        exp_alerts:
+          - exp_labels: { severity: ticket }
+            exp_annotations:
+              summary: "25 branches were closed for good in an hour, far above the usual of the week: an account may be stolen."
   - name: nobody read the metrics for an hour and a half, and no branch closed meanwhile
     interval: 10m
     input_series:
       - series: 'frappe_branches_branch_closed_total{instance="a"}'
-        values: "0+0.03x1000 _x9 30x20"
+        values: "0+1x30 30x969 _x9 30x20"
     alert_rule_test:
       - { eval_time: 10100m, alertname: FrappeBranchesOddClosures, exp_alerts: [] }
       - { eval_time: 10150m, alertname: FrappeBranchesOddClosures, exp_alerts: [] }

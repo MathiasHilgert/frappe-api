@@ -1,12 +1,11 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Frappe.Platform.Triggers;
 
-namespace Frappe.Businesses.Presentation.Support;
+namespace Frappe.Platform.Triggers;
 
 /// <summary>What a command shows is a line of JSON, for <c>jq</c> or to be kept.</summary>
-internal static class SupportLines
+public static class OperatorOutputExtensions
 {
     private static readonly JsonSerializerOptions Lines = new(JsonSerializerDefaults.Web)
     {
@@ -16,6 +15,10 @@ internal static class SupportLines
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
-    public static void Write<T>(IOperatorOutput output, T shown) =>
+    /// <summary>Writes it as one line, with its states as the API writes them and without what it does not have.</summary>
+    public static void WriteJson<T>(this IOperatorOutput output, T shown)
+    {
+        ArgumentNullException.ThrowIfNull(output);
         output.WriteLine(JsonSerializer.Serialize(shown, Lines));
+    }
 }

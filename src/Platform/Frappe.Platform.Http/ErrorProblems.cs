@@ -98,7 +98,7 @@ public static class ErrorProblems
             StatusCodes.Status413PayloadTooLarge => "The body is larger than this endpoint takes.",
             StatusCodes.Status415UnsupportedMediaType => "The Content-Type of the body is not one this endpoint takes.",
             StatusCodes.Status428PreconditionRequired =>
-                "This endpoint needs If-Match: read the resource, then send its ETag with the change.",
+                "This endpoint needs If-Match with the version of what it changes, such as \"7\": the ETag of the resource, or the version of the part of it that this endpoint changes.",
             StatusCodes.Status429TooManyRequests =>
                 "Too many requests: wait the seconds Retry-After says, then send it again.",
             StatusCodes.Status503ServiceUnavailable =>

@@ -52,6 +52,8 @@ Tab-separated, with a header: `code`, `name`, `division`, `government`, `timeZon
 
 The job `geo.refresh_holidays` builds the calendar of this year and the next two from this file, every hour.
 
+- Every name is in every language of `languages.json`, or in the general one of a regional: `pt` is read in Brazil too, and
+  `pt-BR` is there only when Brazil says it another way. A day that only the official file knows keeps the name it has there.
 - `categories` are the kinds of day the country has, with `dayOff` for the ones nobody works and
   `commercial` for the ones people buy, which are false when they are left out. A category that leaves
   the file is retired.

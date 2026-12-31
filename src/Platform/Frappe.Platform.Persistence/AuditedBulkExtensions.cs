@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
 using System.Linq.Expressions;
 using System.Reflection;
 using Frappe.Platform.Domain;
@@ -202,8 +201,7 @@ public static class AuditedBulkExtensions
             .Add(rows.Select(row => new AuditTarget(type, row.Id, Name: null, change, row.Fields)));
     }
 
-    private static string IdOf<TKey>(IEntityType entity, TKey key) =>
-        Convert.ToString(AuditReader.Stored(KeyOf(entity), key), CultureInfo.InvariantCulture)!;
+    private static string IdOf<TKey>(IEntityType entity, TKey key) => AuditReader.KeyOf(KeyOf(entity), key)!;
 
     /// <summary><c>row => new Held(row.Id, row.Status)</c>.</summary>
     private static Expression<Func<TEntity, Held<TKey, TValue>>> Both<TEntity, TKey, TValue>(

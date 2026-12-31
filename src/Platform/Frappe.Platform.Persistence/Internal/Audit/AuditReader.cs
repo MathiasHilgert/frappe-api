@@ -77,6 +77,19 @@ internal static class AuditReader
         return value is null || converter is null ? value : converter.ConvertToProvider(value);
     }
 
+    /// <summary>
+    /// The text of a key. One that is a moment is written as its value is, <c>2026-12-29</c>: the invariant culture would
+    /// put the month first.
+    /// </summary>
+    public static string? KeyOf(IReadOnlyProperty property, object? value) =>
+        Stored(property, value) switch
+        {
+            (DateOnly or TimeOnly or DateTime or DateTimeOffset or TimeSpan) and var moment => AuditFieldsWriter
+                .Serialize(moment)
+                .Trim('"'),
+            var stored => Convert.ToString(stored, CultureInfo.InvariantCulture),
+        };
+
     /// <summary>One field of a row that was changed without loading it; none when it is left out.</summary>
     public static string? FieldOf(IReadOnlyEntityType entity, string property, object? before, object? after)
     {
@@ -204,12 +217,7 @@ internal static class AuditReader
         [.. properties.Select(property => EntryIndex.ValueOf(entry, property))];
 
     private static string Text(IReadOnlyList<IReadOnlyProperty> properties, object?[] values) =>
-        string.Join(
-            ',',
-            properties.Zip(values, (property, value) =>
-                Convert.ToString(Stored(property, value), CultureInfo.InvariantCulture)
-            )
-        );
+        string.Join(',', properties.Zip(values, KeyOf));
 
     /// <summary>The fields that changed, as a JSON array; <see langword="null"/> when none did.</summary>
     private static string? FieldsOf(IReadOnlyEntityType root, List<Touched> parts, AuditFieldsWriter writer)

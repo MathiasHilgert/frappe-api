@@ -18,7 +18,9 @@ There is no generator. Copy `NameBackup`, in `tests/Reference/Widgets`: everythi
 
 ## Rules
 
-- A mail shares nothing with another one: no common layout and no template engine.
+- A mail holds its design whole, as `NameBackup` does, or the mails of a module share one and each brings its words: a
+  record in its `Mails` folder with the logo, the CSS and the frame. Copy `BusinessMail` or `BranchMail`. Two modules
+  share none, and there is no template engine.
 - The design is an `Html.Of($$"""...""")`. Whatever goes in a hole is encoded: what somebody typed is only text between
   tags and in an attribute with quotes, and nowhere else. A value in an address goes through `Uri.EscapeDataString`, and
   the address starts with one of ours. Nothing somebody typed goes in CSS.

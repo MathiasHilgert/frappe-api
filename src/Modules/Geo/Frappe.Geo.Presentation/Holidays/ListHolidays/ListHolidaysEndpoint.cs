@@ -4,6 +4,7 @@ using Frappe.Geo.Domain.Countries;
 using Frappe.Geo.Domain.Divisions;
 using Frappe.Geo.Domain.Localities;
 using Frappe.Platform.Application.Abstractions;
+using Frappe.Platform.Application.Abstractions.Localization;
 using Frappe.Platform.Http;
 using Frappe.Platform.Primitives;
 using Microsoft.AspNetCore.Builder;
@@ -25,6 +26,8 @@ internal sealed class ListHolidaysEndpoint : IGlobalEndpoint
                     [Required] string? to,
                     string? division,
                     string? locality,
+                    HttpResponse response,
+                    ICurrentLocale current,
                     IQueryHandler<Query, Result<HolidayList>> handler,
                     CancellationToken cancellationToken
                 ) =>
@@ -51,6 +54,9 @@ internal sealed class ListHolidaysEndpoint : IGlobalEndpoint
                         return query.Value.ToValidationProblem();
 
                     var result = await handler.Handle(query.Value.Value, cancellationToken);
+                    if (result.IsSuccess)
+                        response.Headers.ContentLanguage = current.Reader.Value;
+
                     return result.ToOk();
                 }
             )

@@ -10,67 +10,108 @@
     "holiday": {
       "dayOff": true,
       "name": {
+        "de": "Feiertag",
         "en": "Public holiday",
-        "es": "Feriado"
+        "es": "Feriado",
+        "fr": "Jour férié",
+        "it": "Giorno festivo",
+        "pt": "Feriado"
       }
     },
     "non-working": {
       "dayOff": false,
       "name": {
+        "de": "Arbeitsfreier Tag",
         "en": "Non-working day",
-        "es": "Día no laborable"
+        "es": "Día no laborable",
+        "fr": "Jour chômé",
+        "it": "Giorno non lavorativo",
+        "pt": "Dia não laborável"
       }
     },
     "tourism": {
       "dayOff": false,
       "name": {
+        "de": "Arbeitsfreier Tag zur Förderung des Tourismus",
         "en": "Non-working day for tourism",
-        "es": "Día no laborable con fines turísticos"
+        "es": "Día no laborable con fines turísticos",
+        "fr": "Jour chômé à des fins touristiques",
+        "it": "Giorno non lavorativo a fini turistici",
+        "pt": "Dia não laborável para fins turísticos"
       }
     },
     "special": {
       "dayOff": false,
       "name": {
+        "de": "Sonderfeiertag",
         "en": "Special holiday",
-        "es": "Feriado especial"
+        "es": "Feriado especial",
+        "fr": "Jour férié exceptionnel",
+        "it": "Festività straordinaria",
+        "pt": "Feriado especial"
       }
     },
     "commercial": {
       "dayOff": false,
       "commercial": true,
       "name": {
+        "de": "Kommerzieller Anlass",
         "en": "Commercial date",
-        "es": "Fecha comercial"
+        "es": "Fecha comercial",
+        "fr": "Date commerciale",
+        "it": "Ricorrenza commerciale",
+        "pt": "Data comercial"
       }
     },
     "public-administration": {
       "dayOff": false,
       "name": {
+        "de": "Dienstfreier Tag der öffentlichen Verwaltung",
         "en": "Day off for the public administration",
-        "es": "Asueto de la administración pública"
+        "es": "Asueto de la administración pública",
+        "fr": "Jour de congé de l'administration publique",
+        "it": "Giorno di chiusura della pubblica amministrazione",
+        "pt": "Dia de folga da administração pública"
       }
     }
   },
   "communities": {
     "jewish": {
+      "de": "Jüdische Gemeinschaft",
       "en": "Jewish community",
-      "es": "Comunidad judía"
+      "es": "Comunidad judía",
+      "fr": "Communauté juive",
+      "it": "Comunità ebraica",
+      "pt": "Comunidade judaica"
     },
     "islamic": {
+      "de": "Islamische Gemeinschaft",
       "en": "Islamic community",
-      "es": "Comunidad islámica"
+      "es": "Comunidad islámica",
+      "fr": "Communauté musulmane",
+      "it": "Comunità islamica",
+      "pt": "Comunidade islâmica"
     },
     "armenian": {
+      "de": "Armenische Gemeinschaft",
       "en": "Armenian community",
-      "es": "Comunidad armenia"
+      "es": "Comunidad armenia",
+      "fr": "Communauté arménienne",
+      "it": "Comunità armena",
+      "pt": "Comunidade arménia",
+      "pt-BR": "Comunidade armênia"
     }
   },
   "rules": [
     {
       "key": "new-year",
       "name": {
+        "de": "Neujahr",
         "en": "New Year's Day",
-        "es": "Año Nuevo"
+        "es": "Año Nuevo",
+        "fr": "Jour de l'An",
+        "it": "Capodanno",
+        "pt": "Ano-Novo"
       },
       "category": "holiday",
       "date": {
@@ -85,8 +126,12 @@
     {
       "key": "carnival-monday",
       "name": {
+        "de": "Karnevalsmontag",
         "en": "Carnival Monday",
-        "es": "Lunes de Carnaval"
+        "es": "Lunes de Carnaval",
+        "fr": "Lundi de carnaval",
+        "it": "Lunedì di Carnevale",
+        "pt": "Segunda-feira de Carnaval"
       },
       "category": "holiday",
       "date": {
@@ -100,8 +145,12 @@
     {
       "key": "carnival-tuesday",
       "name": {
+        "de": "Karnevalsdienstag",
         "en": "Carnival Tuesday",
-        "es": "Martes de Carnaval"
+        "es": "Martes de Carnaval",
+        "fr": "Mardi gras",
+        "it": "Martedì grasso",
+        "pt": "Terça-feira de Carnaval"
       },
       "category": "holiday",
       "date": {
@@ -115,8 +164,12 @@
     {
       "key": "remembrance",
       "name": {
+        "de": "Nationaler Tag des Gedenkens für Wahrheit und Gerechtigkeit",
         "en": "National Day of Remembrance for Truth and Justice",
-        "es": "Día Nacional de la Memoria por la Verdad y la Justicia"
+        "es": "Día Nacional de la Memoria por la Verdad y la Justicia",
+        "fr": "Journée nationale de la mémoire pour la vérité et la justice",
+        "it": "Giornata nazionale della memoria per la verità e la giustizia",
+        "pt": "Dia Nacional da Memória pela Verdade e pela Justiça"
       },
       "category": "holiday",
       "date": {
@@ -131,8 +184,12 @@
     {
       "key": "malvinas",
       "name": {
+        "de": "Tag der Veteranen und Gefallenen des Malwinenkriegs",
         "en": "Malvinas Veterans' Day",
-        "es": "Día del Veterano y de los Caídos en la Guerra de Malvinas"
+        "es": "Día del Veterano y de los Caídos en la Guerra de Malvinas",
+        "fr": "Journée des anciens combattants et des morts de la guerre des Malouines",
+        "it": "Giornata dei veterani e dei caduti della guerra delle Malvine",
+        "pt": "Dia dos Veteranos e dos Caídos na Guerra das Malvinas"
       },
       "category": "holiday",
       "date": {
@@ -147,8 +204,12 @@
     {
       "key": "holy-thursday",
       "name": {
+        "de": "Gründonnerstag",
         "en": "Maundy Thursday",
-        "es": "Jueves Santo"
+        "es": "Jueves Santo",
+        "fr": "Jeudi saint",
+        "it": "Giovedì santo",
+        "pt": "Quinta-feira Santa"
       },
       "category": "non-working",
       "date": {
@@ -162,8 +223,12 @@
     {
       "key": "good-friday",
       "name": {
+        "de": "Karfreitag",
         "en": "Good Friday",
-        "es": "Viernes Santo"
+        "es": "Viernes Santo",
+        "fr": "Vendredi saint",
+        "it": "Venerdì santo",
+        "pt": "Sexta-feira Santa"
       },
       "category": "holiday",
       "date": {
@@ -177,8 +242,12 @@
     {
       "key": "labour-day",
       "name": {
+        "de": "Tag der Arbeit",
         "en": "Labour Day",
-        "es": "Día del Trabajador"
+        "es": "Día del Trabajador",
+        "fr": "Fête du Travail",
+        "it": "Festa dei lavoratori",
+        "pt": "Dia do Trabalhador"
       },
       "category": "holiday",
       "date": {
@@ -193,8 +262,12 @@
     {
       "key": "may-revolution",
       "name": {
+        "de": "Tag der Mairevolution",
         "en": "May Revolution Day",
-        "es": "Día de la Revolución de Mayo"
+        "es": "Día de la Revolución de Mayo",
+        "fr": "Jour de la révolution de Mai",
+        "it": "Giorno della Rivoluzione di maggio",
+        "pt": "Dia da Revolução de Maio"
       },
       "category": "holiday",
       "date": {
@@ -209,8 +282,12 @@
     {
       "key": "guemes",
       "name": {
+        "de": "Todestag von General Martín Miguel de Güemes",
         "en": "Anniversary of the death of General Güemes",
-        "es": "Paso a la Inmortalidad del General Martín Miguel de Güemes"
+        "es": "Paso a la Inmortalidad del General Martín Miguel de Güemes",
+        "fr": "Anniversaire de la mort du général Martín Miguel de Güemes",
+        "it": "Anniversario della morte del generale Martín Miguel de Güemes",
+        "pt": "Aniversário da morte do general Martín Miguel de Güemes"
       },
       "category": "holiday",
       "date": {
@@ -227,8 +304,12 @@
     {
       "key": "belgrano",
       "name": {
+        "de": "Tag der Flagge",
         "en": "Flag Day",
-        "es": "Paso a la Inmortalidad del General Manuel Belgrano"
+        "es": "Paso a la Inmortalidad del General Manuel Belgrano",
+        "fr": "Jour du drapeau",
+        "it": "Giorno della bandiera",
+        "pt": "Dia da Bandeira"
       },
       "category": "holiday",
       "date": {
@@ -244,8 +325,12 @@
     {
       "key": "independence",
       "name": {
+        "de": "Unabhängigkeitstag",
         "en": "Independence Day",
-        "es": "Día de la Independencia"
+        "es": "Día de la Independencia",
+        "fr": "Jour de l'Indépendance",
+        "it": "Giorno dell'indipendenza",
+        "pt": "Dia da Independência"
       },
       "category": "holiday",
       "date": {
@@ -260,8 +345,12 @@
     {
       "key": "san-martin",
       "name": {
+        "de": "Todestag von General José de San Martín",
         "en": "Anniversary of the death of General San Martín",
-        "es": "Paso a la Inmortalidad del General José de San Martín"
+        "es": "Paso a la Inmortalidad del General José de San Martín",
+        "fr": "Anniversaire de la mort du général José de San Martín",
+        "it": "Anniversario della morte del generale José de San Martín",
+        "pt": "Aniversário da morte do general José de San Martín"
       },
       "category": "holiday",
       "date": {
@@ -278,8 +367,12 @@
     {
       "key": "cultural-diversity",
       "name": {
+        "de": "Tag des Respekts vor der kulturellen Vielfalt",
         "en": "Day of Respect for Cultural Diversity",
-        "es": "Día del Respeto a la Diversidad Cultural"
+        "es": "Día del Respeto a la Diversidad Cultural",
+        "fr": "Jour du respect de la diversité culturelle",
+        "it": "Giornata del rispetto della diversità culturale",
+        "pt": "Dia do Respeito à Diversidade Cultural"
       },
       "category": "holiday",
       "date": {
@@ -296,8 +389,12 @@
     {
       "key": "sovereignty",
       "name": {
+        "de": "Tag der nationalen Souveränität",
         "en": "National Sovereignty Day",
-        "es": "Día de la Soberanía Nacional"
+        "es": "Día de la Soberanía Nacional",
+        "fr": "Jour de la souveraineté nationale",
+        "it": "Giorno della sovranità nazionale",
+        "pt": "Dia da Soberania Nacional"
       },
       "category": "holiday",
       "date": {
@@ -313,8 +410,12 @@
     {
       "key": "immaculate-conception",
       "name": {
+        "de": "Mariä Empfängnis",
         "en": "Immaculate Conception",
-        "es": "Inmaculada Concepción de María"
+        "es": "Inmaculada Concepción de María",
+        "fr": "Immaculée Conception",
+        "it": "Immacolata Concezione",
+        "pt": "Imaculada Conceição"
       },
       "category": "holiday",
       "date": {
@@ -329,8 +430,12 @@
     {
       "key": "christmas",
       "name": {
+        "de": "Weihnachten",
         "en": "Christmas Day",
-        "es": "Navidad"
+        "es": "Navidad",
+        "fr": "Noël",
+        "it": "Natale",
+        "pt": "Natal"
       },
       "category": "holiday",
       "date": {
@@ -345,8 +450,12 @@
     {
       "key": "armenian-remembrance",
       "name": {
+        "de": "Aktionstag für Toleranz und Respekt zwischen den Völkern",
         "en": "Day of Action for Tolerance and Respect between Peoples",
-        "es": "Día de Acción por la Tolerancia y el Respeto entre los Pueblos"
+        "es": "Día de Acción por la Tolerancia y el Respeto entre los Pueblos",
+        "fr": "Journée d'action pour la tolérance et le respect entre les peuples",
+        "it": "Giornata d'azione per la tolleranza e il rispetto tra i popoli",
+        "pt": "Dia de Ação pela Tolerância e pelo Respeito entre os Povos"
       },
       "category": "non-working",
       "date": {
@@ -362,8 +471,12 @@
     {
       "key": "passover-first-1",
       "name": {
+        "de": "Pessach, erster Tag",
         "en": "Passover, first day",
-        "es": "Pascua Judía, primer día"
+        "es": "Pascua Judía, primer día",
+        "fr": "Pâque juive, premier jour",
+        "it": "Pasqua ebraica, primo giorno",
+        "pt": "Páscoa judaica, primeiro dia"
       },
       "category": "non-working",
       "date": {
@@ -379,8 +492,12 @@
     {
       "key": "passover-first-2",
       "name": {
+        "de": "Pessach, zweiter Tag",
         "en": "Passover, second day",
-        "es": "Pascua Judía, segundo día"
+        "es": "Pascua Judía, segundo día",
+        "fr": "Pâque juive, deuxième jour",
+        "it": "Pasqua ebraica, secondo giorno",
+        "pt": "Páscoa judaica, segundo dia"
       },
       "category": "non-working",
       "date": {
@@ -396,8 +513,12 @@
     {
       "key": "passover-last-1",
       "name": {
+        "de": "Pessach, siebter Tag",
         "en": "Passover, seventh day",
-        "es": "Pascua Judía, séptimo día"
+        "es": "Pascua Judía, séptimo día",
+        "fr": "Pâque juive, septième jour",
+        "it": "Pasqua ebraica, settimo giorno",
+        "pt": "Páscoa judaica, sétimo dia"
       },
       "category": "non-working",
       "date": {
@@ -413,8 +534,12 @@
     {
       "key": "passover-last-2",
       "name": {
+        "de": "Pessach, achter Tag",
         "en": "Passover, eighth day",
-        "es": "Pascua Judía, octavo día"
+        "es": "Pascua Judía, octavo día",
+        "fr": "Pâque juive, huitième jour",
+        "it": "Pasqua ebraica, ottavo giorno",
+        "pt": "Páscoa judaica, oitavo dia"
       },
       "category": "non-working",
       "date": {
@@ -430,8 +555,12 @@
     {
       "key": "rosh-hashanah-1",
       "name": {
+        "de": "Rosch ha-Schana, erster Tag",
         "en": "Rosh Hashanah, first day",
-        "es": "Año Nuevo Judío, primer día"
+        "es": "Año Nuevo Judío, primer día",
+        "fr": "Roch Hachana, premier jour",
+        "it": "Capodanno ebraico, primo giorno",
+        "pt": "Ano-Novo judaico, primeiro dia"
       },
       "category": "non-working",
       "date": {
@@ -447,8 +576,12 @@
     {
       "key": "rosh-hashanah-2",
       "name": {
+        "de": "Rosch ha-Schana, zweiter Tag",
         "en": "Rosh Hashanah, second day",
-        "es": "Año Nuevo Judío, segundo día"
+        "es": "Año Nuevo Judío, segundo día",
+        "fr": "Roch Hachana, deuxième jour",
+        "it": "Capodanno ebraico, secondo giorno",
+        "pt": "Ano-Novo judaico, segundo dia"
       },
       "category": "non-working",
       "date": {
@@ -464,8 +597,12 @@
     {
       "key": "yom-kippur",
       "name": {
+        "de": "Jom Kippur",
         "en": "Yom Kippur",
-        "es": "Día del Perdón"
+        "es": "Día del Perdón",
+        "fr": "Yom Kippour",
+        "it": "Yom Kippur",
+        "pt": "Yom Kippur"
       },
       "category": "non-working",
       "date": {
@@ -481,8 +618,12 @@
     {
       "key": "islamic-new-year",
       "name": {
+        "de": "Islamisches Neujahr",
         "en": "Islamic New Year",
-        "es": "Año Nuevo Islámico"
+        "es": "Año Nuevo Islámico",
+        "fr": "Nouvel An musulman",
+        "it": "Capodanno islamico",
+        "pt": "Ano-Novo islâmico"
       },
       "category": "non-working",
       "date": {
@@ -498,8 +639,12 @@
     {
       "key": "eid-al-fitr",
       "name": {
+        "de": "Fest des Fastenbrechens",
         "en": "Eid al-Fitr",
-        "es": "Fiesta de la Ruptura del Ayuno del Mes de Ramadán"
+        "es": "Fiesta de la Ruptura del Ayuno del Mes de Ramadán",
+        "fr": "Aïd el-Fitr",
+        "it": "Eid al-Fitr",
+        "pt": "Eid al-Fitr"
       },
       "category": "non-working",
       "date": {
@@ -515,8 +660,12 @@
     {
       "key": "eid-al-adha",
       "name": {
+        "de": "Opferfest",
         "en": "Eid al-Adha",
-        "es": "Fiesta del Sacrificio"
+        "es": "Fiesta del Sacrificio",
+        "fr": "Aïd el-Adha",
+        "it": "Festa del sacrificio",
+        "pt": "Festa do Sacrifício"
       },
       "category": "non-working",
       "date": {
@@ -532,8 +681,12 @@
     {
       "key": "valentines-day",
       "name": {
+        "de": "Valentinstag",
         "en": "Valentine's Day",
-        "es": "San Valentín"
+        "es": "San Valentín",
+        "fr": "Saint-Valentin",
+        "it": "San Valentino",
+        "pt": "Dia de São Valentim"
       },
       "category": "commercial",
       "date": {
@@ -545,8 +698,12 @@
     {
       "key": "friends-day",
       "name": {
+        "de": "Tag der Freundschaft",
         "en": "Friendship Day",
-        "es": "Día del Amigo"
+        "es": "Día del Amigo",
+        "fr": "Journée de l'amitié",
+        "it": "Giornata dell'amicizia",
+        "pt": "Dia do Amigo"
       },
       "category": "commercial",
       "date": {
@@ -558,8 +715,13 @@
     {
       "key": "fathers-day",
       "name": {
+        "de": "Vatertag",
         "en": "Father's Day",
-        "es": "Día del Padre"
+        "es": "Día del Padre",
+        "fr": "Fête des pères",
+        "it": "Festa del papà",
+        "pt": "Dia do Pai",
+        "pt-BR": "Dia dos Pais"
       },
       "category": "commercial",
       "date": {
@@ -572,8 +734,13 @@
     {
       "key": "childrens-day",
       "name": {
+        "de": "Kindertag",
         "en": "Children's Day",
-        "es": "Día de las Infancias"
+        "es": "Día de las Infancias",
+        "fr": "Journée des enfants",
+        "it": "Giornata dei bambini",
+        "pt": "Dia da Criança",
+        "pt-BR": "Dia das Crianças"
       },
       "category": "commercial",
       "date": {
@@ -586,8 +753,13 @@
     {
       "key": "mothers-day",
       "name": {
+        "de": "Muttertag",
         "en": "Mother's Day",
-        "es": "Día de la Madre"
+        "es": "Día de la Madre",
+        "fr": "Fête des mères",
+        "it": "Festa della mamma",
+        "pt": "Dia da Mãe",
+        "pt-BR": "Dia das Mães"
       },
       "category": "commercial",
       "date": {
@@ -600,8 +772,12 @@
     {
       "key": "battle-of-salta",
       "name": {
+        "de": "Jahrestag der Schlacht von Salta",
         "en": "Anniversary of the Battle of Salta",
-        "es": "Aniversario de la Batalla de Salta"
+        "es": "Aniversario de la Batalla de Salta",
+        "fr": "Anniversaire de la bataille de Salta",
+        "it": "Anniversario della battaglia di Salta",
+        "pt": "Aniversário da Batalha de Salta"
       },
       "category": "holiday",
       "division": "AR-66",
@@ -618,8 +794,12 @@
     {
       "key": "milagro-first-day",
       "name": {
+        "de": "Festtage des Herrn und der Jungfrau des Wunders",
         "en": "Festivities of the Lord and the Virgin of the Miracle",
-        "es": "Festividades del Señor y de la Virgen del Milagro"
+        "es": "Festividades del Señor y de la Virgen del Milagro",
+        "fr": "Festivités du Seigneur et de la Vierge du Miracle",
+        "it": "Festività del Signore e della Vergine del Miracolo",
+        "pt": "Festividades do Senhor e da Virgem do Milagre"
       },
       "category": "non-working",
       "division": "AR-66",
@@ -636,8 +816,12 @@
     {
       "key": "milagro-second-day",
       "name": {
+        "de": "Festtage des Herrn und der Jungfrau des Wunders",
         "en": "Festivities of the Lord and the Virgin of the Miracle",
-        "es": "Festividades del Señor y de la Virgen del Milagro"
+        "es": "Festividades del Señor y de la Virgen del Milagro",
+        "fr": "Festivités du Seigneur et de la Vierge du Miracle",
+        "it": "Festività del Signore e della Vergine del Miracolo",
+        "pt": "Festividades do Senhor e da Virgem do Milagre"
       },
       "category": "non-working",
       "division": "AR-66",
@@ -654,8 +838,12 @@
     {
       "key": "milagro",
       "name": {
+        "de": "Herr und Jungfrau des Wunders",
         "en": "Lord and Virgin of the Miracle",
-        "es": "Señor y Virgen del Milagro"
+        "es": "Señor y Virgen del Milagro",
+        "fr": "Seigneur et Vierge du Miracle",
+        "it": "Signore e Vergine del Miracolo",
+        "pt": "Senhor e Virgem do Milagre"
       },
       "category": "holiday",
       "division": "AR-66",
@@ -672,8 +860,12 @@
     {
       "key": "guemes-salta",
       "name": {
+        "de": "Todestag von General Martín Miguel de Güemes (Provinzfeiertag)",
         "en": "Death of General Martín Miguel de Güemes (provincial holiday)",
-        "es": "Paso a la Inmortalidad del General Martín Miguel de Güemes (feriado provincial)"
+        "es": "Paso a la Inmortalidad del General Martín Miguel de Güemes (feriado provincial)",
+        "fr": "Anniversaire de la mort du général Martín Miguel de Güemes (jour férié provincial)",
+        "it": "Anniversario della morte del generale Martín Miguel de Güemes (festività provinciale)",
+        "pt": "Aniversário da morte do general Martín Miguel de Güemes (feriado provincial)"
       },
       "category": "holiday",
       "division": "AR-66",
@@ -690,8 +882,12 @@
     {
       "key": "public-agent-day-la-pampa",
       "name": {
+        "de": "Tag der Bediensteten der Provinzverwaltung",
         "en": "Provincial Public Administration Agent's Day",
-        "es": "Día del Agente de la Administración Pública Provincial"
+        "es": "Día del Agente de la Administración Pública Provincial",
+        "fr": "Journée de l'agent de l'administration publique provinciale",
+        "it": "Giornata del dipendente dell'amministrazione pubblica provinciale",
+        "pt": "Dia do Agente da Administração Pública Provincial"
       },
       "category": "public-administration",
       "division": "AR-42",
@@ -709,8 +905,12 @@
     {
       "key": "state-worker-day-tierra-del-fuego",
       "name": {
+        "de": "Tag der Staatsbediensteten",
         "en": "State Worker's Day",
-        "es": "Día del Trabajador del Estado"
+        "es": "Día del Trabajador del Estado",
+        "fr": "Journée du travailleur de l'État",
+        "it": "Giornata del lavoratore statale",
+        "pt": "Dia do Trabalhador do Estado"
       },
       "category": "public-administration",
       "division": "AR-94",
@@ -728,8 +928,12 @@
     {
       "key": "holy-cross-san-luis",
       "name": {
+        "de": "Kreuzerhöhung",
         "en": "Exaltation of the Holy Cross",
-        "es": "Exaltación de la Santa Cruz"
+        "es": "Exaltación de la Santa Cruz",
+        "fr": "Exaltation de la Sainte Croix",
+        "it": "Esaltazione della Santa Croce",
+        "pt": "Exaltação da Santa Cruz"
       },
       "category": "holiday",
       "division": "AR-74",
@@ -746,8 +950,13 @@
     {
       "key": "saint-louis-king",
       "name": {
+        "de": "Heiliger Ludwig, König von Frankreich",
         "en": "Saint Louis, King of France",
-        "es": "San Luis Rey de Francia"
+        "es": "San Luis Rey de Francia",
+        "fr": "Saint Louis, roi de France",
+        "it": "San Luigi, re di Francia",
+        "pt": "São Luís, rei de França",
+        "pt-BR": "São Luís, rei da França"
       },
       "category": "holiday",
       "division": "AR-74",
@@ -764,8 +973,12 @@
     {
       "key": "battle-of-caseros",
       "name": {
+        "de": "Schlacht von Caseros",
         "en": "Battle of Caseros",
-        "es": "Batalla de Caseros"
+        "es": "Batalla de Caseros",
+        "fr": "Bataille de Caseros",
+        "it": "Battaglia di Caseros",
+        "pt": "Batalha de Caseros"
       },
       "category": "holiday",
       "division": "AR-30",
@@ -782,8 +995,12 @@
     {
       "key": "state-worker-day-entre-rios",
       "name": {
+        "de": "Tag der Staatsbediensteten",
         "en": "State Worker's Day",
-        "es": "Día del Trabajador Estatal"
+        "es": "Día del Trabajador Estatal",
+        "fr": "Journée du travailleur de l'État",
+        "it": "Giornata del lavoratore statale",
+        "pt": "Dia do Trabalhador do Estado"
       },
       "category": "public-administration",
       "division": "AR-30",
@@ -800,8 +1017,12 @@
     {
       "key": "saint-michael-entre-rios",
       "name": {
+        "de": "Erzengel Michael, Schutzpatron von Entre Ríos",
         "en": "Saint Michael the Archangel, patron saint of Entre Ríos",
-        "es": "San Miguel Arcángel, Santo Patrono de Entre Ríos"
+        "es": "San Miguel Arcángel, Santo Patrono de Entre Ríos",
+        "fr": "Saint Michel Archange, saint patron d'Entre Ríos",
+        "it": "San Michele Arcangelo, patrono di Entre Ríos",
+        "pt": "São Miguel Arcanjo, padroeiro de Entre Ríos"
       },
       "category": "non-working",
       "division": "AR-30",
@@ -818,8 +1039,12 @@
     {
       "key": "our-lady-of-the-rosary-parana",
       "name": {
+        "de": "Unsere Liebe Frau vom Rosenkranz, Schutzpatronin von Paraná",
         "en": "Our Lady of the Rosary, patron saint of Paraná",
-        "es": "Nuestra Señora del Rosario, Santa Patrona de Paraná"
+        "es": "Nuestra Señora del Rosario, Santa Patrona de Paraná",
+        "fr": "Notre-Dame du Rosaire, sainte patronne de Paraná",
+        "it": "Nostra Signora del Rosario, patrona di Paraná",
+        "pt": "Nossa Senhora do Rosário, padroeira de Paraná"
       },
       "category": "non-working",
       "division": "AR-300336",
@@ -836,8 +1061,12 @@
     {
       "key": "quiroga-remembrance",
       "name": {
+        "de": "Todestag von Juan Facundo Quiroga",
         "en": "Death of Juan Facundo Quiroga",
-        "es": "Fallecimiento de Juan Facundo Quiroga"
+        "es": "Fallecimiento de Juan Facundo Quiroga",
+        "fr": "Mort de Juan Facundo Quiroga",
+        "it": "Morte di Juan Facundo Quiroga",
+        "pt": "Morte de Juan Facundo Quiroga"
       },
       "category": "holiday",
       "division": "AR-46",
@@ -854,8 +1083,12 @@
     {
       "key": "la-rioja-autonomy",
       "name": {
+        "de": "Tag der Autonomie der Provinz",
         "en": "Provincial Autonomy Day",
-        "es": "Día de la Autonomía Provincial"
+        "es": "Día de la Autonomía Provincial",
+        "fr": "Jour de l'autonomie provinciale",
+        "it": "Giorno dell'autonomia provinciale",
+        "pt": "Dia da Autonomia Provincial"
       },
       "category": "holiday",
       "division": "AR-46",
@@ -872,8 +1105,12 @@
     {
       "key": "la-rioja-foundation",
       "name": {
+        "de": "Gründung von La Rioja",
         "en": "Foundation of La Rioja",
-        "es": "Día de la Fundación de La Rioja"
+        "es": "Día de la Fundación de La Rioja",
+        "fr": "Fondation de La Rioja",
+        "it": "Fondazione di La Rioja",
+        "pt": "Fundação de La Rioja"
       },
       "category": "holiday",
       "division": "AR-46",
@@ -890,8 +1127,12 @@
     {
       "key": "angelelli-remembrance",
       "name": {
+        "de": "Todestag von Bischof Enrique Angelelli",
         "en": "Death of Bishop Enrique Angelelli",
-        "es": "Fallecimiento de Monseñor Enrique Angelelli"
+        "es": "Fallecimiento de Monseñor Enrique Angelelli",
+        "fr": "Mort de Mgr Enrique Angelelli",
+        "it": "Morte di monsignor Enrique Angelelli",
+        "pt": "Morte de Dom Enrique Angelelli"
       },
       "category": "holiday",
       "division": "AR-46",
@@ -908,8 +1149,12 @@
     {
       "key": "public-employee-day-la-rioja",
       "name": {
+        "de": "Tag der öffentlichen Bediensteten der Provinz",
         "en": "Provincial Public Employee's Day",
-        "es": "Día del Empleado Público Provincial"
+        "es": "Día del Empleado Público Provincial",
+        "fr": "Journée de l'employé public provincial",
+        "it": "Giornata del dipendente pubblico provinciale",
+        "pt": "Dia do Funcionário Público Provincial"
       },
       "category": "public-administration",
       "division": "AR-46",
@@ -926,8 +1171,12 @@
     {
       "key": "penaloza-remembrance",
       "name": {
+        "de": "Todestag von Ángel Vicente Peñaloza",
         "en": "Death of Ángel Vicente Peñaloza",
-        "es": "Fallecimiento de Ángel Vicente Peñaloza"
+        "es": "Fallecimiento de Ángel Vicente Peñaloza",
+        "fr": "Mort d'Ángel Vicente Peñaloza",
+        "it": "Morte di Ángel Vicente Peñaloza",
+        "pt": "Morte de Ángel Vicente Peñaloza"
       },
       "category": "holiday",
       "division": "AR-46",
@@ -944,8 +1193,12 @@
     {
       "key": "tinkunaco",
       "name": {
+        "de": "Tag des Tinkunaco",
         "en": "Tinkunaco Day",
-        "es": "Día del Tinkunaco Riojano"
+        "es": "Día del Tinkunaco Riojano",
+        "fr": "Jour du Tinkunaco",
+        "it": "Giorno del Tinkunaco",
+        "pt": "Dia do Tinkunaco"
       },
       "category": "holiday",
       "division": "AR-46",
@@ -962,8 +1215,12 @@
     {
       "key": "public-employee-day-chaco",
       "name": {
+        "de": "Tag der öffentlichen Bediensteten der Provinz",
         "en": "Provincial Public Employee's Day",
-        "es": "Día del Empleado Público Provincial"
+        "es": "Día del Empleado Público Provincial",
+        "fr": "Journée de l'employé public provincial",
+        "it": "Giornata del dipendente pubblico provinciale",
+        "pt": "Dia do Funcionário Público Provincial"
       },
       "category": "public-administration",
       "division": "AR-22",
@@ -980,8 +1237,12 @@
     {
       "key": "san-juan-foundation",
       "name": {
+        "de": "Gründung von San Juan de la Frontera",
         "en": "Foundation of San Juan de la Frontera",
-        "es": "Fundación de San Juan de la Frontera"
+        "es": "Fundación de San Juan de la Frontera",
+        "fr": "Fondation de San Juan de la Frontera",
+        "it": "Fondazione di San Juan de la Frontera",
+        "pt": "Fundação de San Juan de la Frontera"
       },
       "category": "holiday",
       "division": "AR-70",
@@ -998,8 +1259,12 @@
     {
       "key": "san-juan-september-eleventh",
       "name": {
+        "de": "Provinzfeiertag am 11. September",
         "en": "Provincial holiday of September 11",
-        "es": "Feriado provincial del 11 de septiembre"
+        "es": "Feriado provincial del 11 de septiembre",
+        "fr": "Jour férié provincial du 11 septembre",
+        "it": "Festività provinciale dell'11 settembre",
+        "pt": "Feriado provincial de 11 de setembro"
       },
       "category": "holiday",
       "division": "AR-70",
@@ -1016,8 +1281,12 @@
     {
       "key": "esquiu-birth",
       "name": {
+        "de": "Geburtstag von Bruder Mamerto Esquiú",
         "en": "Birth of Friar Mamerto Esquiú",
-        "es": "Natalicio de Fray Mamerto Esquiú"
+        "es": "Natalicio de Fray Mamerto Esquiú",
+        "fr": "Naissance du frère Mamerto Esquiú",
+        "it": "Nascita di fra Mamerto Esquiú",
+        "pt": "Nascimento de Frei Mamerto Esquiú"
       },
       "category": "holiday",
       "division": "AR-10",
@@ -1034,8 +1303,12 @@
     {
       "key": "catamarca-autonomy",
       "name": {
+        "de": "Autonomie von Catamarca",
         "en": "Autonomy of Catamarca",
-        "es": "Autonomía de Catamarca"
+        "es": "Autonomía de Catamarca",
+        "fr": "Autonomie de Catamarca",
+        "it": "Autonomia di Catamarca",
+        "pt": "Autonomia de Catamarca"
       },
       "category": "holiday",
       "division": "AR-10",
@@ -1052,8 +1325,12 @@
     {
       "key": "catamarca-miracle-day",
       "name": {
+        "de": "Tag des Wunders",
         "en": "Day of the Miracle",
-        "es": "Día del Milagro"
+        "es": "Día del Milagro",
+        "fr": "Jour du Miracle",
+        "it": "Giorno del Miracolo",
+        "pt": "Dia do Milagre"
       },
       "category": "holiday",
       "division": "AR-10",
@@ -1070,8 +1347,12 @@
     {
       "key": "saint-james-mendoza",
       "name": {
+        "de": "Apostel Jakobus, Schutzpatron von Mendoza",
         "en": "Saint James the Apostle, patron saint of Mendoza",
-        "es": "Día del Apóstol Santiago, Santo Patrono de Mendoza"
+        "es": "Día del Apóstol Santiago, Santo Patrono de Mendoza",
+        "fr": "Saint Jacques Apôtre, saint patron de Mendoza",
+        "it": "San Giacomo Apostolo, patrono di Mendoza",
+        "pt": "São Tiago Apóstolo, padroeiro de Mendoza"
       },
       "category": "holiday",
       "division": "AR-50",
@@ -1088,8 +1369,12 @@
     {
       "key": "viedma-march-seventh",
       "name": {
+        "de": "Heldentat vom 7. März 1827",
         "en": "Feat of March 7, 1827",
-        "es": "Gesta del 7 de Marzo de 1827"
+        "es": "Gesta del 7 de Marzo de 1827",
+        "fr": "Exploit du 7 mars 1827",
+        "it": "Impresa del 7 marzo 1827",
+        "pt": "Feito de 7 de março de 1827"
       },
       "category": "public-administration",
       "division": "AR-620014",
@@ -1106,8 +1391,12 @@
     {
       "key": "santa-fe-city-foundation",
       "name": {
+        "de": "Jahrestag der Gründung der Stadt Santa Fe",
         "en": "Anniversary of the foundation of the city of Santa Fe",
-        "es": "Aniversario de la fundación de la ciudad de Santa Fe"
+        "es": "Aniversario de la fundación de la ciudad de Santa Fe",
+        "fr": "Anniversaire de la fondation de la ville de Santa Fe",
+        "it": "Anniversario della fondazione della città di Santa Fe",
+        "pt": "Aniversário da fundação da cidade de Santa Fe"
       },
       "category": "non-working",
       "division": "AR-820147",
@@ -1124,8 +1413,12 @@
     {
       "key": "battle-of-tucuman",
       "name": {
+        "de": "Jahrestag der Schlacht von Tucumán",
         "en": "Anniversary of the Battle of Tucumán",
-        "es": "Aniversario de la Batalla de Tucumán"
+        "es": "Aniversario de la Batalla de Tucumán",
+        "fr": "Anniversaire de la bataille de Tucumán",
+        "it": "Anniversario della battaglia di Tucumán",
+        "pt": "Aniversário da Batalha de Tucumán"
       },
       "category": "holiday",
       "division": "AR-90",
@@ -1142,8 +1435,12 @@
     {
       "key": "tierra-del-fuego-day",
       "name": {
+        "de": "Tag der Provinz Feuerland",
         "en": "Day of the Province of Tierra del Fuego",
-        "es": "Día de la Provincia de Tierra del Fuego"
+        "es": "Día de la Provincia de Tierra del Fuego",
+        "fr": "Jour de la province de Terre de Feu",
+        "it": "Giorno della provincia della Terra del Fuoco",
+        "pt": "Dia da Província da Terra do Fogo"
       },
       "category": "holiday",
       "division": "AR-94",
@@ -1160,8 +1457,12 @@
     {
       "key": "selknam-genocide-day",
       "name": {
+        "de": "Tag des Völkermords an den Selk'nam",
         "en": "Selk'nam Genocide Day",
-        "es": "Día del Genocidio Selk'nam"
+        "es": "Día del Genocidio Selk'nam",
+        "fr": "Journée du génocide des Selk'nam",
+        "it": "Giornata del genocidio dei Selk'nam",
+        "pt": "Dia do Genocídio Selk'nam"
       },
       "category": "holiday",
       "division": "AR-94",
@@ -1178,8 +1479,12 @@
     {
       "key": "jujuy-exodus",
       "name": {
+        "de": "Exodus von Jujuy",
         "en": "Jujuy Exodus",
-        "es": "Éxodo Jujeño"
+        "es": "Éxodo Jujeño",
+        "fr": "Exode de Jujuy",
+        "it": "Esodo di Jujuy",
+        "pt": "Êxodo de Jujuy"
       },
       "category": "holiday",
       "division": "AR-38",
@@ -1196,8 +1501,12 @@
     {
       "key": "rio-blanco-virgin",
       "name": {
+        "de": "Tag der Jungfrau von Río Blanco und Paypaya",
         "en": "Day of the Virgin of Río Blanco and Paypaya",
-        "es": "Día de la Virgen de Río Blanco y Paypaya"
+        "es": "Día de la Virgen de Río Blanco y Paypaya",
+        "fr": "Jour de la Vierge de Río Blanco et Paypaya",
+        "it": "Giorno della Vergine di Río Blanco e Paypaya",
+        "pt": "Dia da Virgem de Río Blanco e Paypaya"
       },
       "category": "non-working",
       "division": "AR-38",
@@ -1214,8 +1523,12 @@
     {
       "key": "jujuy-autonomy",
       "name": {
+        "de": "Politische Autonomie von Jujuy",
         "en": "Political Autonomy of Jujuy",
-        "es": "Autonomía Política de Jujuy"
+        "es": "Autonomía Política de Jujuy",
+        "fr": "Autonomie politique de Jujuy",
+        "it": "Autonomia politica di Jujuy",
+        "pt": "Autonomia Política de Jujuy"
       },
       "category": "non-working",
       "division": "AR-38",

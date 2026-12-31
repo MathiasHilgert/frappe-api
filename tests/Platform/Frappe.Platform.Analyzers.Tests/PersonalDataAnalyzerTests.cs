@@ -8,6 +8,9 @@ public sealed class PersonalDataAnalyzerTests
         [Personal]
         internal sealed record SampleEmail(string Value) : IValueObject<string>;
 
+        [PersonalData]
+        public sealed record SamplePerson(Guid Id, string Name);
+
         internal sealed record SampleCreated(Guid Id, SampleEmail Email) : IDomainEvent;
 
         [Event("samples.sample.created")]
@@ -56,6 +59,35 @@ public sealed class PersonalDataAnalyzerTests
         var diagnostics = await AnalyzerRunner.RunAsync<PersonalDataAnalyzer>(Types + Sender("SampleCreated", "email"));
 
         await Assert.That(diagnostics).IsEmpty();
+    }
+
+    /// <summary>What a facade answers is plain values, and the mark is on the whole.</summary>
+    [Test]
+    [Arguments("person.Name", true)]
+    [Arguments("person?.Name ?? string.Empty", true)]
+    [Arguments("$\"Hello {person.Name}\"", true)]
+    [Arguments("person.ToString()", true)]
+    [Arguments("person.Id.ToString()", false)]
+    [Arguments("person is null ? string.Empty : person.Id.ToString()", false)]
+    [Arguments("person is not null ? person.Name : string.Empty", true)]
+    [Arguments("person == null ? string.Empty : person.Id.ToString()", false)]
+    [Arguments("person is { } known ? known.Id.ToString() : string.Empty", false)]
+    [Arguments("person is { } known ? known.Name : string.Empty", true)]
+    [Arguments("string.Empty", false)]
+    public async Task MessageBuiltFromWhatAFacadeAnswersOfAPerson_ReportsIt_AndNotTheirId(string text, bool isReported)
+    {
+        var diagnostics = await AnalyzerRunner.RunAsync<PersonalDataAnalyzer>(
+            Types
+                + $$"""
+                internal static class Samples
+                {
+                    public static object Make(SamplePerson person) => new SampleCreatedV1(person.Id, {{text}});
+                }
+                """
+        );
+
+        string[] expected = isReported ? ["FRAPPE1015"] : [];
+        await Assert.That(diagnostics).IsEquivalentTo(expected, CollectionOrdering.Matching);
     }
 
     private static string Publisher(string text) => $$"""
