@@ -65,6 +65,32 @@ public sealed class DateTests(BranchesApp app)
         await Assert.That(set.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
     }
 
+    /// <summary>The other way round: the date was there first, and delivery gets hours of its own after it.</summary>
+    [Test]
+    public async Task WeekThatGivesAServiceItsOwn_IsRefused_UntilTheDatesAheadSayItToo()
+    {
+        using var client = app.Owner(await app.NewTenantAsync());
+        var branch = await WorkingAsync(client, allDay: true);
+        var day = Text(Today(branch).AddDays(3));
+        var date = new JsonObject { ["hours"] = BranchSteps.Day("10:00-17:00") };
+        using var set = await client.PutAsync(branch, $"special-dates/{day}", date);
+        set.EnsureSuccessStatusCode();
+
+        var loaded = await ReadAsync(client, branch);
+        using var refused = await client.PutAsync(loaded, "hours", BranchSteps.Palermo());
+        date["services"] = new JsonObject { ["delivery"] = BranchSteps.Day("12:00-15:00") };
+        using var said = await client.PutAsync(loaded, $"special-dates/{day}", date);
+        using var taken = await client.PutAsync(await ReadAsync(client, branch), "hours", BranchSteps.Palermo());
+
+        await Assert.That(refused.StatusCode).IsEqualTo(HttpStatusCode.UnprocessableEntity);
+        await Assert
+            .That(await refused.ProblemAsync())
+            .Contains("branches.schedule.loaded_without_services")
+            .And.Contains($"{day} (delivery)");
+        await Assert.That(said.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await Assert.That(taken.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+    }
+
     [Test]
     public async Task DateThatCannotBe_IsRefused()
     {

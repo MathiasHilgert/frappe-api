@@ -122,12 +122,13 @@ public sealed class ServiceWithItsOwnLaterTests
         await Assert.That(Plan(schedule, WithDelivery).IsSuccess).IsTrue();
     }
 
-    /// <summary>The way out that the refusal tells: a date may say the hours of a service before the week does.</summary>
+    /// <summary>The way out that the refusal tells: a date and a period may say the hours of a service before the week does.</summary>
     [Test]
-    public async Task Week_IsTaken_OnceTheDateSaysTheService()
+    public async Task Week_IsTaken_OnceWhatIsLoadedSaysTheService()
     {
         var schedule = Loaded(Usual, On("2027-02-12", Day("10:00-17:00")));
         Must(Load(schedule, On("2027-02-12", Day("10:00-17:00"), delivery: Day("12:00-15:00"))));
+        Must(Load(schedule, Between("2027-03-01", "2027-03-10", delivery: Day("12:00-15:00"))));
 
         await Assert.That(Plan(schedule, WithDelivery).IsSuccess).IsTrue();
         await Assert.That(schedule.Hours).IsEqualTo(WithDelivery);
@@ -159,8 +160,8 @@ public sealed class ServiceWithItsOwnLaterTests
         return schedule;
     }
 
-    private static Period Between(string first, string last) =>
-        Period.Create(PeriodId.New(), Date(first), Date(last), HoursOf(Day("10:00-17:00"))).Value;
+    private static Period Between(string first, string last, DayHours? delivery = null) =>
+        Period.Create(PeriodId.New(), Date(first), Date(last), HoursOf(Day("10:00-17:00"), delivery)).Value;
 
     private static Result Plan(Schedule schedule, Hours hours) =>
         schedule.Plan(hours, hasStops: false, isInService: true, EveryService, Now);
