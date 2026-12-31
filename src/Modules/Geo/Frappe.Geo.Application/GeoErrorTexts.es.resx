@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="geo.addresses.session_invalid" xml:space="preserve">
+    <value>La búsqueda de la dirección no es válida</value>
+  </data>
+  <data name="geo.addresses.suggestion_invalid" xml:space="preserve">
+    <value>La dirección elegida no es válida</value>
+  </data>
+  <data name="geo.addresses.text_invalid" xml:space="preserve">
+    <value>El texto de la búsqueda no es válido</value>
+  </data>
+  <data name="geo.country.not_found" xml:space="preserve">
+    <value>No se encontró el país</value>
+  </data>
+  <data name="geo.division.not_found" xml:space="preserve">
+    <value>No se encontró la provincia o la región</value>
+  </data>
+  <data name="geo.division_kind.not_found" xml:space="preserve">
+    <value>El país no tiene regiones de ese tipo</value>
+  </data>
+  <data name="geo.holidays.official_file_unreadable" xml:space="preserve">
+    <value>No se pudo usar la lista oficial de feriados</value>
+  </data>
+  <data name="geo.holidays.place_invalid" xml:space="preserve">
+    <value>Los feriados se piden para un solo lugar a la vez</value>
+  </data>
+  <data name="geo.holidays.several_held" xml:space="preserve">
+    <value>Varias listas de feriados esperan que alguien las revise</value>
+  </data>
+  <data name="geo.holidays.source_silent" xml:space="preserve">
+    <value>La fuente oficial de los feriados no responde</value>
+  </data>
+  <data name="geo.holidays.span_invalid" xml:space="preserve">
+    <value>Las fechas no son válidas</value>
+  </data>
+  <data name="geo.holidays.suspicious_change" xml:space="preserve">
+    <value>Los feriados oficiales cambiaron de una forma poco habitual</value>
+  </data>
+  <data name="geo.holidays.too_many_places" xml:space="preserve">
+    <value>Se pidieron demasiados lugares a la vez</value>
+  </data>
+  <data name="geo.locality.not_found" xml:space="preserve">
+    <value>No se encontró la ciudad o el pueblo</value>
+  </data>
+  <data name="geo.locality.too_many" xml:space="preserve">
+    <value>Se pidieron demasiados lugares a la vez</value>
+  </data>
+  <data name="geo.query.date_invalid" xml:space="preserve">
+    <value>La fecha no es válida</value>
+  </data>
+  <data name="geo.query.text_invalid" xml:space="preserve">
+    <value>El texto no es válido</value>
+  </data>
+</root>

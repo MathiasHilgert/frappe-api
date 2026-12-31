@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="identity.account.not_found" xml:space="preserve">
+    <value>The account was not found</value>
+  </data>
+  <data name="identity.account.unknown_language" xml:space="preserve">
+    <value>The language is not available</value>
+  </data>
+  <data name="identity.address_token.invalid" xml:space="preserve">
+    <value>The link is not valid</value>
+  </data>
+  <data name="identity.code.expired" xml:space="preserve">
+    <value>The code has expired</value>
+  </data>
+  <data name="identity.code.invalid" xml:space="preserve">
+    <value>The code must have six digits</value>
+  </data>
+  <data name="identity.code.rejected" xml:space="preserve">
+    <value>The code is not valid</value>
+  </data>
+  <data name="identity.code.spent" xml:space="preserve">
+    <value>The code was tried too many times</value>
+  </data>
+  <data name="identity.code.too_many_failures" xml:space="preserve">
+    <value>There were too many wrong codes</value>
+  </data>
+  <data name="identity.code.too_soon" xml:space="preserve">
+    <value>It is too soon to ask for another code</value>
+  </data>
+  <data name="identity.document_version.invalid" xml:space="preserve">
+    <value>The version of the document is not valid</value>
+  </data>
+  <data name="identity.email.invalid" xml:space="preserve">
+    <value>The e-mail address is not valid</value>
+  </data>
+  <data name="identity.email_change.not_found" xml:space="preserve">
+    <value>The change of e-mail address was not found</value>
+  </data>
+  <data name="identity.email_change.same_address" xml:space="preserve">
+    <value>The account already has that e-mail address</value>
+  </data>
+  <data name="identity.legal_document.not_found" xml:space="preserve">
+    <value>The document was not found</value>
+  </data>
+  <data name="identity.legal_document.outdated" xml:space="preserve">
+    <value>This is not the current version of the document</value>
+  </data>
+  <data name="identity.operator_note.invalid" xml:space="preserve">
+    <value>The note is missing or is too long</value>
+  </data>
+  <data name="identity.password.invalid" xml:space="preserve">
+    <value>The password is missing or is not valid</value>
+  </data>
+  <data name="identity.password.leaked" xml:space="preserve">
+    <value>The password is in a known leak</value>
+  </data>
+  <data name="identity.password_reset.not_found" xml:space="preserve">
+    <value>The request for a new password was not found</value>
+  </data>
+  <data name="identity.people.too_many" xml:space="preserve">
+    <value>Too many people were asked for at once</value>
+  </data>
+  <data name="identity.person_name.invalid" xml:space="preserve">
+    <value>The name is not valid</value>
+  </data>
+  <data name="identity.recovery.address_in_use" xml:space="preserve">
+    <value>Another account has that e-mail address now</value>
+  </data>
+  <data name="identity.recovery.nothing_to_give_back" xml:space="preserve">
+    <value>There is no account to give back</value>
+  </data>
+  <data name="identity.registration.account_exists" xml:space="preserve">
+    <value>There is already an account with this e-mail address</value>
+  </data>
+  <data name="identity.registration.link_not_found" xml:space="preserve">
+    <value>The link is not valid</value>
+  </data>
+  <data name="identity.registration.not_found" xml:space="preserve">
+    <value>The registration was not found</value>
+  </data>
+  <data name="identity.session.not_found" xml:space="preserve">
+    <value>The session was not found</value>
+  </data>
+  <data name="identity.sign_in.rejected" xml:space="preserve">
+    <value>The e-mail address or the password is not correct</value>
+  </data>
+  <data name="identity.sign_in.too_many_failures" xml:space="preserve">
+    <value>There were too many failed attempts to sign in</value>
+  </data>
+  <data name="identity.subject.email_taken" xml:space="preserve">
+    <value>Another account has this e-mail address</value>
+  </data>
+  <data name="identity.subject.exists" xml:space="preserve">
+    <value>The account already exists</value>
+  </data>
+  <data name="identity.subject.link_used" xml:space="preserve">
+    <value>The link was already used</value>
+  </data>
+</root>

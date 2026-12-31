@@ -13,60 +13,162 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="status.400" xml:space="preserve">
-    <value>Solicitud inválida</value>
+    <value>Faltan datos o hay alguno que no es válido</value>
   </data>
   <data name="status.401" xml:space="preserve">
-    <value>No autenticado</value>
+    <value>Hay que iniciar sesión</value>
   </data>
   <data name="status.403" xml:space="preserve">
-    <value>Acceso denegado</value>
+    <value>No puedes hacer esto</value>
   </data>
   <data name="status.404" xml:space="preserve">
-    <value>No encontrado</value>
+    <value>No se encontró lo que se buscaba</value>
   </data>
   <data name="status.405" xml:space="preserve">
-    <value>Método no permitido</value>
+    <value>Esto no se puede hacer aquí</value>
   </data>
   <data name="status.406" xml:space="preserve">
-    <value>Formato de respuesta no admitido</value>
+    <value>No hay una respuesta en ese formato</value>
   </data>
   <data name="status.409" xml:space="preserve">
-    <value>Conflicto</value>
+    <value>Esto choca con algo que ya existe</value>
   </data>
   <data name="status.410" xml:space="preserve">
     <value>Ya no está disponible</value>
   </data>
   <data name="status.412" xml:space="preserve">
-    <value>Precondición fallida</value>
+    <value>Alguien cambió esto mientras tanto</value>
   </data>
   <data name="status.413" xml:space="preserve">
-    <value>Solicitud demasiado grande</value>
+    <value>Lo que se envió es demasiado grande</value>
   </data>
   <data name="status.415" xml:space="preserve">
-    <value>Tipo de contenido no admitido</value>
+    <value>Lo que se envió está en un formato que no se acepta</value>
   </data>
   <data name="status.422" xml:space="preserve">
-    <value>Regla de negocio incumplida</value>
+    <value>Esto no se puede hacer</value>
   </data>
   <data name="status.428" xml:space="preserve">
-    <value>Falta la precondición</value>
+    <value>Falta decir sobre qué versión se hace el cambio</value>
   </data>
   <data name="status.429" xml:space="preserve">
-    <value>Demasiadas solicitudes</value>
+    <value>Se hicieron demasiadas solicitudes</value>
   </data>
   <data name="status.500" xml:space="preserve">
-    <value>Error inesperado</value>
+    <value>Algo salió mal</value>
   </data>
   <data name="status.503" xml:space="preserve">
-    <value>Servicio no disponible</value>
+    <value>Esto no está disponible en este momento</value>
+  </data>
+  <data name="platform.audit.chain_is_whole" xml:space="preserve">
+    <value>No hace falta volver a sellar la auditoría</value>
+  </data>
+  <data name="platform.audit.chain_went_back" xml:space="preserve">
+    <value>La base de datos se restauró desde una copia anterior</value>
+  </data>
+  <data name="platform.audit.in_use" xml:space="preserve">
+    <value>Alguien está usando la base de datos</value>
+  </data>
+  <data name="platform.audit.seal_unreadable" xml:space="preserve">
+    <value>El último sello de la auditoría no está como se firmó</value>
+  </data>
+  <data name="platform.command.unknown_option" xml:space="preserve">
+    <value>La opción no existe</value>
+  </data>
+  <data name="platform.dependency.unavailable" xml:space="preserve">
+    <value>Un servicio que hace falta no responde</value>
+  </data>
+  <data name="platform.locale.invalid" xml:space="preserve">
+    <value>El idioma no es válido</value>
+  </data>
+  <data name="platform.localized_text.empty" xml:space="preserve">
+    <value>El texto no está escrito en ningún idioma</value>
+  </data>
+  <data name="platform.localized_text.locale_invalid" xml:space="preserve">
+    <value>Uno de los idiomas no es válido</value>
+  </data>
+  <data name="platform.localized_text.text_blank" xml:space="preserve">
+    <value>Una de las traducciones está vacía</value>
+  </data>
+  <data name="platform.messaging.key_retention_exceeded" xml:space="preserve">
+    <value>El mensaje es demasiado antiguo para enviarlo</value>
+  </data>
+  <data name="platform.money.currency_invalid" xml:space="preserve">
+    <value>La moneda no es válida</value>
+  </data>
+  <data name="platform.notification.no_channel" xml:space="preserve">
+    <value>No hay cómo avisarle a esta persona</value>
+  </data>
+  <data name="platform.notification.rejected" xml:space="preserve">
+    <value>El mensaje no se pudo enviar</value>
+  </data>
+  <data name="platform.persistence.concurrency_conflict" xml:space="preserve">
+    <value>Alguien cambió esto mientras tanto</value>
+  </data>
+  <data name="platform.persistence.personal_data_held" xml:space="preserve">
+    <value>Algunos datos personales todavía no se pudieron renovar</value>
+  </data>
+  <data name="platform.persistence.personal_data_unreadable" xml:space="preserve">
+    <value>Algunos datos personales no se pueden leer</value>
+  </data>
+  <data name="platform.persistence.repetitions_untold" xml:space="preserve">
+    <value>Una parte de la auditoría todavía no se pudo escribir</value>
+  </data>
+  <data name="platform.persistence.tenant_not_emptied" xml:space="preserve">
+    <value>Una parte del negocio todavía no se pudo borrar</value>
+  </data>
+  <data name="platform.request.field_required" xml:space="preserve">
+    <value>Falta un dato obligatorio</value>
+  </data>
+  <data name="platform.request.field_unreadable" xml:space="preserve">
+    <value>No se pudo leer un dato</value>
+  </data>
+  <data name="platform.request.idempotency_in_progress" xml:space="preserve">
+    <value>Esto todavía se está haciendo</value>
+  </data>
+  <data name="platform.request.idempotency_key_reused" xml:space="preserve">
+    <value>Esto ya se envió con otros datos</value>
+  </data>
+  <data name="platform.request.invalid_cursor" xml:space="preserve">
+    <value>La página de la lista no es válida</value>
+  </data>
+  <data name="platform.request.invalid_idempotency_key" xml:space="preserve">
+    <value>Falta la clave de la solicitud o no es válida</value>
+  </data>
+  <data name="platform.request.invalid_if_match" xml:space="preserve">
+    <value>La versión que se envió no es válida</value>
+  </data>
+  <data name="platform.request.limit_out_of_range" xml:space="preserve">
+    <value>La cantidad de resultados no es válida</value>
+  </data>
+  <data name="platform.request.page_out_of_range" xml:space="preserve">
+    <value>La página de la lista no existe</value>
   </data>
   <data name="platform.request.reauthentication_required" xml:space="preserve">
     <value>Hay que confirmar la identidad</value>
   </data>
-  <data name="platform.request.idempotency_in_progress" xml:space="preserve">
-    <value>Solicitud en curso</value>
+  <data name="platform.request.several_sort_fields" xml:space="preserve">
+    <value>La lista se ordena por una sola cosa a la vez</value>
   </data>
-  <data name="platform.request.idempotency_key_reused" xml:space="preserve">
-    <value>Clave de idempotencia reutilizada</value>
+  <data name="platform.request.unknown_sort_field" xml:space="preserve">
+    <value>La lista no se puede ordenar por eso</value>
+  </data>
+  <data name="platform.request.unknown_value" xml:space="preserve">
+    <value>El valor no está entre las opciones</value>
+  </data>
+  <data name="platform.request.version_mismatch" xml:space="preserve">
+    <value>Alguien cambió esto mientras tanto</value>
+  </data>
+  <data name="platform.translatable_text.blank" xml:space="preserve">
+    <value>El texto está vacío</value>
+  </data>
+  <data name="platform.translatable_text.too_long" xml:space="preserve">
+    <value>El texto es demasiado largo</value>
+  </data>
+  <data name="platform.translated_text.same_language" xml:space="preserve">
+    <value>El texto ya está en ese idioma</value>
+  </data>
+  <data name="platform.translated_text.turned_off" xml:space="preserve">
+    <value>El texto no se traduce a ese idioma</value>
   </data>
 </root>

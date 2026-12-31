@@ -13,10 +13,12 @@ namespace Frappe.Platform.Persistence.Internal.Audit;
 /// </summary>
 internal sealed class AuditCatalog(IEnumerable<ModuleDescriptor> modules) : IAuditCatalog
 {
-    private const string Suffix = "AuditTexts.resources";
-
     private readonly Lazy<Dictionary<string, ResourceManager[]>> _texts = new(() =>
-        modules.ToDictionary(module => module.Name, TextsOf, StringComparer.Ordinal)
+        modules.ToDictionary(
+            module => module.Name,
+            module => module.TextFiles("AuditTexts").ToArray(),
+            StringComparer.Ordinal
+        )
     );
 
     private readonly Lazy<Dictionary<string, string>> _permissions = new(() =>
@@ -30,16 +32,6 @@ internal sealed class AuditCatalog(IEnumerable<ModuleDescriptor> modules) : IAud
     public string TextOfField(string type, string field, Locale locale) => Find(type, "field", field, locale) ?? field;
 
     public string? PermissionFor(string type) => _permissions.Value.GetValueOrDefault(type);
-
-    private static ResourceManager[] TextsOf(ModuleDescriptor module) =>
-        [
-            .. module.Assemblies.SelectMany(assembly =>
-                assembly
-                    .GetManifestResourceNames()
-                    .Where(name => name.EndsWith(Suffix, StringComparison.Ordinal))
-                    .Select(name => new ResourceManager(name[..^".resources".Length], assembly))
-            ),
-        ];
 
     private static IEnumerable<KeyValuePair<string, string>> PermissionsOf(ModuleDescriptor module) =>
         from assembly in module.Assemblies

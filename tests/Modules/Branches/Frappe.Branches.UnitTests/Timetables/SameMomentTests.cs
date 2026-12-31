@@ -20,6 +20,7 @@ using Frappe.Branches.Domain.Timetables;
 using Frappe.Branches.UnitTests.Holidays;
 using Frappe.Businesses.Contracts;
 using Frappe.Platform.Application.Abstractions.Authorization;
+using Frappe.Platform.Application.Abstractions.Localization;
 using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Domain;
 using Frappe.Platform.Primitives;
@@ -264,14 +265,15 @@ public sealed class SameMomentTests
                 );
                 break;
             case "date of a group":
-                var date = await new LoadDateHandler(new(held, clock), reasons, NoQuestions.Answers()).Handle(
-                    new([id], ClosedOn("2027-02-20"), Loading.LeavesWhatThereIs),
-                    CancellationToken.None
-                );
+                var date = await new LoadDateHandler(
+                    new(held, new Spanish(), clock),
+                    reasons,
+                    NoQuestions.Answers()
+                ).Handle(new([id], ClosedOn("2027-02-20"), Loading.LeavesWhatThereIs), CancellationToken.None);
                 await Assert.That(date.Value.Results.Single().Outcome).IsEqualTo(GroupOutcome.Loaded);
                 break;
             case "period of a group":
-                var period = await new LoadPeriodHandler(new(held, clock), reasons).Handle(
+                var period = await new LoadPeriodHandler(new(held, new Spanish(), clock), reasons).Handle(
                     new([id], ClosedFrom("2027-02-20", "2027-02-21"), Loading.LeavesWhatThereIs),
                     CancellationToken.None
                 );
@@ -317,6 +319,11 @@ public sealed class SameMomentTests
             new(_world.Branch.Id, new(change.Id), change.IsOpen),
             CancellationToken.None
         );
+
+    private sealed class Spanish : ICurrentLocale
+    {
+        public Locale Locale => BranchBuilder.Spanish;
+    }
 
     /// <summary>A business with no owners, so no mail leaves.</summary>
     private sealed class NobodyToWriteTo : IBusinessesFacade, ICurrentPrincipal

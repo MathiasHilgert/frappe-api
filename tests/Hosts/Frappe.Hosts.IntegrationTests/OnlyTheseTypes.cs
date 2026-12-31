@@ -6,4 +6,6 @@ namespace Frappe.Hosts.IntegrationTests;
 internal sealed class OnlyTheseTypes(params Type[] types) : Assembly
 {
     public override Type[] GetTypes() => types;
+
+    public override string[] GetManifestResourceNames() => [];
 }

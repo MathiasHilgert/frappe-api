@@ -36,7 +36,7 @@ public sealed class ErrorProblemsTests
         var problem = Error.Conflict(Code, "Sample 7 is not open.").ToProblem();
 
         await Assert.That(problem.Type).IsEqualTo("urn:frappe:error:platform.sample.not_open");
-        await Assert.That(problem.Title).IsEqualTo("Conflict");
+        await Assert.That(problem.Title).IsEqualTo("This clashes with something that is already there");
         await Assert.That(problem.Status).IsEqualTo(409);
         await Assert.That(problem.Detail).IsEqualTo("Sample 7 is not open.");
         await Assert.That(problem.Extensions[ErrorProblems.CodeMember]).IsEqualTo(Code);
@@ -114,9 +114,9 @@ public sealed class ErrorProblemsTests
         await Assert
             .That(errors)
             .IsEquivalentTo([
-                new FieldProblem("name", "platform.name.empty", "A name is required."),
-                new FieldProblem("parts[0].quantity", "platform.quantity.negative", "Must be positive."),
-                new FieldProblem("name", "platform.name.too_long", "At most 80 characters."),
+                FieldProblem.Of("name", "platform.name.empty", "A name is required."),
+                FieldProblem.Of("parts[0].quantity", "platform.quantity.negative", "Must be positive."),
+                FieldProblem.Of("name", "platform.name.too_long", "At most 80 characters."),
             ]);
     }
 

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="geo.addresses.session_invalid" xml:space="preserve">
+    <value>The search for the address is not valid</value>
+  </data>
+  <data name="geo.addresses.suggestion_invalid" xml:space="preserve">
+    <value>The chosen address is not valid</value>
+  </data>
+  <data name="geo.addresses.text_invalid" xml:space="preserve">
+    <value>The text to search for is not valid</value>
+  </data>
+  <data name="geo.country.not_found" xml:space="preserve">
+    <value>The country was not found</value>
+  </data>
+  <data name="geo.division.not_found" xml:space="preserve">
+    <value>The province or region was not found</value>
+  </data>
+  <data name="geo.division_kind.not_found" xml:space="preserve">
+    <value>The country has no regions of that kind</value>
+  </data>
+  <data name="geo.holidays.official_file_unreadable" xml:space="preserve">
+    <value>The official list of holidays could not be used</value>
+  </data>
+  <data name="geo.holidays.place_invalid" xml:space="preserve">
+    <value>The holidays are asked for one place at a time</value>
+  </data>
+  <data name="geo.holidays.several_held" xml:space="preserve">
+    <value>Several lists of holidays wait for somebody to look at them</value>
+  </data>
+  <data name="geo.holidays.source_silent" xml:space="preserve">
+    <value>The official source of the holidays is not responding</value>
+  </data>
+  <data name="geo.holidays.span_invalid" xml:space="preserve">
+    <value>The dates are not valid</value>
+  </data>
+  <data name="geo.holidays.suspicious_change" xml:space="preserve">
+    <value>The official holidays changed in an unusual way</value>
+  </data>
+  <data name="geo.holidays.too_many_places" xml:space="preserve">
+    <value>Too many places were asked for at once</value>
+  </data>
+  <data name="geo.locality.not_found" xml:space="preserve">
+    <value>The city or town was not found</value>
+  </data>
+  <data name="geo.locality.too_many" xml:space="preserve">
+    <value>Too many places were asked for at once</value>
+  </data>
+  <data name="geo.query.date_invalid" xml:space="preserve">
+    <value>The date is not valid</value>
+  </data>
+  <data name="geo.query.text_invalid" xml:space="preserve">
+    <value>The text is not valid</value>
+  </data>
+</root>

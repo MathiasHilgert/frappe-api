@@ -133,6 +133,7 @@ public sealed class PeriodTests(BranchesApp app)
     public async Task DateOfAGroup_IsLoadedWhereItCanBe_AndTellsWhatHappenedInEach()
     {
         using var client = app.Owner(await app.NewTenantAsync());
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("es");
         using var stranger = app.Owner(await app.NewTenantAsync());
         var free = await client.WorkingAsync("Libre");
         var busy = await client.WorkingAsync("Ocupada");
@@ -164,6 +165,9 @@ public sealed class PeriodTests(BranchesApp app)
         await Assert
             .That(Outcomes(told))
             .IsEqualTo("loaded alreadyHasOne refused:branches.branch.closed_for_good notFound");
+        await Assert
+            .That(told.GetProperty("results")[2].Text("title"))
+            .IsEqualTo("La sucursal está cerrada definitivamente");
         await Assert.That((await again.JsonAsync()).GetRawText()).IsEqualTo(told.GetRawText());
         await Assert
             .That((await ReadAsync(client, free)).GetProperty("schedule").GetProperty("specialDates")[0].Text("reason"))

@@ -26,8 +26,7 @@ internal sealed record StopRequest(
     bool ConfirmsDistance = false
 )
 {
-    private static Result<(StopPlace Place, LocalityCode Locality)> AddressMissing =>
-        Error.Validation(AddressLine.InvalidCode, "A stop has a place.");
+    private static Result<(StopPlace Place, LocalityCode Locality)> AddressMissing => StopErrors.PlaceMissing;
 
     public Result<Stop> Read(StopId id)
     {

@@ -117,6 +117,24 @@ public sealed class IdempotencyTests(WidgetsApp app)
         await Assert.That(await CountAsync(tenant)).IsEqualTo(1);
     }
 
+    /// <summary>Whoever sends it again in another language is answered what was said the first time, and told in which one that was.</summary>
+    [Test]
+    public async Task ReplayedAnswer_SaysTheLanguageItIsIn()
+    {
+        var tenant = await app.NewTenantAsync();
+        using var client = app.HttpFor(tenant, WidgetsClient.Permissions);
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("es");
+        using var first = await PostAsync(client, "key-1", name: " ");
+        client.DefaultRequestHeaders.AcceptLanguage.Clear();
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en");
+
+        using var second = await PostAsync(client, "key-1", name: " ");
+
+        await Assert.That(second.Headers.Contains(Replayed)).IsTrue();
+        await Assert.That(await second.Content.ReadAsStringAsync()).Contains("El nombre está vacío");
+        await Assert.That(second.Content.Headers.ContentLanguage).IsEquivalentTo(["es"]);
+    }
+
     [Test]
     public async Task ClientError_IsStored_AndReplayed()
     {

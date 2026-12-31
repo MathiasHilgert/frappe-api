@@ -1,0 +1,363 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="branches.address.has_stops" xml:space="preserve">
+    <value>Un food truck tiene paradas y no una dirección</value>
+  </data>
+  <data name="branches.address.invalid" xml:space="preserve">
+    <value>Este texto está vacío, es demasiado largo o no se puede leer</value>
+  </data>
+  <data name="branches.address.missing" xml:space="preserve">
+    <value>La sucursal no tiene dirección</value>
+  </data>
+  <data name="branches.branch.closed_for_good" xml:space="preserve">
+    <value>La sucursal está cerrada definitivamente</value>
+  </data>
+  <data name="branches.branch.copied_not_found" xml:space="preserve">
+    <value>No se encontró la sucursal que se quiere copiar</value>
+  </data>
+  <data name="branches.branch.id_invalid" xml:space="preserve">
+    <value>La sucursal no es válida</value>
+  </data>
+  <data name="branches.branch.in_service" xml:space="preserve">
+    <value>La sucursal ya no está en preparación</value>
+  </data>
+  <data name="branches.branch.limit_reached" xml:space="preserve">
+    <value>Se llegó al máximo de sucursales</value>
+  </data>
+  <data name="branches.branch.name_taken" xml:space="preserve">
+    <value>Otra sucursal tiene ese nombre</value>
+  </data>
+  <data name="branches.branch.needed_to_convert" xml:space="preserve">
+    <value>Los datos para convertir la sucursal no son los que hacen falta</value>
+  </data>
+  <data name="branches.branch.not_closed" xml:space="preserve">
+    <value>La sucursal no está cerrada definitivamente</value>
+  </data>
+  <data name="branches.branch.not_found" xml:space="preserve">
+    <value>No se encontró la sucursal</value>
+  </data>
+  <data name="branches.branch.not_in_service" xml:space="preserve">
+    <value>La sucursal no está en servicio</value>
+  </data>
+  <data name="branches.branch.not_ready" xml:space="preserve">
+    <value>A la sucursal le falta algo para ponerla en servicio</value>
+  </data>
+  <data name="branches.branch.other_country" xml:space="preserve">
+    <value>El lugar no está en el país de la sucursal</value>
+  </data>
+  <data name="branches.branch.place_is_lost" xml:space="preserve">
+    <value>La sucursal perdería su dirección o sus horarios</value>
+  </data>
+  <data name="branches.branch.point_is_another_place" xml:space="preserve">
+    <value>Hay que volver a cargar la dirección para poner ahí el punto</value>
+  </data>
+  <data name="branches.branch.point_is_far" xml:space="preserve">
+    <value>El punto del mapa está lejos de la ciudad</value>
+  </data>
+  <data name="branches.branch.required_in_service" xml:space="preserve">
+    <value>Una sucursal en servicio no puede quedarse sin esto</value>
+  </data>
+  <data name="branches.branch.stops_are_lost" xml:space="preserve">
+    <value>La sucursal perdería sus paradas</value>
+  </data>
+  <data name="branches.branch.type_or_copy" xml:space="preserve">
+    <value>Hay que elegir el tipo o una sucursal para copiar, no las dos cosas</value>
+  </data>
+  <data name="branches.branch.unknown_language" xml:space="preserve">
+    <value>El idioma no está disponible</value>
+  </data>
+  <data name="branches.branch.was_in_service" xml:space="preserve">
+    <value>Una sucursal que estuvo en servicio no se borra</value>
+  </data>
+  <data name="branches.branch_name.blank" xml:space="preserve">
+    <value>El nombre está vacío</value>
+  </data>
+  <data name="branches.branch_name.too_long" xml:space="preserve">
+    <value>El nombre es demasiado largo</value>
+  </data>
+  <data name="branches.branch_name.unreadable" xml:space="preserve">
+    <value>El nombre tiene caracteres que no se pueden leer</value>
+  </data>
+  <data name="branches.contact_email.invalid" xml:space="preserve">
+    <value>La dirección de correo no es válida</value>
+  </data>
+  <data name="branches.currency.not_accepted" xml:space="preserve">
+    <value>La moneda no es una de las del país de la sucursal</value>
+  </data>
+  <data name="branches.description.blank" xml:space="preserve">
+    <value>La descripción está vacía</value>
+  </data>
+  <data name="branches.description.missing" xml:space="preserve">
+    <value>La sucursal no tiene una descripción propia</value>
+  </data>
+  <data name="branches.description.too_long" xml:space="preserve">
+    <value>La descripción es demasiado larga</value>
+  </data>
+  <data name="branches.description.too_many_languages" xml:space="preserve">
+    <value>Se desactivaron demasiados idiomas</value>
+  </data>
+  <data name="branches.description.unread_language" xml:space="preserve">
+    <value>El idioma no está disponible</value>
+  </data>
+  <data name="branches.description.unreadable" xml:space="preserve">
+    <value>La descripción tiene caracteres que no se pueden leer</value>
+  </data>
+  <data name="branches.facebook_user.invalid" xml:space="preserve">
+    <value>El usuario de Facebook no es válido</value>
+  </data>
+  <data name="branches.group.empty" xml:space="preserve">
+    <value>No se eligió ninguna sucursal</value>
+  </data>
+  <data name="branches.group.too_many" xml:space="preserve">
+    <value>Se eligieron demasiadas sucursales a la vez</value>
+  </data>
+  <data name="branches.holiday.answer_unknown" xml:space="preserve">
+    <value>No queda claro qué hace la sucursal en el feriado</value>
+  </data>
+  <data name="branches.holiday.hours_needed" xml:space="preserve">
+    <value>Falta decir a qué hora abre la sucursal en el feriado</value>
+  </data>
+  <data name="branches.holiday.hours_not_expected" xml:space="preserve">
+    <value>El feriado tiene un horario que no hace falta</value>
+  </data>
+  <data name="branches.holiday.unknown" xml:space="preserve">
+    <value>No se encontró el feriado</value>
+  </data>
+  <data name="branches.holiday.until_invalid" xml:space="preserve">
+    <value>El último día que se quiere ver no es válido</value>
+  </data>
+  <data name="branches.instagram_user.invalid" xml:space="preserve">
+    <value>El usuario de Instagram no es válido</value>
+  </data>
+  <data name="branches.last_day.passed" xml:space="preserve">
+    <value>El último día ya pasó</value>
+  </data>
+  <data name="branches.last_day.too_far" xml:space="preserve">
+    <value>El último día está demasiado lejos</value>
+  </data>
+  <data name="branches.limit.invalid" xml:space="preserve">
+    <value>El máximo de sucursales no es válido</value>
+  </data>
+  <data name="branches.live.end_invalid" xml:space="preserve">
+    <value>No queda claro cuándo termina el cambio</value>
+  </data>
+  <data name="branches.live.end_passed" xml:space="preserve">
+    <value>El final ya pasó</value>
+  </data>
+  <data name="branches.live.instant_invalid" xml:space="preserve">
+    <value>La fecha y la hora no son válidas</value>
+  </data>
+  <data name="branches.live.not_found" xml:space="preserve">
+    <value>No se encontró la pausa o la apertura extra</value>
+  </data>
+  <data name="branches.live.not_offered" xml:space="preserve">
+    <value>La sucursal no atiende de esa forma</value>
+  </data>
+  <data name="branches.live.too_late" xml:space="preserve">
+    <value>El final es posterior al fin del día de la sucursal</value>
+  </data>
+  <data name="branches.locality.unknown" xml:space="preserve">
+    <value>No se encontró la ciudad o el pueblo</value>
+  </data>
+  <data name="branches.moment.unknown" xml:space="preserve">
+    <value>El momento del día no está entre las opciones</value>
+  </data>
+  <data name="branches.neighbourhood.invalid" xml:space="preserve">
+    <value>El barrio no es válido</value>
+  </data>
+  <data name="branches.opening.invalid_moment" xml:space="preserve">
+    <value>La fecha y la hora no son válidas</value>
+  </data>
+  <data name="branches.opening.too_far" xml:space="preserve">
+    <value>La fecha está demasiado lejos</value>
+  </data>
+  <data name="branches.page.limit_invalid" xml:space="preserve">
+    <value>La cantidad de resultados no es válida</value>
+  </data>
+  <data name="branches.phone_number.invalid" xml:space="preserve">
+    <value>El número de teléfono no es válido</value>
+  </data>
+  <data name="branches.point.invalid" xml:space="preserve">
+    <value>El punto del mapa no es válido</value>
+  </data>
+  <data name="branches.point.needed" xml:space="preserve">
+    <value>Falta el punto en el mapa</value>
+  </data>
+  <data name="branches.reason.not_expected" xml:space="preserve">
+    <value>Solo lo que está cerrado tiene un motivo</value>
+  </data>
+  <data name="branches.reason.unknown" xml:space="preserve">
+    <value>El motivo no está entre las opciones</value>
+  </data>
+  <data name="branches.schedule.already_loaded" xml:space="preserve">
+    <value>La sucursal ya tiene algo cargado en esos días</value>
+  </data>
+  <data name="branches.schedule.changed" xml:space="preserve">
+    <value>El calendario de la sucursal cambió mientras tanto</value>
+  </data>
+  <data name="branches.schedule.date_passed" xml:space="preserve">
+    <value>La fecha ya pasó</value>
+  </data>
+  <data name="branches.schedule.date_too_far" xml:space="preserve">
+    <value>La fecha está demasiado lejos</value>
+  </data>
+  <data name="branches.schedule.day_end_crosses" xml:space="preserve">
+    <value>El fin del día cambiaría algo que ya está cargado</value>
+  </data>
+  <data name="branches.schedule.day_end_too_late" xml:space="preserve">
+    <value>El día termina demasiado tarde</value>
+  </data>
+  <data name="branches.schedule.day_invalid" xml:space="preserve">
+    <value>No queda claro cuándo abre la sucursal ese día</value>
+  </data>
+  <data name="branches.schedule.days_missing" xml:space="preserve">
+    <value>Faltan días de la semana</value>
+  </data>
+  <data name="branches.schedule.hour_invalid" xml:space="preserve">
+    <value>La hora no es válida</value>
+  </data>
+  <data name="branches.schedule.last_order_invalid" xml:space="preserve">
+    <value>El último pedido antes del cierre no es válido</value>
+  </data>
+  <data name="branches.schedule.moment_has_no_days" xml:space="preserve">
+    <value>Los días de un momento del día no son válidos</value>
+  </data>
+  <data name="branches.schedule.moment_outside" xml:space="preserve">
+    <value>Un momento del día está fuera del horario de la sucursal</value>
+  </data>
+  <data name="branches.schedule.moment_repeated" xml:space="preserve">
+    <value>Un momento está repetido el mismo día de la semana</value>
+  </data>
+  <data name="branches.schedule.moments_not_expected" xml:space="preserve">
+    <value>Solo el horario semanal tiene momentos del día</value>
+  </data>
+  <data name="branches.schedule.next_hours_not_ahead" xml:space="preserve">
+    <value>El próximo horario empieza mañana como muy pronto</value>
+  </data>
+  <data name="branches.schedule.no_shifts" xml:space="preserve">
+    <value>Un día no tiene turnos</value>
+  </data>
+  <data name="branches.schedule.not_whole_minutes" xml:space="preserve">
+    <value>La hora no puede tener segundos</value>
+  </data>
+  <data name="branches.schedule.only_stops" xml:space="preserve">
+    <value>Un food truck abre solo en sus paradas</value>
+  </data>
+  <data name="branches.schedule.past_day_end" xml:space="preserve">
+    <value>Un turno no entra en el día de trabajo de la sucursal</value>
+  </data>
+  <data name="branches.schedule.period_ends_before_it_starts" xml:space="preserve">
+    <value>El período termina antes de empezar</value>
+  </data>
+  <data name="branches.schedule.period_needs_an_end" xml:space="preserve">
+    <value>Falta el último día del período</value>
+  </data>
+  <data name="branches.schedule.period_overlaps" xml:space="preserve">
+    <value>Otro período tiene algunos de esos días</value>
+  </data>
+  <data name="branches.schedule.period_passed" xml:space="preserve">
+    <value>Algunos de esos días ya pasaron</value>
+  </data>
+  <data name="branches.schedule.services_missing" xml:space="preserve">
+    <value>Falta el horario de algunas formas de atender</value>
+  </data>
+  <data name="branches.schedule.shift_has_no_length" xml:space="preserve">
+    <value>Un turno empieza y termina a la misma hora</value>
+  </data>
+  <data name="branches.schedule.shifts_not_expected" xml:space="preserve">
+    <value>Solo un día que abre por turnos tiene turnos</value>
+  </data>
+  <data name="branches.schedule.shifts_overlap" xml:space="preserve">
+    <value>Dos turnos del mismo día se superponen</value>
+  </data>
+  <data name="branches.schedule.time_zone_unknown" xml:space="preserve">
+    <value>La zona horaria no existe</value>
+  </data>
+  <data name="branches.schedule.too_many_dates" xml:space="preserve">
+    <value>La sucursal tiene demasiadas fechas especiales</value>
+  </data>
+  <data name="branches.schedule.too_many_moments" xml:space="preserve">
+    <value>El horario tiene demasiados momentos del día</value>
+  </data>
+  <data name="branches.schedule.too_many_periods" xml:space="preserve">
+    <value>La sucursal tiene demasiados períodos</value>
+  </data>
+  <data name="branches.schedule.too_many_shifts" xml:space="preserve">
+    <value>Un día tiene demasiados turnos</value>
+  </data>
+  <data name="branches.service.unknown" xml:space="preserve">
+    <value>Las formas de atender no son válidas</value>
+  </data>
+  <data name="branches.stop.needs_a_place" xml:space="preserve">
+    <value>La apertura extra no toca ninguna parada de ese día</value>
+  </data>
+  <data name="branches.stop.never" xml:space="preserve">
+    <value>A la parada no le queda ningún día entre esas fechas</value>
+  </data>
+  <data name="branches.stop.not_a_food_truck" xml:space="preserve">
+    <value>Solo un food truck tiene paradas</value>
+  </data>
+  <data name="branches.stop.not_found" xml:space="preserve">
+    <value>No se encontró la parada</value>
+  </data>
+  <data name="branches.stop.not_on_that_day" xml:space="preserve">
+    <value>Ese día de la parada no se puede cancelar ni recuperar</value>
+  </data>
+  <data name="branches.stop.other_clock" xml:space="preserve">
+    <value>La ciudad de la parada tiene otra hora que el food truck</value>
+  </data>
+  <data name="branches.stop.overlaps" xml:space="preserve">
+    <value>Otra parada está a la misma hora</value>
+  </data>
+  <data name="branches.stop.passed" xml:space="preserve">
+    <value>La parada tiene fechas u horas que ya pasaron</value>
+  </data>
+  <data name="branches.stop.place_missing" xml:space="preserve">
+    <value>A la parada le falta el lugar</value>
+  </data>
+  <data name="branches.stop.shown_apart" xml:space="preserve">
+    <value>El lugar de la parada está oculto</value>
+  </data>
+  <data name="branches.stop.too_many" xml:space="preserve">
+    <value>El food truck tiene demasiadas paradas</value>
+  </data>
+  <data name="branches.stop.when_invalid" xml:space="preserve">
+    <value>No queda claro cuándo es la parada</value>
+  </data>
+  <data name="branches.tag.too_many" xml:space="preserve">
+    <value>Se eligieron demasiadas etiquetas</value>
+  </data>
+  <data name="branches.tag.unknown" xml:space="preserve">
+    <value>La etiqueta no está entre las opciones</value>
+  </data>
+  <data name="branches.tiktok_user.invalid" xml:space="preserve">
+    <value>El usuario de TikTok no es válido</value>
+  </data>
+  <data name="branches.type.needs_conversion" xml:space="preserve">
+    <value>Hay que convertir la sucursal para pasarla a ese tipo</value>
+  </data>
+  <data name="branches.type.nothing_to_convert" xml:space="preserve">
+    <value>No hay nada que convertir en la sucursal</value>
+  </data>
+  <data name="branches.type.unknown" xml:space="preserve">
+    <value>El tipo de sucursal no está entre las opciones</value>
+  </data>
+  <data name="branches.website.invalid" xml:space="preserve">
+    <value>El sitio web no es válido</value>
+  </data>
+  <data name="branches.x_user.invalid" xml:space="preserve">
+    <value>El usuario de X no es válido</value>
+  </data>
+</root>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="translations.request.already_waiting" xml:space="preserve">
+    <value>El texto ya está esperando su traducción</value>
+  </data>
+  <data name="translations.request_subject.invalid" xml:space="preserve">
+    <value>Lo que se quiere traducir no es válido</value>
+  </data>
+  <data name="translations.text_batch.empty" xml:space="preserve">
+    <value>No hay ningún texto para traducir</value>
+  </data>
+  <data name="translations.text_batch.keys_repeated" xml:space="preserve">
+    <value>Dos textos tienen la misma clave</value>
+  </data>
+  <data name="translations.text_batch.too_large" xml:space="preserve">
+    <value>Hay demasiado texto para traducir a la vez</value>
+  </data>
+  <data name="translations.text_context.kind_blank" xml:space="preserve">
+    <value>Falta decir qué es el texto</value>
+  </data>
+  <data name="translations.text_context.surrounding_missing" xml:space="preserve">
+    <value>Falta decir qué rodea al texto</value>
+  </data>
+  <data name="translations.text_context.too_long" xml:space="preserve">
+    <value>El contexto del texto es demasiado largo</value>
+  </data>
+</root>

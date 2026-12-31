@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="translations.request.already_waiting" xml:space="preserve">
+    <value>The text is already waiting to be translated</value>
+  </data>
+  <data name="translations.request_subject.invalid" xml:space="preserve">
+    <value>What is to be translated is not valid</value>
+  </data>
+  <data name="translations.text_batch.empty" xml:space="preserve">
+    <value>There is no text to translate</value>
+  </data>
+  <data name="translations.text_batch.keys_repeated" xml:space="preserve">
+    <value>Two texts have the same key</value>
+  </data>
+  <data name="translations.text_batch.too_large" xml:space="preserve">
+    <value>There is too much text to translate at once</value>
+  </data>
+  <data name="translations.text_context.kind_blank" xml:space="preserve">
+    <value>It is not said what the text is</value>
+  </data>
+  <data name="translations.text_context.surrounding_missing" xml:space="preserve">
+    <value>It is not said what surrounds the text</value>
+  </data>
+  <data name="translations.text_context.too_long" xml:space="preserve">
+    <value>The context of the text is too long</value>
+  </data>
+</root>

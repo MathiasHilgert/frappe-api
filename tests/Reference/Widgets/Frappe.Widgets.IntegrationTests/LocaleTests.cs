@@ -7,14 +7,14 @@ namespace Frappe.Widgets.IntegrationTests;
 public sealed class LocaleTests(WidgetsApp app)
 {
     [Test]
-    [Arguments("es", "es", "No encontrado")]
-    [Arguments("es-AR", "es-AR", "No encontrado")]
-    [Arguments("es-CO", "es", "No encontrado")]
-    [Arguments("fr, es;q=0.5, en;q=0.8", "en", "Not found")]
-    [Arguments("fr", "en", "Not found")]
-    [Arguments("es;q=0, en", "en", "Not found")]
-    [Arguments("*", "en", "Not found")]
-    [Arguments("not a language!", "en", "Not found")]
+    [Arguments("es", "es", "No se encontró el widget")]
+    [Arguments("es-AR", "es-AR", "No se encontró el widget")]
+    [Arguments("es-CO", "es", "No se encontró el widget")]
+    [Arguments("fr, es;q=0.5, en;q=0.8", "en", "The widget was not found")]
+    [Arguments("fr", "en", "The widget was not found")]
+    [Arguments("es;q=0, en", "en", "The widget was not found")]
+    [Arguments("*", "en", "The widget was not found")]
+    [Arguments("not a language!", "en", "The widget was not found")]
     public async Task Error_IsTitledInTheBestSupportedLanguage(string accepted, string language, string title)
     {
         var tenant = await app.NewTenantAsync();
@@ -31,6 +31,29 @@ public sealed class LocaleTests(WidgetsApp app)
         await Assert.That(problem.RootElement.GetProperty("detail").GetString()).Contains("was not found");
     }
 
+    /// <summary>Whoever fills in a form reads what is wrong next to each field, and not only that something is.</summary>
+    [Test]
+    [Arguments("es", "El nombre está vacío", "No se pudo leer un dato")]
+    [Arguments("en", "The name is blank", "A field could not be read")]
+    public async Task EachFieldThatIsWrong_IsTitledToo(string accepted, string blank, string unread)
+    {
+        using var client = app.HttpFor(await app.NewTenantAsync(), WidgetsClient.Permissions);
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd(accepted);
+
+        var parts = new[] { new { name = "Bolt", quantity = 1 } };
+        using var named = await client.PostOnceAsync("widgets", new { name = " ", parts });
+        using var typed = await client.PostOnceAsync("widgets", new { name = 7, parts });
+
+        await Assert.That(await FirstAsync(named)).IsEqualTo(blank);
+        await Assert.That(await FirstAsync(typed)).IsEqualTo(unread);
+
+        static async Task<string?> FirstAsync(HttpResponseMessage response)
+        {
+            using var problem = await ReadAsync(response);
+            return problem.RootElement.GetProperty("errors")[0].GetProperty("title").GetString();
+        }
+    }
+
     [Test]
     public async Task CallerThatNamesNoLanguage_GetsTheTenantsDefault_AndOneThatDoesGetsItsOwn()
     {
@@ -45,8 +68,8 @@ public sealed class LocaleTests(WidgetsApp app)
 
     /// <summary>A business writes in more languages than the system speaks, and an error says the one it is in.</summary>
     [Test]
-    [Arguments("fr", "en", "Not found")]
-    [Arguments("es-CL", "es", "No encontrado")]
+    [Arguments("fr", "en", "The widget was not found")]
+    [Arguments("es-CL", "es", "No se encontró el widget")]
     public async Task TenantOfALanguageTheSystemDoesNotSpeak_IsToldItsErrorsInTheClosestOne(
         string locale,
         string spoken,
