@@ -18,8 +18,16 @@ docker compose --file deploy/compose.yaml --profile apps run --rm jobs \
 | Delete everything of one that is closed | `erase-business --tenant <id>` | Get nothing: whoever asked is told by hand |
 | Give back what a stolen account lost | `undo-takeover --tenant <id> --person <id>` | Whoever is back, whoever is out, whoever had it and whoever has it now get a mail |
 | Let somebody have more than ten businesses, or correct what they were let, down to ten again | `raise-business-limit --person <id> --limit <number>` | Get nothing |
+| See how one of its branches is, and what has it closed now | `show-branch --tenant <id> --branch <id>` | Find in their audit that support looked |
+| Let a business have more than fifty branches, or correct what it was let, down to fifty again | `raise-branch-limit --tenant <id> --limit <number>` | Find it in their audit |
 
-The id of a business is in the address of its page in the console.
+The id of a business is in the address of its page in the console, and so is the one of a branch.
+
+## A branch that shows as closed
+
+`show-branch` says it in `opening`. `decidedBy` is what closes it: `business`, `life`, `live`, `date`, `period`, `week` or
+`stop`; and `reason`, what its owner chose. `notOffered` is a way of serving that it does not have. Support changes nothing of
+it: an owner does. Its address, its contact and the places of its stops are not shown, since they may be of a person.
 
 ## Suspending
 

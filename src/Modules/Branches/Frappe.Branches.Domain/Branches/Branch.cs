@@ -109,7 +109,8 @@ internal sealed class Branch : AggregateRoot<BranchId>
 
     public BranchLife Life => new(LaunchedAt, LastDay, ClosedForGoodAt);
 
-    private BranchFacts Facts =>
+    /// <summary>What other modules hear of it.</summary>
+    public BranchFacts Facts =>
         new(
             Life.State,
             LastDay,

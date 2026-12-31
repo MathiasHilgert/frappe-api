@@ -1,0 +1,31 @@
+using Frappe.Branches.Application.Ports;
+using Frappe.Branches.Application.Schedules;
+using Frappe.Branches.Contracts;
+using Frappe.Platform.Application.Abstractions;
+using Frappe.Platform.Primitives;
+
+namespace Frappe.Branches.Application.Branches.ListBranchSnapshots;
+
+internal sealed class ListBranchSnapshotsHandler(IBranchReader branches, TimeProvider time)
+    : IQueryHandler<ListBranchSnapshots, Result<BranchPage>>
+{
+    public async ValueTask<Result<BranchPage>> Handle(ListBranchSnapshots query, CancellationToken cancellationToken)
+    {
+        var limit = query.Limit.Value;
+        var fetched = await branches.ListInServiceAsync(query.After, limit + 1, cancellationToken);
+        var now = time.GetUtcNow();
+        List<BranchSnapshot> page =
+        [
+            .. fetched
+                .Take(limit)
+                .Select(stored => new BranchSnapshot(
+                    stored.Branch.Id.Value,
+                    stored.Branch.Version,
+                    PublishedBranch.Of(stored.Branch.Facts),
+                    stored.Schedule.Version,
+                    PublishedSchedule.Of(stored.Schedule.FactsAt(now))
+                )),
+        ];
+        return new BranchPage(page, fetched.Count > limit ? page[^1].BranchId : null);
+    }
+}

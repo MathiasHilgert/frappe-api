@@ -381,4 +381,16 @@
   <data name="field.branch_attention.long_in_preparation_at" xml:space="preserve">
     <value>Avisado que hace mucho está en preparación</value>
   </data>
+  <data name="action.show_branch" xml:space="preserve">
+    <value>Soporte miró una sucursal</value>
+  </data>
+  <data name="action.raise_branch_limit" xml:space="preserve">
+    <value>Soporte cambió cuántas sucursales puede tener el negocio</value>
+  </data>
+  <data name="action.list_branch_snapshots" xml:space="preserve">
+    <value>Otra parte de la plataforma leyó las sucursales</value>
+  </data>
+  <data name="action.get_opening_facts" xml:space="preserve">
+    <value>Otra parte de la plataforma preguntó si una sucursal está abierta</value>
+  </data>
 </root>

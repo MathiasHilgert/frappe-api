@@ -33,6 +33,10 @@ The tool maps the command's parameters to the event by name. When the event has 
 - A dead letter waits 28 days to be replayed, and an event a stopped consumer has not read waits 7. Both are then gone.
 - Never replay a message that was first sent more than 36 days ago, not even one replayed before: whoever handled it no
   longer remembers it.
+- Whoever keeps a copy of what another module has starts by reading it whole from its facade, page by page. Each item carries
+  the version of its events, so an event that is older than the copy is dropped. An event with the whole aggregate repairs the
+  ones that were lost before it, and a version that is skipped means nothing: not every change is told. Read it all again only
+  when events are gone, as after a consumer was stopped for more than 7 days. `IBranchesFacade.ListAsync` is one to copy.
 - The subscriber holds no rule: it maps and calls the handler.
 - A message that a saga handles has no subscriber of its own in the same module.
 - The subscriber of a [global event](publish-an-integration-event.md#an-event-of-no-business) runs in no tenant: its

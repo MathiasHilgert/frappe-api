@@ -153,6 +153,25 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         return from <= today ? (next, null) : (Hours, new(next, from));
     }
 
+    /// <summary>What other modules hear of it at an instant.</summary>
+    public ScheduleFacts FactsAt(DateTimeOffset now)
+    {
+        var today = AsTimetable(hasStops: false).DayOf(now);
+        var (hours, next) = HoursOn(today);
+
+        // The clock of another server may be a little ahead: what somebody did there before this is done.
+        var latest = _live.Select(change => change.EndedAt ?? change.From).Append(now).Max();
+        return new(
+            [.. _rules.OrderBy(rule => rule.From)],
+            hours,
+            next,
+            [.. _periods.Where(period => !(period.LastDay < today)).OrderBy(period => period.FirstDay)],
+            StopsFrom(today),
+            [.. _dates.Where(date => date.Day >= today).OrderBy(date => date.Day)],
+            [.. _live.Where(change => change.IsInForceAt(latest)).OrderBy(change => change.From)]
+        );
+    }
+
     /// <summary>
     /// Whether it opens on some day for one of these ways of serving, which a branch needs to be in service: with the hours of a day
     /// of work, and with the ones that are still ahead of it.
@@ -510,6 +529,9 @@ internal sealed class Schedule : AggregateRoot<BranchId>
         if (loaded.Equals(before))
             return Result.Success;
 
+        if (before is { Weekday: null } && timetable.IsOver(before, now))
+            return StopErrors.Passed;
+
         Stop[] others = [.. _stops.Where(one => one.Id != stop.Id)];
         if (others.Any(one => loaded.Meets(one, today)))
             return StopErrors.Overlaps;
@@ -706,24 +728,6 @@ internal sealed class Schedule : AggregateRoot<BranchId>
     {
         if (isInService)
             Raise(new ScheduleChanged(Id, now, FactsAt(now)));
-    }
-
-    private ScheduleFacts FactsAt(DateTimeOffset now)
-    {
-        var today = AsTimetable(hasStops: false).DayOf(now);
-        var (hours, next) = HoursOn(today);
-
-        // The clock of another server may be a little ahead: what somebody did there before this is done.
-        var latest = _live.Select(change => change.EndedAt ?? change.From).Append(now).Max();
-        return new(
-            [.. _rules.OrderBy(rule => rule.From)],
-            hours,
-            next,
-            [.. _periods.Where(period => !(period.LastDay < today)).OrderBy(period => period.FirstDay)],
-            StopsFrom(today),
-            [.. _dates.Where(date => date.Day >= today).OrderBy(date => date.Day)],
-            [.. _live.Where(change => change.IsInForceAt(latest)).OrderBy(change => change.From)]
-        );
     }
 
     /// <summary>

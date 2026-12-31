@@ -28,7 +28,8 @@ The matrix itself is `eng/Directory.Build.targets`. Do not change it without ask
 - A contract carries ids and plain values. Never a typed id or a value object.
 - No event and no command carries personal data: it would stay in a broker, a log and every module that read it. A facade
   may answer it, because it answers in memory. Whoever asks uses it and forgets it: ask `IIdentityFacade` for the name of a
-  person each time, and keep only their id. Whether a business works is asked the same way, to `IBusinessesFacade`.
+  person each time, and keep only their id. Whether a business works is asked the same way, to `IBusinessesFacade`, and
+  whether a branch is open, to `IBranchesFacade`: nobody else works it out from its hours.
 - A module that others need and that may know none of them asks a port of the platform, and each of them gives an answer.
   Identity makes an account without a code for whoever has a link that was sent to their address: the module that sends
   such links gives an `IAddressProof` with `module.ProvesAddresses<T>()`, and Identity never learns what the link was for.

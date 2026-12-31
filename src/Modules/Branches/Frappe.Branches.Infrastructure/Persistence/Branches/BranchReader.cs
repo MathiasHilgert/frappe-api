@@ -1,6 +1,7 @@
 using Frappe.Branches.Application.Branches;
 using Frappe.Branches.Application.Ports;
 using Frappe.Branches.Domain.Branches;
+using Frappe.Branches.Domain.Rosters;
 using Microsoft.EntityFrameworkCore;
 
 namespace Frappe.Branches.Infrastructure.Persistence.Branches;
@@ -33,6 +34,35 @@ internal sealed class BranchReader(BranchesDbContext context) : IBranchReader
         await Whole(context.Branches.Where(branch => branch.ClosedForGoodAt == null))
             .AsSplitQuery()
             .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<StoredBranch>> ListInServiceAsync(
+        BranchId? after,
+        int take,
+        CancellationToken cancellationToken
+    )
+    {
+        var page = context.Branches.FromSql(
+            $"""
+            SELECT * FROM branches.branches
+            WHERE launched_at IS NOT NULL AND closed_for_good_at IS NULL
+              AND ({after?.Value}::uuid IS NULL OR id > {after?.Value})
+            ORDER BY id LIMIT {take}
+            """
+        );
+        return
+        [
+            .. (await Whole(page).AsSplitQuery().ToListAsync(cancellationToken)).OrderBy(stored =>
+                stored.Branch.Id.Value
+            ),
+        ];
+    }
+
+    public async Task<BranchRoom> RoomAsync(CancellationToken cancellationToken)
+    {
+        var raisedTo = await context.Rosters.Select(roster => roster.RaisedTo).SingleOrDefaultAsync(cancellationToken);
+        var counted = await context.Branches.CountAsync(branch => branch.ClosedForGoodAt == null, cancellationToken);
+        return new(raisedTo ?? Roster.Default, counted);
+    }
 
     public Task<TypedBranch?> FindBranchAsync(BranchId id, CancellationToken cancellationToken) =>
         Typed(context.Branches.Where(branch => branch.Id == id)).SingleOrDefaultAsync(cancellationToken);

@@ -98,6 +98,14 @@ public sealed class BranchClosedComposerTests
 
         public Uri Branch(Guid business, BranchId branch) => new("https://console.test/");
 
+        public Task<BranchRoom> RoomAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<StoredBranch>> ListInServiceAsync(
+            BranchId? after,
+            int take,
+            CancellationToken cancellationToken
+        ) => throw new NotSupportedException();
+
         public Task<StoredBranch?> FindAsync(BranchId id, CancellationToken cancellationToken) =>
             Task.FromResult<StoredBranch?>(new(branch, Schedule.Of(branch.Id, BuenosAires, Now), HasStops: false));
 

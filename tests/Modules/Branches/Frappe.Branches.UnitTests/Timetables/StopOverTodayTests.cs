@@ -70,6 +70,24 @@ public sealed class StopOverTodayTests
         await AssertWasThereTodayAsync(last);
     }
 
+    /// <summary>It was there at noon, so it is not said in the evening that it goes at nine. The same again changes nothing.</summary>
+    [Test]
+    public async Task StopThatIsOver_IsNotSaidAgain_InAnotherWay()
+    {
+        var once = Once("2027-02-10", "12:00-15:00");
+        var truck = TruckWith(once, "2027-02-10");
+        var later = Stop.Once(once.Id, Today, Shift("21:00-23:00"), Square);
+        var tomorrow = Stop.Once(once.Id, Today.AddDays(1), Shift("12:00-15:00"), Square);
+
+        var changed = truck.Load(later, hasStops: true, isInService: true, Evening);
+        var moved = truck.Load(tomorrow, hasStops: true, isInService: true, Evening);
+        Must(truck.Load(once, hasStops: true, isInService: true, Evening));
+        Must(truck.Load(Once("2027-02-10", "21:00-23:00"), hasStops: true, isInService: true, Evening));
+
+        await Assert.That((changed.Error, moved.Error)).IsEqualTo((StopErrors.Passed, StopErrors.Passed));
+        await Assert.That(truck.Stops.Single(stop => stop.Id == once.Id)).IsEqualTo(once);
+    }
+
     /// <summary>It was there at noon: nobody can say in the evening that it was not, nor that it was when it did not go.</summary>
     [Test]
     public async Task VisitOfToday_IsNotCancelled_NorBroughtBack_OnceItIsOver()

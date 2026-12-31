@@ -20,4 +20,10 @@ internal sealed class Roster : AggregateRoot<RosterId>
 
     /// <summary>None for whoever has the one of everybody.</summary>
     public int? RaisedTo { get; private set; }
+
+    public void RaiseTo(RaisedMaximum maximum)
+    {
+        ArgumentNullException.ThrowIfNull(maximum);
+        RaisedTo = maximum.Value == Default ? null : maximum.Value;
+    }
 }

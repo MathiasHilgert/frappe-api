@@ -167,3 +167,123 @@ tests:
         values: "0+0.42x600"
     alert_rule_test:
       - { eval_time: 367h, alertname: FrappeBusinessesInvitationsIgnored, exp_alerts: [] }
+
+  - name: the jobs of branches run on time, in a host that is started again every night and misses a run once
+    interval: 10m
+    input_series:
+      - series: 'frappe_platform_job_ticks_total{frappe_job_name="branches.settle_branches",frappe_job_outcome="Completed",instance="a"}'
+        values: "_x5 1x5 2x5 3x5 4x5 5x5 6x5 7x5 8x5 9x5 10x5 11x5 12x5"
+      - series: 'frappe_platform_job_ticks_total{frappe_job_name="branches.settle_branches",frappe_job_outcome="Completed",instance="b"}'
+        values: "_x84 1x5 2x5 3x5 4x5 5x5 6x5 7x5 8x5 9x5 10x5 11x5 12x5 13x5 14x5 15x5 16x5 17x5 18x5 19x5 20x5 21x5 22x5"
+      - series: 'frappe_platform_job_ticks_total{frappe_job_name="branches.settle_branches",frappe_job_outcome="Completed",instance="c"}'
+        values: "_x221 1x5 2x5 3x5 4x5 5x5 6x5 7x5 8x5 9x5 10x5 11x5 12x5 13x5 14x5 15x5 16x5 17x5 18x5 19x5 20x5 21x5 22x5 23x5 24x5"
+      - series: 'frappe_platform_job_ticks_total{frappe_job_name="branches.ask_holidays",frappe_job_outcome="Completed",instance="a"}'
+        values: "_x30 1x40"
+      - series: 'frappe_platform_job_ticks_total{frappe_job_name="branches.ask_holidays",frappe_job_outcome="Completed",instance="b"}'
+        values: "_x174 1x40"
+      - series: 'frappe_platform_job_ticks_total{frappe_job_name="branches.ask_holidays",frappe_job_outcome="Completed",instance="c"}'
+        values: "_x318 1x40"
+    alert_rule_test:
+      - { eval_time: 12h, alertname: FrappeBranchesJobsStopped, exp_alerts: [] }
+      - { eval_time: 830m, alertname: FrappeBranchesJobsStopped, exp_alerts: [] }
+      - { eval_time: 890m, alertname: FrappeBranchesJobsStopped, exp_alerts: [] }
+      - { eval_time: 28h, alertname: FrappeBranchesJobsStopped, exp_alerts: [] }
+      - { eval_time: 38h, alertname: FrappeBranchesJobsStopped, exp_alerts: [] }
+      - { eval_time: 52h, alertname: FrappeBranchesJobsStopped, exp_alerts: [] }
+
+  - name: the job that closes branches fails from the tenth hour on, and the one of holidays was never due
+    interval: 10m
+    input_series:
+      - series: 'frappe_platform_job_ticks_total{frappe_job_name="branches.settle_branches",frappe_job_outcome="Completed"}'
+        values: "0x5 1x5 2x5 3x5 4x5 5x5 6x5 7x5 8x5 9x5 10x120"
+      - series: 'frappe_platform_job_ticks_total{frappe_job_name="branches.settle_branches",frappe_job_outcome="Failed"}'
+        values: "_x65 1x5 2x5 3x5 4x5 5x5 6x100"
+    alert_rule_test:
+      - { eval_time: 11h, alertname: FrappeBranchesJobsStopped, exp_alerts: [] }
+      - eval_time: 14h
+        alertname: FrappeBranchesJobsStopped
+        exp_alerts:
+          - exp_labels: { severity: ticket, frappe_job_name: branches.settle_branches }
+            exp_annotations:
+              summary: "branches.settle_branches has not ended well for hours: branches stay open after their last day, or nobody is asked about a holiday."
+
+  - name: the host of the jobs went down for two days, and nothing says anything
+    interval: 10m
+    input_series:
+      - series: 'frappe_platform_job_ticks_total{frappe_job_name="branches.settle_branches",frappe_job_outcome="Completed"}'
+        values: "0x5 1x5 2x5 3x5 4x5 5x5"
+      - series: 'frappe_platform_job_ticks_total{frappe_job_name="branches.ask_holidays",frappe_job_outcome="Completed"}'
+        values: "0x10 1x24"
+    alert_rule_test:
+      - eval_time: 48h
+        alertname: FrappeBranchesJobsStopped
+        exp_alerts:
+          - exp_labels: { severity: ticket, frappe_job_name: branches.settle_branches }
+            exp_annotations:
+              summary: "branches.settle_branches has not ended well for hours: branches stay open after their last day, or nobody is asked about a holiday."
+          - exp_labels: { severity: ticket, frappe_job_name: branches.ask_holidays }
+            exp_annotations:
+              summary: "branches.ask_holidays has not ended well for hours: branches stay open after their last day, or nobody is asked about a holiday."
+
+  - name: a new installation has not had its first morning
+    interval: 10m
+    input_series:
+      - series: 'frappe_platform_job_ticks_total{frappe_job_name="branches.settle_branches",frappe_job_outcome="Completed"}'
+        values: "1+0.17x150"
+    alert_rule_test:
+      - { eval_time: 24h, alertname: FrappeBranchesJobsStopped, exp_alerts: [] }
+
+  - name: a week in which few branches close, and then an hour of many, in a host that had closed none
+    interval: 10m
+    input_series:
+      - series: 'frappe_branches_branch_closed_total{instance="a"}'
+        values: "0+0.05x1040"
+      - series: 'frappe_branches_branch_closed_total{instance="b"}'
+        values: "_x1010 25x20"
+    alert_rule_test:
+      - { eval_time: 168h, alertname: FrappeBranchesOddClosures, exp_alerts: [] }
+      - eval_time: 169h
+        alertname: FrappeBranchesOddClosures
+        exp_alerts:
+          - exp_labels: { severity: ticket }
+            exp_annotations:
+              summary: "25.3 branches were closed for good in an hour, far above the usual of the week: an account may be stolen."
+
+  - name: a week in which many branches close every hour, and one in which nobody has to look
+    interval: 10m
+    input_series:
+      - series: 'frappe_branches_branch_closed_total{instance="a"}'
+        values: "0+5x1100"
+    alert_rule_test:
+      - { eval_time: 175h, alertname: FrappeBranchesOddClosures, exp_alerts: [] }
+
+  - name: a chain closes nineteen branches at once
+    interval: 10m
+    input_series:
+      - series: 'frappe_branches_branch_closed_total{instance="a"}'
+        values: "0x1010 19x20"
+    alert_rule_test:
+      - { eval_time: 169h, alertname: FrappeBranchesOddClosures, exp_alerts: [] }
+
+  - name: nobody read the metrics for an hour and a half, and no branch closed meanwhile
+    interval: 10m
+    input_series:
+      - series: 'frappe_branches_branch_closed_total{instance="a"}'
+        values: "0+0.03x1000 _x9 30x20"
+    alert_rule_test:
+      - { eval_time: 10100m, alertname: FrappeBranchesOddClosures, exp_alerts: [] }
+      - { eval_time: 10150m, alertname: FrappeBranchesOddClosures, exp_alerts: [] }
+
+  - name: the job of holidays runs, and the one that closes branches never did
+    interval: 10m
+    input_series:
+      - series: 'frappe_platform_job_ticks_total{frappe_job_name="branches.ask_holidays",frappe_job_outcome="Completed"}'
+        values: "0x5 1x143 2x143"
+    alert_rule_test:
+      - { eval_time: 2h, alertname: FrappeBranchesJobsStopped, exp_alerts: [] }
+      - eval_time: 10h
+        alertname: FrappeBranchesJobsStopped
+        exp_alerts:
+          - exp_labels: { severity: ticket, frappe_job_name: branches.settle_branches }
+            exp_annotations:
+              summary: "branches.settle_branches has not ended well for hours: branches stay open after their last day, or nobody is asked about a holiday."

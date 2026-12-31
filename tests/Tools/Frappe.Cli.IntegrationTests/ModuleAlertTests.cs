@@ -173,6 +173,8 @@ public sealed class ModuleAlertTests
                 "audit:FrappeAuditSealBroken",
                 "audit:FrappeAuditUnsealed",
                 "audit:FrappeAuditUnverified",
+                "branches:FrappeBranchesJobsStopped",
+                "branches:FrappeBranchesOddClosures",
                 "businesses:FrappeBusinessesInvitationsIgnored",
                 "businesses:FrappeBusinessesOddCreation",
                 "businesses:FrappeBusinessesOwnershipUnreadable",

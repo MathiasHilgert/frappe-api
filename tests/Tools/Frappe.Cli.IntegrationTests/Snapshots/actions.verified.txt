@@ -28,11 +28,13 @@ branches.end_live_change: change
 branches.get_branch: only when it is refused
 branches.get_description: only when it is refused
 branches.get_opening: only when it is refused
+branches.get_opening_facts: only when it is refused
 branches.hide_address: change
 branches.keep_translations: change
 branches.launch_branch: change
 branches.list_branch_holidays: only when it is refused
 branches.list_branch_options: only when it is refused
+branches.list_branch_snapshots: only when it is refused
 branches.list_branches: only when it is refused
 branches.load_date: change
 branches.load_period: change
@@ -40,6 +42,7 @@ branches.look_at_branches: change
 branches.open_branch_now: change
 branches.pause_branch: change
 branches.publish_address: change
+branches.raise_branch_limit: change
 branches.relocate_branch: change
 branches.reopen_branch: change
 branches.restore_stop: change
@@ -52,6 +55,7 @@ branches.set_period: change
 branches.set_special_date: change
 branches.set_stop: change
 branches.settle_branches: change
+branches.show_branch: delicate read
 branches.take_back_last_day: change
 branches.turn_off_languages: change
 branches.write_translation: change
