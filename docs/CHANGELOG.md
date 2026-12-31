@@ -2,6 +2,13 @@
 
 One version for the whole monolith. release-please writes this file from the titles of the merged pull requests.
 
+## [0.9.1](https://github.com/MathiasHilgert/frappe-api/compare/v0.9.0...v0.9.1) (2026-12-31)
+
+
+### Fixes
+
+* **persistence:** end every wait in time, and free the name of all ended branches ([#169](https://github.com/MathiasHilgert/frappe-api/issues/169)) ([d966381](https://github.com/MathiasHilgert/frappe-api/commit/d966381f03ac8ef561e91e2487d87f299f61247c))
+
 ## [0.9.0](https://github.com/MathiasHilgert/frappe-api/compare/v0.8.0...v0.9.0) (2026-12-31)
 
 
