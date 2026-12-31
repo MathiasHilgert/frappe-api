@@ -33,6 +33,9 @@ public sealed class DayEdgesTests
     /// </summary>
     [Test]
     [Arguments("14:50", "17:30", "16:50", 0)]
+    [Arguments("14:50", "17:30", "17:00", 1)]
+    [Arguments("14:50", "17:30", "17:10", 1)]
+    [Arguments("11:00", "17:30", "11:10", 0)]
     [Arguments("15:20", "17:30", "15:30", 1)]
     [Arguments("11:00", "12:30", "11:10", 0)]
     public async Task OpeningBetweenTwoStops_IsAtTheOneItTouches(string from, string until, string at, int expected)
@@ -59,6 +62,24 @@ public sealed class DayEdgesTests
         };
 
         await Assert.That(truck.StopAt(At("2027-02-10 16:30"))?.Id).IsEqualTo(stops[0].Id);
+    }
+
+    /// <summary>One that ended before has nothing to do with the one of now, which opens the next stop early.</summary>
+    [Test]
+    public async Task OpeningApartFromAnother_IsAtItsOwnStop()
+    {
+        var stops = new[] { Once("2027-02-10", "12:00-15:00"), Once("2027-02-10", "17:00-19:00") };
+        var truck = FoodTruck with
+        {
+            Stops = stops,
+            Live =
+            [
+                Opened("2027-02-10 14:50", "2027-02-10 15:40"),
+                Opened("2027-02-10 16:20", "2027-02-10 17:10", Service.Pickup),
+            ],
+        };
+
+        await Assert.That(truck.StopAt(At("2027-02-10 16:30"))?.Id).IsEqualTo(stops[1].Id);
     }
 
     /// <summary>
@@ -195,6 +216,7 @@ public sealed class DayEdgesTests
     /// <summary>On the day that the end changes, the day begins where the one before ended: at five, and not at three.
     /// </summary>
     [Test]
+    [Arguments("2027-02-10", "2027-02-10", "04:00-05:00", false)]
     [Arguments("2027-02-11", "2027-02-11", "04:00-05:00", false)]
     [Arguments("2027-02-10", "2027-02-20", "04:00-12:00", false)]
     [Arguments("2027-02-12", "2027-02-20", "04:00-12:00", true)]
