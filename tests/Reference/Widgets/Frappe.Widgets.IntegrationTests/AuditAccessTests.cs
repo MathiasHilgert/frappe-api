@@ -116,7 +116,9 @@ public sealed class AuditAccessTests(WidgetsApp app)
         await Assert.That(await CountAsync($"tenant_id = '{tenant}'")).IsEqualTo(0);
     }
 
+    /// <summary>It listens to the whole process, so it takes turns with the tests that lose entries of their own.</summary>
     [Test]
+    [NotInParallel(JobsApp.Key)]
     public async Task RefusalThatCannotBeWritten_IsStillOne_AndIsCountedAsLost()
     {
         var tenant = await app.NewTenantAsync();
