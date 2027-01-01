@@ -1,5 +1,6 @@
 using Frappe.Businesses.Application.Businesses;
 using Frappe.Businesses.Application.Businesses.CreateBusiness;
+using Frappe.Businesses.Application.Profiles;
 using Frappe.Businesses.Application.Types;
 using Frappe.Businesses.Domain.Businesses;
 using Frappe.Businesses.Domain.Creations;
@@ -166,21 +167,18 @@ public sealed class CreateBusinessHandlerTests
             new(_id.Value),
             new HashSet<string>(StringComparer.Ordinal)
         );
+        CacheKeys keys = new(caller, _around);
         CreateBusinessHandler handler = new(
             _creations,
             _businesses,
             _businesses,
             _businesses,
-            new BusinessTypeCatalogue(new FakeBusinessTypes(), _cache, new CacheKeys(caller, _around), _around),
+            new ProfileChoices(new BusinessTypeCatalogue(new FakeBusinessTypes(), _cache, keys, _around), _around),
+            new BusinessLanguage(_around, _around, _around, _cache, keys),
             new BusinessPresenter(_around, _around),
             _translations.Translator,
-            _around,
-            _around,
-            _around,
             caller,
             _around,
-            _cache,
-            new CacheKeys(caller, _around),
             new FakeTimeProvider(BusinessBuilder.Now)
         );
         return await handler.Handle(

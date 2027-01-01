@@ -1,4 +1,6 @@
+using Frappe.Businesses.Application.Businesses;
 using Frappe.Businesses.Application.Logos;
+using Frappe.Businesses.Application.Profiles;
 using Frappe.Businesses.Application.Profiles.EditProfile;
 using Frappe.Businesses.Application.Types;
 using Frappe.Businesses.Domain.Businesses;
@@ -133,13 +135,11 @@ public sealed class EditProfileHandlerTests
         CacheKeys keys = new(caller, _around);
         EditProfileHandler handler = new(
             _businesses,
-            new BusinessTypeCatalogue(new FakeBusinessTypes(), _cache, keys, _around),
+            new ProfileChoices(new BusinessTypeCatalogue(new FakeBusinessTypes(), _cache, keys, _around), _around),
+            new BusinessLanguage(_around, _around, _around, _cache, keys),
             _translations.Translator,
             new LogoKeeper(new SentMessages()),
-            _around,
             caller,
-            _cache,
-            keys,
             new FakeTimeProvider(BusinessBuilder.Now)
         );
         return handler.Handle(new(changes), CancellationToken.None);
