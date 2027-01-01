@@ -1,3 +1,4 @@
+using Frappe.Identity.Application.AccountExists;
 using Frappe.Identity.Application.Ports;
 using Frappe.Platform.Application.Abstractions.Notifications;
 using Frappe.Platform.Primitives;
@@ -5,8 +6,8 @@ using Frappe.Platform.Primitives;
 namespace Frappe.Identity.Application.EmailChanges.MailEmailChangeCode;
 
 /// <summary>
-/// An address that another account has gets no mail, and whoever asked is not told. Nor does a change that is gone, or
-/// whose code would be refused: its mail may have waited for a while.
+/// Whoever asks for an address that another account has is told nothing: its owner is, in their own language, and gets no
+/// code. A change that is gone, or whose code would be refused, gets no mail: it may have waited for a while.
 /// </summary>
 internal sealed class EmailChangeCodeComposer(
     IEmailChangeRepository changes,
@@ -23,10 +24,15 @@ internal sealed class EmailChangeCodeComposer(
     )
     {
         var change = await changes.GetAsync(new(notification.EmailChangeId), cancellationToken);
-        if (change is not { NewEmail: { } email, ConfirmedAt: null } || !change.Code.IsGood(time.GetUtcNow()))
+        var now = time.GetUtcNow();
+        if (change is not { NewEmail: { } email, ConfirmedAt: null } || change.Code.IsExpired(now))
             return Result.Of<Notification?>(null);
 
-        if (await subjects.FindByEmailAsync(email, cancellationToken) is not null)
+        if (await subjects.FindByEmailAsync(email, cancellationToken) is { Account: { } owner })
+            return AccountExistsMail.OfEmailChange(email, owner.Locale, console.SignIn);
+
+        // Somebody spent its tries while the mail waited.
+        if (!change.Code.IsGood(now))
             return Result.Of<Notification?>(null);
 
         if (await subjects.GetAsync(change.SubjectId, cancellationToken) is not { Account: { } account })

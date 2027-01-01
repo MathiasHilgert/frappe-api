@@ -5,6 +5,7 @@ using Frappe.Identity.Domain.Subjects;
 using Frappe.Identity.Infrastructure;
 using Frappe.Identity.Infrastructure.Codes;
 using Frappe.Identity.UnitTests.Codes;
+using Frappe.Platform.Application.Abstractions.Notifications;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 
@@ -22,9 +23,37 @@ public sealed class EmailChangeCodeComposerTests
     public async Task CodeThatWouldBeRefused_IsNotSent(int tries, int minutes, bool waits, bool mailed)
     {
         World world = new();
+
+        await Assert.That(await ComposeAsync(world, tries, minutes, waits) is not null).IsEqualTo(mailed);
+    }
+
+    [Test]
+    [Arguments(0, 14, false, true)]
+    [Arguments(5, 14, false, true)]
+    [Arguments(0, 14, true, true)]
+    [Arguments(0, 15, false, false)]
+    public async Task OwnerOfATakenAddress_IsTold_WhateverBecameOfTheCode_UntilItExpires(
+        int tries,
+        int minutes,
+        bool waits,
+        bool told
+    )
+    {
+        World world = new() { Owner = Subject.Register(Fixtures.Registration(), Fixtures.Noon) };
+
+        var mail = await ComposeAsync(world, tries, minutes, waits);
+
+        await Assert.That(mail is not null).IsEqualTo(told);
+        if (mail is not null)
+            await Assert.That(mail.Subject.Any(char.IsAsciiDigit)).IsFalse();
+    }
+
+    private static async Task<Notification?> ComposeAsync(World world, int tries, int minutes, bool waits)
+    {
         var counted = Enumerable
             .Range(0, tries)
             .Count(_ => world.Change.CountTry(Guid.NewGuid(), Fixtures.Noon).IsSuccess);
+        await Assert.That(counted).IsEqualTo(tries);
 
         var composed = await new EmailChangeCodeComposer(
             world,
@@ -34,9 +63,7 @@ public sealed class EmailChangeCodeComposerTests
             new ConsoleLinks(Fixtures.Console),
             new FakeTimeProvider(Fixtures.Noon.AddMinutes(minutes))
         ).ComposeAsync(new(world.Change.Id.Value), CancellationToken.None);
-
-        await Assert.That(counted).IsEqualTo(tries);
-        await Assert.That(composed.Value is not null).IsEqualTo(mailed);
+        return composed.Value;
     }
 
     private sealed class World : IEmailChangeRepository, ISubjectRepository
@@ -57,6 +84,9 @@ public sealed class EmailChangeCodeComposerTests
 
         public EmailChange Change { get; }
 
+        /// <summary>Who has the address that is asked for, when somebody does.</summary>
+        public Subject? Owner { get; init; }
+
         public Task<EmailChange?> GetAsync(EmailChangeId id, CancellationToken cancellationToken) =>
             Task.FromResult<EmailChange?>(Change);
 
@@ -64,7 +94,7 @@ public sealed class EmailChangeCodeComposerTests
             Task.FromResult<Subject?>(Subject);
 
         public Task<Subject?> FindByEmailAsync(Email email, CancellationToken cancellationToken) =>
-            Task.FromResult<Subject?>(null);
+            Task.FromResult(Owner);
 
         public Task<EmailChange?> GetAsync(SubjectId subject, EmailChangeId id, CancellationToken cancellationToken) =>
             throw new NotSupportedException();

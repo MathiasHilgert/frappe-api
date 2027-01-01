@@ -21,6 +21,9 @@
   <data name="Body" xml:space="preserve">
     <value>Someone tried to create an account with this email, and one already exists. If it was you, sign in with your password; if you do not remember it, you can choose another one there.</value>
   </data>
+  <data name="BodyOfEmailChange" xml:space="preserve">
+    <value>Someone tried to move another account to this email, and it already has one. If it was you, sign in to this one with your password, or choose a different email for the other.</value>
+  </data>
   <data name="Button" xml:space="preserve">
     <value>Sign in</value>
   </data>

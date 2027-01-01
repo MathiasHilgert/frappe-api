@@ -11,8 +11,8 @@ using Frappe.Platform.Primitives;
 namespace Frappe.Identity.Application.EmailChanges.RequestEmailChange;
 
 /// <summary>
-/// It says nothing of an address another account has: the code is not sent, and whoever asked is told no more than that
-/// it is on its way.
+/// It says nothing of an address another account has: whoever asked is told no more than that the code is on its way, and
+/// what arrives is a notice for the owner of that address.
 /// </summary>
 internal sealed class RequestEmailChangeHandler(
     IEmailChangeRepository changes,

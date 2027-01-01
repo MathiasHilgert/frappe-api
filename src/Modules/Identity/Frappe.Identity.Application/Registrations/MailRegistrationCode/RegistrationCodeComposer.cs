@@ -1,5 +1,5 @@
+using Frappe.Identity.Application.AccountExists;
 using Frappe.Identity.Application.Ports;
-using Frappe.Identity.Application.Registrations.MailRegistrationCode.AccountExists;
 using Frappe.Identity.Application.Registrations.MailRegistrationCode.Activation;
 using Frappe.Platform.Application.Abstractions.Notifications;
 using Frappe.Platform.Primitives;
@@ -32,7 +32,7 @@ internal sealed class RegistrationCodeComposer(
             return Result.Of<Notification?>(null);
 
         if (await subjects.FindByEmailAsync(email, cancellationToken) is { Account: { } account })
-            return AccountExistsMail.Write(email, account.Locale, console.SignIn);
+            return AccountExistsMail.OfRegistration(email, account.Locale, console.SignIn);
 
         // It was used, and its owner has another address since: it makes no other account.
         if (await subjects.GetAsync(new(registration.Id.Value), cancellationToken) is not null)

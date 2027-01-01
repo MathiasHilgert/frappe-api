@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using Frappe.Identity.Application.Ports;
 using Frappe.Identity.Domain.Registrations;
 using Frappe.Identity.IntegrationTests.Passwords;
@@ -81,18 +82,31 @@ public sealed class EmailChangeTests(IdentityApp app)
     }
 
     [Test]
-    public async Task AddressOfAnotherAccount_IsNotTold_AndGetsNoMail()
+    [Arguments("es-AR", "Ya tenés una cuenta en Frappé", "Alguien quiso pasar otra cuenta a este email")]
+    [Arguments("es-MX", "Ya tienes una cuenta en Frappé", "Alguien quiso pasar otra cuenta a este correo")]
+    [Arguments("en", "You already have a Frappé account", "Someone tried to move another account to this email")]
+    public async Task AddressOfAnotherAccount_IsAnsweredTheSame_AndItsOwnerIsToldInTheirLanguage(
+        string language,
+        string subject,
+        string what
+    )
     {
-        var (person, other) = (await app.SignedUpAsync(), await app.SignedUpAsync(PatientAllowance.Prefix));
-        var free = RegistrationSteps.NewAddress();
+        var person = await app.SignedUpAsync();
+        var other = await app.SignedUpAsync(PatientAllowance.Prefix, language);
 
         using var asked = await person.Client.AskForAsync(other.Email);
-        var change = await person.Client.AskedForAsync(free);
-        await app.MailsAsync(free);
+        using var free = await person.Client.AskForAsync(RegistrationSteps.NewAddress());
+        var mail = (await app.MailsAsync(other.Email, count: 2))[0];
 
         await Assert.That(asked.StatusCode).IsEqualTo(HttpStatusCode.Accepted);
-        await Assert.That((await app.Mailbox.ReadAsync(other.Email)).Count).IsEqualTo(1);
-        await Assert.That(change).IsNotEqualTo(Guid.Empty);
+        await Assert.That(await MembersAsync(asked)).IsEquivalentTo(await MembersAsync(free));
+        await Assert.That(mail.Subject).IsEqualTo(subject);
+        await Assert.That(mail.Text).Contains(what);
+        await Assert.That(mail.Text).DoesNotContain(person.Email);
+        await Assert.That(mail.Html).Contains($"{IdentityApp.Console}sign-in");
+
+        static async Task<IEnumerable<string>> MembersAsync(HttpResponseMessage answer) =>
+            (await answer.Content.ReadFromJsonAsync<JsonElement>()).EnumerateObject().Select(member => member.Name);
     }
 
     [Test]
