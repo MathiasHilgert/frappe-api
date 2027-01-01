@@ -3,7 +3,10 @@ using System.Text;
 
 namespace Frappe.Platform.Domain;
 
-/// <summary>An address of mail as those who carry it read it: in ASCII, and nothing else gets there for sure.</summary>
+/// <summary>
+/// An address of mail in its two forms: the one of those who carry it, in ASCII, since nothing else gets there for sure, and
+/// the one of whoever reads it.
+/// </summary>
 public static class DeliverableAddress
 {
     /// <summary>
@@ -20,16 +23,47 @@ public static class DeliverableAddress
     {
         ArgumentNullException.ThrowIfNull(address);
         var at = address.LastIndexOf('@', StringComparison.Ordinal);
-        if (at < 0 || !Ascii.IsValid(address.AsSpan(0, at)))
+        if (address.Length > ContactText.MaxEmailLength || at < 0 || !Ascii.IsValid(address.AsSpan(0, at)))
             return null;
 
         try
         {
-            return $"{address[..at]}@{Domains.GetAscii(address[(at + 1)..])}";
+            var written = $"{address[..at]}@{Domains.GetAscii(address[(at + 1)..])}";
+            return written.Length <= ContactText.MaxEmailLength ? written : null;
         }
         catch (ArgumentException)
         {
             return null;
+        }
+    }
+
+    /// <summary>
+    /// The address as a person reads it, the same one whichever way its domain was written: <c>ana@xn--pea-8ma.com</c> is
+    /// <c>ana@peña.com</c>. What tells one person from another is this one. Nothing when no mail would get there.
+    /// </summary>
+    /// <param name="address">An address in lower case. Whoever asks still looks at whether it has the shape of one.</param>
+    public static string? Readable(string address) =>
+        // A letter nobody sees is left out of a domain without a word: it is looked for before.
+        Of(address) is { } written
+        && WrittenText.IsAddress(address)
+            ? ReadableOrAsItIs(written)
+            : null;
+
+    /// <summary>
+    /// Mail gets to some domains that have no letters to be read with, such as <c>ab--cd.com</c>, or that need one nobody
+    /// sees: those stay in ASCII, whichever way they came.
+    /// </summary>
+    private static string ReadableOrAsItIs(string written)
+    {
+        var domain = written.LastIndexOf('@', StringComparison.Ordinal) + 1;
+        try
+        {
+            var readable = $"{written[..domain]}{Domains.GetUnicode(written[domain..])}";
+            return WrittenText.IsAddress(readable) ? readable : written;
+        }
+        catch (ArgumentException)
+        {
+            return written;
         }
     }
 }

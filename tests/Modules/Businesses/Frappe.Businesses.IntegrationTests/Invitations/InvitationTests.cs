@@ -106,6 +106,24 @@ public sealed class InvitationTests(BusinessesApp app)
     }
 
     [Test]
+    public async Task DomainWithAccents_IsOneAddress_WhicheverWayItIsWritten()
+    {
+        var (juana, business) = await NewOwnerAsync();
+        var name = $"{Guid.CreateVersion7():N}";
+        var invitation = await app.InvitedAsync(juana, business, $"{name}@xn--pea-8ma.example");
+        using var owner = app.Proven(juana);
+        using var martin = app.Person(app.People.Register("Martín", email: $"{name}@peña.example"));
+
+        using var second = await owner.InviteAsync(business, $"{name}@peña.example");
+        using var accepted = await martin.AnswerAsync(invitation, "acceptance");
+        using var third = await owner.InviteAsync(business, $"{name}@xn--pea-8ma.example");
+
+        await Assert.That(await second.ProblemAsync()).Contains("businesses.owner_invitation.already_open");
+        await Assert.That(accepted.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await Assert.That(await third.ProblemAsync()).Contains("businesses.owner.already_owner");
+    }
+
+    [Test]
     public async Task InvitationSentAgain_HasAnotherLink_AndTheOneBeforeIsGoodNoMore()
     {
         var (juana, business) = await NewOwnerAsync();
