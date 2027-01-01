@@ -186,6 +186,10 @@ public sealed class SessionTests(IdentityApp app)
         await Assert.That(statuses.Count(status => status == HttpStatusCode.NotFound)).IsEqualTo(3);
     }
 
+    /// <summary>
+    /// The trigger stays, since it looks at this person alone: to drop it waits for whoever holds a session in another test, and
+    /// every reader waits behind it.
+    /// </summary>
     [Test]
     public async Task ManyRequestsAtOnce_WriteTheLastUseOnce()
     {
@@ -206,7 +210,6 @@ public sealed class SessionTests(IdentityApp app)
         await Assert.That(answers.All(answer => answer)).IsTrue();
         await Assert.That(await app.ScalarAsOwnerAsync<long>("SELECT last_value FROM public.uses")).IsEqualTo(1);
         await Assert.That(await app.ScalarAsOwnerAsync<bool>("SELECT is_called FROM public.uses")).IsTrue();
-        await app.ExecuteAsOwnerAsync("DROP TRIGGER count_use ON identity.sessions");
     }
 
     [Test]
