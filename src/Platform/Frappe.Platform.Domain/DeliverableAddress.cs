@@ -19,13 +19,32 @@ public static class DeliverableAddress
     public static string? Of(string address)
     {
         ArgumentNullException.ThrowIfNull(address);
+        return WithDomain(address, Domains.GetAscii);
+    }
+
+    /// <summary>
+    /// The address as a person reads it, the same one whichever way its domain was written: <c>ana@xn--pea-8ma.com</c> is
+    /// <c>ana@peña.com</c>. What tells one person from another is this one. Nothing when no mail would get there.
+    /// </summary>
+    /// <param name="address">An address alone, as a person writes it.</param>
+    public static string? Readable(string address)
+    {
+        ArgumentNullException.ThrowIfNull(address);
+        // A letter nobody sees is left out of a domain without a word: it is looked for before.
+        return WrittenText.IsAddress(address)
+            ? WithDomain(address, domain => Domains.GetUnicode(Domains.GetAscii(domain)))
+            : null;
+    }
+
+    private static string? WithDomain(string address, Func<string, string> write)
+    {
         var at = address.LastIndexOf('@', StringComparison.Ordinal);
-        if (at < 0 || !Ascii.IsValid(address.AsSpan(0, at)))
+        if (address.Length > ContactText.MaxEmailLength || at < 0 || !Ascii.IsValid(address.AsSpan(0, at)))
             return null;
 
         try
         {
-            return $"{address[..at]}@{Domains.GetAscii(address[(at + 1)..])}";
+            return $"{address[..at]}@{write(address[(at + 1)..])}";
         }
         catch (ArgumentException)
         {

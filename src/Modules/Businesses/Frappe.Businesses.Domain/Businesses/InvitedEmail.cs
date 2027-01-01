@@ -5,8 +5,8 @@ using Frappe.Platform.Primitives;
 namespace Frappe.Businesses.Domain.Businesses;
 
 /// <summary>
-/// The address somebody is invited at. It is kept without capitals, as the one of an account is: the same mailbox is
-/// never invited twice, and whoever comes in is compared with it.
+/// The address somebody is invited at. It is kept in one way however it is written, as the one of an account
+/// is: the same address is never invited twice, and whoever comes in is compared with it.
 /// </summary>
 [Personal]
 internal sealed record InvitedEmail : IValueObject<string>
@@ -21,8 +21,8 @@ internal sealed record InvitedEmail : IValueObject<string>
     public static Result<InvitedEmail> Create(string? value)
     {
         // Letter by letter, as Identity does: the two have to end up the same.
-        var address = ContactEmail.Create(string.Concat((value ?? string.Empty).Select(char.ToLowerInvariant)));
-        return address.IsSuccess && DeliverableAddress.Of(address.Value.Value) is not null
+        var typed = string.Concat((value ?? string.Empty).Trim().Select(char.ToLowerInvariant));
+        return ContactEmail.Create(DeliverableAddress.Readable(typed)) is { IsSuccess: true } address
             ? new InvitedEmail(address.Value.Value)
             : Error.Validation(InvalidCode, "It is not an e-mail address, such as ana@example.com, with no accents.");
     }

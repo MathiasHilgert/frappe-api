@@ -23,6 +23,22 @@ public sealed class SignInTests(IdentityApp app)
     }
 
     [Test]
+    public async Task DomainWithAccents_IsOneAccount_WhicheverWayItIsWritten()
+    {
+        var name = $"{Guid.NewGuid():N}";
+        using var client = app.Http();
+        var registration = await client.RegisteredAsync($"{name}@xn--pea-8ma.example");
+        using var confirmed = await client.ConfirmAsync(
+            registration,
+            await app.CodeAsync($"{name}@xn--pea-8ma.example")
+        );
+
+        using var opened = await client.SignInAsync($"{name}@peña.example", RegistrationSteps.Password);
+
+        await Assert.That(opened.StatusCode).IsEqualTo(HttpStatusCode.Created);
+    }
+
+    [Test]
     public async Task WrongPassword_AndAddressWithNoAccount_AreAnsweredTheSame()
     {
         var person = await app.SignedUpAsync();
