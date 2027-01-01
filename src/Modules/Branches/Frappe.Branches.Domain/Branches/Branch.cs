@@ -1,5 +1,4 @@
 using Frappe.Branches.Domain.Branches.Events;
-using Frappe.Branches.Domain.Contacts;
 using Frappe.Branches.Domain.Options;
 using Frappe.Branches.Domain.Places;
 using Frappe.Platform.Domain;
@@ -9,7 +8,7 @@ namespace Frappe.Branches.Domain.Branches;
 
 /// <summary>
 /// A place where a business serves: what it is, where, and how it lives. It is of one business from its birth to its
-/// end. Everything about its time is in its schedule.
+/// end. Everything about its time is in its schedule, and what it tells of itself in its profile.
 /// </summary>
 [AuditReadBy(BranchPermissions.View)]
 internal sealed class Branch : AggregateRoot<BranchId>
@@ -18,7 +17,6 @@ internal sealed class Branch : AggregateRoot<BranchId>
     public const int MonthsAhead = 24;
 
     private readonly List<Service> _offers = [];
-    private readonly List<TagCode> _tags = [];
 
     private Branch(
         BranchId id,
@@ -28,7 +26,6 @@ internal sealed class Branch : AggregateRoot<BranchId>
         CountryCode country,
         LocalityCode locality,
         CurrencyCode currency,
-        Locale language,
         bool isAddressPublic
     )
         : base(id)
@@ -39,7 +36,6 @@ internal sealed class Branch : AggregateRoot<BranchId>
         Country = country;
         Locality = locality;
         Currency = currency;
-        Language = language;
         IsAddressPublic = isAddressPublic;
     }
 
@@ -70,32 +66,6 @@ internal sealed class Branch : AggregateRoot<BranchId>
 
     public CurrencyCode Currency { get; private set; }
 
-    /// <summary>The one it writes in, born as the one of its business.</summary>
-    public Locale Language { get; private set; }
-
-    /// <summary>What it tells of itself, with its translations. None when it tells what its business does.</summary>
-    public TranslatedText? Description { get; private set; }
-
-    /// <summary>What it says it has. What is not here was not said, and is not told as missing.</summary>
-    public IReadOnlyList<TagCode> Tags => _tags;
-
-    /// <summary>Its own ones. What it does not say is the one of its business.</summary>
-    public PhoneNumber? Phone { get; private set; }
-
-    public PhoneNumber? Whatsapp { get; private set; }
-
-    public ContactEmail? Email { get; private set; }
-
-    public Website? Website { get; private set; }
-
-    public InstagramUser? Instagram { get; private set; }
-
-    public FacebookUser? Facebook { get; private set; }
-
-    public TikTokUser? Tiktok { get; private set; }
-
-    public XUser? X { get; private set; }
-
     public DateTimeOffset? LaunchedAt { get; private set; }
 
     /// <summary>
@@ -120,20 +90,7 @@ internal sealed class Branch : AggregateRoot<BranchId>
 
     /// <summary>What other modules hear of it.</summary>
     public BranchFacts Facts =>
-        new(
-            Life.State,
-            LastDay,
-            Name,
-            Type,
-            [.. Offers],
-            Country,
-            Locality,
-            Neighbourhood,
-            IsAddressPublic,
-            Currency,
-            Language,
-            [.. Tags]
-        );
+        new(Life.State, LastDay, Name, Type, [.. Offers], Country, Locality, Neighbourhood, IsAddressPublic, Currency);
 
     /// <summary>In preparation: only its owners see it, until they put it in service.</summary>
     public static Branch Create(BranchId id, BranchDraft draft, DateTimeOffset now)
@@ -146,11 +103,9 @@ internal sealed class Branch : AggregateRoot<BranchId>
             draft.Country,
             draft.Locality,
             draft.Currency,
-            draft.Language,
             draft.IsAddressPublic
         );
         branch._offers.AddRange(draft.Offers.Distinct().Order());
-        branch._tags.AddRange(draft.Tags.Distinct());
         branch.Raise(new BranchCreated(id, now));
         return branch;
     }
@@ -179,23 +134,9 @@ internal sealed class Branch : AggregateRoot<BranchId>
         FoldedName = Name.Folded;
         Type = Take(Type, changes.Type ?? Type);
         Currency = Take(Currency, changes.Currency ?? Currency);
-        Language = Take(Language, changes.Language ?? Language);
-        Description = Take(
-            Description,
-            changes.Description.IsMade ? changes.Description.Value?.In(Language).Keeping(Description) : Description
-        );
         Neighbourhood = Take(Neighbourhood, changes.Neighbourhood.Over(Neighbourhood));
         Address = Take(Address, (corrected?.Value ?? Address)?.With(changes.Unit, changes.Floor, changes.InsideOf));
-        Phone = Take(Phone, changes.Contact.Phone.Over(Phone));
-        Whatsapp = Take(Whatsapp, changes.Contact.Whatsapp.Over(Whatsapp));
-        Email = Take(Email, changes.Contact.Email.Over(Email));
-        Website = Take(Website, changes.Contact.Website.Over(Website));
-        Instagram = Take(Instagram, changes.Contact.Instagram.Over(Instagram));
-        Facebook = Take(Facebook, changes.Contact.Facebook.Over(Facebook));
-        Tiktok = Take(Tiktok, changes.Contact.Tiktok.Over(Tiktok));
-        X = Take(X, changes.Contact.X.Over(X));
         isChanged |= Fill(_offers, changes.Offers?.Distinct().Order());
-        isChanged |= Fill(_tags, changes.Tags?.Distinct());
         if (isChanged)
             Tell(now);
 
@@ -206,30 +147,6 @@ internal sealed class Branch : AggregateRoot<BranchId>
             isChanged |= !EqualityComparer<T>.Default.Equals(before, after);
             return after;
         }
-    }
-
-    /// <summary>Writes its description in another language. No machine replaces it.</summary>
-    public Result WriteTranslation(Locale language, TranslatableText translation, DateOnly today, DateTimeOffset now) =>
-        Translate(written => written.TranslateByHand(language, translation), today, now);
-
-    /// <summary>Forgets a translation, so a machine writes that language again.</summary>
-    public Result DeleteTranslation(Locale language, DateOnly today, DateTimeOffset now) =>
-        Translate(written => written.Without(language), today, now);
-
-    /// <summary>Chooses the languages its description is not translated to, in place of the ones before.</summary>
-    public Result TurnOff(IReadOnlyCollection<Locale> languages, DateOnly today, DateTimeOffset now) =>
-        Translate(written => written.TurningOff(languages), today, now);
-
-    /// <summary>Keeps what a machine made on its own. What no longer applies is left out, and nobody is told.</summary>
-    public Result KeepTranslations(IReadOnlyList<MachineTranslation> translations)
-    {
-        if (Description is null)
-            return BranchErrors.NoDescription;
-
-        Description = translations.Aggregate(Description, (kept, made) =>
-            kept.Accept(made.Language, made.Text, made.Of)
-        );
-        return Result.Success;
     }
 
     /// <summary>Whether it is in preparation, which is when its address is said and corrected.</summary>
@@ -511,26 +428,6 @@ internal sealed class Branch : AggregateRoot<BranchId>
         kept.Clear();
         kept.AddRange(next);
         return true;
-    }
-
-    private Result Translate(Func<TranslatedText, Result<TranslatedText>> change, DateOnly today, DateTimeOffset now)
-    {
-        if (Life.StateOn(today) is BranchState.ClosedForGood)
-            return BranchErrors.ClosedForGood;
-
-        if (Description is null)
-            return BranchErrors.NoDescription;
-
-        var after = change(Description);
-        if (after.IsFailure)
-            return after.Error;
-
-        if (after.Value == Description)
-            return Result.Success;
-
-        Description = after.Value;
-        Tell(now);
-        return Result.Success;
     }
 
     /// <summary>Its owner wrote the neighbourhood, and it is of the city it was in.</summary>

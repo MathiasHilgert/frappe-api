@@ -85,7 +85,7 @@ public sealed class AttentionTests(BranchesApp app)
         using var client = app.Owner(business);
         var inherits = await client.WorkingAsync("Hereda");
         var own = await client.WorkingAsync("Propio");
-        using var edited = await client.EditAsync(own, new { contact = new { phone = "+5491155550009" } });
+        using var edited = await client.EditProfileAsync(own, new { contact = new { phone = "+5491155550009" } });
         edited.EnsureSuccessStatusCode();
         app.Businesses.Say(
             business,

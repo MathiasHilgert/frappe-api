@@ -170,15 +170,6 @@
             },
             "currency": {
               "type": "string"
-            },
-            "language": {
-              "type": "string"
-            },
-            "tags": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
             }
           },
           "required": [
@@ -191,9 +182,7 @@
             "locality",
             "neighbourhood",
             "isAddressPublic",
-            "currency",
-            "language",
-            "tags"
+            "currency"
           ]
         }
       },
@@ -259,15 +248,6 @@
             },
             "currency": {
               "type": "string"
-            },
-            "language": {
-              "type": "string"
-            },
-            "tags": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
             }
           },
           "required": [
@@ -280,9 +260,7 @@
             "locality",
             "neighbourhood",
             "isAddressPublic",
-            "currency",
-            "language",
-            "tags"
+            "currency"
           ]
         }
       },
@@ -348,15 +326,6 @@
             },
             "currency": {
               "type": "string"
-            },
-            "language": {
-              "type": "string"
-            },
-            "tags": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
             }
           },
           "required": [
@@ -369,9 +338,7 @@
             "locality",
             "neighbourhood",
             "isAddressPublic",
-            "currency",
-            "language",
-            "tags"
+            "currency"
           ]
         }
       },
@@ -437,15 +404,6 @@
             },
             "currency": {
               "type": "string"
-            },
-            "language": {
-              "type": "string"
-            },
-            "tags": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
             }
           },
           "required": [
@@ -458,9 +416,7 @@
             "locality",
             "neighbourhood",
             "isAddressPublic",
-            "currency",
-            "language",
-            "tags"
+            "currency"
           ]
         }
       },
@@ -468,6 +424,45 @@
         "branchId",
         "launchedAt",
         "branch"
+      ]
+    }
+  },
+  "frappe.branches.branch_profile.changed.v1": {
+    "kind": "event",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "branchId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "changedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "profile": {
+          "type": "object",
+          "properties": {
+            "language": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "language",
+            "tags"
+          ]
+        }
+      },
+      "required": [
+        "branchId",
+        "changedAt",
+        "profile"
       ]
     }
   },

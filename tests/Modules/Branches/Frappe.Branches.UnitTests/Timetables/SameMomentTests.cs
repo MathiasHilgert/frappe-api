@@ -14,6 +14,7 @@ using Frappe.Branches.Domain.Branches;
 using Frappe.Branches.Domain.Openings;
 using Frappe.Branches.Domain.Options;
 using Frappe.Branches.Domain.Places;
+using Frappe.Branches.Domain.Profiles;
 using Frappe.Branches.Domain.Schedules;
 using Frappe.Branches.Domain.Schedules.Events;
 using Frappe.Branches.Domain.Timetables;
@@ -105,7 +106,7 @@ public sealed class SameMomentTests
         };
 
         Must(
-            await new CloseBranchHandler(_world, _world, _world, Mails(), _clock).Handle(
+            await new CloseBranchHandler(_world, _world, _world, _world, Mails(), _clock).Handle(
                 new(_world.Branch.Id, World.Sold),
                 CancellationToken.None
             )
@@ -357,7 +358,13 @@ public sealed class SameMomentTests
     }
 
     /// <summary>One branch in service with its schedule, which is closed at noon.</summary>
-    private sealed class World : IScheduleRepository, IBranchReader, IBranchRepository, IBranchOptions, IWriteFirst
+    private sealed class World
+        : IScheduleRepository,
+            IBranchReader,
+            IBranchRepository,
+            IBranchProfileRepository,
+            IBranchOptions,
+            IWriteFirst
     {
         public static readonly ClosingReasonCode Sold = new("sold");
 
@@ -400,14 +407,23 @@ public sealed class SameMomentTests
         Task<Branch?> IBranchRepository.HoldAsync(BranchId id, CancellationToken cancellationToken) =>
             Task.FromResult<Branch?>(Branch);
 
+        Task<BranchProfile?> IBranchProfileRepository.HoldAsync(BranchId branch, CancellationToken cancellationToken) =>
+            Task.FromResult<BranchProfile?>(BranchProfile.Of(branch, BranchBuilder.Spanish, []));
+
         public Task<BranchRoom> RoomAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
 
-        public Task<IReadOnlyList<StoredBranch>> ListInServiceAsync(
+        public Task<IReadOnlyList<WholeBranch>> ListInServiceAsync(
             DateTimeOffset now,
             BranchId? after,
             int take,
             CancellationToken cancellationToken
         ) => throw new NotSupportedException();
+
+        public Task<WholeBranch?> FindWholeAsync(BranchId id, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<BranchProfile?> FindProfileAsync(BranchId id, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
 
         public Task<StoredBranch?> FindAsync(BranchId id, CancellationToken cancellationToken) =>
             Task.FromResult<StoredBranch?>(new(Branch, Schedule, HasStops: false));
@@ -447,7 +463,7 @@ public sealed class SameMomentTests
         public Task<ClosingReason?> FindReasonAsync(ClosingReasonCode code, CancellationToken cancellationToken) =>
             Task.FromResult<ClosingReason?>(ClosingReason.List(Sold, SoldText, position: 0, isForGood: true));
 
-        public Task<IReadOnlyList<StoredBranch>> ListAsync(
+        public Task<IReadOnlyList<WholeBranch>> ListAsync(
             bool areClosedForGood,
             DateTimeOffset now,
             BranchId? after,
@@ -478,6 +494,8 @@ public sealed class SameMomentTests
         public void Add(Schedule schedule) => throw new NotSupportedException();
 
         public void Add(Branch branch) => throw new NotSupportedException();
+
+        public void Add(BranchProfile profile) => throw new NotSupportedException();
 
         public void Remove(Branch branch) => throw new NotSupportedException();
 

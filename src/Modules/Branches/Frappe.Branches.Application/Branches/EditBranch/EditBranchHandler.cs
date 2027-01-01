@@ -1,11 +1,8 @@
-using Frappe.Branches.Application.Descriptions;
 using Frappe.Branches.Application.Ports;
 using Frappe.Branches.Domain.Branches;
 using Frappe.Branches.Domain.Options;
 using Frappe.Branches.Domain.Places;
-using Frappe.Businesses.Contracts;
 using Frappe.Platform.Application.Abstractions;
-using Frappe.Platform.Application.Abstractions.Localization;
 using Frappe.Platform.Primitives;
 
 namespace Frappe.Branches.Application.Branches.EditBranch;
@@ -14,11 +11,8 @@ internal sealed class EditBranchHandler(
     IBranchRepository branches,
     IScheduleRepository schedules,
     IBranchOptions options,
-    IBusinessesFacade businesses,
     BranchPlaces places,
     BranchDays days,
-    DescriptionTranslator translator,
-    IKnownLanguages languages,
     TimeProvider time
 ) : ICommandHandler<EditBranch, Result>
 {
@@ -48,17 +42,9 @@ internal sealed class EditBranchHandler(
                 return others;
         }
 
-        var before = branch.Description;
-        var isWatched = branch.Life.State is BranchState.InService && command.Changes.Contact.TouchHowItIsReached;
-        var business = isWatched ? await businesses.GetAsync(cancellationToken) : null;
-        var wasReached = IsReached();
         var edited = branch.Edit(command.Changes, await days.TodayOfAsync(branch, now, cancellationToken), now);
         if (edited.IsFailure)
             return edited;
-
-        // One that its business left without a contact goes on: only what this edit takes away is refused.
-        if (wasReached && !IsReached())
-            return BranchErrors.RequiredInService;
 
         if (isServing && branch.Life.State is BranchState.InService)
         {
@@ -68,10 +54,7 @@ internal sealed class EditBranchHandler(
                 return BranchErrors.RequiredInService;
         }
 
-        await translator.AskAsync(branch, before, cancellationToken);
         return Result.Success;
-
-        bool IsReached() => business is { IsSuccess: true } && BranchPresenter.IsReached(branch, business.Value);
     }
 
     private async ValueTask<Error?> RefusalOfAsync(
@@ -93,18 +76,12 @@ internal sealed class EditBranchHandler(
         // Only what is chosen now has to be on offer: what nobody can choose any more stays with whoever had it.
         var isAnotherType = changes.Type is { } chosen && chosen != branch.Type;
         var type = isAnotherType ? await options.FindTypeAsync(changes.Type!.Value, cancellationToken) : null;
-        TagCode[] added = [.. (changes.Tags ?? []).Except(branch.Tags)];
-        var offered = added.Length == 0 ? null : await options.OfferedAsync(added, cancellationToken);
         var unknown = BranchErrors.Together(
             ("type", isAnotherType && type is null or { IsRetired: true } ? BranchTypeCode.Unknown : null),
-            ("currency", isAccepted ? null : CurrencyCode.NotAccepted),
-            ("language", changes.Language is { } spoken && !languages.Has(spoken) ? BranchErrors.UnknownLanguage : null)
+            ("currency", isAccepted ? null : CurrencyCode.NotAccepted)
         );
-        var tags = BranchErrors.UnknownTags(changes.Tags ?? [], tag =>
-            branch.Tags.Contains(tag) || offered?.Contains(tag) is true
-        );
-        if (unknown is not null || tags is not null)
-            return Error.Validation([.. unknown?.FieldErrors ?? [], .. tags?.FieldErrors ?? []]);
+        if (unknown is not null)
+            return unknown;
 
         if (type is null)
             return null;

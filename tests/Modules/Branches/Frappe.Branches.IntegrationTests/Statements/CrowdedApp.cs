@@ -15,11 +15,14 @@ public sealed class CrowdedApp : HolidaysApp
             FROM (SELECT gen_random_uuid() AS business FROM generate_series(1, 2000)) AS businesses,
                  generate_series(1, 5) AS number;
         INSERT INTO branches.branches
-            (id, tenant_id, name, folded_name, type, offers, country, locality_code, is_address_public, currency, language, tags,
+            (id, tenant_id, name, folded_name, type, offers, country, locality_code, is_address_public, currency,
              created_at, created_by, modified_at, modified_by, version)
             SELECT id, business, 'Branch ' || number, 'branch ' || number, 'stand', '{pickup}', 'AR', 'AR-02000010', true, 'ARS',
-                   'es', '{}', now(), 'test', now(), 'test', 1
+                   now(), 'test', now(), 'test', 1
             FROM crowd;
+        INSERT INTO branches.branch_profiles
+            (id, tenant_id, language, tags, created_at, created_by, modified_at, modified_by, version)
+            SELECT id, business, 'es', '{}', now(), 'test', now(), 'test', 1 FROM crowd;
         INSERT INTO branches.schedules (id, tenant_id, created_at, created_by, modified_at, modified_by, version)
             SELECT id, business, now(), 'test', now(), 'test', 1 FROM crowd;
         INSERT INTO branches.day_rules (schedule_id, tenant_id, from_day, time_zone, ends_at)

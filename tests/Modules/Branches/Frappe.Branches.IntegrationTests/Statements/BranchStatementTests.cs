@@ -62,7 +62,7 @@ public sealed class BranchStatementTests(CrowdedApp app)
         );
 
         await Assert.That(copied.StatusCode).IsEqualTo(HttpStatusCode.Created);
-        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(13);
+        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(14);
         await AssertIsIndexedAsync(
             business,
             OfBranches(recorder).Where(statement => !statement.Text.Contains("INSERT", StringComparison.Ordinal))
@@ -71,20 +71,20 @@ public sealed class BranchStatementTests(CrowdedApp app)
 
     /// <summary>What a machine is told of it needs the name of its type.</summary>
     [Test]
-    public async Task Describing_ReadsTheBranchAndItsType_AndSavesOnce()
+    public async Task Describing_HoldsTheProfile_ReadsTheBranchAndItsType_AndSavesOnce()
     {
         var business = await app.NewTenantAsync();
         using var client = app.Owner(business);
         var branch = await client.NewAsync();
         using var recorder = new StatementRecorder();
 
-        using var told = await client.EditAsync(branch, new { description = "Un patio con parra" });
+        using var told = await client.EditProfileAsync(branch, new { description = "Un patio con parra" });
         var telling = recorder.Statements.Count;
         recorder.Clear();
         await client.JsonAsync($"branches/{branch.Id()}/description");
 
         await Assert.That(told.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
-        await Assert.That((telling, recorder.Statements.Count)).IsEqualTo((3, 1));
+        await Assert.That((telling, recorder.Statements.Count)).IsEqualTo((4, 1));
         await AssertIsIndexedAsync(business, recorder.Statements);
     }
 
@@ -92,12 +92,12 @@ public sealed class BranchStatementTests(CrowdedApp app)
     /// The answers of every language come at once: each one waits for its turn, and none has to be sent again.
     /// </summary>
     [Test]
-    public async Task AnswerOfAMachine_HoldsTheBranch()
+    public async Task AnswerOfAMachine_HoldsTheProfile()
     {
         var business = await app.NewTenantAsync();
         using var client = app.Owner(business);
         var branch = await client.NewAsync();
-        using var told = await client.EditAsync(branch, new { description = "Un patio con parra" });
+        using var told = await client.EditProfileAsync(branch, new { description = "Un patio con parra" });
         told.EnsureSuccessStatusCode();
         using var recorder = new StatementRecorder();
 
@@ -107,7 +107,7 @@ public sealed class BranchStatementTests(CrowdedApp app)
             );
 
         await Assert.That(kept.Value!.IsSuccess).IsTrue();
-        await Assert.That(recorder.Statements[0].Text).Contains("FOR NO KEY UPDATE");
+        await Assert.That(recorder.Statements[0].Text).Contains("branch_profiles").And.Contains("FOR NO KEY UPDATE");
     }
 
     [Test]
@@ -157,7 +157,7 @@ public sealed class BranchStatementTests(CrowdedApp app)
         await Assert
             .That((edited.StatusCode, written.StatusCode, deleted.StatusCode))
             .IsEqualTo((HttpStatusCode.NoContent, HttpStatusCode.NoContent, HttpStatusCode.NoContent));
-        await Assert.That((renaming, editing, recorder.Statements.Count)).IsEqualTo((3, 2, 3));
+        await Assert.That((renaming, editing, recorder.Statements.Count)).IsEqualTo((3, 2, 4));
     }
 
     [Test]
@@ -226,10 +226,10 @@ public sealed class BranchStatementTests(CrowdedApp app)
 
         using var launched = await client.ActAsync(HttpMethod.Post, branch, "launch");
 
-        // The row of the business and what it answered of the holidays ahead, the branch held, its schedule held and
-        // read with its five lists, its type, and the save of both.
+        // The row of the business and what it answered of the holidays ahead, the branch held, its profile held, its
+        // schedule held and read with its five lists, its type, and the save of the three.
         await Assert.That(launched.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
-        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(12);
+        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(13);
         await AssertIsIndexedAsync(
             business,
             OfBranches(recorder).Where(one => one.Text.StartsWith("SELECT", StringComparison.Ordinal))

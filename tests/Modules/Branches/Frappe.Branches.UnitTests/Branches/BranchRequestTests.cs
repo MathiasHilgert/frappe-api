@@ -58,14 +58,14 @@ public sealed class BranchRequestTests
     {
         var id = BranchId.New();
 
-        var one = new EditBranchRequest { Tags = ["wifi", "patio"] }
+        var one = new EditBranchRequest { Offers = ["pickup", "delivery"] }
             .ToCommand(id)
             .Value;
         var none = new EditBranchRequest().ToCommand(id).Value;
 
         await Assert.That(one.BranchId).IsEqualTo(id);
-        await Assert.That(string.Join(' ', one.Changes.Tags!.Select(tag => tag.Value))).IsEqualTo("wifi patio");
-        await Assert.That(one.Changes with { Tags = null }).IsEqualTo(new BranchChanges());
+        await Assert.That(string.Join(' ', one.Changes.Offers!)).IsEqualTo("Pickup Delivery");
+        await Assert.That(one.Changes with { Offers = null }).IsEqualTo(new BranchChanges());
         await Assert.That(none.Changes).IsEqualTo(new BranchChanges());
     }
 
@@ -78,36 +78,26 @@ public sealed class BranchRequestTests
             Name = null,
             Type = null,
             Currency = null,
-            Language = null,
         }.ToCommand(BranchId.New());
-        var emptied = new EditBranchRequest { Offers = null, Tags = null }
+        var emptied = new EditBranchRequest { Offers = null }
             .ToCommand(BranchId.New())
             .Value;
 
         await Assert
             .That(string.Join(' ', refused.Error.FieldErrors.Select(error => error.Field)))
-            .IsEqualTo("name type currency language");
+            .IsEqualTo("name type currency");
         await Assert.That(emptied.Changes.Offers!).IsEmpty();
-        await Assert.That(emptied.Changes.Tags!).IsEmpty();
     }
 
     [Test]
     public async Task Edition_NamesEachWrongOneByItsPlace_AndDoesNotLookIntoALongList()
     {
-        var wrong = new EditBranchRequest { Offers = ["eatIn", "drive"], Tags = ["wifi", "?"] }.ToCommand(
-            BranchId.New()
-        );
-        var many = new EditBranchRequest
-        {
-            Offers = ["?", "?", "?", "?"],
-            Tags = [.. Enumerable.Repeat("?", BranchErrors.MaxTags + 1)],
-        }.ToCommand(BranchId.New());
+        var wrong = new EditBranchRequest { Offers = ["eatIn", "drive"] }.ToCommand(BranchId.New());
+        var many = new EditBranchRequest { Offers = ["?", "?", "?", "?"] }.ToCommand(BranchId.New());
 
         await Assert
             .That(string.Join(' ', wrong.Error.FieldErrors.Select(error => error.Field)))
-            .IsEqualTo("offers[1] tags[1]");
-        await Assert
-            .That(string.Join(' ', many.Error.FieldErrors.Select(error => error.Field)))
-            .IsEqualTo("offers tags");
+            .IsEqualTo("offers[1]");
+        await Assert.That(string.Join(' ', many.Error.FieldErrors.Select(error => error.Field))).IsEqualTo("offers");
     }
 }

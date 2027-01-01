@@ -1,5 +1,4 @@
-using Frappe.Branches.Application.Branches;
-using Frappe.Branches.Application.Ports;
+using Frappe.Branches.Application.Profiles;
 using Frappe.Branches.Domain.Branches;
 using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Application.Abstractions.Localization;
@@ -8,11 +7,9 @@ using Frappe.Platform.Primitives;
 namespace Frappe.Branches.Application.Descriptions.WriteTranslation;
 
 internal sealed class WriteTranslationHandler(
-    IBranchRepository branches,
+    HeldProfiles profiles,
     DescriptionTranslator translator,
-    BranchDays days,
-    IKnownLanguages languages,
-    TimeProvider time
+    IKnownLanguages languages
 ) : ICommandHandler<WriteTranslation, Result>
 {
     public async ValueTask<Result> Handle(WriteTranslation command, CancellationToken cancellationToken)
@@ -20,15 +17,15 @@ internal sealed class WriteTranslationHandler(
         if (!languages.IsRead(command.Language))
             return BranchErrors.UnreadLanguage;
 
-        if (await branches.HoldAsync(command.BranchId, cancellationToken) is not { } branch)
-            return BranchErrors.NotFound(command.BranchId);
+        var held = await profiles.HoldAsync(command.BranchId, cancellationToken);
+        if (held.IsFailure)
+            return held.Error;
 
-        var before = branch.Description;
-        var now = time.GetUtcNow();
-        var today = await days.TodayOfAsync(branch, now, cancellationToken);
-        var changed = branch.WriteTranslation(command.Language, command.Translation, today, now);
+        var (profile, branch, today, now) = held.Value;
+        var before = profile.Description;
+        var changed = profile.WriteTranslation(command.Language, command.Translation, branch.Life, today, now);
         if (changed.IsSuccess)
-            await translator.AskAsync(branch, before, cancellationToken);
+            await translator.AskAsync(profile, branch.Type, before, cancellationToken);
 
         return changed;
     }

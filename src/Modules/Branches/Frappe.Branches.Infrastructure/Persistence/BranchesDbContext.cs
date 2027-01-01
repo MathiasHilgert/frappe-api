@@ -2,6 +2,7 @@ using Frappe.Branches.Domain.Attention;
 using Frappe.Branches.Domain.Branches;
 using Frappe.Branches.Domain.Holidays;
 using Frappe.Branches.Domain.Options;
+using Frappe.Branches.Domain.Profiles;
 using Frappe.Branches.Domain.Rosters;
 using Frappe.Branches.Domain.Schedules;
 using Frappe.Platform.Persistence;
@@ -13,6 +14,8 @@ internal sealed class BranchesDbContext(DbContextOptions<BranchesDbContext> opti
     : ModuleDbContext(options, schema: "branches")
 {
     public DbSet<Branch> Branches => Set<Branch>();
+
+    public DbSet<BranchProfile> Profiles => Set<BranchProfile>();
 
     public DbSet<Schedule> Schedules => Set<Schedule>();
 

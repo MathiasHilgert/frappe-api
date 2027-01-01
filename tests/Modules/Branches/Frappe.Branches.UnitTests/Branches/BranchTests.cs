@@ -19,8 +19,7 @@ public sealed class BranchTests
         await Assert
             .That((branch.Country.Value, branch.Currency.Value, branch.Locality.Value))
             .IsEqualTo(("AR", "ARS", "AR-02000010"));
-        await Assert.That((branch.IsAddressPublic, branch.Language)).IsEqualTo((true, Spanish));
-        await Assert.That(branch.Tags).IsEmpty();
+        await Assert.That(branch.IsAddressPublic).IsTrue();
         await Assert.That(branch.Events().Single()).IsEqualTo(new BranchCreated(id, Now));
     }
 
@@ -55,9 +54,7 @@ public sealed class BranchTests
     [Test]
     public async Task SayingTheSameAgain_ChangesNothing_AndIsToldToNobody()
     {
-        var branch = Palermo();
-        Must(branch.Edit(new() { Tags = [Tag("wifi"), Tag("patio"), Tag("wifi")] }, Today, Now));
-        ((Platform.Domain.IAggregateRoot)branch).ClearDomainEvents();
+        var branch = InService();
 
         Must(
             branch.Edit(
@@ -67,8 +64,6 @@ public sealed class BranchTests
                     Type = Type("dining_room"),
                     Offers = [Service.Pickup, Service.EatIn],
                     Currency = new CurrencyCode("ARS"),
-                    Language = Spanish,
-                    Tags = [Tag("wifi"), Tag("patio")],
                 },
                 Today,
                 Now
@@ -77,7 +72,6 @@ public sealed class BranchTests
         Must(branch.Edit(new(), Today, Now));
 
         await Assert.That(branch.Events()).IsEmpty();
-        await Assert.That(string.Join(' ', branch.Tags.Select(tag => tag.Value))).IsEqualTo("wifi patio");
     }
 
     [Test]
@@ -89,8 +83,6 @@ public sealed class BranchTests
             new() { Type = Type("stand") },
             new() { Offers = [Service.Delivery] },
             new() { Currency = new CurrencyCode("USD") },
-            new() { Language = Platform.Domain.Locale.Create("en").Value },
-            new() { Tags = [Tag("wifi")] },
         ];
 
         foreach (var change in changes)

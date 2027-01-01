@@ -25,6 +25,7 @@ branches.create_branch: change
 branches.delete_branch: change
 branches.delete_translation: change
 branches.edit_branch: change
+branches.edit_branch_profile: change
 branches.end_live_change: change
 branches.get_branch: only when it is refused
 branches.get_description: only when it is refused

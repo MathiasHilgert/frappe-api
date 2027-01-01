@@ -17,9 +17,10 @@ internal sealed class GetBranchHandler(
 {
     public async ValueTask<Result<BranchResponse>> Handle(GetBranch query, CancellationToken cancellationToken)
     {
-        if (await branches.FindAsync(query.BranchId, cancellationToken) is not { } stored)
+        if (await branches.FindWholeAsync(query.BranchId, cancellationToken) is not { } whole)
             return BranchErrors.NotFound(query.BranchId);
 
+        var (stored, profile) = whole;
         var business = await businesses.GetAsync(cancellationToken);
         if (business.IsFailure)
             return business.Error;
@@ -36,11 +37,11 @@ internal sealed class GetBranchHandler(
             return pending.Error;
 
         return presenter.Present(
-            stored,
+            whole,
             business.Value,
             names.Value,
             pending.Value,
-            (stored.Branch.Version, stored.Schedule.Version)
+            (stored.Branch.Version, profile.Version, stored.Schedule.Version)
         );
     }
 }

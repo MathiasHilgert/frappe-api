@@ -1,5 +1,6 @@
 using Frappe.Branches.Application.Descriptions;
 using Frappe.Branches.Domain.Branches;
+using Frappe.Branches.Domain.Profiles;
 using Frappe.Platform.Application.Abstractions;
 using Frappe.Platform.Domain;
 using Frappe.Platform.Messaging;

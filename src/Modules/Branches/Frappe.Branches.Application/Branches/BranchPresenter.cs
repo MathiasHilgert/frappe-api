@@ -2,6 +2,7 @@ using Frappe.Branches.Application.Branches.GetBranch;
 using Frappe.Branches.Application.Holidays;
 using Frappe.Branches.Application.Schedules;
 using Frappe.Branches.Domain.Branches;
+using Frappe.Branches.Domain.Profiles;
 using Frappe.Businesses.Contracts;
 using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Application.Abstractions.Localization;
@@ -15,19 +16,20 @@ internal sealed class BranchPresenter(ICallerPermissions caller, ICurrentLocale 
     public const long FirstVersion = 1;
 
     /// <summary>What it lacks to be put in service. Nothing is lacking once it is closed for good.</summary>
-    public static IReadOnlyList<Missing> MissingOf(StoredBranch stored, BusinessFacts business, DateTimeOffset now)
+    public static IReadOnlyList<Missing> MissingOf(WholeBranch whole, BusinessFacts business, DateTimeOffset now)
     {
-        if (stored.Branch.Life.State is BranchState.ClosedForGood)
+        ArgumentNullException.ThrowIfNull(whole);
+        if (whole.Stored.Branch.Life.State is BranchState.ClosedForGood)
             return [];
 
-        return ReadinessOf(stored, business, now).Missing;
+        return ReadinessOf(whole, business, now).Missing;
     }
 
     /// <summary>What it has of what it needs to be put in service.</summary>
-    public static Readiness ReadinessOf(StoredBranch stored, BusinessFacts business, DateTimeOffset now)
+    public static Readiness ReadinessOf(WholeBranch whole, BusinessFacts business, DateTimeOffset now)
     {
-        ArgumentNullException.ThrowIfNull(stored);
-        var (branch, schedule, hasStops) = stored;
+        ArgumentNullException.ThrowIfNull(whole);
+        var ((branch, schedule, hasStops), profile) = whole;
         var opensSometime = hasStops
             ? schedule.StopsAhead(now).Count > 0
             : schedule.OpensFor(branch.Offers, schedule.AsTimetable(hasStops).DayOf(now));
@@ -35,30 +37,30 @@ internal sealed class BranchPresenter(ICallerPermissions caller, ICurrentLocale 
             hasStops,
             branch.Address is not null,
             opensSometime,
-            IsReached(branch, business),
+            IsReached(profile, business),
             branch.Offers.Count > 0
         );
     }
 
     /// <summary>Whether somebody can call or write to it, there or at its business.</summary>
-    public static bool IsReached(Branch branch, BusinessFacts business) =>
-        branch is not { Phone: null, Whatsapp: null, Email: null }
-        || business.Contact is not { Phone: null, Whatsapp: null, Email: null };
+    public static bool IsReached(BranchProfile profile, BusinessFacts business) =>
+        profile.IsReached || business.Contact is not { Phone: null, Whatsapp: null, Email: null };
 
     /// <summary>All of it as it is now.</summary>
-    /// <param name="stored">The branch.</param>
+    /// <param name="whole">The branch.</param>
     /// <param name="business">What its business says.</param>
     /// <param name="names">What its city is called, and the ones of its stops, by their codes.</param>
     /// <param name="pending">The holidays that nobody said anything of.</param>
     /// <param name="versions">The ones it has, or is about to be saved with.</param>
     public BranchResponse Present(
-        StoredBranch stored,
+        WholeBranch whole,
         BusinessFacts business,
         IReadOnlyDictionary<string, string> names,
         IReadOnlyList<ShownPendingHoliday> pending,
-        (long Branch, long Schedule) versions
+        (long Branch, long Profile, long Schedule) versions
     )
     {
+        var (stored, profile) = whole;
         var branch = stored.Branch;
         var now = time.GetUtcNow();
         var opening = ShownOpening.At(stored, business.IsActive, now, pending);
@@ -76,11 +78,14 @@ internal sealed class BranchPresenter(ICallerPermissions caller, ICurrentLocale 
             ShownAddress.Of(branch.Address),
             branch.IsAddressPublic,
             branch.Currency.Value,
-            branch.Language.Value,
-            ShownDescription.Of(branch.Description, business.Description, current),
-            [.. branch.Tags.Select(tag => tag.Value)],
-            ContactOf(branch, business.Contact),
-            MissingOf(stored, business, now),
+            new(
+                profile.Language.Value,
+                ShownDescription.Of(profile.Description, business.Description, current),
+                [.. profile.Tags.Select(tag => tag.Value)],
+                ContactOf(profile, business.Contact),
+                versions.Profile
+            ),
+            MissingOf(whole, business, now),
             branch.LastDay,
             branch.ClosingReason?.Value,
             opening,
@@ -91,17 +96,17 @@ internal sealed class BranchPresenter(ICallerPermissions caller, ICurrentLocale 
         );
     }
 
-    private static BranchContact ContactOf(Branch branch, BusinessContact business)
+    private static BranchContact ContactOf(BranchProfile profile, BusinessContact business)
     {
         return new(
-            Piece(branch.Phone?.Value, business.Phone),
-            Piece(branch.Whatsapp?.Value, business.Whatsapp),
-            Piece(branch.Email?.Value, business.Email),
-            Piece(branch.Website?.Value, business.Website),
-            Piece(branch.Instagram?.Value, business.Instagram),
-            Piece(branch.Facebook?.Value, business.Facebook),
-            Piece(branch.Tiktok?.Value, business.Tiktok),
-            Piece(branch.X?.Value, business.X)
+            Piece(profile.Phone?.Value, business.Phone),
+            Piece(profile.Whatsapp?.Value, business.Whatsapp),
+            Piece(profile.Email?.Value, business.Email),
+            Piece(profile.Website?.Value, business.Website),
+            Piece(profile.Instagram?.Value, business.Instagram),
+            Piece(profile.Facebook?.Value, business.Facebook),
+            Piece(profile.Tiktok?.Value, business.Tiktok),
+            Piece(profile.X?.Value, business.X)
         );
 
         static ContactPiece? Piece(string? own, string? inherited) =>

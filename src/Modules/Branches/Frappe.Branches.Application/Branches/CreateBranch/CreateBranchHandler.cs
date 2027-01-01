@@ -2,6 +2,7 @@ using Frappe.Branches.Application.Branches.GetBranch;
 using Frappe.Branches.Application.Ports;
 using Frappe.Branches.Domain.Branches;
 using Frappe.Branches.Domain.Options;
+using Frappe.Branches.Domain.Profiles;
 using Frappe.Branches.Domain.Rosters;
 using Frappe.Branches.Domain.Schedules;
 using Frappe.Businesses.Contracts;
@@ -19,6 +20,7 @@ namespace Frappe.Branches.Application.Branches.CreateBranch;
 internal sealed class CreateBranchHandler(
     IRosterRepository rosters,
     IBranchRepository branches,
+    IBranchProfileRepository profiles,
     IScheduleRepository schedules,
     IBusinessesFacade businesses,
     IBranchOptions options,
@@ -56,7 +58,7 @@ internal sealed class CreateBranchHandler(
         if (copied.IsFailure)
             return copied.Error;
 
-        var (other, itsSchedule) = copied.Value;
+        var (other, itsProfile, itsSchedule) = copied.Value;
         type ??= await FindTypeAsync(other!.Type, cancellationToken);
         var branch = Branch.Create(
             BranchId.New(),
@@ -67,26 +69,26 @@ internal sealed class CreateBranchHandler(
                 type.ShowsAddress && other?.IsAddressPublic is not false,
                 place.Value.Country,
                 new(place.Value.Locality.Code),
-                place.Value.Currency,
-                Locale.Create(business.Value.Language).Value,
-                other?.Tags ?? []
+                place.Value.Currency
             ),
             now
         );
+        var profile = BranchProfile.Of(branch.Id, Locale.Create(business.Value.Language).Value, itsProfile?.Tags ?? []);
         var schedule = itsSchedule is null
             ? Schedule.Of(branch.Id, place.Value.Zone, now)
             : Schedule.Like(itsSchedule, branch.Id, place.Value.Zone, now);
         branches.Add(branch);
+        profiles.Add(profile);
         schedules.Add(schedule);
         return presenter.Present(
-            new(branch, schedule, type.HasStops),
+            new(new(branch, schedule, type.HasStops), profile),
             business.Value,
             new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 [place.Value.Locality.Code] = place.Value.Locality.Name,
             },
             pending: [],
-            (BranchPresenter.FirstVersion, BranchPresenter.FirstVersion)
+            (BranchPresenter.FirstVersion, BranchPresenter.FirstVersion, BranchPresenter.FirstVersion)
         );
     }
 
@@ -107,20 +109,22 @@ internal sealed class CreateBranchHandler(
     }
 
     /// <summary>
-    /// The one it is copied from, with its schedule, both of one moment: somebody may be changing it, or deleting it.
+    /// The one it is copied from, with its profile and its schedule, all of one moment: somebody may be changing it, or deleting it.
     /// It keeps its type, also when nobody chooses it any more.
     /// </summary>
-    private async ValueTask<Result<(Branch? Branch, Schedule? Schedule)>> HoldCopiedAsync(
+    private async ValueTask<Result<(Branch? Branch, BranchProfile? Profile, Schedule? Schedule)>> HoldCopiedAsync(
         BranchId? id,
         CancellationToken cancellationToken
     )
     {
         if (id is not { } copied)
-            return (null, null);
+            return (null, null, null);
 
-        return await branches.HoldAsync(copied, cancellationToken) is { } branch
-            ? (branch, await schedules.HoldAsync(copied, cancellationToken))
-            : BranchErrors.Together(("copyFrom", BranchErrors.CopiedNotFound))!;
+        if (await branches.HoldAsync(copied, cancellationToken) is not { } branch)
+            return BranchErrors.Together(("copyFrom", BranchErrors.CopiedNotFound))!;
+
+        var profile = await profiles.HoldAsync(copied, cancellationToken);
+        return (branch, profile, await schedules.HoldAsync(copied, cancellationToken));
     }
 
     private async ValueTask<BranchType?> FindTypeAsync(BranchTypeCode? code, CancellationToken cancellationToken) =>

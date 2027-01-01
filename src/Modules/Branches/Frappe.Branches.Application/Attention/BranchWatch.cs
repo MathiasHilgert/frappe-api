@@ -28,15 +28,15 @@ internal sealed class BranchWatch(IAttentionRepository attention, IBusinessesFac
             return Result.Success;
 
         var told = (
-            await attention.HoldAsync([.. watched.Select(one => one.Stored.Branch.Id)], cancellationToken)
+            await attention.HoldAsync([.. watched.Select(one => one.Whole.Stored.Branch.Id)], cancellationToken)
         ).ToDictionary(one => one.Id);
-        foreach (var ((branch, schedule, hasStops), createdAt) in watched)
+        foreach (var (((branch, schedule, hasStops), profile), createdAt) in watched)
         {
             var needs = AttentionReasons.Of(
                 branch.Life,
                 branch.FirstLaunchedAt is not null,
                 createdAt,
-                BranchPresenter.IsReached(branch, business.Value),
+                BranchPresenter.IsReached(profile, business.Value),
                 schedule.StopsAhead(now).Count > 0,
                 schedule.AsTimetable(hasStops),
                 now

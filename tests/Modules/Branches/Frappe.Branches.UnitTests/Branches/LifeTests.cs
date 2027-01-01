@@ -228,7 +228,6 @@ public sealed class LifeTests
     public async Task EventsThatLeave_CarryPlainValues_AndTheWholeBranch()
     {
         var branch = InService();
-        Must(branch.Edit(new() { Tags = [Tag("wifi")] }, Today, Now));
         Must(branch.SetLastDay(Today, Sold, Today, Now));
         Must(branch.Close(Sold, Today, Now));
         var facts = branch.Events().OfType<BranchClosed>().Single();
@@ -240,7 +239,6 @@ public sealed class LifeTests
             .That((closed.Branch.State, closed.Branch.Type, closed.Branch.Locality))
             .IsEqualTo(("closed_for_good", "dining_room", "AR-02000010"));
         await Assert.That(string.Join(' ', closed.Branch.Offers)).IsEqualTo("eat_in pickup");
-        await Assert.That(closed.Branch.Tags.Single()).IsEqualTo("wifi");
         await Assert
             .That(new BranchLaunchedPublisher().Map(new(branch.Id, Now, facts.Branch)).LaunchedAt)
             .IsEqualTo(Now);

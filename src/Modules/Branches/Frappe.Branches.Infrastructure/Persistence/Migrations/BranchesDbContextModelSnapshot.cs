@@ -16,7 +16,7 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261231041530_ClosingDecisions";
+    public override string LastMigrationId => "20270101212832_BranchProfiles";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -132,19 +132,6 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(3)")
                     .HasColumnName("currency");
 
-                b.Property<string>("Description")
-                    .HasColumnType("jsonb")
-                    .HasColumnName("description");
-
-                b.Property<string>("EmailProtected")
-                    .HasColumnType("text")
-                    .HasColumnName("email");
-
-                b.Property<string>("Facebook")
-                    .HasMaxLength(75)
-                    .HasColumnType("character varying(75)")
-                    .HasColumnName("facebook");
-
                 b.Property<DateTimeOffset?>("FirstLaunchedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("first_launched_at");
@@ -155,20 +142,9 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(240)")
                     .HasColumnName("folded_name");
 
-                b.Property<string>("Instagram")
-                    .HasMaxLength(30)
-                    .HasColumnType("character varying(30)")
-                    .HasColumnName("instagram");
-
                 b.Property<bool>("IsAddressPublic")
                     .HasColumnType("boolean")
                     .HasColumnName("is_address_public");
-
-                b.Property<string>("Language")
-                    .IsRequired()
-                    .HasMaxLength(35)
-                    .HasColumnType("character varying(35)")
-                    .HasColumnName("language");
 
                 b.Property<DateOnly?>("LastDay")
                     .HasColumnType("date")
@@ -209,24 +185,10 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(10)[]")
                     .HasColumnName("offers");
 
-                b.Property<string>("PhoneProtected")
-                    .HasColumnType("text")
-                    .HasColumnName("phone");
-
-                b.PrimitiveCollection<string[]>("Tags")
-                    .IsRequired()
-                    .HasColumnType("character varying(40)[]")
-                    .HasColumnName("tags");
-
                 b.Property<Guid>("TenantId")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("tenant_id");
-
-                b.Property<string>("Tiktok")
-                    .HasMaxLength(24)
-                    .HasColumnType("character varying(24)")
-                    .HasColumnName("tiktok");
 
                 b.Property<string>("Type")
                     .IsRequired()
@@ -238,20 +200,6 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
                     .IsConcurrencyToken()
                     .HasColumnType("bigint")
                     .HasColumnName("version");
-
-                b.Property<string>("Website")
-                    .HasMaxLength(200)
-                    .HasColumnType("character varying(200)")
-                    .HasColumnName("website");
-
-                b.Property<string>("WhatsappProtected")
-                    .HasColumnType("text")
-                    .HasColumnName("whatsapp");
-
-                b.Property<string>("X")
-                    .HasMaxLength(15)
-                    .HasColumnType("character varying(15)")
-                    .HasColumnName("x");
 
                 b.HasKey("Id")
                     .HasName("pk_branches");
@@ -505,6 +453,102 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("tags", "branches");
 
                 b.HasAnnotation("Frappe:GlobalAccess", "ReadOnly");
+            });
+
+        modelBuilder.Entity("Frappe.Branches.Domain.Profiles.BranchProfile", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("CreatedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("created_by");
+
+                b.Property<string>("Description")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("description");
+
+                b.Property<string>("EmailProtected")
+                    .HasColumnType("text")
+                    .HasColumnName("email");
+
+                b.Property<string>("Facebook")
+                    .HasMaxLength(75)
+                    .HasColumnType("character varying(75)")
+                    .HasColumnName("facebook");
+
+                b.Property<string>("Instagram")
+                    .HasMaxLength(30)
+                    .HasColumnType("character varying(30)")
+                    .HasColumnName("instagram");
+
+                b.Property<string>("Language")
+                    .IsRequired()
+                    .HasMaxLength(35)
+                    .HasColumnType("character varying(35)")
+                    .HasColumnName("language");
+
+                b.Property<DateTimeOffset>("ModifiedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("modified_at");
+
+                b.Property<string>("ModifiedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("modified_by");
+
+                b.Property<string>("PhoneProtected")
+                    .HasColumnType("text")
+                    .HasColumnName("phone");
+
+                b.PrimitiveCollection<string[]>("Tags")
+                    .IsRequired()
+                    .HasColumnType("character varying(40)[]")
+                    .HasColumnName("tags");
+
+                b.Property<Guid>("TenantId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<string>("Tiktok")
+                    .HasMaxLength(24)
+                    .HasColumnType("character varying(24)")
+                    .HasColumnName("tiktok");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.Property<string>("Website")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("website");
+
+                b.Property<string>("WhatsappProtected")
+                    .HasColumnType("text")
+                    .HasColumnName("whatsapp");
+
+                b.Property<string>("X")
+                    .HasMaxLength(15)
+                    .HasColumnType("character varying(15)")
+                    .HasColumnName("x");
+
+                b.HasKey("Id")
+                    .HasName("pk_branch_profiles");
+
+                b.HasIndex("TenantId", "Id")
+                    .IsUnique()
+                    .HasDatabaseName("ix_branch_profiles_tenant_id_id");
+
+                b.ToTable("branch_profiles", "branches");
             });
 
         modelBuilder.Entity("Frappe.Branches.Domain.Rosters.Roster", b =>
@@ -909,6 +953,17 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
                     });
 
                 b.Navigation("Replies");
+            });
+
+        modelBuilder.Entity("Frappe.Branches.Domain.Profiles.BranchProfile", b =>
+            {
+                b.HasOne("Frappe.Branches.Domain.Branches.Branch", null)
+                    .WithOne()
+                    .HasForeignKey("Frappe.Branches.Domain.Profiles.BranchProfile", "TenantId", "Id")
+                    .HasPrincipalKey("Frappe.Branches.Domain.Branches.Branch", "TenantId", "Id")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_branch_profiles_branches_tenant_id_id");
             });
 
         modelBuilder.Entity("Frappe.Branches.Domain.Schedules.Schedule", b =>

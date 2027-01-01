@@ -25,33 +25,34 @@ branches.branch closing_decided_at: excluded. The last day and the closure are, 
 branches.branch closing_reason: kept
 branches.branch country: kept
 branches.branch currency: kept
-branches.branch description: kept
-branches.branch email: personal
-branches.branch facebook: kept
 branches.branch first_launched_at: kept
 branches.branch folded_name: excluded. It repeats the name, which is audited.
-branches.branch instagram: kept
 branches.branch is_address_public: kept
-branches.branch language: kept
 branches.branch last_day: kept
 branches.branch launched_at: kept
 branches.branch locality: kept
 branches.branch name: kept
 branches.branch neighbourhood: kept
 branches.branch offers: kept
-branches.branch phone: personal
-branches.branch tags: kept
-branches.branch tiktok: kept
 branches.branch type: kept
-branches.branch website: kept
-branches.branch whatsapp: personal
-branches.branch x: kept
 branches.branch: shown to branches.branch.view
 branches.branch_attention closed_without_end_at: kept
 branches.branch_attention long_in_preparation_at: kept
 branches.branch_attention no_contact_at: kept
 branches.branch_attention no_stops_ahead_at: kept
 branches.branch_attention: shown to branches.branch.view
+branches.branch_profile description: kept
+branches.branch_profile email: personal
+branches.branch_profile facebook: kept
+branches.branch_profile instagram: kept
+branches.branch_profile language: kept
+branches.branch_profile phone: personal
+branches.branch_profile tags: kept
+branches.branch_profile tiktok: kept
+branches.branch_profile website: kept
+branches.branch_profile whatsapp: personal
+branches.branch_profile x: kept
+branches.branch_profile: shown to branches.branch.view
 branches.holiday_question calendar: kept
 branches.holiday_question day: kept
 branches.holiday_question is_gone: kept

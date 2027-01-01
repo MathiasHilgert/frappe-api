@@ -23,17 +23,18 @@ public sealed class CopyTests(BranchesApp app)
         var business = await app.NewTenantAsync();
         using var client = app.Owner(business);
         var other = await client.WorkingAsync();
-        using var edited = await client.EditAsync(
+        using var edited = await client.EditAsync(other, new { offers = Pickup });
+        edited.EnsureSuccessStatusCode();
+        using var told = await client.EditProfileAsync(
             other,
             new
             {
                 tags = Tags,
-                offers = Pickup,
                 description = "Un patio con parra",
                 contact = new { phone = "+5491155557777" },
             }
         );
-        edited.EnsureSuccessStatusCode();
+        told.EnsureSuccessStatusCode();
         using var date = await client.PutAsync(
             await ReadAsync(client, other),
             $"special-dates/{other.Today().AddDays(3):yyyy-MM-dd}",
@@ -46,11 +47,21 @@ public sealed class CopyTests(BranchesApp app)
 
         await Assert.That(created.StatusCode).IsEqualTo(HttpStatusCode.Created);
         await Assert
-            .That((copy.Text("name"), copy.Text("type"), copy.Text("state"), copy.Line("offers"), copy.Line("tags")))
+            .That(
+                (
+                    copy.Text("name"),
+                    copy.Text("type"),
+                    copy.Text("state"),
+                    copy.Line("offers"),
+                    copy.GetProperty("profile").Line("tags")
+                )
+            )
             .IsEqualTo(("Nueva Córdoba", "dining_room", "inPreparation", "pickup", "wifi"));
         await Assert.That(copy.GetProperty("address").ValueKind).IsEqualTo(JsonValueKind.Null);
-        await Assert.That(copy.GetProperty("description").ValueKind).IsEqualTo(JsonValueKind.Null);
-        await Assert.That(copy.GetProperty("contact").GetRawText()).DoesNotContain("55557777");
+        await Assert
+            .That(copy.GetProperty("profile").GetProperty("description").ValueKind)
+            .IsEqualTo(JsonValueKind.Null);
+        await Assert.That(copy.GetProperty("profile").GetProperty("contact").GetRawText()).DoesNotContain("55557777");
         var schedule = copy.GetProperty("schedule");
         await Assert
             .That(

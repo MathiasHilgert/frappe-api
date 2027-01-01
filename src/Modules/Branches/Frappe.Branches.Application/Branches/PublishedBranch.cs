@@ -19,9 +19,7 @@ internal static class PublishedBranch
             branch.Locality.Value,
             branch.Neighbourhood?.Value,
             branch.IsAddressPublic,
-            branch.Currency.Value,
-            branch.Language.Value,
-            [.. branch.Tags.Select(tag => tag.Value)]
+            branch.Currency.Value
         );
     }
 

@@ -1,4 +1,5 @@
 using Frappe.Branches.Application.Ports;
+using Frappe.Branches.Application.Profiles;
 using Frappe.Branches.Application.Schedules;
 using Frappe.Branches.Contracts;
 using Frappe.Platform.Application.Abstractions;
@@ -18,12 +19,14 @@ internal sealed class ListBranchSnapshotsHandler(IBranchReader branches, TimePro
         [
             .. fetched
                 .Take(limit)
-                .Select(stored => new BranchSnapshot(
-                    stored.Branch.Id.Value,
-                    stored.Branch.Version,
-                    PublishedBranch.Of(stored.Branch.Facts),
-                    stored.Schedule.Version,
-                    PublishedSchedule.Of(stored.Schedule.FactsAt(now))
+                .Select(one => new BranchSnapshot(
+                    one.Stored.Branch.Id.Value,
+                    one.Stored.Branch.Version,
+                    PublishedBranch.Of(one.Stored.Branch.Facts),
+                    one.Profile.Version,
+                    PublishedProfile.Of(one.Profile.Facts),
+                    one.Stored.Schedule.Version,
+                    PublishedSchedule.Of(one.Stored.Schedule.FactsAt(now))
                 )),
         ];
         return new BranchPage(page, fetched.Count > limit ? page[^1].BranchId : null);

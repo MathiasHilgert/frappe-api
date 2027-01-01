@@ -44,14 +44,15 @@ internal sealed class ListBranchesHandler(
         if (business.IsFailure)
             return business.Error;
 
-        var names = await places.NameAsync(fetched.Select(stored => stored.Branch.Locality), cancellationToken);
+        var names = await places.NameAsync(fetched.Select(whole => whole.Stored.Branch.Locality), cancellationToken);
         if (names.IsFailure)
             return names.Error;
 
         return CursorPage.From([.. fetched.Select(Summary)], query.Page, one => one.Id);
 
-        BranchSummary Summary(StoredBranch stored)
+        BranchSummary Summary(WholeBranch whole)
         {
+            var stored = whole.Stored;
             var (id, name, type, locality) = (
                 stored.Branch.Id.Value,
                 stored.Branch.Name.Value,
@@ -65,7 +66,7 @@ internal sealed class ListBranchesHandler(
                 type,
                 new(locality, names.Value[locality]),
                 stored.Branch.Life.StateOn(opening.BusinessDay),
-                BranchPresenter.MissingOf(stored, business.Value, now),
+                BranchPresenter.MissingOf(whole, business.Value, now),
                 opening.Branch
             );
         }

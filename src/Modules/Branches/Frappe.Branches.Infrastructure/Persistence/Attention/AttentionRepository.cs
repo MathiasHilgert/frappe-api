@@ -21,6 +21,7 @@ internal sealed class AttentionRepository(BranchesDbContext context) : IAttentio
                 SELECT branch.id AS "Value"
                 FROM branches.branches AS branch
                 JOIN branches.branch_types AS type ON type.id = branch.type
+                JOIN branches.branch_profiles AS profile ON profile.id = branch.id
                 LEFT JOIN branches.branch_attention AS told ON told.id = branch.id
                 WHERE branch.closed_for_good_at IS NULL
                   AND CASE WHEN branch.launched_at IS NULL
@@ -28,7 +29,7 @@ internal sealed class AttentionRepository(BranchesDbContext context) : IAttentio
                            AND told.long_in_preparation_at IS NULL
                       ELSE type.has_stops
                            OR (NOT {isReachedByItsBusiness}
-                               AND branch.phone IS NULL AND branch.whatsapp IS NULL AND branch.email IS NULL)
+                               AND profile.phone IS NULL AND profile.whatsapp IS NULL AND profile.email IS NULL)
                            OR num_nonnulls(told.no_contact_at, told.no_stops_ahead_at, told.closed_without_end_at) > 0
                            OR EXISTS (
                                SELECT FROM branches.periods AS period
@@ -44,11 +45,12 @@ internal sealed class AttentionRepository(BranchesDbContext context) : IAttentio
         return await (
             from branch in context.Branches.AsNoTracking()
             join schedule in context.Schedules.AsNoTracking() on branch.Id equals schedule.Id
+            join profile in context.Profiles.AsNoTracking() on branch.Id equals profile.Id
             join type in context.Types.AsNoTracking() on branch.Type equals type.Id
             where watched.Contains(branch.Id)
             orderby branch.Id
             select new WatchedBranch(
-                new StoredBranch(branch, schedule, type.HasStops),
+                new WholeBranch(new StoredBranch(branch, schedule, type.HasStops), profile),
                 EF.Property<DateTimeOffset>(branch, "CreatedAt")
             )
         )

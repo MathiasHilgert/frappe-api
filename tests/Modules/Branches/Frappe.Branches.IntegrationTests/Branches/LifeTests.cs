@@ -33,7 +33,9 @@ public sealed class LifeTests(BranchesApp app)
         await Assert.That(await again.ProblemAsync()).Contains("branches.branch.in_service");
         await Assert
             .That(await SubjectsAsync(business))
-            .IsEqualTo("frappe.branches.branch.launched.v1 frappe.branches.schedule.changed.v1");
+            .IsEqualTo(
+                "frappe.branches.branch.launched.v1 frappe.branches.branch_profile.changed.v1 frappe.branches.schedule.changed.v1"
+            );
     }
 
     /// <summary>
@@ -45,17 +47,21 @@ public sealed class LifeTests(BranchesApp app)
         var business = await app.NewTenantAsync();
         using var client = app.Owner(business);
         var branch = await WorkingAsync(client);
-        using var edited = await client.EditAsync(
-            branch,
-            new { contact = new { phone = "+5491155550009" }, neighbourhood = "Palermo Soho" }
-        );
+        using var edited = await client.EditAsync(branch, new { neighbourhood = "Palermo Soho" });
         edited.EnsureSuccessStatusCode();
+        using var reached = await client.EditProfileAsync(branch, new { contact = new { phone = "+5491155550009" } });
+        reached.EnsureSuccessStatusCode();
 
         var told = await app.ScalarAsOwnerAsync<string>(
             $"SELECT string_agg(payload::text, ' ' ORDER BY id) FROM branches.outbox_messages WHERE tenant_id = '{business}'"
         );
 
-        await Assert.That(told).Contains("Palermo Soho").And.Contains("in_service").And.Contains("AR-02000010");
+        await Assert
+            .That(told)
+            .Contains("Palermo Soho")
+            .And.Contains("in_service")
+            .And.Contains("AR-02000010")
+            .And.Contains("es-AR");
         await Assert
             .That(told)
             .DoesNotContain("Honduras")
@@ -243,9 +249,10 @@ public sealed class LifeTests(BranchesApp app)
 
         await app.ExecuteAsOwnerAsync(
             $"""
-            INSERT INTO branches.branches (id, tenant_id, name, folded_name, type, offers, country, locality_code, currency, language, is_address_public, tags, created_at, created_by, modified_at, modified_by, version)
-            SELECT gen_random_uuid(), tenant_id, 'Llena ' || n, 'llena ' || n, type, offers, country, locality_code, currency, language, is_address_public, tags, created_at, created_by, modified_at, modified_by, 1
-            FROM branches.branches, generate_series(1, 49) AS n WHERE id = '{closed[0].Id()}'
+            INSERT INTO branches.branches (id, tenant_id, name, folded_name, type, offers, country, locality_code, currency,  is_address_public, created_at, created_by, modified_at, modified_by, version)
+            SELECT gen_random_uuid(), tenant_id, 'Llena ' || n, 'llena ' || n, type, offers, country, locality_code, currency,  is_address_public, created_at, created_by, modified_at, modified_by, 1
+            FROM branches.branches, generate_series(1, 49) AS n WHERE id = '{closed[0].Id()}';
+            {BranchSteps.ProfilesOfTheRest}
             """
         );
 

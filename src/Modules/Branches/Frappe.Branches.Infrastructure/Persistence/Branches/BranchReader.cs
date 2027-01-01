@@ -1,13 +1,14 @@
 using Frappe.Branches.Application.Branches;
 using Frappe.Branches.Application.Ports;
 using Frappe.Branches.Domain.Branches;
+using Frappe.Branches.Domain.Profiles;
 using Frappe.Branches.Domain.Rosters;
 using Microsoft.EntityFrameworkCore;
 
 namespace Frappe.Branches.Infrastructure.Persistence.Branches;
 
 /// <summary>
-/// A branch, its schedule and what its type is are of one statement, so of the same moment: somebody may be deleting
+/// A branch, its schedule, its profile and what its type is are of one statement, so of the same moment: somebody may be deleting
 /// it. The lists of the schedule are one more each, for one branch or for fifty: joined, they would multiply each
 /// other. Row-level security scopes all of it to the business of the work.
 /// </summary>
@@ -20,22 +21,30 @@ internal sealed class BranchReader(BranchesDbContext context) : IBranchReader
     private const string ByName = "und-x-icu";
 
     public Task<StoredBranch?> FindAsync(BranchId id, CancellationToken cancellationToken) =>
+        Stored(context.Branches.Where(branch => branch.Id == id))
+            .AsSplitQuery()
+            .SingleOrDefaultAsync(cancellationToken);
+
+    public Task<WholeBranch?> FindWholeAsync(BranchId id, CancellationToken cancellationToken) =>
         Whole(context.Branches.Where(branch => branch.Id == id)).AsSplitQuery().SingleOrDefaultAsync(cancellationToken);
+
+    public Task<BranchProfile?> FindProfileAsync(BranchId id, CancellationToken cancellationToken) =>
+        context.Profiles.AsNoTracking().SingleOrDefaultAsync(profile => profile.Id == id, cancellationToken);
 
     public async Task<IReadOnlyList<StoredBranch>> FindAsync(
         IReadOnlyCollection<BranchId> ids,
         CancellationToken cancellationToken
     ) =>
-        await Whole(context.Branches.Where(branch => ids.Contains(branch.Id)))
+        await Stored(context.Branches.Where(branch => ids.Contains(branch.Id)))
             .AsSplitQuery()
             .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<StoredBranch>> ListWorkingAsync(CancellationToken cancellationToken) =>
-        await Whole(context.Branches.Where(branch => branch.ClosedForGoodAt == null))
+        await Stored(context.Branches.Where(branch => branch.ClosedForGoodAt == null))
             .AsSplitQuery()
             .ToListAsync(cancellationToken);
 
-    public async Task<IReadOnlyList<StoredBranch>> ListInServiceAsync(
+    public async Task<IReadOnlyList<WholeBranch>> ListInServiceAsync(
         DateTimeOffset now,
         BranchId? after,
         int take,
@@ -59,8 +68,8 @@ internal sealed class BranchReader(BranchesDbContext context) : IBranchReader
         );
         return
         [
-            .. (await Whole(page).AsSplitQuery().ToListAsync(cancellationToken)).OrderBy(stored =>
-                stored.Branch.Id.Value
+            .. (await Whole(page).AsSplitQuery().ToListAsync(cancellationToken)).OrderBy(whole =>
+                whole.Stored.Branch.Id.Value
             ),
         ];
     }
@@ -80,7 +89,7 @@ internal sealed class BranchReader(BranchesDbContext context) : IBranchReader
         CancellationToken cancellationToken
     ) => await Typed(context.Branches.Where(branch => ids.Contains(branch.Id))).ToListAsync(cancellationToken);
 
-    public async Task<IReadOnlyList<StoredBranch>> ListAsync(
+    public async Task<IReadOnlyList<WholeBranch>> ListAsync(
         bool areClosedForGood,
         DateTimeOffset now,
         BranchId? after,
@@ -114,7 +123,16 @@ internal sealed class BranchReader(BranchesDbContext context) : IBranchReader
         select new TypedBranch(branch, type.HasStops);
 
     /// <summary>In their order, which a page does not keep once it is joined.</summary>
-    private IQueryable<StoredBranch> Whole(IQueryable<Branch> branches) =>
+    private IQueryable<WholeBranch> Whole(IQueryable<Branch> branches) =>
+        from branch in branches.AsNoTracking()
+        join schedule in context.Schedules.AsNoTracking() on branch.Id equals schedule.Id
+        join profile in context.Profiles.AsNoTracking() on branch.Id equals profile.Id
+        join type in context.Types.AsNoTracking() on branch.Type equals type.Id
+        orderby EF.Functions.Collate((string)(object)branch.Name, ByName), branch.Id
+        select new WholeBranch(new StoredBranch(branch, schedule, type.HasStops), profile);
+
+    /// <summary>The same, without what they tell of themselves.</summary>
+    private IQueryable<StoredBranch> Stored(IQueryable<Branch> branches) =>
         from branch in branches.AsNoTracking()
         join schedule in context.Schedules.AsNoTracking() on branch.Id equals schedule.Id
         join type in context.Types.AsNoTracking() on branch.Type equals type.Id

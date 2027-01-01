@@ -57,10 +57,10 @@
   <data name="field.branch.currency" xml:space="preserve">
     <value>Currency</value>
   </data>
-  <data name="field.branch.language" xml:space="preserve">
+  <data name="field.branch_profile.language" xml:space="preserve">
     <value>Language</value>
   </data>
-  <data name="field.branch.tags" xml:space="preserve">
+  <data name="field.branch_profile.tags" xml:space="preserve">
     <value>Tags</value>
   </data>
   <data name="field.branch.launched_at" xml:space="preserve">
@@ -111,28 +111,28 @@
   <data name="field.branch.neighbourhood" xml:space="preserve">
     <value>Neighbourhood</value>
   </data>
-  <data name="field.branch.phone" xml:space="preserve">
+  <data name="field.branch_profile.phone" xml:space="preserve">
     <value>Phone</value>
   </data>
-  <data name="field.branch.whatsapp" xml:space="preserve">
+  <data name="field.branch_profile.whatsapp" xml:space="preserve">
     <value>WhatsApp</value>
   </data>
-  <data name="field.branch.email" xml:space="preserve">
+  <data name="field.branch_profile.email" xml:space="preserve">
     <value>Contact e-mail</value>
   </data>
-  <data name="field.branch.website" xml:space="preserve">
+  <data name="field.branch_profile.website" xml:space="preserve">
     <value>Website</value>
   </data>
-  <data name="field.branch.instagram" xml:space="preserve">
+  <data name="field.branch_profile.instagram" xml:space="preserve">
     <value>Instagram</value>
   </data>
-  <data name="field.branch.facebook" xml:space="preserve">
+  <data name="field.branch_profile.facebook" xml:space="preserve">
     <value>Facebook</value>
   </data>
-  <data name="field.branch.tiktok" xml:space="preserve">
+  <data name="field.branch_profile.tiktok" xml:space="preserve">
     <value>TikTok</value>
   </data>
-  <data name="field.branch.x" xml:space="preserve">
+  <data name="field.branch_profile.x" xml:space="preserve">
     <value>X</value>
   </data>
   <data name="action.set_hours" xml:space="preserve">
@@ -264,7 +264,7 @@
   <data name="action.get_description" xml:space="preserve">
     <value>See the description of a branch</value>
   </data>
-  <data name="field.branch.description" xml:space="preserve">
+  <data name="field.branch_profile.description" xml:space="preserve">
     <value>Description</value>
   </data>
   <data name="action.add_stop" xml:space="preserve">
@@ -404,5 +404,45 @@
   </data>
   <data name="action.ask_one_branch" xml:space="preserve">
     <value>Ask a branch for the holidays that are near</value>
+  </data>
+  <!-- What was of the branch before it had a profile: the entries of then are still read. -->
+  <data name="field.branch.language" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="field.branch.tags" xml:space="preserve">
+    <value>Tags</value>
+  </data>
+  <data name="field.branch.phone" xml:space="preserve">
+    <value>Phone</value>
+  </data>
+  <data name="field.branch.whatsapp" xml:space="preserve">
+    <value>WhatsApp</value>
+  </data>
+  <data name="field.branch.email" xml:space="preserve">
+    <value>Contact e-mail</value>
+  </data>
+  <data name="field.branch.website" xml:space="preserve">
+    <value>Website</value>
+  </data>
+  <data name="field.branch.instagram" xml:space="preserve">
+    <value>Instagram</value>
+  </data>
+  <data name="field.branch.facebook" xml:space="preserve">
+    <value>Facebook</value>
+  </data>
+  <data name="field.branch.tiktok" xml:space="preserve">
+    <value>TikTok</value>
+  </data>
+  <data name="field.branch.x" xml:space="preserve">
+    <value>X</value>
+  </data>
+  <data name="field.branch.description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="resource.branch_profile" xml:space="preserve">
+    <value>Profile of a branch</value>
+  </data>
+  <data name="action.edit_branch_profile" xml:space="preserve">
+    <value>Edit the profile of a branch</value>
   </data>
 </root>
