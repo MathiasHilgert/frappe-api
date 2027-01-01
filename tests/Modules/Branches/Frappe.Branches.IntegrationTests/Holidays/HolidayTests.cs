@@ -12,8 +12,8 @@ namespace Frappe.Branches.IntegrationTests.Holidays;
 /// What a business is asked of each holiday, and what it answers. The one of the first of May is of the whole country,
 /// and falls next year.
 /// </summary>
-[ClassDataSource<HolidaysApp>(Shared = SharedType.PerClass)]
-public sealed class HolidayTests(HolidaysApp app)
+[ClassDataSource<EndOfYearApp>(Shared = SharedType.PerClass)]
+public sealed class HolidayTests(EndOfYearApp app)
 {
     private const string Salta = "AR-66028050";
 

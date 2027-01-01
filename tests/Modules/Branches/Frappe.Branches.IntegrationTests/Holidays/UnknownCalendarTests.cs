@@ -6,8 +6,8 @@ namespace Frappe.Branches.IntegrationTests.Holidays;
 /// <summary>
 /// The calendar of a year that nobody loaded. It has a platform of its own, since every other test reads that calendar.
 /// </summary>
-[ClassDataSource<HolidaysApp>(Shared = SharedType.PerClass)]
-public sealed class UnknownCalendarTests(HolidaysApp app)
+[ClassDataSource<EndOfYearApp>(Shared = SharedType.PerClass)]
+public sealed class UnknownCalendarTests(EndOfYearApp app)
 {
     private static readonly int Year = TimeProvider.System.GetUtcNow().Year + 1;
     private static readonly DateOnly LabourDay = new(Year, 5, 1);
