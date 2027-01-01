@@ -87,6 +87,7 @@ public sealed class RegistrationTests(IdentityApp app)
             .That(body.EnumerateObject().Select(member => member.Name))
             .IsEquivalentTo(["registrationId", "codeExpiresAt", "nextCodeAt"]);
         await Assert.That(mail.Subject).IsEqualTo("Ya tenés una cuenta en Frappé");
+        await Assert.That(mail.Text).Contains("Alguien quiso crear una cuenta con este email");
         await Assert.That(mail.Html).Contains($"{IdentityApp.Console}sign-in");
         await Assert.That(await again.CodeOfProblemAsync()).IsEqualTo("identity.code.rejected");
     }

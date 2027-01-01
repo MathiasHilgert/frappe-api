@@ -21,6 +21,9 @@
   <data name="Body" xml:space="preserve">
     <value>Alguien quiso crear una cuenta con este correo, y ya existe. Si fuiste tú, entra con tu contraseña; si no la recuerdas, puedes elegir otra desde ahí.</value>
   </data>
+  <data name="BodyOfEmailChange" xml:space="preserve">
+    <value>Alguien quiso pasar otra cuenta a este correo, y este correo ya tiene una. Si fuiste tú, entra a esta con tu contraseña o elige un correo distinto para la otra.</value>
+  </data>
   <data name="Button" xml:space="preserve">
     <value>Entrar</value>
   </data>

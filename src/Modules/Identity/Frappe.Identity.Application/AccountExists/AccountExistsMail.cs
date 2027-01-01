@@ -3,10 +3,11 @@ using Frappe.Platform.Application.Abstractions.Localization;
 using Frappe.Platform.Application.Abstractions.Notifications;
 using Frappe.Platform.Domain;
 
-namespace Frappe.Identity.Application.Registrations.MailRegistrationCode.AccountExists;
+namespace Frappe.Identity.Application.AccountExists;
 
 /// <summary>
-/// The whole mail to somebody whose address was registered again: its design is here, its texts next to it.
+/// The whole mail to somebody whose address was asked for again, to make an account or to move one to it: its design is
+/// here, its texts next to it.
 /// </summary>
 internal static class AccountExistsMail
 {
@@ -35,11 +36,17 @@ internal static class AccountExistsMail
         """
     );
 
-    public static Notification Write(Email to, Locale locale, Uri signIn)
+    public static Notification OfRegistration(Email to, Locale locale, Uri signIn) =>
+        Write(to, locale, signIn, nameof(AccountExistsTexts.Body));
+
+    public static Notification OfEmailChange(Email to, Locale locale, Uri signIn) =>
+        Write(to, locale, signIn, nameof(AccountExistsTexts.BodyOfEmailChange));
+
+    private static Notification Write(Email to, Locale locale, Uri signIn, string what)
     {
         var texts = Texts.Of(AccountExistsTexts.ResourceManager, locale);
         var title = texts.Get(nameof(AccountExistsTexts.Title));
-        var body = texts.Get(nameof(AccountExistsTexts.Body));
+        var body = texts.Get(what);
         var button = texts.Get(nameof(AccountExistsTexts.Button));
         var footer = texts.Get(nameof(AccountExistsTexts.Footer));
         return new(
