@@ -7,7 +7,8 @@ namespace Frappe.Identity.Application.EmailChanges.MailEmailChangeCode;
 
 /// <summary>
 /// Whoever asks for an address that another account has is told nothing: its owner is, in their own language, and gets no
-/// code. A change that is gone, or whose code would be refused, gets no mail: it may have waited for a while.
+/// code. A change that is gone or expired gets no mail, and a code that would be refused is not sent: it may have waited
+/// for a while.
 /// </summary>
 internal sealed class EmailChangeCodeComposer(
     IEmailChangeRepository changes,
@@ -28,14 +29,19 @@ internal sealed class EmailChangeCodeComposer(
         if (change is not { NewEmail: { } email, ConfirmedAt: null } || change.Code.IsExpired(now))
             return Result.Of<Notification?>(null);
 
-        if (await subjects.FindByEmailAsync(email, cancellationToken) is { Account: { } owner })
-            return AccountExistsMail.OfEmailChange(email, owner.Locale, console.SignIn);
+        if (await subjects.FindByEmailAsync(email, cancellationToken) is { Account: { } account } owner)
+        {
+            // Whoever asked may have moved to it since the change was read: there is nothing to tell them.
+            return owner.Id == change.SubjectId
+                ? Result.Of<Notification?>(null)
+                : AccountExistsMail.OfEmailChange(email, account.Locale, console.SignIn);
+        }
 
         // Somebody spent its tries while the mail waited.
         if (!change.Code.IsGood(now))
             return Result.Of<Notification?>(null);
 
-        if (await subjects.GetAsync(change.SubjectId, cancellationToken) is not { Account: { } account })
+        if (await subjects.GetAsync(change.SubjectId, cancellationToken) is not { Account: { } asking })
             return Result.Of<Notification?>(null);
 
         // The address may have run out of tries while the mail waited: whoever typed the code would be told to wait.
@@ -43,6 +49,6 @@ internal sealed class EmailChangeCodeComposer(
             return Result.Of<Notification?>(null);
 
         var code = codes.Of(change.Id, change.Code.Number);
-        return EmailChangeMail.Write(email, code, account.Locale, console.ConfirmEmail(change.Id, code));
+        return EmailChangeMail.Write(email, code, asking.Locale, console.ConfirmEmail(change.Id, code));
     }
 }

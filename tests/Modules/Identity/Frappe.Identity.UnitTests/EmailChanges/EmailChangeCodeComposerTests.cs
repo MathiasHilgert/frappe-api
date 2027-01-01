@@ -48,6 +48,15 @@ public sealed class EmailChangeCodeComposerTests
             await Assert.That(mail.Subject.Any(char.IsAsciiDigit)).IsFalse();
     }
 
+    [Test]
+    public async Task WhoeverHasJustMovedToTheAddress_IsNotToldOfThemselves()
+    {
+        World world = new();
+        world.Owner = world.Subject;
+
+        await Assert.That(await ComposeAsync(world, tries: 0, minutes: 1, waits: false)).IsNull();
+    }
+
     private static async Task<Notification?> ComposeAsync(World world, int tries, int minutes, bool waits)
     {
         var counted = Enumerable
@@ -85,7 +94,7 @@ public sealed class EmailChangeCodeComposerTests
         public EmailChange Change { get; }
 
         /// <summary>Who has the address that is asked for, when somebody does.</summary>
-        public Subject? Owner { get; init; }
+        public Subject? Owner { get; set; }
 
         public Task<EmailChange?> GetAsync(EmailChangeId id, CancellationToken cancellationToken) =>
             Task.FromResult<EmailChange?>(Change);
