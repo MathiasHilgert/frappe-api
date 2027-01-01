@@ -2,6 +2,20 @@
 
 One version for the whole monolith. release-please writes this file from the titles of the merged pull requests.
 
+## [0.10.0](https://github.com/MathiasHilgert/frappe-api/compare/v0.9.1...v0.10.0) (2027-01-01)
+
+
+### Features
+
+* **identity:** tell the owner of an address that another account asks for ([#179](https://github.com/MathiasHilgert/frappe-api/issues/179)) ([2e9a96e](https://github.com/MathiasHilgert/frappe-api/commit/2e9a96eeae49381d72880d7f2865efe0d59291e6))
+
+
+### Fixes
+
+* **businesses:** say in the contract how long the address of an invitation may be ([#180](https://github.com/MathiasHilgert/frappe-api/issues/180)) ([956f1a8](https://github.com/MathiasHilgert/frappe-api/commit/956f1a8eb6494f3ac5d28a4a34d11e421ea2531c))
+* **platform:** refuse addresses that no mail reaches, and say what comes before undoing a theft ([#174](https://github.com/MathiasHilgert/frappe-api/issues/174)) ([04d623e](https://github.com/MathiasHilgert/frappe-api/commit/04d623e5874594b98fca1abba012b4243ea488dc))
+* **platform:** take the two ways of writing a domain as one address ([#178](https://github.com/MathiasHilgert/frappe-api/issues/178)) ([65698e0](https://github.com/MathiasHilgert/frappe-api/commit/65698e0229b3adf4e082b9b5a641ccafb7596447))
+
 ## [0.9.1](https://github.com/MathiasHilgert/frappe-api/compare/v0.9.0...v0.9.1) (2026-12-31)
 
 
