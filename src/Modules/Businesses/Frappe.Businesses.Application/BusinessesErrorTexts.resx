@@ -85,7 +85,7 @@
     <value>The link is not valid</value>
   </data>
   <data name="businesses.invited_email.invalid" xml:space="preserve">
-    <value>The e-mail address is not valid</value>
+    <value>The e-mail address is not valid. It has no accents before the @</value>
   </data>
   <data name="businesses.owner.already_owner" xml:space="preserve">
     <value>This person is already an owner of the business</value>

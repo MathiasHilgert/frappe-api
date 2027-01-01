@@ -43,7 +43,7 @@
     <value>The version of the document is not valid</value>
   </data>
   <data name="identity.email.invalid" xml:space="preserve">
-    <value>The e-mail address is not valid</value>
+    <value>The e-mail address is not valid. It has no accents before the @</value>
   </data>
   <data name="identity.email_change.not_found" xml:space="preserve">
     <value>The change of e-mail address was not found</value>

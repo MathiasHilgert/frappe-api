@@ -35,6 +35,18 @@ public sealed class ResendChannelTests
     }
 
     [Test]
+    public async Task DomainWithAccents_IsWrittenAsItIsLookedUp()
+    {
+        using var api = new ScriptedApi(HttpStatusCode.OK, """{"id":"49a3999c-0ce1-4ea6-ab68-afcd6dc2e794"}""");
+
+        var sent = await SendAsync(api, Email with { To = new EmailRecipient("ana@peña.example") });
+
+        await Assert.That(sent.IsSuccess).IsTrue();
+        using var body = JsonDocument.Parse(api.Body!);
+        await Assert.That(body.RootElement.GetProperty("to")[0].GetString()).IsEqualTo("ana@xn--pea-8ma.example");
+    }
+
+    [Test]
     public async Task Design_IsSentReadableWithoutAStyleElement_WithItsImage_NextToTheText()
     {
         using var api = new ScriptedApi(HttpStatusCode.OK, """{"id":"49a3999c-0ce1-4ea6-ab68-afcd6dc2e794"}""");

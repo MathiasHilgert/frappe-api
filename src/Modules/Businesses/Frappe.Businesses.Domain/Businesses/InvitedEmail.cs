@@ -22,9 +22,12 @@ internal sealed record InvitedEmail : IValueObject<string>
     {
         // Letter by letter, as Identity does: the two have to end up the same.
         var address = ContactEmail.Create(string.Concat((value ?? string.Empty).Select(char.ToLowerInvariant)));
-        return address.IsSuccess
+        return address.IsSuccess && DeliverableAddress.Of(address.Value.Value) is not null
             ? new InvitedEmail(address.Value.Value)
-            : Error.Validation(InvalidCode, "It is not an e-mail address, such as ana@example.com.");
+            : Error.Validation(
+                InvalidCode,
+                "It is not an e-mail address, such as ana@example.com. It has no accents before the @."
+            );
     }
 
     public static InvitedEmail FromStorage(string value) => new(value);

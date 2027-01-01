@@ -33,7 +33,7 @@ internal sealed class ResendChannel(HttpClient client, IOptions<EmailOptions> op
             TextBody = notification.Text,
             HtmlBody = EmailDesign.Render(notification),
         };
-        email.To.Add(((EmailRecipient)notification.To).Address);
+        email.To.Add(((EmailRecipient)notification.To).Written);
         if (notification.Images.Count > 0)
         {
             email.Attachments =
