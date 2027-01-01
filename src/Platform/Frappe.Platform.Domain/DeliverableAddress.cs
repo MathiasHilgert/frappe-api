@@ -6,7 +6,10 @@ namespace Frappe.Platform.Domain;
 /// <summary>An address of mail as those who carry it read it: in ASCII, and nothing else gets there for sure.</summary>
 public static class DeliverableAddress
 {
-    private static readonly IdnMapping Domains = new();
+    /// <summary>
+    /// Only what the name of a host may have: a wide comma or <c>@</c> would end as a real one, and the mail at somebody else.
+    /// </summary>
+    private static readonly IdnMapping Domains = new() { UseStd3AsciiRules = true };
 
     /// <summary>
     /// <c>ana@peña.com</c> is <c>ana@xn--pea-8ma.com</c>: a domain has a way to be written in ASCII, and what is before the

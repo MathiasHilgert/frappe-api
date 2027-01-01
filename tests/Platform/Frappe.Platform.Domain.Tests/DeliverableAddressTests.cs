@@ -11,6 +11,9 @@ public sealed class DeliverableAddressTests
     [Arguments("josé@peña.example", null)]
     [Arguments("ana@a..example", null)]
     [Arguments("ana", null)]
+    [Arguments("ana@a.example\uFF0Ceva\uFF20b.example", null)]
+    [Arguments("ana@a.example\uFF1Beva\uFF20b.example", null)]
+    [Arguments("ana@a\uFF1Ceva\uFF20b.example\uFF1E", null)]
     public async Task Address_IsWrittenInAscii_OrNobodyCarriesIt(string address, string? written) =>
         await Assert.That(DeliverableAddress.Of(address)).IsEqualTo(written);
 }
