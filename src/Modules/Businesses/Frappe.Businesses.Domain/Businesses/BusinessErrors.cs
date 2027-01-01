@@ -63,7 +63,7 @@ internal static class BusinessErrors
     /// <summary>What was done with the account when its owner had it is theirs, and stays.</summary>
     public static readonly Error NothingToUndo = Error.Conflict(
         NothingToUndoCode,
-        "Nothing was done in this business while somebody else had the account of that person."
+        "Nothing was done here while somebody else had that account. If it was not given back yet, give it back first."
     );
 
     public static readonly Error NoSuchPerson = Error.NotFound(NoSuchPersonCode, "Nobody has an account with that id.");

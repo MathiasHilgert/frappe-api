@@ -29,7 +29,7 @@ internal sealed class MailpitChannel(HttpClient client, IOptions<EmailOptions> o
             new
             {
                 From = new { Email = settings.From, Name = settings.FromName ?? string.Empty },
-                To = new[] { new { Email = ((EmailRecipient)notification.To).Address } },
+                To = new[] { new { Email = ((EmailRecipient)notification.To).Written } },
                 notification.Subject,
                 notification.Text,
                 Html = EmailDesign.Render(notification) ?? string.Empty,

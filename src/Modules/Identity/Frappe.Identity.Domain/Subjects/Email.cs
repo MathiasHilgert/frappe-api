@@ -22,7 +22,7 @@ internal sealed record Email : IValueObject<string>
         var address = string.Concat((value ?? string.Empty).Trim().Select(char.ToLowerInvariant));
         return IsAddress(address)
             ? new Email(address)
-            : Error.Validation(InvalidCode, "It is not an e-mail address, such as ana@example.com.");
+            : Error.Validation(InvalidCode, "It is not an e-mail address, such as ana@example.com, with no accents.");
     }
 
     public static Email FromStorage(string value) => new(value);
@@ -35,6 +35,7 @@ internal sealed record Email : IValueObject<string>
         address.Length <= MaxLength
         && !address.Any(character => character is '"' or '<' or '(' or '[')
         && WrittenText.IsAddress(address)
+        && DeliverableAddress.Of(address) is not null
         && MailAddress.TryCreate(address, out var read)
         && string.Equals(read.Address, address, StringComparison.Ordinal)
         && read.Host.Split('.') is { Length: > 1 } labels

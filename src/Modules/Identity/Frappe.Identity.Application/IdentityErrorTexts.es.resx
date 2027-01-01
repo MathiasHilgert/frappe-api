@@ -43,7 +43,7 @@
     <value>La versión del documento no es válida</value>
   </data>
   <data name="identity.email.invalid" xml:space="preserve">
-    <value>La dirección de correo no es válida</value>
+    <value>La dirección de correo no es válida. Antes de la @ no lleva ñ ni acentos</value>
   </data>
   <data name="identity.email_change.not_found" xml:space="preserve">
     <value>No se encontró el cambio de correo</value>
