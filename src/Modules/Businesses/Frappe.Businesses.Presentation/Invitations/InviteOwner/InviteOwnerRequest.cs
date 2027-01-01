@@ -7,7 +7,7 @@ namespace Frappe.Businesses.Presentation.Invitations.InviteOwner;
 
 /// <summary>Who is invited to be an owner.</summary>
 /// <param name="Email">The address the link is sent to. Only an account with it accepts.</param>
-internal sealed record InviteOwnerRequest(string Email)
+internal sealed record InviteOwnerRequest([property: MapsTo<InvitedEmail>] string Email)
 {
     public Result<Command> ToCommand()
     {
