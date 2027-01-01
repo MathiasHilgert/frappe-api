@@ -77,6 +77,18 @@ public sealed class RetriedSupportTests
         await Assert.That(world.Business.Owners.Select(owner => owner.PersonId)).IsEquivalentTo([Juana]);
     }
 
+    /// <summary>Until the account is given back nobody knows of the theft: support hears what to do first.</summary>
+    [Test]
+    public async Task AccountThatWasNotGivenBack_IsSaidToComeFirst()
+    {
+        World world = new("undo") { Takeovers = [] };
+
+        var undone = await world.UndoAsync();
+
+        await Assert.That(undone.Error.Code).IsEqualTo(BusinessErrors.NothingToUndoCode);
+        await Assert.That(undone.Error.Message).Contains("give it back first");
+    }
+
     [Test]
     public async Task ErasedBusiness_HasNoTakeoverToUndo_AndSaysWhy()
     {

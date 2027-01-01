@@ -54,6 +54,8 @@ not opened again until the suspension is lifted.
 3. `undo-takeover`, for each one where somebody came in or that was handed over. The business is theirs again, unless they
    passed it on themselves since, and whoever was let in from their account is out, however late they accepted. When it had been
    handed over, so is whoever came in since.
+4. `show-audit` for each one, when an owner is missing. Whoever was removed from the stolen account does not come back on their
+   own: whoever has the business invites them again.
 
 Who had the business when somebody was let in decides it, and not the day alone. What it undoes is what was sent or offered from
 the account between the moment its address was changed and the moment it was given back, every time that this happened; and
