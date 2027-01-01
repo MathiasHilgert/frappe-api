@@ -2,7 +2,6 @@ using Frappe.Identity.Application.Codes;
 using Frappe.Identity.Application.Passwords;
 using Frappe.Identity.Application.Ports;
 using Frappe.Identity.Application.Sessions;
-using Frappe.Identity.Domain.Codes;
 using Frappe.Identity.Domain.Sessions;
 using Frappe.Identity.Domain.Subjects;
 using Frappe.Platform.Application.Abstractions;
@@ -22,7 +21,7 @@ internal sealed class ConfirmPasswordResetHandler(
     IUnitOfWorkScope unitOfWork,
     IOncePerRun once,
     IPasswordResetRepository resets,
-    ICodes codes,
+    CodeTries tries,
     ICodeFailures failures,
     ICommandHandler<CountPasswordResetTry, Result<CountedTry>> count,
     ICommandHandler<ResetPassword, Result<SessionHolder>> reset,
@@ -65,21 +64,15 @@ internal sealed class ConfirmPasswordResetHandler(
         CancellationToken cancellationToken
     )
     {
-        var tried = await once.RunAsync(
-            nameof(CountPasswordResetTry),
-            token =>
-                unitOfWork.RunAsync(
-                    inner => count.Handle(new(command.PasswordResetId), inner),
-                    writesInbox: false,
-                    token
-                ),
+        var tried = await tries.TakeAsync(
+            count,
+            new CountPasswordResetTry(command.PasswordResetId),
+            command.Code,
+            (codes, number) => codes.Of(command.PasswordResetId, number),
             cancellationToken
         );
         if (tried.IsFailure)
             return tried.Error;
-
-        if (!command.Code.IsSameAs(codes.Of(command.PasswordResetId, tried.Value.Number)))
-            return CodeErrors.Rejected;
 
         var hash = await hasher.HashAsync(command.Password, cancellationToken);
         var opened = await sessions.OpenAsync(

@@ -16,8 +16,7 @@ namespace Frappe.Identity.Application.EmailChanges.ConfirmEmailChange;
 [ExternalEffect]
 internal sealed class ConfirmEmailChangeHandler(
     IUnitOfWorkScope unitOfWork,
-    IOncePerRun once,
-    ICodes codes,
+    CodeTries tries,
     ICodeFailures failures,
     ICommandHandler<CountEmailChangeTry, Result<CountedTry>> count,
     ICommandHandler<MoveAccount, Result<MovedAccount>> move,
@@ -36,21 +35,15 @@ internal sealed class ConfirmEmailChangeHandler(
 
     private async ValueTask<Result> ConfirmAsync(ConfirmEmailChange command, CancellationToken cancellationToken)
     {
-        var tried = await once.RunAsync(
-            nameof(CountEmailChangeTry),
-            token =>
-                unitOfWork.RunAsync(
-                    inner => count.Handle(new(caller.Subject(), command.EmailChangeId), inner),
-                    writesInbox: false,
-                    token
-                ),
+        var tried = await tries.TakeAsync(
+            count,
+            new CountEmailChangeTry(caller.Subject(), command.EmailChangeId),
+            command.Code,
+            (codes, number) => codes.Of(command.EmailChangeId, number),
             cancellationToken
         );
         if (tried.IsFailure)
             return tried.Error;
-
-        if (!command.Code.IsSameAs(codes.Of(command.EmailChangeId, tried.Value.Number)))
-            return CodeErrors.Rejected;
 
         var moved = await unitOfWork.RunAsync(
             token => MoveAsync(command.EmailChangeId, token),

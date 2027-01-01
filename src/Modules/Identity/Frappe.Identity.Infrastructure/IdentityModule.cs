@@ -1,3 +1,4 @@
+using Frappe.Identity.Application.Codes;
 using Frappe.Identity.Application.Ports;
 using Frappe.Identity.Application.Sessions;
 using Frappe.Identity.Infrastructure.Codes;
@@ -33,6 +34,7 @@ public sealed class IdentityModule : IModule
         module.Services.TryAddSingleton<ICodes, KeyedCodes>();
         module.Services.TryAddScoped<ICodeAllowance, CodeAllowance>();
         module.Services.TryAddScoped<ICodeFailures, CodeFailures>();
+        module.Services.TryAddScoped<CodeTries>();
         module.Services.TryAddScoped<SessionOpener>();
         module.Services.TryAddScoped<ISignInFailures, SignInFailures>();
         module.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IAuthenticator, SessionAuthenticator>());

@@ -10,15 +10,11 @@ using Frappe.Platform.Primitives;
 namespace Frappe.Identity.Application.Registrations.ConfirmRegistration;
 
 /// <summary>
-/// The try is counted and committed before the code is compared: a thousand requests at once get five tries, like a
-/// thousand one after another. It is counted once however often the platform has to run this again. The account and its
-/// first session are then made together, or neither is.
+/// The code is tried first. The account and its first session are then made together, or neither is.
 /// </summary>
 [ExternalEffect]
 internal sealed class ConfirmRegistrationHandler(
-    IUnitOfWorkScope unitOfWork,
-    IOncePerRun once,
-    ICodes codes,
+    CodeTries tries,
     ICodeFailures failures,
     ICommandHandler<CountRegistrationTry, Result<CountedTry>> count,
     ICommandHandler<CreateAccount, Result<SessionHolder>> create,
@@ -40,22 +36,15 @@ internal sealed class ConfirmRegistrationHandler(
         CancellationToken cancellationToken
     )
     {
-        var tried = await once.RunAsync(
-            nameof(CountRegistrationTry),
-            token =>
-                unitOfWork.RunAsync(
-                    inner => count.Handle(new(command.RegistrationId), inner),
-                    writesInbox: false,
-                    token
-                ),
+        var tried = await tries.TakeAsync(
+            count,
+            new CountRegistrationTry(command.RegistrationId),
+            command.Code,
+            (codes, number) => codes.Of(command.RegistrationId, number),
             cancellationToken
         );
         if (tried.IsFailure)
             return tried.Error;
-
-        var sent = codes.Of(command.RegistrationId, tried.Value.Number);
-        if (!command.Code.IsSameAs(sent))
-            return CodeErrors.Rejected;
 
         var opened = await sessions.OpenAsync(
             token => create.Handle(new(command.RegistrationId), token),
