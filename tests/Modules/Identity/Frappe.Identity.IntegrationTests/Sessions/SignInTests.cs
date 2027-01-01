@@ -25,7 +25,7 @@ public sealed class SignInTests(IdentityApp app)
     [Test]
     public async Task DomainWithAccents_IsOneAccount_WhicheverWayItIsWritten()
     {
-        var name = $"{Guid.NewGuid():N}";
+        var name = $"{PatientAllowance.Prefix}{Guid.NewGuid():N}";
         using var client = app.Http();
         var registration = await client.RegisteredAsync($"{name}@xn--pea-8ma.example");
         using var confirmed = await client.ConfirmAsync(
@@ -34,8 +34,14 @@ public sealed class SignInTests(IdentityApp app)
         );
 
         using var opened = await client.SignInAsync($"{name}@peña.example", RegistrationSteps.Password);
+        using var session = app.With(await opened.TokenAsync());
+        var profile = await session.GetFromJsonAsync<JsonElement>(RegistrationSteps.At("v1/me"));
+        await client.RegisteredAsync($"{name}@peña.example");
+        var mail = (await app.MailsAsync($"{name}@xn--pea-8ma.example", count: 2))[0];
 
         await Assert.That(opened.StatusCode).IsEqualTo(HttpStatusCode.Created);
+        await Assert.That(profile.GetProperty("email").GetString()).IsEqualTo($"{name}@peña.example");
+        await Assert.That(mail.Subject).IsEqualTo("You already have a Frappé account");
     }
 
     [Test]

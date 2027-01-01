@@ -116,9 +116,11 @@ public sealed class InvitationTests(BusinessesApp app)
 
         using var second = await owner.InviteAsync(business, $"{name}@peña.example");
         using var accepted = await martin.AnswerAsync(invitation, "acceptance");
+        using var third = await owner.InviteAsync(business, $"{name}@xn--pea-8ma.example");
 
         await Assert.That(await second.ProblemAsync()).Contains("businesses.owner_invitation.already_open");
         await Assert.That(accepted.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await Assert.That(await third.ProblemAsync()).Contains("businesses.owner.already_owner");
     }
 
     [Test]

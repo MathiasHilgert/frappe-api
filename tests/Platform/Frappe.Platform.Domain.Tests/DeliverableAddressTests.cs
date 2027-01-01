@@ -26,6 +26,8 @@ public sealed class DeliverableAddressTests
     [Arguments("ana@peña\u3002example", "ana@peña.example")]
     [Arguments("ana@straße.example", "ana@straße.example")]
     [Arguments("ana@strasse.example", "ana@strasse.example")]
+    [Arguments("ana@ab--cd.example", "ana@ab--cd.example")]
+    [Arguments("ana@xn--mgba3gch31f060k.example", "ana@xn--mgba3gch31f060k.example")]
     [Arguments("ana@xn--abc.example", null)]
     [Arguments("ana@exam\u3164ple.com", null)]
     [Arguments("ana@exam\u00ADple.com", null)]
@@ -50,5 +52,16 @@ public sealed class DeliverableAddressTests
 
         await Assert.That(DeliverableAddress.Of($"ana@{host}")).IsNull();
         await Assert.That(DeliverableAddress.Readable($"ana@{host}")).IsNull();
+    }
+
+    [Test]
+    public async Task AddressTooLongInAscii_IsRefused_WhicheverWayItIsWritten()
+    {
+        var readable = $"{new string('a', 64)}@{string.Concat(Enumerable.Repeat($"{new string('ñ', 30)}.", 5))}example";
+        var domain = new System.Globalization.IdnMapping().GetAscii(readable[65..]);
+
+        await Assert.That(readable.Length).IsLessThan(ContactText.MaxEmailLength);
+        await Assert.That(DeliverableAddress.Readable(readable)).IsNull();
+        await Assert.That(DeliverableAddress.Readable($"{readable[..65]}{domain}")).IsNull();
     }
 }
