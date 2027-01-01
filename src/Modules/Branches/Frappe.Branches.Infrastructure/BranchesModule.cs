@@ -5,6 +5,7 @@ using Frappe.Branches.Application.Holidays;
 using Frappe.Branches.Application.Mails;
 using Frappe.Branches.Application.Options;
 using Frappe.Branches.Application.Ports;
+using Frappe.Branches.Application.Profiles;
 using Frappe.Branches.Application.Schedules;
 using Frappe.Branches.Application.Stops;
 using Frappe.Branches.Infrastructure.Persistence;
@@ -33,6 +34,7 @@ public sealed class BranchesModule : IModule
         module.Services.TryAddScoped<BranchCatalogue>();
         module.Services.TryAddScoped<BranchPresenter>();
         module.Services.TryAddScoped<BranchPlaces>();
+        module.Services.TryAddScoped<HeldProfiles>();
         module.Services.TryAddScoped<HeldSchedules>();
         module.Services.TryAddScoped<ScheduleGroups>();
         module.Services.TryAddScoped<LiveChanges>();

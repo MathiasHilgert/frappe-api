@@ -22,9 +22,10 @@ internal sealed class ShowBranchHandler(
 {
     public async ValueTask<Result<BranchFile>> Handle(ShowBranch query, CancellationToken cancellationToken)
     {
-        if (await branches.FindAsync(query.BranchId, cancellationToken) is not { } stored)
+        if (await branches.FindWholeAsync(query.BranchId, cancellationToken) is not { } whole)
             return BranchErrors.NotFound(query.BranchId);
 
+        var (stored, profile) = whole;
         audit.About<Branch>(query.BranchId.Value.ToString("D"));
         var business = await businesses.GetAsync(cancellationToken);
         if (business.IsFailure)
@@ -52,12 +53,12 @@ internal sealed class ShowBranchHandler(
             branch.Neighbourhood?.Value,
             branch.Address is not null,
             branch.IsAddressPublic,
-            BranchPresenter.IsReached(branch, business.Value),
-            BranchPresenter.MissingOf(stored, business.Value, now),
+            BranchPresenter.IsReached(profile, business.Value),
+            BranchPresenter.MissingOf(whole, business.Value, now),
             branch.Currency.Value,
-            branch.Language.Value,
-            [.. branch.Tags.Select(tag => tag.Value)],
-            ShownDescription.Of(branch.Description, business.Value.Description, current),
+            profile.Language.Value,
+            [.. profile.Tags.Select(tag => tag.Value)],
+            ShownDescription.Of(profile.Description, business.Value.Description, current),
             branch.LaunchedAt,
             branch.LastDay,
             branch.ClosedForGoodAt,

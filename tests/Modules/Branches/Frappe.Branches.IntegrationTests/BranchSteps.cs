@@ -21,6 +21,16 @@ internal static class BranchSteps
     /// </summary>
     public const string NoJob = "subject NOT LIKE '%._internal.job.%'";
 
+    /// <summary>
+    /// What tells of itself each branch that a test wrote by hand. There is no branch without it.
+    /// </summary>
+    public const string ProfilesOfTheRest = """
+        INSERT INTO branches.branch_profiles
+            (id, tenant_id, language, tags, created_at, created_by, modified_at, modified_by, version)
+        SELECT id, tenant_id, 'es', '{}', now(), 'test', now(), 'test', 1
+        FROM branches.branches WHERE id NOT IN (SELECT id FROM branches.branch_profiles);
+        """;
+
     private static readonly string[] Everything =
     [
         "branches.branch.view",
@@ -78,6 +88,20 @@ internal static class BranchSteps
 
     public static Task<HttpResponseMessage> EditAsync(this HttpClient client, JsonElement branch, object changes) =>
         client.ChangeAsync(HttpMethod.Patch, branch, changes);
+
+    /// <summary>Changes what it tells of itself, as somebody who has just read it that way: it has its own version.</summary>
+    public static Task<HttpResponseMessage> EditProfileAsync(
+        this HttpClient client,
+        JsonElement branch,
+        object changes
+    ) =>
+        client.ActAsync(
+            HttpMethod.Patch,
+            branch,
+            "profile",
+            changes,
+            branch.GetProperty("profile").GetProperty("version").GetInt64()
+        );
 
     /// <summary>Takes away one that a test does not look at any more: a business has a maximum of them.</summary>
     public static async Task DeleteNowAsync(this HttpClient client, JsonElement branch)
@@ -289,7 +313,7 @@ internal static class BranchSteps
             INSERT INTO branches.branches
             SELECT (jsonb_populate_record(one, jsonb_build_object('id', gen_random_uuid(), 'name', 'B' || n, 'folded_name', 'b' || n,
                 'last_day', current_date - 4, 'closing_reason', 'sold',
-                'address', NULL, 'phone', NULL, 'whatsapp', NULL, 'email', NULL))).*
+                'address', NULL))).*
             FROM branches.branches AS one, generate_series(1, {many}) AS n WHERE one.id = '{branch}';
             INSERT INTO branches.schedules
             SELECT (jsonb_populate_record(one, jsonb_build_object('id', other.id))).*
@@ -298,7 +322,8 @@ internal static class BranchSteps
             INSERT INTO branches.day_rules
             SELECT (jsonb_populate_record(rule, jsonb_build_object('schedule_id', schedule.id))).*
             FROM branches.day_rules AS rule JOIN branches.schedules AS schedule USING (tenant_id)
-            WHERE rule.schedule_id = '{branch}' AND schedule.id NOT IN (SELECT schedule_id FROM branches.day_rules)
+            WHERE rule.schedule_id = '{branch}' AND schedule.id NOT IN (SELECT schedule_id FROM branches.day_rules);
+            {ProfilesOfTheRest}
             """
         );
 

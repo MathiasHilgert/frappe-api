@@ -9,6 +9,7 @@ namespace Frappe.Branches.Application.Branches.LaunchBranch;
 
 internal sealed class LaunchBranchHandler(
     IBranchRepository branches,
+    IBranchProfileRepository profiles,
     IScheduleRepository schedules,
     IBranchOptions options,
     IBusinessesFacade businesses,
@@ -34,21 +35,24 @@ internal sealed class LaunchBranchHandler(
         if (business.IsFailure)
             return business.Error;
 
-        // It goes with its branch, whose row is held. Held too, nobody takes its hours away in between.
+        // They go with their branch, whose row is held. Held too, nobody takes its contact or its hours away in between.
+        var profile = (await profiles.HoldAsync(branch.Id, cancellationToken))!;
         var schedule = (await schedules.HoldAsync(branch.Id, cancellationToken))!;
         var type = (await options.FindTypeAsync(branch.Type, cancellationToken))!;
         var isFirst = branch.FirstLaunchedAt is null;
+        StoredBranch stored = new(branch, schedule, type.HasStops);
         var launched = branch.Launch(
-            BranchPresenter.ReadinessOf(new(branch, schedule, type.HasStops), business.Value, now),
+            BranchPresenter.ReadinessOf(new(stored, profile), business.Value, now),
             today,
             now
         );
         if (launched.IsFailure)
             return launched;
 
+        profile.Launch(now);
         schedule.Launch(now);
         await answers.TellAsync(schedule, schedule.AsTimetable(type.HasStops).DayOf(now), now, cancellationToken);
-        var asked = await answers.FollowItsCityAsync(new(branch, schedule, type.HasStops), now, cancellationToken);
+        var asked = await answers.FollowItsCityAsync(stored, now, cancellationToken);
         if (asked.IsFailure)
             return asked;
 

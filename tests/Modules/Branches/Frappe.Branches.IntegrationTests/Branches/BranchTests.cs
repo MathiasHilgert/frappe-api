@@ -30,7 +30,7 @@ public sealed class BranchTests(BranchesApp app)
         await Assert.That(branch.Text("country")).IsEqualTo("AR");
         await Assert.That(branch.GetProperty("schedule").Text("timeZone")).IsEqualTo("America/Argentina/Buenos_Aires");
         await Assert.That(branch.Text("currency")).IsEqualTo("ARS");
-        await Assert.That(branch.Text("language")).IsEqualTo("es-AR");
+        await Assert.That(branch.GetProperty("profile").Text("language")).IsEqualTo("es-AR");
         await Assert.That(branch.GetProperty("locality").Text("code")).IsEqualTo(BranchSteps.BuenosAires);
         await Assert.That(branch.GetProperty("locality").Text("name")).IsNotEmpty();
         await Assert.That(branch.Line("missing")).IsEqualTo("address hours");
@@ -242,12 +242,13 @@ public sealed class BranchTests(BranchesApp app)
         await app.ExecuteAsOwnerAsync(
             $"""
             INSERT INTO branches.branches
-                (id, tenant_id, name, folded_name, type, offers, country, locality_code, is_address_public, currency, language,
-                 tags, created_at, created_by, modified_at, modified_by, version)
+                (id, tenant_id, name, folded_name, type, offers, country, locality_code, is_address_public, currency,
+                 created_at, created_by, modified_at, modified_by, version)
             SELECT gen_random_uuid(), tenant_id, 'B' || number, 'b' || number, type, offers, country, locality_code,
-                   is_address_public, currency, language, tags, now(), 'test', now(), 'test', 1
+                   is_address_public, currency, now(), 'test', now(), 'test', 1
             FROM branches.branches, generate_series(1, 46) AS number
             WHERE tenant_id = '{business.Value}';
+            {BranchSteps.ProfilesOfTheRest}
             """
         );
         using Barrier start = new(12);
@@ -322,23 +323,34 @@ public sealed class BranchTests(BranchesApp app)
                 name = "Palermo Viejo",
                 type = "takeaway",
                 offers = DeliveryAndPickup,
-                language = "en",
-                tags = WifiAndPets,
             }
         );
+        using var told = await client.EditProfileAsync(branch, new { language = "en", tags = WifiAndPets });
         using var late = await client.EditAsync(branch, new { name = "Otra" });
+        using var lateToTell = await client.EditProfileAsync(branch, new { language = "es" });
         using HttpRequestMessage blind = new(HttpMethod.Patch, BranchSteps.At($"branches/{branch.Id()}"));
         blind.Content = JsonContent.Create(new { name = "Otra" });
         using var refused = await client.SendAsync(blind);
         var read = await client.JsonAsync($"branches/{branch.Id()}");
 
         await Assert.That(edited.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await Assert.That(told.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
         await Assert.That(late.StatusCode).IsEqualTo(HttpStatusCode.PreconditionFailed);
+        await Assert.That(lateToTell.StatusCode).IsEqualTo(HttpStatusCode.PreconditionFailed);
         await Assert.That((int)refused.StatusCode).IsEqualTo(428);
         await Assert
-            .That((read.Text("name"), read.Text("type"), read.Text("language"), read.Text("currency")))
+            .That(
+                (
+                    read.Text("name"),
+                    read.Text("type"),
+                    read.GetProperty("profile").Text("language"),
+                    read.Text("currency")
+                )
+            )
             .IsEqualTo(("Palermo Viejo", "takeaway", "en", "ARS"));
-        await Assert.That((read.Line("offers"), read.Line("tags"))).IsEqualTo(("pickup delivery", "wifi pets_allowed"));
+        await Assert
+            .That((read.Line("offers"), read.GetProperty("profile").Line("tags")))
+            .IsEqualTo(("pickup delivery", "wifi pets_allowed"));
     }
 
     [Test]
@@ -354,17 +366,19 @@ public sealed class BranchTests(BranchesApp app)
                 name = "Otra",
                 type = "castle",
                 currency = "CHF",
-                language = "xx",
-                tags = WifiAndSauna,
             }
         );
+        using var untold = await client.EditProfileAsync(branch, new { language = "xx", tags = WifiAndSauna });
 
         await Assert.That(refused.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
         await Assert
             .That(await refused.ProblemAsync())
             .Contains("branches.type.unknown")
-            .And.Contains("branches.currency.not_accepted")
-            .And.Contains("branches.branch.unknown_language")
+            .And.Contains("branches.currency.not_accepted");
+        await Assert.That(untold.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert
+            .That(await untold.ProblemAsync())
+            .Contains("branches.branch.unknown_language")
             .And.Contains("tags[1]");
         await Assert.That((await client.JsonAsync($"branches/{branch.Id()}")).Text("name")).IsEqualTo("Palermo");
     }

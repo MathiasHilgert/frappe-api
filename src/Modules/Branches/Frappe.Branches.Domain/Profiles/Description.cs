@@ -1,7 +1,7 @@
 using Frappe.Platform.Domain;
 using Frappe.Platform.Primitives;
 
-namespace Frappe.Branches.Domain.Branches;
+namespace Frappe.Branches.Domain.Profiles;
 
 /// <summary>What a branch tells of itself, in place of what its business tells.</summary>
 internal sealed record Description : IValueObject<string>

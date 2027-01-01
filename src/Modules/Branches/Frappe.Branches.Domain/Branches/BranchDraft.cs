@@ -1,6 +1,5 @@
 using Frappe.Branches.Domain.Options;
 using Frappe.Branches.Domain.Places;
-using Frappe.Platform.Domain;
 
 namespace Frappe.Branches.Domain.Branches;
 
@@ -14,7 +13,5 @@ internal sealed record BranchDraft(
     bool IsAddressPublic,
     CountryCode Country,
     LocalityCode Locality,
-    CurrencyCode Currency,
-    Locale Language,
-    IReadOnlyCollection<TagCode> Tags
+    CurrencyCode Currency
 );

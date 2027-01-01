@@ -243,19 +243,6 @@ public sealed class AddressTests
     }
 
     [Test]
-    public async Task Contact_IsItsOwnFieldByField_AndGivenBackWhenItIsEmptied()
-    {
-        var branch = Palermo();
-        var phone = PhoneNumber.Create("+5491155550000").Value;
-
-        Must(branch.Edit(new() { Contact = new() { Phone = Change<PhoneNumber>.To(phone) } }, Today, Now));
-        await Assert.That((branch.Phone, branch.Email)).IsEqualTo((phone, null));
-
-        Must(branch.Edit(new() { Contact = ContactChanges.InheritAll }, Today, Now));
-        await Assert.That(branch.Phone).IsNull();
-    }
-
-    [Test]
     public async Task DoorOfABranchWithNoAddress_IsRefused()
     {
         var changes = new BranchChanges { Unit = Change<string>.To("3B") };

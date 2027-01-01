@@ -4,6 +4,7 @@ using Frappe.Branches.Application.Branches.MailBranchEnded;
 using Frappe.Branches.Application.Branches.MailLastDayTakenBack;
 using Frappe.Branches.Application.Ports;
 using Frappe.Branches.Domain.Branches;
+using Frappe.Branches.Domain.Profiles;
 using Frappe.Branches.Domain.Schedules;
 using Frappe.Businesses.Contracts;
 using Frappe.Identity.Contracts;
@@ -229,12 +230,18 @@ public sealed class BranchClosedComposerTests
 
         public Task<BranchRoom> RoomAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
 
-        public Task<IReadOnlyList<StoredBranch>> ListInServiceAsync(
+        public Task<IReadOnlyList<WholeBranch>> ListInServiceAsync(
             DateTimeOffset now,
             BranchId? after,
             int take,
             CancellationToken cancellationToken
         ) => throw new NotSupportedException();
+
+        public Task<WholeBranch?> FindWholeAsync(BranchId id, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<BranchProfile?> FindProfileAsync(BranchId id, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
 
         public Task<StoredBranch?> FindAsync(BranchId id, CancellationToken cancellationToken) =>
             Task.FromResult<StoredBranch?>(new(branch, Schedule.Of(branch.Id, BuenosAires, Now), HasStops: false));
@@ -280,7 +287,7 @@ public sealed class BranchClosedComposerTests
             CancellationToken cancellationToken
         ) => throw new NotSupportedException();
 
-        public Task<IReadOnlyList<StoredBranch>> ListAsync(
+        public Task<IReadOnlyList<WholeBranch>> ListAsync(
             bool areClosedForGood,
             DateTimeOffset now,
             BranchId? after,

@@ -14,11 +14,11 @@ internal sealed class GetDescriptionHandler(IBranchReader branches, IKnownLangua
         CancellationToken cancellationToken
     )
     {
-        if (await branches.FindBranchAsync(query.BranchId, cancellationToken) is not { Branch: var branch })
+        if (await branches.FindProfileAsync(query.BranchId, cancellationToken) is not { } profile)
             return BranchErrors.NotFound(query.BranchId);
 
-        return branch.Description is { } text
-            ? BranchDescriptionResponse.Of(text, languages.Read, branch.Version)
+        return profile.Description is { } text
+            ? BranchDescriptionResponse.Of(text, languages.Read, profile.Version)
             : BranchErrors.NoDescription;
     }
 }

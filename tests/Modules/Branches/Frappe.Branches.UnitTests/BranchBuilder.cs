@@ -1,5 +1,6 @@
 using Frappe.Branches.Domain.Branches;
 using Frappe.Branches.Domain.Options;
+using Frappe.Branches.Domain.Profiles;
 using Frappe.Platform.Domain;
 using Frappe.Platform.Primitives;
 
@@ -28,9 +29,7 @@ internal static class BranchBuilder
             IsAddressPublic: true,
             new("AR"),
             new("AR-02000010"),
-            new("ARS"),
-            Spanish,
-            []
+            new("ARS")
         );
 
     /// <summary>One that is there already: what happened to it before was told.</summary>
@@ -40,6 +39,9 @@ internal static class BranchBuilder
         ((IAggregateRoot)branch).ClearDomainEvents();
         return branch;
     }
+
+    /// <summary>What a branch that nobody described yet tells of itself.</summary>
+    public static BranchProfile Profile() => BranchProfile.Of(BranchId.New(), Spanish, []);
 
     /// <summary>
     /// One that works, and has since it was put in service. It is brought there by hand, as the database would.

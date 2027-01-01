@@ -1,15 +1,17 @@
 using Frappe.Branches.Application.Descriptions;
 using Frappe.Branches.Domain.Branches;
+using Frappe.Branches.Domain.Profiles;
 using Frappe.Platform.Domain;
 using static Frappe.Branches.UnitTests.BranchBuilder;
 
-namespace Frappe.Branches.UnitTests.Branches;
+namespace Frappe.Branches.UnitTests.Profiles;
 
 /// <summary>What a branch tells of itself, and its translations.</summary>
 public sealed class DescriptionTests
 {
     private static readonly Locale English = Locale.Create("en").Value;
     private static readonly Locale French = Locale.Create("fr").Value;
+    private static readonly BranchLife Preparing = new(LaunchedAt: null, LastDay: null, ClosedForGoodAt: null);
 
     [Test]
     public async Task Description_IsPlainText_OfAThousandCharacters()
@@ -25,60 +27,63 @@ public sealed class DescriptionTests
     [Test]
     public async Task Edition_WritesIt_KeepsWhatAPersonTranslated_AndTakesItAway()
     {
-        var branch = Told("Un patio con parra");
-        Must(branch.WriteTranslation(English, Text("A yard"), Today, Now));
+        var profile = Told("Un patio con parra");
+        Must(profile.WriteTranslation(English, Text("A yard"), Preparing, Today, Now));
 
-        Edit(branch, Description.Create("Una terraza").Value);
-        var changed = branch.Description!;
-        Edit(branch, description: null);
+        Edit(profile, Description.Create("Una terraza").Value);
+        var changed = profile.Description!;
+        Edit(profile, description: null);
 
         await Assert.That((changed.Original.Value, changed.For(English))).IsEqualTo(("Una terraza", "A yard"));
-        await Assert.That(branch.Description).IsNull();
+        await Assert.That(profile.Description).IsNull();
     }
 
     [Test]
     public async Task WhatAMachineMade_IsKept_OnlyOfWhatItSaysNow()
     {
-        var branch = Told("Un patio con parra");
-        var old = branch.Description!.Fingerprint;
-        Edit(branch, Description.Create("Una terraza").Value);
+        var profile = Told("Un patio con parra");
+        var old = profile.Description!.Fingerprint;
+        Edit(profile, Description.Create("Una terraza").Value);
 
         Must(
-            branch.KeepTranslations([
+            profile.KeepTranslations([
                 new(English, "A yard", old),
-                new(French, "Une terrasse", branch.Description!.Fingerprint),
+                new(French, "Une terrasse", profile.Description!.Fingerprint),
             ])
         );
 
-        await Assert.That(branch.Description!.For(English)).IsEqualTo("Una terraza");
-        await Assert.That(branch.Description!.For(French)).IsEqualTo("Une terrasse");
+        await Assert.That(profile.Description!.For(English)).IsEqualTo("Una terraza");
+        await Assert.That(profile.Description!.For(French)).IsEqualTo("Une terrasse");
     }
 
     [Test]
     public async Task BranchThatTellsNothing_HasNothingToTranslate()
     {
-        var branch = Palermo();
+        var profile = Profile();
 
         await Assert
-            .That(branch.WriteTranslation(English, Text("A yard"), Today, Now).Error)
+            .That(profile.WriteTranslation(English, Text("A yard"), Preparing, Today, Now).Error)
             .IsEqualTo(BranchErrors.NoDescription);
-        await Assert.That(branch.DeleteTranslation(English, Today, Now).Error).IsEqualTo(BranchErrors.NoDescription);
-        await Assert.That(branch.TurnOff([English], Today, Now).Error).IsEqualTo(BranchErrors.NoDescription);
-        await Assert.That(branch.KeepTranslations([]).Error).IsEqualTo(BranchErrors.NoDescription);
-        await Assert.That(branch.Events()).IsEmpty();
+        await Assert
+            .That(profile.DeleteTranslation(English, Preparing, Today, Now).Error)
+            .IsEqualTo(BranchErrors.NoDescription);
+        await Assert
+            .That(profile.TurnOff([English], Preparing, Today, Now).Error)
+            .IsEqualTo(BranchErrors.NoDescription);
+        await Assert.That(profile.KeepTranslations([]).Error).IsEqualTo(BranchErrors.NoDescription);
+        await Assert.That(profile.Events()).IsEmpty();
     }
 
     [Test]
     public async Task Translations_OfOneClosedForGood_AreOnlyLookedAt()
     {
-        var branch = InService();
-        Edit(branch, Description.Create("Un patio").Value);
-        Must(branch.Close(new("sold"), Today, Now));
+        var profile = Told("Un patio");
+        BranchLife closed = new(Now, LastDay: null, ClosedForGoodAt: Now);
 
         await Assert
-            .That(branch.WriteTranslation(English, Text("A yard"), Today, Now).Error)
+            .That(profile.WriteTranslation(English, Text("A yard"), closed, Today, Now).Error)
             .IsEqualTo(BranchErrors.ClosedForGood);
-        await Assert.That(branch.TurnOff([English], Today, Now).Error).IsEqualTo(BranchErrors.ClosedForGood);
+        await Assert.That(profile.TurnOff([English], closed, Today, Now).Error).IsEqualTo(BranchErrors.ClosedForGood);
     }
 
     [Test]
@@ -93,13 +98,20 @@ public sealed class DescriptionTests
 
     private static TranslatableText Text(string value) => TranslatableText.Create(value).Value;
 
-    private static Branch Told(string description)
+    private static BranchProfile Told(string description)
     {
-        var branch = Palermo();
-        Edit(branch, Description.Create(description).Value);
-        return branch;
+        var profile = Profile();
+        Edit(profile, Description.Create(description).Value);
+        return profile;
     }
 
-    private static void Edit(Branch branch, Description? description) =>
-        Must(branch.Edit(new BranchChanges { Description = Change<Description>.To(description) }, Today, Now));
+    private static void Edit(BranchProfile profile, Description? description) =>
+        Must(
+            profile.Edit(
+                new BranchProfileChanges { Description = Change<Description>.To(description) },
+                Preparing,
+                Today,
+                Now
+            )
+        );
 }

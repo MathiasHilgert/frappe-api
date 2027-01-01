@@ -18,10 +18,7 @@ namespace Frappe.Branches.Application.Branches.GetBranch;
 /// <param name="Address">Where it is; none when nobody said it, and for a food truck.</param>
 /// <param name="IsAddressPublic">Whether others see more of its address than its city.</param>
 /// <param name="Currency">The money it works in, by its ISO 4217 code.</param>
-/// <param name="Language">The language it writes in.</param>
-/// <param name="Description">What it tells of itself; none when neither it nor its business tells anything.</param>
-/// <param name="Tags">What it says it has. What is not here was not said, and is not told as missing.</param>
-/// <param name="Contact">How the public reaches it.</param>
+/// <param name="Profile">What it tells of itself, and how the public reaches it.</param>
 /// <param name="Missing">What it lacks to be put in service, all of it.</param>
 /// <param name="LastDay">The last day of work it serves, when somebody chose one.</param>
 /// <param name="ClosingReason">Why it closed, or is about to. No customer sees it.</param>
@@ -30,7 +27,7 @@ namespace Frappe.Branches.Application.Branches.GetBranch;
 /// <param name="PendingHolidays">The holidays that are near and nobody said anything of, the next one first.</param>
 /// <param name="Permissions">What the caller may do with it now. Whoever may edit branches may always hide the address
 /// of one, also closed for good.</param>
-/// <param name="Version">What a change of it sends back.</param>
+/// <param name="Version">What a change of it sends back. Its profile and its schedule have their own.</param>
 internal sealed record BranchResponse(
     Guid Id,
     BranchState State,
@@ -44,10 +41,7 @@ internal sealed record BranchResponse(
     ShownAddress? Address,
     bool IsAddressPublic,
     string Currency,
-    string Language,
-    ShownDescription? Description,
-    IReadOnlyList<string> Tags,
-    BranchContact Contact,
+    ShownProfile Profile,
     IReadOnlyList<Missing> Missing,
     DateOnly? LastDay,
     string? ClosingReason,
@@ -58,7 +52,7 @@ internal sealed record BranchResponse(
     long Version
 ) : IRevised
 {
-    // What its business, its hours and Geo say changes apart from it: none of that makes an edit of the branch stale.
+    // What its business, its profile, its hours and Geo say changes apart from it: none of that makes an edit of the branch stale.
     string IRevised.Revision =>
-        $"{State}:{IsBusinessActive}:{Locality.Name}:{Schedule.Version}:{Schedule.TimeZone}:{Schedule.Live.Count}:{Opening}:{string.Join(',', PendingHolidays)}:{string.Join(',', Missing)}:{string.Join(',', Permissions)}\n{Contact.Inherited}\n{Description?.Language}\n{Description?.Text}";
+        $"{State}:{IsBusinessActive}:{Locality.Name}:{Profile.Version}:{Schedule.Version}:{Schedule.TimeZone}:{Schedule.Live.Count}:{Opening}:{string.Join(',', PendingHolidays)}:{string.Join(',', Missing)}:{string.Join(',', Permissions)}\n{Profile.Contact.Inherited}\n{Profile.Description?.Language}\n{Profile.Description?.Text}";
 }

@@ -418,29 +418,28 @@ public sealed class PlaceTests(BranchesApp app)
         using var client = app.Owner(await app.NewTenantAsync());
         var branch = await client.NewAsync();
 
-        using var edited = await client.EditAsync(
+        using var edited = await client.EditProfileAsync(
             branch,
-            new
-            {
-                contact = new { email = "palermo@laesquina.com", instagram = "@laesquina.palermo" },
-                neighbourhood = "Palermo Soho",
-            }
+            new { contact = new { email = "palermo@laesquina.com", instagram = "@laesquina.palermo" } }
         );
         var read = await client.JsonAsync($"branches/{branch.Id()}");
-        using var emptied = await client.EditAsync(read, new { contact = (object?)null });
+        using var emptied = await client.EditProfileAsync(read, new { contact = (object?)null });
         var after = await client.JsonAsync($"branches/{branch.Id()}");
 
         await Assert.That(edited.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
         await Assert.That(Piece(read, "phone")).IsEqualTo(("+5491155550000", true));
         await Assert.That(Piece(read, "email")).IsEqualTo(("palermo@laesquina.com", false));
         await Assert.That(Piece(read, "instagram")).IsEqualTo(("laesquina.palermo", false));
-        await Assert.That(read.GetProperty("contact").GetProperty("x").ValueKind).IsEqualTo(JsonValueKind.Null);
-        await Assert.That(read.Text("neighbourhood")).IsEqualTo("Palermo Soho");
-        await Assert.That(after.GetProperty("contact").GetProperty("email").ValueKind).IsEqualTo(JsonValueKind.Null);
+        await Assert
+            .That(read.GetProperty("profile").GetProperty("contact").GetProperty("x").ValueKind)
+            .IsEqualTo(JsonValueKind.Null);
+        await Assert
+            .That(after.GetProperty("profile").GetProperty("contact").GetProperty("email").ValueKind)
+            .IsEqualTo(JsonValueKind.Null);
 
         static (string Value, bool IsInherited) Piece(JsonElement branch, string name)
         {
-            var piece = branch.GetProperty("contact").GetProperty(name);
+            var piece = branch.GetProperty("profile").GetProperty("contact").GetProperty(name);
             return (piece.Text("value"), piece.GetProperty("isInherited").GetBoolean());
         }
     }
@@ -454,21 +453,21 @@ public sealed class PlaceTests(BranchesApp app)
         var business = await app.NewTenantAsync();
         using var client = app.Owner(business);
         var branch = await client.NewAsync();
-        using var own = await client.EditAsync(branch, new { contact = new { phone = "+5491155550009" } });
+        using var own = await client.EditProfileAsync(branch, new { contact = new { phone = "+5491155550009" } });
         own.EnsureSuccessStatusCode();
         await app.LaunchAsync(branch.Id());
         Unreached(business);
 
-        using var refused = await client.EditAsync(await ReadAsync(), new { contact = new { phone = (string?)null } });
-        await app.ExecuteAsOwnerAsync($"UPDATE branches.branches SET phone = NULL WHERE id = '{branch.Id()}'");
-        using var renamed = await client.EditAsync(
+        using var refused = await client.EditProfileAsync(
             await ReadAsync(),
-            new { name = "Otra", contact = new { x = "laesquina" } }
+            new { contact = new { phone = (string?)null } }
         );
+        await app.ExecuteAsOwnerAsync($"UPDATE branches.branch_profiles SET phone = NULL WHERE id = '{branch.Id()}'");
+        using var linked = await client.EditProfileAsync(await ReadAsync(), new { contact = new { x = "laesquina" } });
 
         await Assert.That(refused.StatusCode).IsEqualTo(HttpStatusCode.UnprocessableEntity);
         await Assert.That(await refused.ProblemAsync()).Contains("branches.branch.required_in_service");
-        await Assert.That(renamed.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await Assert.That(linked.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
         await Assert.That((await ReadAsync()).Line("missing")).Contains("contact");
 
         async Task<JsonElement> ReadAsync() => await client.JsonAsync($"branches/{branch.Id()}");

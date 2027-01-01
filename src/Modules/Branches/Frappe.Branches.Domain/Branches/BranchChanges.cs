@@ -1,4 +1,3 @@
-using Frappe.Branches.Domain.Contacts;
 using Frappe.Branches.Domain.Options;
 using Frappe.Branches.Domain.Places;
 using Frappe.Platform.Domain;
@@ -15,15 +14,6 @@ internal sealed record BranchChanges
     public IReadOnlyCollection<Service>? Offers { get; init; }
 
     public CurrencyCode? Currency { get; init; }
-
-    public Locale? Language { get; init; }
-
-    public IReadOnlyCollection<TagCode>? Tags { get; init; }
-
-    /// <summary>What it tells of itself; nothing to tell what its business tells.</summary>
-    public Change<Description> Description { get; init; }
-
-    public ContactChanges Contact { get; init; } = new();
 
     public Change<Neighbourhood> Neighbourhood { get; init; }
 

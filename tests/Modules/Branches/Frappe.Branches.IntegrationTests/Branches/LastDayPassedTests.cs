@@ -322,10 +322,11 @@ public sealed class LastDayPassedTests(BranchesApp app)
         app.ExecuteAsOwnerAsync(
             $"""
             INSERT INTO branches.branches (id, tenant_id, name, folded_name, type, offers, country, locality_code, is_address_public,
-                currency, language, tags, created_at, created_by, modified_at, modified_by, version)
+                currency,  created_at, created_by, modified_at, modified_by, version)
             SELECT gen_random_uuid(), tenant_id, 'B' || n, 'b' || n, type, offers, country, locality_code, is_address_public,
-                currency, language, tags, created_at, created_by, modified_at, modified_by, version
-            FROM (SELECT * FROM branches.branches WHERE tenant_id = '{business}' LIMIT 1) AS one, generate_series(1, {many}) AS n
+                currency,  created_at, created_by, modified_at, modified_by, version
+            FROM (SELECT * FROM branches.branches WHERE tenant_id = '{business}' LIMIT 1) AS one, generate_series(1, {many}) AS n;
+            {BranchSteps.ProfilesOfTheRest}
             """
         );
 

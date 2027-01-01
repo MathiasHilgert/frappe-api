@@ -22,6 +22,7 @@ public sealed class DescriptionTests(TranslatingApp app)
     private const string Settings = "description/translation-settings";
 
     private static readonly string[] French = ["fr"];
+    private static readonly string[] Wifi = ["wifi"];
 
     private readonly string _told = $"Un patio con parra {Guid.NewGuid():N}";
 
@@ -35,9 +36,9 @@ public sealed class DescriptionTests(TranslatingApp app)
         var branch = await client.NewAsync();
         using var nothing = await client.GetAsync(BranchSteps.At($"branches/{branch.Id()}/description"));
 
-        using var written = await client.EditAsync(branch, new { description = _told });
+        using var written = await client.EditProfileAsync(branch, new { description = _told });
         var own = await ReadInAsync(client, branch, "es");
-        using var erased = await client.EditAsync(
+        using var erased = await client.EditProfileAsync(
             own,
             new Dictionary<string, object?>(StringComparer.Ordinal) { ["description"] = null }
         );
@@ -118,7 +119,7 @@ public sealed class DescriptionTests(TranslatingApp app)
         using var off = await ChangeAsync(client, HttpMethod.Put, branch, Settings, new { turnedOff = French });
         var read = await ReadInAsync(client, branch, "fr");
         var changed = $"Una terraza {Guid.NewGuid():N}";
-        using var edited = await client.EditAsync(read, new { description = changed });
+        using var edited = await client.EditProfileAsync(read, new { description = changed });
         await WaitForAsync(client, branch, "de", changed);
         await WaitForAsync(client, branch, "pt-BR", changed);
 
@@ -139,7 +140,7 @@ public sealed class DescriptionTests(TranslatingApp app)
 
         await EditAsync(new { description = _told });
         var asked = await AskedAsync();
-        await EditAsync(new { name = "Belgrano" });
+        await EditAsync(new { language = "es-AR", tags = Wifi });
         await EditAsync(new { description = _told });
         var again = await AskedAsync();
         using var deleted = await client.ChangeAsync(
@@ -152,7 +153,8 @@ public sealed class DescriptionTests(TranslatingApp app)
 
         async Task EditAsync(object changes)
         {
-            using var edited = await client.EditAsync(await client.JsonAsync($"branches/{branch.Id()}"), changes);
+            var now = await client.JsonAsync($"branches/{branch.Id()}");
+            using var edited = await client.EditProfileAsync(now, changes);
             edited.EnsureSuccessStatusCode();
         }
 
@@ -176,11 +178,12 @@ public sealed class DescriptionTests(TranslatingApp app)
         {
             var now = await client.JsonAsync($"branches/{branch.Id()}");
             Dictionary<string, object?> nothing = new(StringComparer.Ordinal) { ["description"] = null };
-            var method = isDeleted ? HttpMethod.Delete : HttpMethod.Patch;
-            using var gone = await client.ChangeAsync(method, now, isDeleted ? null : nothing);
+            using var gone = isDeleted
+                ? await client.ChangeAsync(HttpMethod.Delete, now)
+                : await client.EditProfileAsync(now, nothing);
             taken.SetResult(gone.StatusCode);
         });
-        using var told = await client.EditAsync(branch, new { description = _told });
+        using var told = await client.EditProfileAsync(branch, new { description = _told });
 
         await Assert.That(await taken.Task.WaitAsync(TimeSpan.FromSeconds(20))).IsEqualTo(HttpStatusCode.NoContent);
         await FrappeApp.WaitUntilAsync(async () => await UnhandledAsync(business) == 0, "every answer is handled");
@@ -256,7 +259,7 @@ public sealed class DescriptionTests(TranslatingApp app)
 
     private static (string Text, string Language, bool IsInherited) Shown(JsonElement branch)
     {
-        var description = branch.GetProperty("description");
+        var description = branch.GetProperty("profile").GetProperty("description");
         return (
             description.Text("text"),
             description.Text("language"),
@@ -280,7 +283,17 @@ public sealed class DescriptionTests(TranslatingApp app)
         JsonElement branch,
         string path,
         object? body = null
-    ) => await client.ActAsync(method, await client.JsonAsync($"branches/{branch.Id()}"), path, body);
+    )
+    {
+        var now = await client.JsonAsync($"branches/{branch.Id()}");
+        return await client.ActAsync(
+            method,
+            now,
+            path,
+            body,
+            now.GetProperty("profile").GetProperty("version").GetInt64()
+        );
+    }
 
     private static async Task<JsonElement> TranslationAsync(HttpClient client, JsonElement branch, string language) =>
         (await client.JsonAsync($"branches/{branch.Id()}/description"))
@@ -298,7 +311,7 @@ public sealed class DescriptionTests(TranslatingApp app)
             $"it is in '{language}'"
         );
 
-    /// <summary>Until every language is there: each one that arrives is a new version of the branch.</summary>
+    /// <summary>Until every language is there: each one that arrives is a new version of its profile.</summary>
     private async Task WaitForAllAsync(HttpClient client, JsonElement branch)
     {
         foreach (var language in new[] { "de", "en", "fr", "it", "pt", "pt-BR" })
@@ -319,7 +332,7 @@ public sealed class DescriptionTests(TranslatingApp app)
     {
         var client = app.Owner(await app.NewTenantAsync());
         var branch = await client.NewAsync("Lo de Juana");
-        using var told = await client.EditAsync(branch, new { description = _told });
+        using var told = await client.EditProfileAsync(branch, new { description = _told });
         told.EnsureSuccessStatusCode();
         return (client, await client.JsonAsync($"branches/{branch.Id()}"));
     }

@@ -16,11 +16,10 @@ public sealed class SupportTests(BranchesApp app)
         var business = await app.NewTenantAsync();
         using var client = app.Owner(business);
         var branch = await client.WorkingAsync();
-        using var edited = await client.EditAsync(
-            branch,
-            new { contact = new { phone = "+5491155550009" }, neighbourhood = "Palermo Soho" }
-        );
+        using var edited = await client.EditAsync(branch, new { neighbourhood = "Palermo Soho" });
         edited.EnsureSuccessStatusCode();
+        using var told = await client.EditProfileAsync(branch, new { contact = new { phone = "+5491155550009" } });
+        told.EnsureSuccessStatusCode();
         using var paused = await client.PostAsync(
             branch,
             "pauses",
@@ -56,7 +55,7 @@ public sealed class SupportTests(BranchesApp app)
         await Assert.That(shown.GetProperty("limit").GetInt32()).IsEqualTo(50);
         await Assert
             .That((shown.Text("currency"), shown.Text("language"), shown.Text("neighbourhood")))
-            .IsEqualTo(("ARS", branch.Text("language"), "Palermo Soho"));
+            .IsEqualTo(("ARS", branch.GetProperty("profile").Text("language"), "Palermo Soho"));
         await Assert.That(shown.GetProperty("tags").GetArrayLength()).IsEqualTo(0);
         await Assert.That(lines.Single()).DoesNotContain("Honduras").And.DoesNotContain("5550009");
     }
@@ -70,7 +69,7 @@ public sealed class SupportTests(BranchesApp app)
         var business = await app.NewTenantAsync();
         using var client = app.Owner(business);
         var branch = await client.WorkingAsync();
-        using var told = await client.EditAsync(branch, new { description = "Un patio con parra" });
+        using var told = await client.EditProfileAsync(branch, new { description = "Un patio con parra" });
         told.EnsureSuccessStatusCode();
         var (day, first) = (branch.Today().AddDays(3), branch.Today().AddDays(20));
         using var dated = await client.PutAsync(
@@ -215,10 +214,11 @@ public sealed class SupportTests(BranchesApp app)
         await app.ExecuteAsOwnerAsync(
             $"""
             INSERT INTO branches.branches (id, tenant_id, name, folded_name, type, offers, country, locality_code, is_address_public,
-                currency, language, tags, created_at, created_by, modified_at, modified_by, version)
+                currency,  created_at, created_by, modified_at, modified_by, version)
             SELECT gen_random_uuid(), tenant_id, 'B' || n, 'b' || n, type, offers, country, locality_code, is_address_public,
-                currency, language, tags, created_at, created_by, modified_at, modified_by, version
-            FROM branches.branches, generate_series(1, 49) AS n WHERE tenant_id = '{business}'
+                currency,  created_at, created_by, modified_at, modified_by, version
+            FROM branches.branches, generate_series(1, 49) AS n WHERE tenant_id = '{business}';
+            {BranchSteps.ProfilesOfTheRest}
             """
         );
 

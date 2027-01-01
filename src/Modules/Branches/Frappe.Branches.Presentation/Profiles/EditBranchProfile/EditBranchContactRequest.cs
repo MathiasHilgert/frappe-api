@@ -3,7 +3,7 @@ using Frappe.Platform.Domain;
 using Frappe.Platform.Http;
 using Frappe.Platform.Primitives;
 
-namespace Frappe.Branches.Presentation.Branches.EditBranch;
+namespace Frappe.Branches.Presentation.Profiles.EditBranchProfile;
 
 /// <summary>
 /// What to change of how the public reaches the branch. What is not sent stays as it is, and <see langword="null"/>

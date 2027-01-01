@@ -304,8 +304,13 @@ if [[ "${1:-}" == "--with-network" ]]; then
   expect fail "require-concurrent-index-creation" "$migrations" --sql "$fixtures/migrations/lock.sql"
   folder="tests/Reference/Widgets/Frappe.Widgets.Infrastructure/Persistence/Migrations"
   base="$scratch/base/$folder"
-  mkdir -p "$base"
-  cp "$root/$folder"/*.cs "$base/"
+
+  # The base has the migrations of every module, as main does: one that was merged may drop what the owner approved, and
+  # is not looked at again.
+  while IFS= read -r merged; do
+    mkdir -p "$scratch/base/$merged"
+    cp "$root/$merged"/*.cs "$scratch/base/$merged/"
+  done < <(cd "$root" && find src/Modules tests/Reference -type d -path '*/Persistence/Migrations' -not -path '*/obj/*')
   expect pass "" "$migrations" "$scratch/base"
   newest="$(find "$base" -name '[0-9]*_*.Designer.cs' -printf '%f\n' | sort | tail -n 1)"
   rm "$base/${newest%.Designer.cs}".*

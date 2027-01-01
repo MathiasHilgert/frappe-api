@@ -1,6 +1,6 @@
 using Frappe.Platform.Domain;
 
-namespace Frappe.Branches.Domain.Branches;
+namespace Frappe.Branches.Domain.Profiles;
 
 /// <summary>What a machine made of a text.</summary>
 /// <param name="Language">The language it was translated to.</param>

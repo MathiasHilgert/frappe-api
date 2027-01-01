@@ -10,6 +10,7 @@ namespace Frappe.Branches.Application.Branches.CloseBranch;
 
 internal sealed class CloseBranchHandler(
     IBranchRepository branches,
+    IBranchProfileRepository profiles,
     IScheduleRepository schedules,
     IBranchOptions options,
     BranchMails mails,
@@ -26,6 +27,9 @@ internal sealed class CloseBranchHandler(
             is not { IsForGood: true, IsRetired: false }
         )
             return BranchErrors.Together(("reason", ClosingReasonCode.Unknown))!;
+
+        // Whoever edits what it tells of itself saw it working: they are done by now, or they wait and find it closed.
+        await profiles.HoldAsync(branch.Id, cancellationToken);
 
         // It goes with its branch, whose row is held. Now is when both are: whoever was pausing it is done.
         var schedule = (await schedules.HoldAsync(branch.Id, cancellationToken))!;

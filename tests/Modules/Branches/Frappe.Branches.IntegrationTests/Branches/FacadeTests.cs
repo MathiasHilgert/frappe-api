@@ -9,7 +9,7 @@ public sealed class FacadeTests(BranchesApp app)
 {
     /// <summary>How a new reader starts: the ones that work, with the versions that the events carry.</summary>
     [Test]
-    public async Task List_BringsTheOnesInService_ByPages_WithBothVersions()
+    public async Task List_BringsTheOnesInService_ByPages_WithEveryVersion()
     {
         var business = await app.NewTenantAsync();
         using var client = app.Owner(business);
@@ -31,6 +31,9 @@ public sealed class FacadeTests(BranchesApp app)
         {
             var read = await client.JsonAsync($"branches/{one.BranchId}");
             await Assert.That(one.BranchVersion).IsEqualTo(read.GetProperty("version").GetInt64());
+            await Assert
+                .That((one.ProfileVersion, one.Profile.Language))
+                .IsEqualTo((read.GetProperty("profile").GetProperty("version").GetInt64(), "es-AR"));
             await Assert
                 .That(one.ScheduleVersion)
                 .IsEqualTo(read.GetProperty("schedule").GetProperty("version").GetInt64());

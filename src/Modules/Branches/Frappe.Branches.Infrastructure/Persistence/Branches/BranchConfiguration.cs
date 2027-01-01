@@ -1,11 +1,8 @@
 using Frappe.Branches.Domain.Branches;
-using Frappe.Branches.Domain.Contacts;
 using Frappe.Branches.Domain.Options;
 using Frappe.Branches.Domain.Places;
-using Frappe.Platform.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Frappe.Branches.Infrastructure.Persistence.Branches;
 
@@ -33,22 +30,9 @@ internal sealed class BranchConfiguration : IEntityTypeConfiguration<Branch>
         builder.Property(branch => branch.Country).HasMaxLength(CountryCode.MaxLength);
         builder.Property(branch => branch.Locality).HasColumnName("locality_code").HasMaxLength(LocalityCode.MaxLength);
         builder.Property(branch => branch.Currency).HasMaxLength(CurrencyCode.MaxLength);
-        builder.Property(branch => branch.Language).HasMaxLength(Locale.MaxLength);
         builder.Property(branch => branch.Neighbourhood).HasMaxLength(Neighbourhood.MaxLength);
-        builder.Property(branch => branch.Website).HasMaxLength(Website.MaxLength);
-        builder.Property(branch => branch.Instagram).HasMaxLength(InstagramUser.MaxLength);
-        builder.Property(branch => branch.Facebook).HasMaxLength(FacebookUser.MaxLength);
-        builder.Property(branch => branch.Tiktok).HasMaxLength(TikTokUser.MaxLength);
-        builder.Property(branch => branch.X).HasMaxLength(XUser.MaxLength);
         builder.Property(branch => branch.ClosingReason).HasMaxLength(OptionCode.MaxLength);
         builder.PrimitiveCollection(branch => branch.Offers).HoldsServices();
-        builder
-            .PrimitiveCollection(branch => branch.Tags)
-            .ElementType(tag =>
-            {
-                tag.HasConversion(new ValueConverter<TagCode, string>(code => code.Value, code => new(code)));
-                tag.HasMaxLength(OptionCode.MaxLength);
-            });
 
         builder.HasOne<BranchType>().WithMany().HasForeignKey(branch => branch.Type);
         builder.HasOne<ClosingReason>().WithMany().HasForeignKey(branch => branch.ClosingReason);
