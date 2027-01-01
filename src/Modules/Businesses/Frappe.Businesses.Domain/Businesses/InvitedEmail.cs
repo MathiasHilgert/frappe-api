@@ -24,10 +24,7 @@ internal sealed record InvitedEmail : IValueObject<string>
         var address = ContactEmail.Create(string.Concat((value ?? string.Empty).Select(char.ToLowerInvariant)));
         return address.IsSuccess && DeliverableAddress.Of(address.Value.Value) is not null
             ? new InvitedEmail(address.Value.Value)
-            : Error.Validation(
-                InvalidCode,
-                "It is not an e-mail address, such as ana@example.com. It has no accents before the @."
-            );
+            : Error.Validation(InvalidCode, "It is not an e-mail address, such as ana@example.com, with no accents.");
     }
 
     public static InvitedEmail FromStorage(string value) => new(value);

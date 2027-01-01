@@ -22,10 +22,7 @@ internal sealed record Email : IValueObject<string>
         var address = string.Concat((value ?? string.Empty).Trim().Select(char.ToLowerInvariant));
         return IsAddress(address)
             ? new Email(address)
-            : Error.Validation(
-                InvalidCode,
-                "It is not an e-mail address, such as ana@example.com. It has no accents before the @."
-            );
+            : Error.Validation(InvalidCode, "It is not an e-mail address, such as ana@example.com, with no accents.");
     }
 
     public static Email FromStorage(string value) => new(value);
