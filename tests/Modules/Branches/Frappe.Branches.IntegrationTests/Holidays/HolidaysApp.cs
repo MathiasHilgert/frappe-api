@@ -9,17 +9,18 @@ namespace Frappe.Branches.IntegrationTests.Holidays;
 /// </summary>
 public class HolidaysApp : BranchesApp
 {
+    /// <summary>What time it is there.</summary>
+    protected virtual TimeProvider Clock => TimeProvider.System;
+
     public override async Task InitializeAsync()
     {
         await base.InitializeAsync();
-        var loaded = await Launcher.RunAsync(
-            "geo.refresh_holidays",
-            TimeProvider.System.GetUtcNow(),
-            CancellationToken.None
-        );
+        var now = Clock.GetUtcNow();
+        var loaded = await Launcher.RunAsync("geo.refresh_holidays", now, CancellationToken.None);
         if (loaded is not JobOutcome.Completed)
             throw new InvalidOperationException("The calendars were not loaded.");
 
-        await ExecuteAsOwnerAsync("DELETE FROM geo.holidays WHERE date BETWEEN current_date - 2 AND current_date + 17");
+        var today = $"date '{now:yyyy-MM-dd}'";
+        await ExecuteAsOwnerAsync($"DELETE FROM geo.holidays WHERE date BETWEEN {today} - 2 AND {today} + 17");
     }
 }

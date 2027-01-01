@@ -5,6 +5,7 @@ using Frappe.Businesses.Contracts.Events;
 using Frappe.Platform.Application.Abstractions.Tenancy;
 using Frappe.Platform.Messaging;
 using Frappe.Platform.Testing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Frappe.Branches.IntegrationTests;
 
@@ -41,7 +42,7 @@ internal static class BranchSteps
 
     /// <summary>A certain person, who is an owner and has just proved again who they are.</summary>
     public static HttpClient ProvenOwner(this BranchesApp app, TenantId business, Guid person) =>
-        app.As(business, person, TimeProvider.System.GetUtcNow());
+        app.As(business, person, app.Services.GetRequiredService<TimeProvider>().GetUtcNow());
 
     /// <summary>The same one, who has just proved again who they are.</summary>
     public static HttpClient ProvenOwner(this BranchesApp app, TenantId business) =>
