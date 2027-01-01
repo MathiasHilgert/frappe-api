@@ -54,6 +54,8 @@ public sealed class BusinessesModule : IModule
         module.Services.TryAddScoped<IClosureAllowance, ClosureAllowance>();
         module.Services.TryAddSingleton<IInvitationLinks, KeyedInvitationLinks>();
         module.Services.TryAddScoped<BusinessTypeCatalogue>();
+        module.Services.TryAddScoped<ProfileChoices>();
+        module.Services.TryAddScoped<BusinessLanguage>();
         module.Services.TryAddScoped<BusinessPresenter>();
         module.Services.TryAddScoped<ProfileTranslator>();
         module.Services.TryAddScoped<LogoKeeper>();
