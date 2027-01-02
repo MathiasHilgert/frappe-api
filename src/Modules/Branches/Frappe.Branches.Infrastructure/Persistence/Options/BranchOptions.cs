@@ -10,10 +10,11 @@ internal sealed class BranchOptions(BranchesDbContext context) : IBranchOptions
     public async Task<StoredOptions> ReadAsync(CancellationToken cancellationToken)
     {
         var types = await InOrder<BranchType, BranchTypeCode>().ToListAsync(cancellationToken);
+        var groups = await InOrder<TagGroup, TagGroupCode>().ToListAsync(cancellationToken);
         var tags = await InOrder<Tag, TagCode>().ToListAsync(cancellationToken);
         var moments = await InOrder<DayMoment, MomentCode>().ToListAsync(cancellationToken);
         var reasons = await InOrder<ClosingReason, ClosingReasonCode>().ToListAsync(cancellationToken);
-        return new(types, tags, moments, reasons);
+        return new(types, groups, tags, moments, reasons);
     }
 
     public Task<BranchType?> FindTypeAsync(BranchTypeCode code, CancellationToken cancellationToken) =>
