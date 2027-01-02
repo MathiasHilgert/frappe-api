@@ -9,7 +9,7 @@ namespace Frappe.Branches.Infrastructure.Persistence.Branches;
 
 /// <summary>
 /// A branch, its schedule, its profile and what its type is are of one statement, so of the same moment: somebody may be deleting
-/// it. The lists of the schedule are one more each, for one branch or for fifty: joined, they would multiply each
+/// it. The lists of the schedule and the tags are one more each, for one branch or for fifty: joined, they would multiply each
 /// other. Row-level security scopes all of it to the business of the work.
 /// </summary>
 internal sealed class BranchReader(BranchesDbContext context) : IBranchReader
@@ -29,7 +29,10 @@ internal sealed class BranchReader(BranchesDbContext context) : IBranchReader
         Whole(context.Branches.Where(branch => branch.Id == id)).AsSplitQuery().SingleOrDefaultAsync(cancellationToken);
 
     public Task<BranchProfile?> FindProfileAsync(BranchId id, CancellationToken cancellationToken) =>
-        context.Profiles.AsNoTracking().SingleOrDefaultAsync(profile => profile.Id == id, cancellationToken);
+        context
+            .Profiles.AsNoTracking()
+            .AsSplitQuery()
+            .SingleOrDefaultAsync(profile => profile.Id == id, cancellationToken);
 
     public async Task<IReadOnlyList<StoredBranch>> FindAsync(
         IReadOnlyCollection<BranchId> ids,
@@ -51,17 +54,12 @@ internal sealed class BranchReader(BranchesDbContext context) : IBranchReader
         CancellationToken cancellationToken
     )
     {
+        var ended = await EndedAsync(now, cancellationToken);
         var page = context.Branches.FromSql(
             $"""
-            SELECT * FROM branches.branches AS branch
+            SELECT * FROM branches.branches
             WHERE launched_at IS NOT NULL
-              AND NOT (closed_for_good_at IS NOT NULL OR last_day IS NOT NULL AND (
-                  SELECT (branch.last_day + 1 + rule.ends_at) AT TIME ZONE rule.time_zone <= {now}
-                  FROM branches.day_rules AS rule
-                  WHERE rule.schedule_id = branch.id AND rule.tenant_id = branch.tenant_id
-                  ORDER BY rule.from_day <= branch.last_day DESC, abs(rule.from_day - branch.last_day)
-                  LIMIT 1
-              ))
+              AND closed_for_good_at IS NULL AND id <> ALL ({ended})
               AND ({after?.Value}::uuid IS NULL OR id > {after?.Value})
             ORDER BY id LIMIT {take}
             """
@@ -97,16 +95,11 @@ internal sealed class BranchReader(BranchesDbContext context) : IBranchReader
         CancellationToken cancellationToken
     )
     {
+        var ended = await EndedAsync(now, cancellationToken);
         var page = context.Branches.FromSql(
             $"""
-            SELECT * FROM branches.branches AS branch
-            WHERE (closed_for_good_at IS NOT NULL OR last_day IS NOT NULL AND (
-                  SELECT (branch.last_day + 1 + rule.ends_at) AT TIME ZONE rule.time_zone <= {now}
-                  FROM branches.day_rules AS rule
-                  WHERE rule.schedule_id = branch.id AND rule.tenant_id = branch.tenant_id
-                  ORDER BY rule.from_day <= branch.last_day DESC, abs(rule.from_day - branch.last_day)
-                  LIMIT 1
-              )) = {areClosedForGood}
+            SELECT * FROM branches.branches
+            WHERE (closed_for_good_at IS NOT NULL OR id = ANY ({ended})) = {areClosedForGood}
               AND ({after?.Value}::uuid IS NULL OR (name COLLATE "und-x-icu", id) > (
                   SELECT last.name, last.id FROM branches.branches AS last WHERE last.id = {after?.Value}
               ))
@@ -115,6 +108,31 @@ internal sealed class BranchReader(BranchesDbContext context) : IBranchReader
             """
         );
         return await Whole(page).AsSplitQuery().ToListAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// The ones whose last day ended and nobody wrote it down yet: none or a few, since a job does it each hour. The
+    /// branch itself says whether it ended, and not the query: PostgreSQL reads an hour that the clocks skip or repeat in
+    /// another way.
+    /// </summary>
+    private async Task<Guid[]> EndedAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        // Nowhere is it a later day than one after the one of UTC, and that one has not ended there.
+        var today = DateOnly.FromDateTime(now.UtcDateTime);
+        var ending = await context
+            .Branches.Where(branch => branch.LastDay <= today && branch.ClosedForGoodAt == null)
+            .Select(branch => branch.Id)
+            .ToListAsync(cancellationToken);
+        if (ending.Count == 0)
+            return [];
+
+        return
+        [
+            .. from stored in await FindAsync(ending, cancellationToken)
+            let day = stored.Schedule.AsTimetable(stored.HasStops).DayOf(now)
+            where stored.Branch.Life.StateOn(day) is BranchState.ClosedForGood
+            select stored.Branch.Id.Value,
+        ];
     }
 
     private IQueryable<TypedBranch> Typed(IQueryable<Branch> branches) =>

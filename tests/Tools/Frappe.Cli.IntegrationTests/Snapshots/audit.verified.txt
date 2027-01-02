@@ -41,13 +41,14 @@ branches.branch_attention long_in_preparation_at: kept
 branches.branch_attention no_contact_at: kept
 branches.branch_attention no_stops_ahead_at: kept
 branches.branch_attention: shown to branches.branch.view
+branches.branch_profile chosen_tags.code: kept
+branches.branch_profile chosen_tags.position: kept
 branches.branch_profile description: kept
 branches.branch_profile email: personal
 branches.branch_profile facebook: kept
 branches.branch_profile instagram: kept
 branches.branch_profile language: kept
 branches.branch_profile phone: personal
-branches.branch_profile tags: kept
 branches.branch_profile tiktok: kept
 branches.branch_profile website: kept
 branches.branch_profile whatsapp: personal

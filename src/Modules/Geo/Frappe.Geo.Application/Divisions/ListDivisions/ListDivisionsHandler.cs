@@ -40,6 +40,9 @@ internal sealed class ListDivisionsHandler(IListDivisionsQueryService divisions)
             return DivisionErrors.NotFoundAs("parent");
 
         var total = await divisions.CountAsync(filter, cancellationToken);
+        if (query.Page.Skip >= total)
+            return OffsetPage.From<DivisionSummary>([], query.Page, total);
+
         var fetched = await divisions.ListAsync(filter, query.Page.Skip, query.Page.PageSize, cancellationToken);
         return OffsetPage.From(fetched, query.Page, total);
     }

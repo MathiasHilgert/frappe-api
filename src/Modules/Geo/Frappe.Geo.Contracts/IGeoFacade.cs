@@ -29,6 +29,11 @@ public interface IGeoFacade
     ValueTask<Result<GeoLocality>> GetLocalityAsync(string code, CancellationToken cancellationToken);
 
     /// <summary>
+    /// What follows from being in a city or a town, and no more: for whoever puts something there. It asks the database once.
+    /// </summary>
+    ValueTask<Result<GeoSite>> GetSiteAsync(string localityCode, CancellationToken cancellationToken);
+
+    /// <summary>
     /// The names of some cities and towns, in no order: for whoever keeps their codes and shows a list. A code that
     /// never was is not in the answer.
     /// </summary>

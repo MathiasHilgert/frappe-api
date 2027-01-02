@@ -28,11 +28,11 @@ public sealed class BranchStatementTests(CrowdedApp app)
 
         using var created = await client.CreateAsync("Second");
 
-        // Its type, its turn, the ones whose last day ended, how many there are and the save. Six more are of Geo: the
-        // city, what it is in and its country.
+        // Its type, its turn, the ones whose last day ended, how many there are and the save. One more is of Geo:
+        // the city, with what follows from being in it.
         await Assert.That(created.StatusCode).IsEqualTo(HttpStatusCode.Created);
         await Assert.That(OfBranches(recorder)).Count().IsEqualTo(5);
-        await Assert.That(recorder.Statements).Count().IsEqualTo(11);
+        await Assert.That(recorder.Statements).Count().IsEqualTo(6);
         await AssertIsIndexedAsync(
             business,
             OfBranches(recorder).Where(statement => !statement.Text.Contains("INSERT", StringComparison.Ordinal))
@@ -40,8 +40,8 @@ public sealed class BranchStatementTests(CrowdedApp app)
     }
 
     /// <summary>
-    /// The other one is held with its schedule, and the five lists of this are read once they are: whatever it has
-    /// loaded. Then its type, besides what any creation asks.
+    /// The other one is held with its schedule, and the five lists of this and its tags are read once they are: whatever it
+    /// has loaded. Then its type, besides what any creation asks.
     /// </summary>
     [Test]
     public async Task Copying_ReadsTheOtherOneOnce()
@@ -62,14 +62,14 @@ public sealed class BranchStatementTests(CrowdedApp app)
         );
 
         await Assert.That(copied.StatusCode).IsEqualTo(HttpStatusCode.Created);
-        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(14);
+        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(15);
         await AssertIsIndexedAsync(
             business,
             OfBranches(recorder).Where(statement => !statement.Text.Contains("INSERT", StringComparison.Ordinal))
         );
     }
 
-    /// <summary>What a machine is told of it needs the name of its type.</summary>
+    /// <summary>What a machine is told of it needs the name of its type. Its tags are one more each time.</summary>
     [Test]
     public async Task Describing_HoldsTheProfile_ReadsTheBranchAndItsType_AndSavesOnce()
     {
@@ -84,7 +84,7 @@ public sealed class BranchStatementTests(CrowdedApp app)
         await client.JsonAsync($"branches/{branch.Id()}/description");
 
         await Assert.That(told.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
-        await Assert.That((telling, recorder.Statements.Count)).IsEqualTo((4, 1));
+        await Assert.That((telling, recorder.Statements.Count)).IsEqualTo((5, 2));
         await AssertIsIndexedAsync(business, recorder.Statements);
     }
 
@@ -126,11 +126,39 @@ public sealed class BranchStatementTests(CrowdedApp app)
         await client.JsonAsync("branches");
         var many = recorder.Statements.ToList();
 
-        // The branches with their schedules, the five lists of these, and the names of their cities to Geo. One alone
-        // says the holidays that wait for it too.
-        await Assert.That(one).Count().IsEqualTo(8);
-        await Assert.That(many).Count().IsEqualTo(7);
+        // The branches with their schedules, the five lists of these, their tags, and the names of their cities to Geo. One alone
+        // says the holidays that wait for it too, and a list asks first whose last day may have ended.
+        await Assert.That(one).Count().IsEqualTo(9);
+        await Assert.That(many).Count().IsEqualTo(9);
         await AssertIsIndexedAsync(business, [.. one, .. many]);
+    }
+
+    /// <summary>
+    /// The ones on their last day, and the ones that ended and nobody wrote down, are read with the five lists of their
+    /// schedules to ask each whether it ended: once for all of them.
+    /// </summary>
+    [Test]
+    [Arguments(1)]
+    [Arguments(3)]
+    public async Task Listing_OnALastDay_AsksSixMore_ForOneOrForMany(int ending)
+    {
+        var business = await app.NewTenantAsync();
+        using var client = app.Owner(business);
+        foreach (var name in new[] { "First", "Second", "Third", "Fourth" })
+            await client.WorkingAsync(name);
+
+        await app.ExecuteAsOwnerAsync(
+            $"""
+            UPDATE branches.branches SET last_day = current_date - 1, closing_reason = 'sold'
+            WHERE id IN (SELECT id FROM branches.branches WHERE tenant_id = '{business}' LIMIT {ending})
+            """
+        );
+        using var recorder = new StatementRecorder();
+
+        await client.JsonAsync("branches");
+
+        await Assert.That(recorder.Statements).Count().IsEqualTo(9 + 6);
+        await AssertIsIndexedAsync(business, recorder.Statements);
     }
 
     /// <summary>
@@ -157,7 +185,7 @@ public sealed class BranchStatementTests(CrowdedApp app)
         await Assert
             .That((edited.StatusCode, written.StatusCode, deleted.StatusCode))
             .IsEqualTo((HttpStatusCode.NoContent, HttpStatusCode.NoContent, HttpStatusCode.NoContent));
-        await Assert.That((renaming, editing, recorder.Statements.Count)).IsEqualTo((3, 2, 4));
+        await Assert.That((renaming, editing, recorder.Statements.Count)).IsEqualTo((3, 2, 5));
     }
 
     [Test]
@@ -226,10 +254,10 @@ public sealed class BranchStatementTests(CrowdedApp app)
 
         using var launched = await client.ActAsync(HttpMethod.Post, branch, "launch");
 
-        // The row of the business and what it answered of the holidays ahead, the branch held, its profile held, its
-        // schedule held and read with its five lists, its type, and the save of the three.
+        // The row of the business and what it answered of the holidays ahead, the branch held, its profile held and
+        // its tags, its schedule held and read with its five lists, its type, and the save of the three.
         await Assert.That(launched.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
-        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(13);
+        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(14);
         await AssertIsIndexedAsync(
             business,
             OfBranches(recorder).Where(one => one.Text.StartsWith("SELECT", StringComparison.Ordinal))
@@ -339,11 +367,12 @@ public sealed class BranchStatementTests(CrowdedApp app)
         await client.JsonAsync($"branches/{id}/opening?at={LabourDay:yyyy-MM-dd}T10:00");
 
         await Assert.That(read.GetProperty("pendingHolidays").GetArrayLength()).IsGreaterThan(0);
-        await Assert.That((reading, recorder.Statements.Count)).IsEqualTo((9, 8));
+        await Assert.That((reading, recorder.Statements.Count)).IsEqualTo((10, 8));
     }
 
     /// <summary>
-    /// The branches with their schedules, and the five lists of these, whatever the size of the page.
+    /// Whose last day may have ended, the branches with their schedules, the five lists of these and their tags,
+    /// whatever the size of the page.
     /// </summary>
     [Test]
     [Arguments(1)]
@@ -359,7 +388,7 @@ public sealed class BranchStatementTests(CrowdedApp app)
         var page = await app.AskAsync(business, (branches, token) => branches.ListAsync(after: null, limit, token));
 
         await Assert.That(page.Value.Branches).Count().IsEqualTo(limit);
-        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(6);
+        await Assert.That(OfBranches(recorder)).Count().IsEqualTo(8);
         await AssertIsIndexedAsync(business, OfBranches(recorder));
     }
 

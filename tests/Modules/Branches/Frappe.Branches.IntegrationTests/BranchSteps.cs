@@ -26,8 +26,8 @@ internal static class BranchSteps
     /// </summary>
     public const string ProfilesOfTheRest = """
         INSERT INTO branches.branch_profiles
-            (id, tenant_id, language, tags, created_at, created_by, modified_at, modified_by, version)
-        SELECT id, tenant_id, 'es', '{}', now(), 'test', now(), 'test', 1
+            (id, tenant_id, language, created_at, created_by, modified_at, modified_by, version)
+        SELECT id, tenant_id, 'es', now(), 'test', now(), 'test', 1
         FROM branches.branches WHERE id NOT IN (SELECT id FROM branches.branch_profiles);
         """;
 

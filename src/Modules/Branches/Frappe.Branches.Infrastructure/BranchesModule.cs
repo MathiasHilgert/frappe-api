@@ -40,6 +40,7 @@ public sealed class BranchesModule : IModule
         module.Services.TryAddScoped<LiveChanges>();
         module.Services.TryAddScoped<ClosingReasons>();
         module.Services.TryAddScoped<BranchDays>();
+        module.Services.TryAddScoped<BranchCapacity>();
         module.Services.TryAddScoped<StopPlaces>();
         module.Services.TryAddScoped<DayMoments>();
         module.Services.TryAddScoped<IHolidayQuestions, HolidayQuestions>();

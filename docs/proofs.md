@@ -436,6 +436,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | Hiding an address never fails because somebody is editing the branch | `PlaceTests.HidingAnAddress_NeverFails_BecauseSomebodyEditsTheBranch` |
 | An owner may hide an address also while the business is closing or suspended | `AlwaysAllowedTests`, `OwnerAuthorizerTests.Owner_DoesEverythingWhileItIsOpen_AndLooksWhileItCanComeBack` |
 | The name of a group of tags is written once, every tag is of a group there is, and one that left the file still names its tags | `BranchOptionsTests.GroupThatLeftTheFile_IsRetired_AndStillNamesItsTags`, `BranchOptionsTests.Tag_IsAlwaysOfAGroupThereIs`, `TagGroupMigrationTests` |
+| A branch has each tag once, in the order it was said, and PostgreSQL refuses one that is in no catalogue, two in one place and one of another business; the migration that gave them a table loses none | `BranchProfileTests.Tags_AreReadInTheOrderTheyWereSaidLast`, `BranchProfileTests.TagThatCannotBe_IsRefusedByPostgreSQL`, `TagMigrationTests` |
 | Every type, tag, moment and reason is written in the languages of the platform, and loading them again changes nothing | `BranchOptionsTests` |
 
 ## Hours of a branch
@@ -460,6 +461,7 @@ A name is a test class, one test of it, a diagnostic id or a file.
 | The next hours count from their day on, though nobody touches the schedule then | `PeriodsTests.NextHours_AreTheNormalOnes_FromTheirDayOn`, `PeriodsTests.NextHours_AreTheNormalOnes_ForWhatIsToldAndForWhatABranchNeeds`, `NextHoursTests` |
 | A branch whose last day ended is written down as closed once, since the instant it ended, and leaves its name | `SettleBranchesTests` |
 | Until it is written down, it is listed as closed, and whoever creates a branch finds its name and its place free | `LastDayPassedTests` |
+| The last day of a branch ends at the same instant in every reading, also when the clocks skip that hour or repeat it | `EndOfTheLastDayTests` |
 | A branch in service never loses its last hours, and one closed for good is only looked at | `HoursTests.BranchInService_IsNotLeftWithNoHours_AndOneClosedForGoodIsNotTouched`, `PeriodsTests.OnlyHoursOfABranchInService_AreNotTakenBack`, `BranchTests.BranchClosedForGood_IsOnlyLookedAt_AndMayBeHidden` |
 | Whoever changes the hours never stops whoever changes the rest of a branch, and two who change the hours at once do not lose any | `HoursTests.HoursAndData_HaveVersionsApart`, `HoursTests.ManyWhoChangeTheSameHoursAtOnce_AreNotAllHeard` |
 | Another end of the day counts from the next day of work, and never cuts what is loaded | `ScheduleTests.AnotherEndOfTheDay_CountsFromTheNextOne_AndMayBeTakenBack`, `HoursTests.EndOfTheDay_CountsFromTheNextOne_AndIsRefusedWhenItCutsAShift` |

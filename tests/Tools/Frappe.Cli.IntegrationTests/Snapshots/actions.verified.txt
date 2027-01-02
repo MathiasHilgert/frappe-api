@@ -110,6 +110,7 @@ businesses.write_profile_translation: change
 geo.get_country: only when it is refused
 geo.get_division: only when it is refused
 geo.get_locality: only when it is refused
+geo.get_site: only when it is refused
 geo.list_countries: only when it is refused
 geo.list_currencies: only when it is refused
 geo.list_divisions: only when it is refused

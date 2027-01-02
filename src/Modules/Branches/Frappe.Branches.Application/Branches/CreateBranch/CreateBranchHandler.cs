@@ -3,32 +3,27 @@ using Frappe.Branches.Application.Ports;
 using Frappe.Branches.Domain.Branches;
 using Frappe.Branches.Domain.Options;
 using Frappe.Branches.Domain.Profiles;
-using Frappe.Branches.Domain.Rosters;
 using Frappe.Branches.Domain.Schedules;
 using Frappe.Businesses.Contracts;
 using Frappe.Platform.Application.Abstractions;
-using Frappe.Platform.Application.Abstractions.Authorization;
 using Frappe.Platform.Domain;
 using Frappe.Platform.Primitives;
 
 namespace Frappe.Branches.Application.Branches.CreateBranch;
 
 /// <summary>
-/// What is asked to others comes first, and the roster is held after it: two people who create at the same time take
-/// turns for as short as it can be, and never pass the maximum.
+/// What is asked to others comes first, and the place for one more is held after it: two people who create at the same
+/// time take turns for as short as it can be.
 /// </summary>
 internal sealed class CreateBranchHandler(
-    IRosterRepository rosters,
     IBranchRepository branches,
     IBranchProfileRepository profiles,
     IScheduleRepository schedules,
     IBusinessesFacade businesses,
     IBranchOptions options,
     BranchPlaces places,
-    BranchPresenter presenter,
-    ICurrentPrincipal caller,
-    BranchDays days,
-    TimeProvider time
+    BranchCapacity capacity,
+    BranchPresenter presenter
 ) : ICommandHandler<CreateBranch, Result<BranchResponse>>
 {
     public async ValueTask<Result<BranchResponse>> Handle(CreateBranch command, CancellationToken cancellationToken)
@@ -37,51 +32,50 @@ internal sealed class CreateBranchHandler(
         if (business.IsFailure)
             return business.Error;
 
-        var type = await FindTypeAsync(command.Type, cancellationToken);
-        var isUnknown = command.Type is not null && type is null or { IsRetired: true };
+        var chosen = await FindChosenAsync(command.Source, cancellationToken);
         var place = await places.ChooseAsync(command.Locality, cancellationToken);
         if (
             BranchErrors.Together(
-                ("type", isUnknown ? BranchTypeCode.Unknown : null),
+                ("type", chosen.IsFailure ? chosen.Error : null),
                 ("locality", place.IsFailure ? place.Error : null)
             ) is
             { } wrong
         )
             return wrong;
 
-        var limit = await rosters.HoldAsync(new RosterId(caller.TenantId!.Value.Value), cancellationToken);
-        var now = time.GetUtcNow();
-        if (await RefusalOfOneMoreAsync(limit, now, cancellationToken) is { } full)
-            return full;
+        var judged = await capacity.CheckForCreationAsync(cancellationToken);
+        if (judged.IsFailure)
+            return judged.Error;
 
-        var copied = await HoldCopiedAsync(command.CopyFrom, cancellationToken);
-        if (copied.IsFailure)
-            return copied.Error;
+        var started = command.Source is BranchSource.CopyOf copy
+            ? await StartLikeAsync(copy.Branch, cancellationToken)
+            : BranchStart.As(chosen.Value!);
+        if (started.IsFailure)
+            return started.Error;
 
-        var (other, itsProfile, itsSchedule) = copied.Value;
-        type ??= await FindTypeAsync(other!.Type, cancellationToken);
+        var (now, start) = (judged.Value, started.Value);
         var branch = Branch.Create(
             BranchId.New(),
             new(
                 command.Name,
-                type!.Id,
-                other?.Offers ?? type.Proposes,
-                type.ShowsAddress && other?.IsAddressPublic is not false,
+                start.Type.Id,
+                start.Offers,
+                start.IsAddressPublic,
                 place.Value.Country,
                 new(place.Value.Locality.Code),
                 place.Value.Currency
             ),
             now
         );
-        var profile = BranchProfile.Of(branch.Id, Locale.Create(business.Value.Language).Value, itsProfile?.Tags ?? []);
-        var schedule = itsSchedule is null
-            ? Schedule.Of(branch.Id, place.Value.Zone, now)
-            : Schedule.Like(itsSchedule, branch.Id, place.Value.Zone, now);
+        var profile = BranchProfile.Of(branch.Id, Locale.Create(business.Value.Language).Value, start.Tags);
+        var schedule = start.Schedule is { } other
+            ? Schedule.Like(other, branch.Id, place.Value.Zone, now)
+            : Schedule.Of(branch.Id, place.Value.Zone, now);
         branches.Add(branch);
         profiles.Add(profile);
         schedules.Add(schedule);
         return presenter.Present(
-            new(new(branch, schedule, type.HasStops), profile),
+            new(new(branch, schedule, start.Type.HasStops), profile),
             business.Value,
             new Dictionary<string, string>(StringComparer.Ordinal)
             {
@@ -92,41 +86,32 @@ internal sealed class CreateBranchHandler(
         );
     }
 
-    /// <summary>The ones whose last day ended leave their place, though nobody wrote it down until now.</summary>
-    private async ValueTask<Error?> RefusalOfOneMoreAsync(
-        int limit,
-        DateTimeOffset now,
+    /// <summary>The type that was chosen, which has to be on offer. None for a copy, which brings its own.</summary>
+    private async ValueTask<Result<BranchType?>> FindChosenAsync(
+        BranchSource source,
         CancellationToken cancellationToken
     )
     {
-        var ended = await days.SettleEveryEndedAsync(now, cancellationToken);
-        if (ended.IsFailure)
-            return ended.Error;
+        if (source is not BranchSource.ByType chosen)
+            return Result.Of<BranchType?>(null);
 
-        return await rosters.CountAsync(cancellationToken) - ended.Value >= limit
-            ? BranchErrors.LimitReached(limit)
-            : null;
+        return await options.FindTypeAsync(chosen.Type, cancellationToken) is { IsRetired: false } type
+            ? type
+            : BranchTypeCode.Unknown;
     }
 
     /// <summary>
     /// The one it is copied from, with its profile and its schedule, all of one moment: somebody may be changing it, or deleting it.
     /// It keeps its type, also when nobody chooses it any more.
     /// </summary>
-    private async ValueTask<Result<(Branch? Branch, BranchProfile? Profile, Schedule? Schedule)>> HoldCopiedAsync(
-        BranchId? id,
-        CancellationToken cancellationToken
-    )
+    private async ValueTask<Result<BranchStart>> StartLikeAsync(BranchId copied, CancellationToken cancellationToken)
     {
-        if (id is not { } copied)
-            return (null, null, null);
-
-        if (await branches.HoldAsync(copied, cancellationToken) is not { } branch)
+        if (await branches.HoldAsync(copied, cancellationToken) is not { } other)
             return BranchErrors.Together(("copyFrom", BranchErrors.CopiedNotFound))!;
 
-        var profile = await profiles.HoldAsync(copied, cancellationToken);
-        return (branch, profile, await schedules.HoldAsync(copied, cancellationToken));
+        var itsProfile = await profiles.HoldAsync(copied, cancellationToken);
+        var itsSchedule = await schedules.HoldAsync(copied, cancellationToken);
+        var itsType = await options.FindTypeAsync(other.Type, cancellationToken);
+        return BranchStart.Like(other, itsType!, itsProfile, itsSchedule);
     }
-
-    private async ValueTask<BranchType?> FindTypeAsync(BranchTypeCode? code, CancellationToken cancellationToken) =>
-        code is { } one ? await options.FindTypeAsync(one, cancellationToken) : null;
 }

@@ -21,8 +21,10 @@ public sealed class CrowdedApp : HolidaysApp
                    now(), 'test', now(), 'test', 1
             FROM crowd;
         INSERT INTO branches.branch_profiles
-            (id, tenant_id, language, tags, created_at, created_by, modified_at, modified_by, version)
-            SELECT id, business, 'es', '{}', now(), 'test', now(), 'test', 1 FROM crowd;
+            (id, tenant_id, language, created_at, created_by, modified_at, modified_by, version)
+            SELECT id, business, 'es', now(), 'test', now(), 'test', 1 FROM crowd;
+        INSERT INTO branches.branch_tags (branch_id, tenant_id, tag, position)
+            SELECT id, business, tag, place FROM crowd, (VALUES ('wifi', 0), ('patio', 1)) AS said (tag, place);
         INSERT INTO branches.schedules (id, tenant_id, created_at, created_by, modified_at, modified_by, version)
             SELECT id, business, now(), 'test', now(), 'test', 1 FROM crowd;
         INSERT INTO branches.day_rules (schedule_id, tenant_id, from_day, time_zone, ends_at)

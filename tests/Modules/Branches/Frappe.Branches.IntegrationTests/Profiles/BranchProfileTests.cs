@@ -36,6 +36,118 @@ public sealed class BranchProfileTests(BranchesApp app)
             .IsEqualTo(("Belgrano", "wifi"));
     }
 
+    /// <summary>They change places row by row, and two are never in the same one at the end.</summary>
+    [Test]
+    public async Task Tags_AreReadInTheOrderTheyWereSaidLast()
+    {
+        using var client = app.Owner(await app.NewTenantAsync());
+        var branch = await client.NewAsync();
+        List<string> read = [];
+
+        foreach (
+            var said in new[]
+            {
+                "wifi pets_allowed patio",
+                "patio wifi pets_allowed",
+                "pets_allowed patio",
+                "wifi pets_allowed patio",
+                string.Empty,
+            }
+        )
+        {
+            using var told = await client.EditProfileAsync(
+                branch,
+                new { tags = said.Split(' ', StringSplitOptions.RemoveEmptyEntries) }
+            );
+            told.EnsureSuccessStatusCode();
+            branch = await client.JsonAsync($"branches/{branch.Id()}");
+            read.Add(branch.GetProperty("profile").Line("tags"));
+        }
+
+        await Assert
+            .That(string.Join('|', read))
+            .IsEqualTo("wifi pets_allowed patio|patio wifi pets_allowed|pets_allowed patio|wifi pets_allowed patio|");
+    }
+
+    /// <summary>
+    /// Whoever copies a branch waits for whoever is changing its tags, and takes the ones that one left: read with the row
+    /// that is waited for, they would be the ones from before.
+    /// </summary>
+    [Test]
+    [NotInParallel(nameof(BranchProfileTests))]
+    public async Task TagsThatChange_WhileTheBranchIsCopied_AreCopiedAsTheyWereLeft()
+    {
+        using var client = app.Owner(await app.NewTenantAsync());
+        var branch = await client.NewAsync();
+        using var told = await client.EditProfileAsync(branch, new { tags = Wifi });
+        told.EnsureSuccessStatusCode();
+        await using NpgsqlConnection gate = new(app.OwnerConnectionString);
+        await gate.OpenAsync();
+        await using var held = await gate.BeginTransactionAsync();
+        await using (
+            NpgsqlCommand change = new(
+                """
+                WITH held AS (SELECT id, tenant_id FROM branches.branch_profiles WHERE id = $1 FOR UPDATE)
+                INSERT INTO branches.branch_tags (branch_id, tenant_id, tag, position)
+                SELECT id, tenant_id, 'pets_allowed', 1 FROM held
+                """,
+                gate,
+                held
+            )
+        )
+        {
+            change.Parameters.Add(new() { Value = branch.Id() });
+            await change.ExecuteNonQueryAsync();
+        }
+
+        var copying = CopyAsync();
+        await WaitingAsync(1);
+        await held.CommitAsync();
+
+        await Assert.That(await copying).IsEqualTo("wifi pets_allowed");
+
+        async Task<string> CopyAsync()
+        {
+            using var copied = await client.PostOnceAsync(
+                "branches",
+                new
+                {
+                    name = "Centro",
+                    locality = BranchSteps.BuenosAires,
+                    copyFrom = branch.Id(),
+                }
+            );
+            return (await copied.JsonAsync()).GetProperty("profile").Line("tags");
+        }
+    }
+
+    /// <summary>Whoever writes them: here, the owner of the tables. The last one is of the branch and of another business.</summary>
+    [Test]
+    [Arguments("tenant_id, 'nowhere', 1", "fk_branch_tags_tags_tag")]
+    [Arguments("tenant_id, 'pets_allowed', 0", "uq_branch_tags_position")]
+    [Arguments("tenant_id, 'wifi', 1", "pk_branch_tags")]
+    [Arguments("gen_random_uuid(), 'pets_allowed', 1", "fk_branch_tags_branch_profiles_tenant_id_branch_id")]
+    public async Task TagThatCannotBe_IsRefusedByPostgreSQL(string row, string constraint)
+    {
+        using var client = app.Owner(await app.NewTenantAsync());
+        var branch = await client.NewAsync();
+        using var told = await client.EditProfileAsync(branch, new { tags = Wifi });
+        told.EnsureSuccessStatusCode();
+
+        var refused = await Assert
+            .That(() =>
+                app.ExecuteAsOwnerAsync(
+                    $"""
+                    INSERT INTO branches.branch_tags (branch_id, tenant_id, tag, position)
+                    SELECT id, {row} FROM branches.branches WHERE id = '{branch.Id()}'
+                    """
+                )
+            )
+            .Throws<PostgresException>();
+
+        await Assert.That(refused?.ConstraintName).IsEqualTo(constraint);
+    }
+
     /// <summary>A machine that ends its work never makes an owner read the branch again to change what it is.</summary>
     [Test]
     public async Task TranslationOfAMachine_DoesNotStopWhoeverEditsTheBranch()
@@ -183,18 +295,6 @@ public sealed class BranchProfileTests(BranchesApp app)
             using var taken = await client.EditProfileAsync(branch, new { contact = new { phone = (string?)null } });
             return await taken.ProblemAsync();
         }
-
-        Task WaitingAsync(int count) =>
-            FrappeApp.WaitUntilAsync(
-                async () =>
-                    await app.ScalarAsOwnerAsync<long>(
-                        $"""
-                        SELECT count(*) FROM pg_stat_activity
-                        WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE '%branches.%'
-                        """
-                    ) >= count,
-                "the ones that wait"
-            );
     }
 
     /// <summary>
@@ -252,4 +352,17 @@ public sealed class BranchProfileTests(BranchesApp app)
 
     private static long VersionOf(JsonElement branch) =>
         branch.GetProperty("profile").GetProperty("version").GetInt64();
+
+    /// <summary>Waits until so many wait for a row of the module.</summary>
+    private Task WaitingAsync(int count) =>
+        FrappeApp.WaitUntilAsync(
+            async () =>
+                await app.ScalarAsOwnerAsync<long>(
+                    $"""
+                    SELECT count(*) FROM pg_stat_activity
+                    WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE '%branches.%'
+                    """
+                ) >= count,
+            "the ones that wait"
+        );
 }
