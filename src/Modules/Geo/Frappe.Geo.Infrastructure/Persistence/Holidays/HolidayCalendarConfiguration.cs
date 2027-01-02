@@ -1,4 +1,5 @@
 using Frappe.Geo.Domain.Countries;
+using Frappe.Geo.Domain.Divisions;
 using Frappe.Geo.Domain.Holidays;
 using Frappe.Platform.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -19,6 +20,7 @@ internal sealed class HolidayCalendarConfiguration : IEntityTypeConfiguration<Ho
         builder.Property(calendar => calendar.Year);
         builder.Property(calendar => calendar.Place).HasMaxLength(40);
         builder.HasIndex(calendar => new { calendar.Place, calendar.Year });
+        builder.HasIndex(calendar => new { calendar.Division, calendar.Country }).IsCreatedConcurrently();
         builder.Property(calendar => calendar.Status).HasConversion<string>().HasMaxLength(20);
         builder.Property(calendar => calendar.Source).HasMaxLength(300);
         builder.Property(calendar => calendar.SourceVersion).HasMaxLength(80);
@@ -26,6 +28,12 @@ internal sealed class HolidayCalendarConfiguration : IEntityTypeConfiguration<Ho
             .HasOne<Country>()
             .WithMany()
             .HasForeignKey(calendar => calendar.Country)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder
+            .HasOne<Division>()
+            .WithMany()
+            .HasForeignKey(calendar => new { calendar.Division, calendar.Country })
+            .HasPrincipalKey(division => new { division.Id, division.Country })
             .OnDelete(DeleteBehavior.Restrict);
         builder
             .HasMany(calendar => calendar.Holidays)

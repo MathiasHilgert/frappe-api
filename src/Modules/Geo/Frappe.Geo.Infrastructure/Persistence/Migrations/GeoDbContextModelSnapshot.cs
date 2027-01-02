@@ -16,7 +16,7 @@ partial class GeoDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270102011740_PlacesOldIndexes";
+    public override string LastMigrationId => "20270102024712_PlacesOldKeys";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -396,6 +396,10 @@ partial class GeoDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("Country")
                     .HasDatabaseName("ix_holiday_calendars_country");
+
+                b.HasIndex("Division", "Country")
+                    .HasDatabaseName("ix_holiday_calendars_division_country")
+                    .HasAnnotation("Npgsql:CreatedConcurrently", true);
 
                 b.HasIndex("Place", "Year")
                     .HasDatabaseName("ix_holiday_calendars_place_year");
@@ -846,6 +850,13 @@ partial class GeoDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_holiday_calendars_countries_country");
+
+                b.HasOne("Frappe.Geo.Domain.Divisions.Division", null)
+                    .WithMany()
+                    .HasForeignKey("Division", "Country")
+                    .HasPrincipalKey("Id", "Country")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_holiday_calendars_divisions_division_country");
             });
 
         modelBuilder.Entity("Frappe.Geo.Domain.Holidays.HolidayCategory", b =>

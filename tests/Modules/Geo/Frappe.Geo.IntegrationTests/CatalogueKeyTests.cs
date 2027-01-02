@@ -36,6 +36,16 @@ public sealed class CatalogueKeyTests(GeoApp app)
             "fk_divisions_divisions_parent_country"
         );
 
+    /// <summary>One of another country, and one that is nowhere.</summary>
+    [Test]
+    [Arguments("AR-14")]
+    [Arguments("ZK-9")]
+    public async Task HolidayCalendarOfADivisionThatItsCountryDoesNotHave_IsRefused(string division) =>
+        await AssertIsRefusedAsync(
+            $"holiday_calendars (id, country, division, place, year, status, source, is_retired, version, checked_at, created_at, created_by, modified_at, modified_by) SELECT 'ZK-9/2030', 'ZK', '{division}', '{division}', 2030, 'Provisional', 'x', true, 1, now(), now(), 'x', now(), 'x'",
+            "fk_holiday_calendars_divisions_division_country"
+        );
+
     /// <summary>With a country of its own. Whatever happens it fails, so nothing of this stays.</summary>
     private async Task AssertIsRefusedAsync(string row, string constraint)
     {
