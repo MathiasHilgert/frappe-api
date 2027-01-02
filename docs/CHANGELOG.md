@@ -2,6 +2,14 @@
 
 One version for the whole monolith. release-please writes this file from the titles of the merged pull requests.
 
+## [0.11.1](https://github.com/MathiasHilgert/frappe-api/compare/v0.11.0...v0.11.1) (2027-01-02)
+
+
+### Fixes
+
+* **branches:** end a last day at one instant, and give the tags of a branch a table ([#190](https://github.com/MathiasHilgert/frappe-api/issues/190)) ([ea749de](https://github.com/MathiasHilgert/frappe-api/commit/ea749de850b2d6c991954587477af8c79a33cb77))
+* **media:** hide a picture that is prepared twice when its business closed in between ([#189](https://github.com/MathiasHilgert/frappe-api/issues/189)) ([022c03d](https://github.com/MathiasHilgert/frappe-api/commit/022c03dd6ff63a105adaa34cafdb3db34a03c152))
+
 ## [0.11.0](https://github.com/MathiasHilgert/frappe-api/compare/v0.10.0...v0.11.0) (2027-01-02)
 
 
