@@ -16,13 +16,10 @@ namespace Frappe.Identity.Application.PasswordResets.ConfirmPasswordReset;
 /// </summary>
 [ExternalEffect]
 internal sealed class ConfirmPasswordResetHandler(
-    ILeakedPasswords leaked,
-    IPasswordHasher hasher,
+    ChosenPasswords passwords,
     IUnitOfWorkScope unitOfWork,
-    IOncePerRun once,
     IPasswordResetRepository resets,
     CodeTries tries,
-    ICodeFailures failures,
     ICommandHandler<CountPasswordResetTry, Result<CountedTry>> count,
     ICommandHandler<ResetPassword, Result<SessionHolder>> reset,
     ICommandHandler<UsePasswordReset, Result> use,
@@ -35,7 +32,7 @@ internal sealed class ConfirmPasswordResetHandler(
         CancellationToken cancellationToken
     )
     {
-        if (await once.IsLeakedAsync(leaked, command.Password, cancellationToken))
+        if (await passwords.IsLeakedAsync(command.Password, cancellationToken))
             return NewPassword.Leaked;
 
         // Before the try is counted: one that is not even looked at says which account it was after.
@@ -59,39 +56,39 @@ internal sealed class ConfirmPasswordResetHandler(
         return result;
     }
 
-    private async ValueTask<Result<SessionResponse>> ConfirmAsync(
+    private ValueTask<Result<SessionResponse>> ConfirmAsync(
         ConfirmPasswordReset command,
         CancellationToken cancellationToken
-    )
-    {
-        var tried = await tries.TakeAsync(
+    ) =>
+        tries.UseAsync(
             count,
             new CountPasswordResetTry(command.PasswordResetId),
             command.Code,
             (codes, number) => codes.Of(command.PasswordResetId, number),
+            (tried, token) => ResetAsync(command, tried, token),
             cancellationToken
         );
-        if (tried.IsFailure)
-            return tried.Error;
 
-        var hash = await hasher.HashAsync(command.Password, cancellationToken);
-        var opened = await sessions.OpenAsync(
+    private async ValueTask<Result<SessionResponse>> ResetAsync(
+        ConfirmPasswordReset command,
+        CountedTry tried,
+        CancellationToken cancellationToken
+    )
+    {
+        var hash = await passwords.HashAsync(command.Password, cancellationToken);
+        return await sessions.OpenAsync(
             async token =>
             {
-                var holder = await reset.Handle(new(tried.Value.Address, hash), token);
+                var holder = await reset.Handle(new(tried.Address, hash), token);
                 if (holder.IsFailure)
                     return holder;
 
-                var used = await use.Handle(new(command.PasswordResetId, tried.Value.Address), token);
+                var used = await use.Handle(new(command.PasswordResetId, tried.Address), token);
                 return used.IsFailure ? used.Error : holder;
             },
             SignInMethod.EmailCode,
             command.Device,
             cancellationToken
         );
-        if (opened.IsSuccess)
-            await failures.ForgetAsync(tried.Value.Address, cancellationToken);
-
-        return opened;
     }
 }

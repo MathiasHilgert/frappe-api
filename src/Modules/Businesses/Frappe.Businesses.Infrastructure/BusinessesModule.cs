@@ -1,4 +1,5 @@
 using Frappe.Businesses.Application.Businesses;
+using Frappe.Businesses.Application.Businesses.CreateBusiness;
 using Frappe.Businesses.Application.Invitations;
 using Frappe.Businesses.Application.Logos;
 using Frappe.Businesses.Application.Mails;
@@ -55,6 +56,7 @@ public sealed class BusinessesModule : IModule
         module.Services.TryAddSingleton<IInvitationLinks, KeyedInvitationLinks>();
         module.Services.TryAddScoped<BusinessTypeCatalogue>();
         module.Services.TryAddScoped<ProfileChoices>();
+        module.Services.TryAddScoped<CreationTurns>();
         module.Services.TryAddScoped<BusinessLanguage>();
         module.Services.TryAddScoped<BusinessPresenter>();
         module.Services.TryAddScoped<ProfileTranslator>();

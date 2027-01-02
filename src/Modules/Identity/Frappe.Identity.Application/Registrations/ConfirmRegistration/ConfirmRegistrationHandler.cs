@@ -1,5 +1,4 @@
 using Frappe.Identity.Application.Codes;
-using Frappe.Identity.Application.Ports;
 using Frappe.Identity.Application.Sessions;
 using Frappe.Identity.Domain.Codes;
 using Frappe.Identity.Domain.Sessions;
@@ -15,7 +14,6 @@ namespace Frappe.Identity.Application.Registrations.ConfirmRegistration;
 [ExternalEffect]
 internal sealed class ConfirmRegistrationHandler(
     CodeTries tries,
-    ICodeFailures failures,
     ICommandHandler<CountRegistrationTry, Result<CountedTry>> count,
     ICommandHandler<CreateAccount, Result<SessionHolder>> create,
     SessionOpener sessions
@@ -36,25 +34,20 @@ internal sealed class ConfirmRegistrationHandler(
         CancellationToken cancellationToken
     )
     {
-        var tried = await tries.TakeAsync(
+        var opened = await tries.UseAsync(
             count,
             new CountRegistrationTry(command.RegistrationId),
             command.Code,
             (codes, number) => codes.Of(command.RegistrationId, number),
+            (_, token) =>
+                sessions.OpenAsync(
+                    inner => create.Handle(new(command.RegistrationId), inner),
+                    SignInMethod.EmailCode,
+                    command.Device,
+                    token
+                ),
             cancellationToken
         );
-        if (tried.IsFailure)
-            return tried.Error;
-
-        var opened = await sessions.OpenAsync(
-            token => create.Handle(new(command.RegistrationId), token),
-            SignInMethod.EmailCode,
-            command.Device,
-            cancellationToken
-        );
-
-        if (opened.IsSuccess)
-            await failures.ForgetAsync(tried.Value.Address, cancellationToken);
 
         // The registration was used already, or the address got an account in the meantime. Whoever holds the code is
         // told no more than somebody who guesses.

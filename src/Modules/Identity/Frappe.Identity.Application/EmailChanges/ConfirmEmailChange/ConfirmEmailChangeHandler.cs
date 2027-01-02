@@ -17,7 +17,6 @@ namespace Frappe.Identity.Application.EmailChanges.ConfirmEmailChange;
 internal sealed class ConfirmEmailChangeHandler(
     IUnitOfWorkScope unitOfWork,
     CodeTries tries,
-    ICodeFailures failures,
     ICommandHandler<CountEmailChangeTry, Result<CountedTry>> count,
     ICommandHandler<MoveAccount, Result<MovedAccount>> move,
     ICommandHandler<SettleEmailChange, Result> settle,
@@ -35,24 +34,15 @@ internal sealed class ConfirmEmailChangeHandler(
 
     private async ValueTask<Result> ConfirmAsync(ConfirmEmailChange command, CancellationToken cancellationToken)
     {
-        var tried = await tries.TakeAsync(
+        var moved = await tries.UseAsync(
             count,
             new CountEmailChangeTry(caller.Subject(), command.EmailChangeId),
             command.Code,
             (codes, number) => codes.Of(command.EmailChangeId, number),
+            (_, token) =>
+                unitOfWork.RunAsync(inner => MoveAsync(command.EmailChangeId, inner), writesInbox: false, token),
             cancellationToken
         );
-        if (tried.IsFailure)
-            return tried.Error;
-
-        var moved = await unitOfWork.RunAsync(
-            token => MoveAsync(command.EmailChangeId, token),
-            writesInbox: false,
-            cancellationToken
-        );
-
-        if (moved.IsSuccess)
-            await failures.ForgetAsync(tried.Value.Address, cancellationToken);
 
         // Another account took the address in the meantime. Whoever holds the code learns no more than one who guesses.
         return moved is { IsFailure: true, Error.Code: SubjectErrors.EmailTakenCode } ? CodeErrors.Rejected : moved;
