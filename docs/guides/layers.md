@@ -20,6 +20,27 @@ The matrix itself is `eng/Directory.Build.targets`. Do not change it without ask
 4. The aggregate decides, and raises a domain event.
 5. The unit of work saves, writes the outbox and commits. Nobody else saves.
 
+## What a handler takes
+
+Eight dependencies or more in a constructor are a sign for whoever reviews, and not a limit. Ask which are the steps of one
+operation, and which serve one rule that could live, and be tested, apart.
+
+- A rule that has its own reason to change, or that two handlers write, gets a class of Application with the name of the
+  rule. Copy `BranchCapacity`, in Branches, or `CodeTries`, in Identity.
+- What is held, in which order, and what is saved together stays in sight in the handler.
+- Never a class that only groups dependencies, or that only passes calls on: the number goes down and nothing else does.
+
+## `ValueTask` or `Task`
+
+- The contracts of the use cases return `ValueTask<T>`: `ICommandHandler`, `IQueryHandler`, the facades and what they lean on
+  in Application. An answer that is in memory already costs nothing more.
+- A port that always waits for something outside, such as a repository, returns `Task<T>`. So does any new method whose
+  signature nobody imposes.
+- A `ValueTask` is awaited once, where it is received. To wait for several, or to keep one, turn it into a task once, with
+  `AsTask()`.
+- Nobody has measured a difference that matters here. Changing a contract asks for that measure first: how many calls end
+  without waiting, and the memory and the time of the whole request.
+
 ## Where a module ends
 
 - Another module is reached only through its Contracts: an event, a command or its facade.

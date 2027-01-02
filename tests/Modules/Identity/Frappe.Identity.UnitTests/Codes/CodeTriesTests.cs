@@ -19,21 +19,33 @@ public sealed class CodeTriesTests
     private readonly World _world = new();
 
     [Test]
-    public async Task RightCode_GivesTheTry_WhichWasCommittedBeforeItWasCompared()
+    public async Task RightCode_OpensWithTheTry_WhichWasCommittedBeforeItWasCompared()
     {
-        var tried = await TakeAsync(Sent);
+        var tried = await UseAsync(Sent);
 
         await Assert.That(tried.Value).IsEqualTo(_world.Counted.Value);
-        await Assert.That(string.Join(',', _world.Done)).IsEqualTo("count,commit,code 3");
+        await Assert.That(string.Join(',', _world.Done)).IsEqualTo("count,commit,code 3,open,forget ana@example.com");
+    }
+
+    /// <summary>A right code that opens nothing is no reason to let whoever guesses start again.</summary>
+    [Test]
+    public async Task WhatTheCodeOpens_WhenItFails_LeavesTheWrongOnesCounted()
+    {
+        _world.Opens = CodeErrors.Rejected;
+
+        var tried = await UseAsync(Sent);
+
+        await Assert.That(tried.Error).IsEqualTo(CodeErrors.Rejected);
+        await Assert.That(string.Join(',', _world.Done)).IsEqualTo("count,commit,code 3,open");
     }
 
     [Test]
     public async Task WrongCode_IsRejected_AndItsTryStaysCounted()
     {
-        var tried = await TakeAsync(Wrong);
+        var tried = await UseAsync(Wrong);
 
         await Assert.That(tried.Error).IsEqualTo(CodeErrors.Rejected);
-        await Assert.That(_world.Done).Contains("commit");
+        await Assert.That(string.Join(',', _world.Done)).IsEqualTo("count,commit,code 3");
     }
 
     [Test]
@@ -41,7 +53,7 @@ public sealed class CodeTriesTests
     {
         _world.Counted = CodeErrors.TooManyFailures(TimeSpan.FromMinutes(5));
 
-        var tried = await TakeAsync(Sent);
+        var tried = await UseAsync(Sent);
 
         await Assert.That(tried.Error.Code).IsEqualTo(CodeErrors.TooManyCode);
         await Assert.That(string.Join(',', _world.Done)).IsEqualTo("count");
@@ -51,8 +63,8 @@ public sealed class CodeTriesTests
     [Test]
     public async Task RequestThatRunsAgain_IsCountedOnce()
     {
-        var first = await TakeAsync(Wrong);
-        var again = await TakeAsync(Wrong);
+        var first = await UseAsync(Wrong);
+        var again = await UseAsync(Wrong);
 
         await Assert.That(first.Error).IsEqualTo(CodeErrors.Rejected);
         await Assert.That(again.Error).IsEqualTo(CodeErrors.Rejected);
@@ -62,14 +74,15 @@ public sealed class CodeTriesTests
             .IsEqualTo(nameof(CountRegistrationTry));
     }
 
-    private ValueTask<Result<CountedTry>> TakeAsync(OneTimeCode typed)
+    private ValueTask<Result<CountedTry>> UseAsync(OneTimeCode typed)
     {
         RegistrationId id = new(Guid.CreateVersion7());
-        return _world.Tries.TakeAsync(
+        return _world.Tries.UseAsync(
             _world,
             new CountRegistrationTry(id),
             typed,
             (codes, number) => codes.Of(id, number),
+            (tried, _) => _world.OpenAsync(tried),
             CancellationToken.None
         );
     }
@@ -79,11 +92,12 @@ public sealed class CodeTriesTests
         : IUnitOfWorkScope,
             IOncePerRun,
             ICodes,
+            ICodeFailures,
             ICommandHandler<CountRegistrationTry, Result<CountedTry>>
     {
         private readonly Dictionary<string, object?> _given = new(StringComparer.Ordinal);
 
-        public World() => Tries = new(this, this, this);
+        public World() => Tries = new(this, this, this, this);
 
         public CodeTries Tries { get; }
 
@@ -92,6 +106,27 @@ public sealed class CodeTriesTests
         public List<string> Names { get; } = [];
 
         public Result<CountedTry> Counted { get; set; } = new CountedTry(3, Email.Create("ana@example.com").Value);
+
+        /// <summary>What comes of what the code opens; the try itself when nothing is said.</summary>
+        public Result<CountedTry>? Opens { get; set; }
+
+        public ValueTask<Result<CountedTry>> OpenAsync(CountedTry tried)
+        {
+            Done.Add("open");
+            return ValueTask.FromResult(Opens ?? tried);
+        }
+
+        public Task ForgetAsync(Email address, CancellationToken cancellationToken)
+        {
+            Done.Add($"forget {address.Value}");
+            return Task.CompletedTask;
+        }
+
+        public Task<TimeSpan?> CountAsync(Email address, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<TimeSpan?> WaitAsync(Email address, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
 
         public ValueTask<Result<CountedTry>> Handle(CountRegistrationTry command, CancellationToken cancellationToken)
         {

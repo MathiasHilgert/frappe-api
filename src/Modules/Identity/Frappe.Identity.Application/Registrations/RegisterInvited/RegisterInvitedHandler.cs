@@ -17,8 +17,7 @@ namespace Frappe.Identity.Application.Registrations.RegisterInvited;
 /// </summary>
 [ExternalEffect]
 internal sealed class RegisterInvitedHandler(
-    ILeakedPasswords leaked,
-    IPasswordHasher hasher,
+    ChosenPasswords passwords,
     ICurrentLocale current,
     IUnitOfWorkScope unitOfWork,
     IOncePerRun once,
@@ -43,7 +42,7 @@ internal sealed class RegisterInvitedHandler(
         if (proven.IsFailure)
             return proven.Error;
 
-        if (await once.IsLeakedAsync(leaked, command.Password, cancellationToken))
+        if (await passwords.IsLeakedAsync(command.Password, cancellationToken))
             return NewPassword.Leaked;
 
         Registrant registrant = new(
@@ -54,7 +53,7 @@ internal sealed class RegisterInvitedHandler(
             command.Terms,
             command.Privacy
         );
-        var hash = await hasher.HashAsync(command.Password, cancellationToken);
+        var hash = await passwords.HashAsync(command.Password, cancellationToken);
         var opened = await sessions.OpenAsync(
             token => create.Handle(new(proven.Value.Link, registrant, hash), token),
             SignInMethod.AddressProof,

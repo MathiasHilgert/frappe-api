@@ -1,4 +1,3 @@
-using Frappe.Identity.Application.Ports;
 using Frappe.Identity.Application.Sessions;
 using Frappe.Identity.Domain.Subjects;
 using Frappe.Platform.Application.Abstractions;
@@ -13,10 +12,8 @@ namespace Frappe.Identity.Application.Passwords.ChangePassword;
 /// </summary>
 [ExternalEffect]
 internal sealed class ChangePasswordHandler(
-    ILeakedPasswords leaked,
-    IPasswordHasher hasher,
+    ChosenPasswords passwords,
     IUnitOfWorkScope unitOfWork,
-    IOncePerRun once,
     ICommandHandler<SetPassword, Result<DateTimeOffset>> set,
     ICommandHandler<ProveSession, Result> prove,
     ICurrentPrincipal caller
@@ -24,15 +21,10 @@ internal sealed class ChangePasswordHandler(
 {
     public async ValueTask<Result> Handle(ChangePassword command, CancellationToken cancellationToken)
     {
-        if (await once.IsLeakedAsync(leaked, command.Password, cancellationToken))
+        if (await passwords.IsLeakedAsync(command.Password, cancellationToken))
             return NewPassword.Leaked;
 
-        // Made once: with the same hash, a second run knows the password it finds is the one it set.
-        var hash = await once.RunAsync(
-            nameof(PasswordHash),
-            async token => await hasher.HashAsync(command.Password, token),
-            cancellationToken
-        );
+        var hash = await passwords.HashAsync(command.Password, cancellationToken);
         return await unitOfWork.RunAsync(
             async token =>
             {
