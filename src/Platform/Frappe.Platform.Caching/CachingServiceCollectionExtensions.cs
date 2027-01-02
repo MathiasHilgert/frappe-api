@@ -54,6 +54,8 @@ public static class CachingServiceCollectionExtensions
                 new FusionCacheSystemTextJsonSerializer(
                     new JsonSerializerOptions(JsonSerializerDefaults.Web)
                     {
+                        // A tuple keeps its values in fields: without them it is written empty and read empty.
+                        IncludeFields = true,
                         RespectNullableAnnotations = true,
                         RespectRequiredConstructorParameters = true,
                     }

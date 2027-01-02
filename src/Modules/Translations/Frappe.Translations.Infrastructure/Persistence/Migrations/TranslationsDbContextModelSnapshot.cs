@@ -16,7 +16,7 @@ partial class TranslationsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229064621_LanguagesOfTheirTenantCheck";
+    public override string LastMigrationId => "20270102024718_LanguagesOldKey";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -341,7 +341,6 @@ partial class TranslationsDbContextModelSnapshot : ModelSnapshot
                             .HasColumnName("taken_until");
 
                         b1.Property<Guid>("TenantId")
-                            .ValueGeneratedOnAdd()
                             .HasColumnType("uuid")
                             .HasColumnName("tenant_id");
 
