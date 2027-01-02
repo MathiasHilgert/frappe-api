@@ -16,7 +16,7 @@ partial class GeoDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229142358_CommercialDates";
+    public override string LastMigrationId => "20270102011740_PlacesOldIndexes";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -241,8 +241,12 @@ partial class GeoDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id")
                     .HasName("pk_divisions");
 
-                b.HasIndex("Parent")
-                    .HasDatabaseName("ix_divisions_parent");
+                b.HasAlternateKey("Id", "Country")
+                    .HasName("ak_divisions_id_country");
+
+                b.HasIndex("Parent", "Country")
+                    .HasDatabaseName("ix_divisions_parent_country")
+                    .HasAnnotation("Npgsql:CreatedConcurrently", true);
 
                 b.HasIndex("Country", "Kind", "Name", "Id")
                     .HasDatabaseName("ix_divisions_country_kind_name_id");
@@ -536,14 +540,20 @@ partial class GeoDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id")
                     .HasName("pk_localities");
 
-                b.HasIndex("Division")
-                    .HasDatabaseName("ix_localities_division");
+                b.HasAlternateKey("Id", "Country")
+                    .HasName("ak_localities_id_country");
 
-                b.HasIndex("Government")
-                    .HasDatabaseName("ix_localities_government");
+                b.HasIndex("Division", "Country")
+                    .HasDatabaseName("ix_localities_division_country")
+                    .HasAnnotation("Npgsql:CreatedConcurrently", true);
 
-                b.HasIndex("PartOf")
-                    .HasDatabaseName("ix_localities_part_of");
+                b.HasIndex("Government", "Country")
+                    .HasDatabaseName("ix_localities_government_country")
+                    .HasAnnotation("Npgsql:CreatedConcurrently", true);
+
+                b.HasIndex("PartOf", "Country")
+                    .HasDatabaseName("ix_localities_part_of_country")
+                    .HasAnnotation("Npgsql:CreatedConcurrently", true);
 
                 b.HasIndex("Country", "Name", "Id")
                     .HasDatabaseName("ix_localities_country_name_id");
@@ -803,18 +813,19 @@ partial class GeoDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Frappe.Geo.Domain.Divisions.Division", b =>
             {
-                b.HasOne("Frappe.Geo.Domain.Divisions.Division", null)
-                    .WithMany()
-                    .HasForeignKey("Parent")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .HasConstraintName("fk_divisions_divisions_parent");
-
                 b.HasOne("Frappe.Geo.Domain.Countries.DivisionKind", null)
                     .WithMany()
                     .HasForeignKey("Country", "Kind")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_divisions_division_kinds_country_kind");
+
+                b.HasOne("Frappe.Geo.Domain.Divisions.Division", null)
+                    .WithMany()
+                    .HasForeignKey("Parent", "Country")
+                    .HasPrincipalKey("Id", "Country")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_divisions_divisions_parent_country");
             });
 
         modelBuilder.Entity("Frappe.Geo.Domain.Holidays.Holiday", b =>
@@ -858,22 +869,25 @@ partial class GeoDbContextModelSnapshot : ModelSnapshot
 
                 b.HasOne("Frappe.Geo.Domain.Divisions.Division", null)
                     .WithMany()
-                    .HasForeignKey("Division")
+                    .HasForeignKey("Division", "Country")
+                    .HasPrincipalKey("Id", "Country")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
-                    .HasConstraintName("fk_localities_divisions_division");
+                    .HasConstraintName("fk_localities_divisions_division_country");
 
                 b.HasOne("Frappe.Geo.Domain.Divisions.Division", null)
                     .WithMany()
-                    .HasForeignKey("Government")
+                    .HasForeignKey("Government", "Country")
+                    .HasPrincipalKey("Id", "Country")
                     .OnDelete(DeleteBehavior.Restrict)
-                    .HasConstraintName("fk_localities_divisions_government");
+                    .HasConstraintName("fk_localities_divisions_government_country");
 
                 b.HasOne("Frappe.Geo.Domain.Localities.Locality", null)
                     .WithMany()
-                    .HasForeignKey("PartOf")
+                    .HasForeignKey("PartOf", "Country")
+                    .HasPrincipalKey("Id", "Country")
                     .OnDelete(DeleteBehavior.Restrict)
-                    .HasConstraintName("fk_localities_localities_part_of");
+                    .HasConstraintName("fk_localities_localities_part_of_country");
             });
 
         modelBuilder.Entity("Frappe.Geo.Domain.Holidays.HolidayCalendar", b =>

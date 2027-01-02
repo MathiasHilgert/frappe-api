@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Frappe.Branches.Infrastructure.Persistence.Options;
 
 /// <summary>
-/// Brings the four lists to what <c>branch-options.json</c> says, in its order. Changing one is changing that file.
+/// Brings the lists to what <c>branch-options.json</c> says, in its order. Changing one is changing that file.
 /// </summary>
 internal sealed class BranchOptionsReferenceData : IReferenceData<BranchesDbContext>
 {
@@ -34,24 +34,22 @@ internal sealed class BranchOptionsReferenceData : IReferenceData<BranchesDbCont
             (type, one, position) => type.Become(Read(one), position),
             cancellationToken
         );
-        var groups = listed.TagGroups.ToDictionary(
-            group => group.Code,
-            group => Read(group.Name),
-            StringComparer.Ordinal
+        await LoadAsync(
+            context.TagGroups,
+            listed.TagGroups,
+            one => new TagGroupCode(one.Code),
+            (code, one, position) => TagGroup.List(code, Read(one.Name), position),
+            (group, one, position) => group.Become(Read(one.Name), position),
+            cancellationToken
         );
         await LoadAsync(
             context.Tags,
             listed.Tags,
             one => TagCode.Create(one.Code).Value,
-            (code, one, position) => Tag.List(code, Read(one.Name), position, one.Group, groups[one.Group]),
-            (tag, one, position) => tag.Become(Read(one.Name), position, one.Group, groups[one.Group]),
+            (code, one, position) => Tag.List(code, Read(one.Name), position, new(one.Group)),
+            (tag, one, position) => tag.Become(Read(one.Name), position, new(one.Group)),
             cancellationToken
         );
-
-        // The ones that left the file are read by whoever chose them, with the group they had.
-        foreach (var tag in context.Tags.Local.Where(tag => tag.IsRetired && groups.ContainsKey(tag.Group)))
-            tag.NameGroup(groups[tag.Group]);
-
         await LoadAsync(
             context.Moments,
             listed.Moments,

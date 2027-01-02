@@ -26,13 +26,14 @@ internal sealed class BranchCatalogue(IBranchOptions options, ICache cache, Cach
     private async ValueTask<BranchOptionsResponse> NameAsync(CancellationToken cancellationToken)
     {
         var all = await options.ReadAsync(cancellationToken);
+        var groups = all.TagGroups.ToDictionary(group => group.Id, group => In(group.Name));
         return new(
             [.. all.Types.Select(Named)],
             [
                 .. all.Tags.Select(tag => new TagOption(
                     tag.Id.Value,
-                    tag.Group,
-                    In(tag.GroupName),
+                    tag.Group.Value,
+                    groups[tag.Group],
                     In(tag.Name),
                     tag.IsRetired
                 )),

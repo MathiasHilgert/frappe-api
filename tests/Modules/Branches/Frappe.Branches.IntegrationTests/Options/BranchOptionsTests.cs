@@ -1,5 +1,6 @@
 using Frappe.Branches.Infrastructure.Persistence.Options;
 using Frappe.Platform.Testing;
+using Npgsql;
 
 namespace Frappe.Branches.IntegrationTests.Options;
 
@@ -70,8 +71,8 @@ public sealed class BranchOptionsTests(BranchesApp app)
     {
         await app.ExecuteAsOwnerAsync(
             """
-            INSERT INTO branches.tags (id, name, position, tag_group, group_name, is_retired)
-            SELECT 'ashtrays', name, 999, tag_group, group_name, true FROM branches.tags WHERE id = 'patio'
+            INSERT INTO branches.tags (id, name, position, tag_group, is_retired)
+            SELECT 'ashtrays', name, 999, tag_group, true FROM branches.tags WHERE id = 'patio'
             ON CONFLICT DO NOTHING
             """
         );
@@ -104,26 +105,72 @@ public sealed class BranchOptionsTests(BranchesApp app)
             await Assert.That(languages.Except(text.Keys, StringComparer.Ordinal)).IsEmpty().Because(code);
     }
 
-    /// <summary>One that left the file before its group had a name has it too.</summary>
-    [Test, NotInParallel("the lists are loaded again")]
-    public async Task GroupOfARetiredTag_IsNamedToo()
+    /// <summary>One that left the file is still there, so its key would take a tag on offer that names it.</summary>
+    [Test]
+    public async Task EveryTagOfTheFile_IsOfAGroupOfTheFile()
+    {
+        var listed = await BranchOptionsReferenceData.ReadAsync(CancellationToken.None);
+
+        var unknown = listed
+            .Tags.Select(tag => tag.Group)
+            .Except(listed.TagGroups.Select(group => group.Code), StringComparer.Ordinal);
+
+        await Assert.That(unknown).IsEmpty();
+    }
+
+    /// <summary>A group that left the file is kept, and what was of it still says what it was about.</summary>
+    [Test]
+    [NotInParallel("the lists are loaded again")]
+    public async Task GroupThatLeftTheFile_IsRetired_AndStillNamesItsTags()
     {
         await app.ExecuteAsOwnerAsync(
             """
-            INSERT INTO branches.tags (id, name, position, tag_group, group_name, is_retired)
-            SELECT 'smoking_room', name, 998, tag_group, '{"en": ""}', true FROM branches.tags WHERE id = 'wifi'
+            INSERT INTO branches.tag_groups (id, name, position, is_retired)
+            VALUES ('smoking', '{"en": "Smoking", "es": "Para fumar"}', 99, false);
+            INSERT INTO branches.tags (id, name, position, tag_group, is_retired)
+            VALUES ('smoking_room', '{"en": "Smoking room"}', 998, 'smoking', false);
             """
         );
 
         await app.MigrateAsync(FrappeApp.RuntimeRole);
 
+        using var client = app.Http();
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("es-MX");
+        var tag = (await client.JsonAsync(Route))
+            .GetProperty("tags")
+            .EnumerateArray()
+            .Single(one => one.Text("code") is "smoking_room");
+        await Assert.That((tag.Text("group"), tag.Text("groupName"))).IsEqualTo(("smoking", "Para fumar"));
+        await Assert.That(tag.GetProperty("isRetired").GetBoolean()).IsTrue();
         await Assert
             .That(
                 await app.ScalarAsOwnerAsync<string>(
-                    "SELECT group_name->>'es' FROM branches.tags WHERE id = 'smoking_room'"
+                    "SELECT string_agg(id, ' ' ORDER BY position) FROM branches.tag_groups WHERE NOT is_retired"
                 )
             )
-            .IsEqualTo("Comodidades");
+            .IsEqualTo("space comforts accessibility mood");
+    }
+
+    [Test]
+    public async Task Tag_IsAlwaysOfAGroupThereIs()
+    {
+        var act = () =>
+            app.ExecuteAsOwnerAsync(
+                "INSERT INTO branches.tags (id, name, position, tag_group, is_retired) VALUES ('lost', '{}', 997, 'nothing', true)"
+            );
+
+        var exception = await Assert.That(act).Throws<PostgresException>();
+        await Assert.That(exception!.ConstraintName).IsEqualTo("fk_tags_tag_groups_tag_group");
+    }
+
+    [Test]
+    public async Task Application_CannotChangeTheGroups()
+    {
+        var act = async () =>
+            await app.ScalarAsRuntimeAsync<string>(tenant: null, "UPDATE branches.tag_groups SET position = 1");
+
+        var exception = await Assert.That(act).Throws<PostgresException>();
+        await Assert.That(exception!.SqlState).IsEqualTo(PostgresErrorCodes.InsufficientPrivilege);
     }
 
     [Test, NotInParallel("the lists are loaded again")]
@@ -133,6 +180,7 @@ public sealed class BranchOptionsTests(BranchesApp app)
             SELECT string_agg(row, ',' ORDER BY row) FROM (
               SELECT 'type ' || id || xmin::text AS row FROM branches.branch_types WHERE NOT is_retired
               UNION ALL SELECT 'tag ' || id || xmin::text FROM branches.tags WHERE NOT is_retired
+              UNION ALL SELECT 'group ' || id || xmin::text FROM branches.tag_groups WHERE NOT is_retired
               UNION ALL SELECT 'moment ' || id || xmin::text FROM branches.day_moments WHERE NOT is_retired
               UNION ALL SELECT 'reason ' || id || xmin::text FROM branches.closing_reasons WHERE NOT is_retired
             ) AS rows

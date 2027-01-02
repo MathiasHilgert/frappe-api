@@ -31,18 +31,25 @@ internal sealed class LocalityConfiguration : IEntityTypeConfiguration<Locality>
         builder
             .HasOne<Division>()
             .WithMany()
-            .HasForeignKey(locality => locality.Division)
+            .HasForeignKey(locality => new { locality.Division, locality.Country })
+            .HasPrincipalKey(division => new { division.Id, division.Country })
             .OnDelete(DeleteBehavior.Restrict);
         builder
             .HasOne<Division>()
             .WithMany()
-            .HasForeignKey(locality => locality.Government)
+            .HasForeignKey(locality => new { locality.Government, locality.Country })
+            .HasPrincipalKey(division => new { division.Id, division.Country })
             .OnDelete(DeleteBehavior.Restrict);
         builder
             .HasOne<Locality>()
             .WithMany()
-            .HasForeignKey(locality => locality.PartOf)
+            .HasForeignKey(locality => new { locality.PartOf, locality.Country })
+            .HasPrincipalKey(locality => new { locality.Id, locality.Country })
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasIndex(locality => new { locality.Division, locality.Country }).IsCreatedConcurrently();
+        builder.HasIndex(locality => new { locality.Government, locality.Country }).IsCreatedConcurrently();
+        builder.HasIndex(locality => new { locality.PartOf, locality.Country }).IsCreatedConcurrently();
 
         // A list is one country in name order; the code breaks ties.
         builder.HasIndex(locality => new

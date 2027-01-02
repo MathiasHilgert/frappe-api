@@ -16,7 +16,7 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270101212832_BranchProfiles";
+    public override string LastMigrationId => "20270102010959_TagGroupsCheck";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -429,11 +429,6 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(20)")
                     .HasColumnName("tag_group");
 
-                b.Property<string>("GroupName")
-                    .IsRequired()
-                    .HasColumnType("jsonb")
-                    .HasColumnName("group_name");
-
                 b.Property<bool>("IsRetired")
                     .HasColumnType("boolean")
                     .HasColumnName("is_retired");
@@ -450,7 +445,39 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id")
                     .HasName("pk_tags");
 
+                b.HasIndex("Group")
+                    .HasDatabaseName("ix_tags_tag_group")
+                    .HasAnnotation("Npgsql:CreatedConcurrently", true);
+
                 b.ToTable("tags", "branches");
+
+                b.HasAnnotation("Frappe:GlobalAccess", "ReadOnly");
+            });
+
+        modelBuilder.Entity("Frappe.Branches.Domain.Options.TagGroup", b =>
+            {
+                b.Property<string>("Id")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("id");
+
+                b.Property<bool>("IsRetired")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_retired");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("name");
+
+                b.Property<int>("Position")
+                    .HasColumnType("integer")
+                    .HasColumnName("position");
+
+                b.HasKey("Id")
+                    .HasName("pk_tag_groups");
+
+                b.ToTable("tag_groups", "branches");
 
                 b.HasAnnotation("Frappe:GlobalAccess", "ReadOnly");
             });
@@ -953,6 +980,16 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
                     });
 
                 b.Navigation("Replies");
+            });
+
+        modelBuilder.Entity("Frappe.Branches.Domain.Options.Tag", b =>
+            {
+                b.HasOne("Frappe.Branches.Domain.Options.TagGroup", null)
+                    .WithMany()
+                    .HasForeignKey("Group")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_tags_tag_groups_tag_group");
             });
 
         modelBuilder.Entity("Frappe.Branches.Domain.Profiles.BranchProfile", b =>

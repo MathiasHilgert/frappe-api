@@ -208,6 +208,45 @@ public sealed class CatalogueLoadTests(GeoApp app)
         await Assert.That((await GetAsync("v1/countries/AR")).GetProperty("isRetired").GetBoolean()).IsFalse();
     }
 
+    /// <summary>
+    /// The first of each list is the default. Row by row there are two for a moment, whichever is written first, so it is
+    /// done both ways.
+    /// </summary>
+    [Test]
+    public async Task CountryWhoseDefaultsChange_HasTheNewOnes()
+    {
+        const string listed = """
+            {
+              "name": { "en": "Zedland" }, "currencies": ["USD", "EUR"], "timeZones": ["Etc/UTC", "Etc/GMT+3"],
+              "divisionKinds": []
+            }
+            """;
+        const string swapped = """
+            {
+              "name": { "en": "Zedland" }, "currencies": ["EUR", "USD"], "timeZones": ["Etc/GMT+3", "Etc/UTC"],
+              "divisionKinds": []
+            }
+            """;
+        await AssertDefaultsAsync(listed, "USD Etc/UTC");
+        await AssertDefaultsAsync(swapped, "EUR Etc/GMT+3");
+        await AssertDefaultsAsync(listed, "USD Etc/UTC");
+
+        await app.MigrateAsync(FrappeApp.RuntimeRole);
+
+        async Task AssertDefaultsAsync(string country, string defaults)
+        {
+            await MigrateWithAsync(new(new(StringComparer.Ordinal) { ["countries/WW.json"] = country }));
+            var stored = await app.ScalarAsOwnerAsync<string>(
+                """
+                SELECT concat_ws(' ',
+                    (SELECT string_agg(currency, ',') FROM geo.country_currencies WHERE country = 'WW' AND is_default),
+                    (SELECT string_agg(zone, ',') FROM geo.country_time_zones WHERE country = 'WW' AND is_default))
+                """
+            );
+            await Assert.That(stored).IsEqualTo(defaults);
+        }
+    }
+
     [Test]
     public async Task PlaceUnderADivisionOfALevelThatLeft_StillSaysWhereItWas()
     {

@@ -13,6 +13,8 @@ internal sealed class TagConfiguration : IEntityTypeConfiguration<Tag>
         builder.IsGlobal(GlobalAccess.ReadOnly);
         builder.HasKey(tag => tag.Id);
         builder.Property(tag => tag.Id).HasMaxLength(OptionCode.MaxLength);
-        builder.Property(tag => tag.Group).HasColumnName("tag_group").HasMaxLength(Tag.MaxGroupLength);
+        builder.Property(tag => tag.Group).HasColumnName("tag_group").HasMaxLength(TagGroupCode.MaxLength);
+        builder.HasOne<TagGroup>().WithMany().HasForeignKey(tag => tag.Group).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(tag => tag.Group).IsCreatedConcurrently();
     }
 }

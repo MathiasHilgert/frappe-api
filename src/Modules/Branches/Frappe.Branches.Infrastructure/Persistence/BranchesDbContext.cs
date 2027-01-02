@@ -27,6 +27,8 @@ internal sealed class BranchesDbContext(DbContextOptions<BranchesDbContext> opti
 
     public DbSet<BranchType> Types => Set<BranchType>();
 
+    public DbSet<TagGroup> TagGroups => Set<TagGroup>();
+
     public DbSet<Tag> Tags => Set<Tag>();
 
     public DbSet<DayMoment> Moments => Set<DayMoment>();

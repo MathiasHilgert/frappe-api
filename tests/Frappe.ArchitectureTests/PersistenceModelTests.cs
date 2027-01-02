@@ -26,6 +26,7 @@ public sealed class PersistenceModelTests
         "branches.branch_types: ReadOnly",
         "branches.closing_reasons: ReadOnly",
         "branches.day_moments: ReadOnly",
+        "branches.tag_groups: ReadOnly",
         "branches.tags: ReadOnly",
         "businesses.business_types: ReadOnly",
         "businesses.businesses: Private",
