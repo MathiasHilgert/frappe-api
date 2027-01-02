@@ -106,7 +106,8 @@ public sealed class BranchOptionsTests(BranchesApp app)
     }
 
     /// <summary>A group that left the file is kept, and what was of it still says what it was about.</summary>
-    [Test, NotInParallel("the lists are loaded again")]
+    [Test]
+    [NotInParallel("the lists are loaded again")]
     public async Task GroupThatLeftTheFile_IsRetired_AndStillNamesItsTags()
     {
         await app.ExecuteAsOwnerAsync(

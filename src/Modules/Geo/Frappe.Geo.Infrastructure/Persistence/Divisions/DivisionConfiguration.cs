@@ -28,8 +28,11 @@ internal sealed class DivisionConfiguration : IEntityTypeConfiguration<Division>
         builder
             .HasOne<Division>()
             .WithMany()
-            .HasForeignKey(division => division.Parent)
+            .HasForeignKey(division => new { division.Parent, division.Country })
+            .HasPrincipalKey(division => new { division.Id, division.Country })
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasIndex(division => new { division.Parent, division.Country }).IsCreatedConcurrently();
 
         // A list is one country, often one level, in name order; the code breaks ties.
         builder.HasIndex(division => new
