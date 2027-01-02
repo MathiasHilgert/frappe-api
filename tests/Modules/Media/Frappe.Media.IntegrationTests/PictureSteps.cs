@@ -1,4 +1,5 @@
 using Amazon.S3.Model;
+using Frappe.Media.Application.Pictures.PreparePicture;
 using Frappe.Media.Infrastructure.Store;
 using Frappe.Platform.Messaging;
 using Microsoft.Extensions.Options;
@@ -47,6 +48,25 @@ internal static class PictureSteps
             return;
 
         await FrappeApp.WaitUntilAsync(async () => await app.IsHandledAsync(envelope.Id), $"the module handles {type}");
+    }
+
+    /// <summary>Delivers once more the message that a picture has to be prepared, with the same id.</summary>
+    public static async Task PrepareAgainAsync(this MediaApp app, TenantId tenant, Guid picture, long revision)
+    {
+        const string subject = "frappe.media._internal.picture.prepare";
+        var id = await app.ScalarAsOwnerAsync<Guid>(
+            $"SELECT id FROM media.outbox_messages WHERE tenant_id = '{tenant}' AND subject = '{subject}'"
+        );
+        MessageEnvelope envelope = new()
+        {
+            Id = id.ToString("D"),
+            Source = "frappe.media",
+            Type = subject,
+            Time = TimeProvider.System.GetUtcNow(),
+            TenantId = tenant,
+            CorrelationId = Guid.CreateVersion7().ToString("N"),
+        };
+        await app.Broker.PublishAsync(new PictureToPrepare(picture, revision), envelope);
     }
 
     /// <summary>Waits for what the module says of a change of whoever uses a picture.</summary>
