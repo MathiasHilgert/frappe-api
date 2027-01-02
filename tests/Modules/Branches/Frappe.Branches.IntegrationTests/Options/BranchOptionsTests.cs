@@ -105,6 +105,19 @@ public sealed class BranchOptionsTests(BranchesApp app)
             await Assert.That(languages.Except(text.Keys, StringComparer.Ordinal)).IsEmpty().Because(code);
     }
 
+    /// <summary>One that left the file is still there, so its key would take a tag on offer that names it.</summary>
+    [Test]
+    public async Task EveryTagOfTheFile_IsOfAGroupOfTheFile()
+    {
+        var listed = await BranchOptionsReferenceData.ReadAsync(CancellationToken.None);
+
+        var unknown = listed
+            .Tags.Select(tag => tag.Group)
+            .Except(listed.TagGroups.Select(group => group.Code), StringComparer.Ordinal);
+
+        await Assert.That(unknown).IsEmpty();
+    }
+
     /// <summary>A group that left the file is kept, and what was of it still says what it was about.</summary>
     [Test]
     [NotInParallel("the lists are loaded again")]

@@ -13,6 +13,8 @@ public sealed class CatalogueKeyMigrationTests(GeoApp app)
 {
     private const string Database = "geo_before_the_keys";
 
+    private const string Told = "ZK-1 ZK-2|ZK-1 ZK-P|ZK-1 ZK-Q|ZK-2|ZK-1|ZK-P Etc/GMT+3|f Etc/UTC|t ARS|t USD|f";
+
     private const string Keys = """
         SELECT string_agg(concat_ws(' ', conrelid::regclass, conname, pg_get_constraintdef(oid), convalidated), E'\n'
             ORDER BY conrelid::regclass::text, conname)
@@ -22,8 +24,13 @@ public sealed class CatalogueKeyMigrationTests(GeoApp app)
     private const string Indexes =
         "SELECT string_agg(indexdef, E'\n' ORDER BY indexname) FROM pg_indexes WHERE schemaname = 'geo'";
 
-    private const string Places =
-        "SELECT string_agg(concat_ws('|', id, division, government, part_of), ' ' ORDER BY id) FROM geo.localities";
+    private const string Places = """
+        SELECT concat_ws(' ',
+            (SELECT string_agg(concat_ws('|', id, parent), ' ' ORDER BY id) FROM geo.divisions),
+            (SELECT string_agg(concat_ws('|', id, division, government, part_of), ' ' ORDER BY id) FROM geo.localities),
+            (SELECT string_agg(concat_ws('|', zone, is_default), ' ' ORDER BY zone) FROM geo.country_time_zones),
+            (SELECT string_agg(concat_ws('|', currency, is_default), ' ' ORDER BY currency) FROM geo.country_currencies))
+        """;
 
     [Test]
     public async Task Keys_AreAddedOverTheRowsThereAre_AndGoBackAsTheyWere()
@@ -46,6 +53,9 @@ public sealed class CatalogueKeyMigrationTests(GeoApp app)
                 address,
                 """
                 INSERT INTO geo.countries (id, name, is_retired) VALUES ('ZK', '{}', false);
+                INSERT INTO geo.currencies (id, name, decimals, is_retired) VALUES ('ARS', '{}', 2, false), ('USD', '{}', 2, false);
+                INSERT INTO geo.country_currencies (country, currency, is_default)
+                VALUES ('ZK', 'ARS', true), ('ZK', 'USD', false);
                 INSERT INTO geo.country_time_zones (country, zone, is_default)
                 VALUES ('ZK', 'Etc/UTC', true), ('ZK', 'Etc/GMT+3', false);
                 INSERT INTO geo.division_kinds (country, code, name, level, is_retired) VALUES ('ZK', 'region', '{}', 1, false);
@@ -66,7 +76,7 @@ public sealed class CatalogueKeyMigrationTests(GeoApp app)
 
             await Assert.That(added).IsNotEqualTo(keys);
             await Assert.That(added!).DoesNotContain("NOT VALID");
-            await Assert.That(places).IsEqualTo("ZK-P|ZK-1 ZK-Q|ZK-2|ZK-1|ZK-P");
+            await Assert.That(places).IsEqualTo(Told);
             await Assert.That(await ScalarAsync(address, Keys)).IsEqualTo(keys);
             await Assert.That(await ScalarAsync(address, Indexes)).IsEqualTo(indexes);
             await Assert.That(await ScalarAsync(address, Places)).IsEqualTo(places);

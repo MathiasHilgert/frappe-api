@@ -16,6 +16,16 @@ public sealed class TagGroupMigrationTests(BranchesApp app)
     private const string Named =
         "ashtrays|smoking|{\"en\": \"Smoking\"} patio|space|{\"en\": \"Space\"} terrace|space|{\"en\": \"Space\"} wifi|comforts|{\"en\": \"Comforts\"}";
 
+    private const string Shape = """
+        SELECT concat_ws(E'\n',
+            (SELECT string_agg(concat_ws(' ', conname, pg_get_constraintdef(oid), convalidated), E'\n' ORDER BY conname)
+                FROM pg_constraint WHERE conrelid = 'branches.tags'::regclass AND contype <> 'n'),
+            (SELECT string_agg(indexdef, E'\n' ORDER BY indexname) FROM pg_indexes
+                WHERE schemaname = 'branches' AND tablename = 'tags'),
+            (SELECT string_agg(concat_ws(' ', column_name, data_type, is_nullable, column_default), E'\n' ORDER BY column_name)
+                FROM information_schema.columns WHERE table_schema = 'branches' AND table_name = 'tags'))
+        """;
+
     /// <summary>
     /// A tag that left the file before its group had a name has an empty one: the group is called as those on offer say.
     /// </summary>
@@ -46,6 +56,7 @@ public sealed class TagGroupMigrationTests(BranchesApp app)
                     ('ashtrays', '{}', 3, 'smoking', '{"en": "Smoking"}', true)
                 """
             );
+            var shape = await ScalarAsync(address, Shape);
 
             await migrator.MigrateAsync();
             var groups = await ScalarAsync(
@@ -68,6 +79,7 @@ public sealed class TagGroupMigrationTests(BranchesApp app)
             await Assert.That(groups).IsEqualTo("space|0|f comforts|1|f smoking|2|t");
             await Assert.That(named).IsEqualTo(Named);
             await Assert.That(back).IsEqualTo(Named);
+            await Assert.That(await ScalarAsync(address, Shape)).IsEqualTo(shape);
         }
         finally
         {
