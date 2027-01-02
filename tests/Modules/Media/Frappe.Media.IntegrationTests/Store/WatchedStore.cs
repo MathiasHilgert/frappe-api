@@ -20,6 +20,7 @@ internal sealed class WatchedStore(S3PictureStore store, ICurrentPrincipal princ
 
     public async Task<bool> ShowAsync(PictureId picture, CancellationToken cancellationToken)
     {
+        await moments.PassShowingAsync(picture);
         var isShown = await store.ShowAsync(picture, cancellationToken);
         await moments.PassAsync(picture);
         return isShown;
@@ -43,15 +44,23 @@ internal sealed class WatchedStore(S3PictureStore store, ICurrentPrincipal princ
         /// <summary>A test that fails halfway tells nobody to go on, and a host waits for its messages before it stops.</summary>
         private static readonly TimeSpan Longest = TimeSpan.FromMinutes(1);
 
+        private readonly ConcurrentDictionary<Guid, Func<Task>> _beforeShowing = new();
+
         private readonly ConcurrentDictionary<Guid, Func<Task>> _afterShowing = new();
 
         private readonly ConcurrentDictionary<TenantId, Func<Task>> _beforeHiding = new();
+
+        /// <summary>Does something once, before a picture is put where everybody sees it.</summary>
+        public void BeforeShowing(Guid picture, Func<Task> work) => _beforeShowing[picture] = work;
 
         /// <summary>Does something once a picture was put where everybody sees it, once, before anybody is told.</summary>
         public void AfterShowing(Guid picture, Func<Task> work) => _afterShowing[picture] = work;
 
         /// <summary>Does something once, before the pictures of a business are taken down.</summary>
         public void BeforeHiding(TenantId tenant, Func<Task> work) => _beforeHiding[tenant] = work;
+
+        internal Task PassShowingAsync(PictureId picture) =>
+            _beforeShowing.TryRemove(picture.Value, out var work) ? work().WaitAsync(Longest) : Task.CompletedTask;
 
         internal Task PassHidingAsync(TenantId tenant) =>
             _beforeHiding.TryRemove(tenant, out var work) ? work().WaitAsync(Longest) : Task.CompletedTask;

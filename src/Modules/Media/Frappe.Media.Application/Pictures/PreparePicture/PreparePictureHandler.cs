@@ -44,12 +44,19 @@ internal sealed class PreparePictureHandler(
         var gallery = looked.Value.Gallery;
         while (true)
         {
-            if (
-                prepared is { Refused: null }
-                && gallery.IsOpen
-                && !await store.ShowAsync(command.PictureId, cancellationToken)
-            )
-                return PictureErrors.NotPrepared;
+            if (prepared is { Refused: null } && gallery.IsOpen)
+            {
+                var copied = await ShowAsync(command.PictureId, cancellationToken);
+                if (copied.IsFailure)
+                    return copied;
+            }
+
+            // On its own, and not with the word that this message is done: when it came twice and the other one was done first,
+            // that word is refused and what goes with it is lost, and this one was the last to show the picture. A host that is
+            // stopping waits for it, for the same reason.
+            var asked = await unitOfWork.RunAsync(AskToLookAgainAsync, writesInbox: false, CancellationToken.None);
+            if (asked.IsFailure)
+                return asked;
 
             var shown = gallery;
             var told = await unitOfWork.RunAsync(
@@ -100,6 +107,42 @@ internal sealed class PreparePictureHandler(
         return prepared;
     }
 
+    /// <summary>
+    /// A store that fails may have copied something, and the message is not tried again when it came twice and the other one
+    /// is done: it is looked at once more here too.
+    /// </summary>
+    private async ValueTask<Result> ShowAsync(PictureId picture, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (await store.ShowAsync(picture, cancellationToken))
+                return Result.Success;
+        }
+        catch
+        {
+            var asked = await unitOfWork.RunAsync(AskToLookAgainAsync, writesInbox: false, CancellationToken.None);
+            if (asked.IsFailure)
+                return asked;
+
+            throw;
+        }
+
+        var last = await unitOfWork.RunAsync(AskToLookAgainAsync, writesInbox: false, CancellationToken.None);
+        return last.IsFailure ? last : PictureErrors.NotPrepared;
+    }
+
+    /// <summary>
+    /// This run, or one that was cut short, may have shown the picture, and whoever hid the rest did not know of it: while the
+    /// business is closed it is always looked at once more. One that closes after this finds the picture where it hides it.
+    /// </summary>
+    private async ValueTask<Result> AskToLookAgainAsync(CancellationToken cancellationToken)
+    {
+        if (!(await galleries.LookAsync(cancellationToken)).IsOpen)
+            sender.Send(new GalleryChanged());
+
+        return Result.Success;
+    }
+
     private async ValueTask<Result> TellAsync(
         PreparePicture command,
         Preparation? prepared,
@@ -110,11 +153,6 @@ internal sealed class PreparePictureHandler(
         // The gallery is held until it is told: whoever closes or opens the business after this one finds the picture ready.
         var picture = await pictures.HoldAsync(command.PictureId, cancellationToken);
         var gallery = await galleries.HoldAsync(cancellationToken);
-
-        // This one, or a run that was cut short, may have shown it, and whoever hid the rest did not know of it: while the
-        // business is closed it is always looked at once more.
-        if (!gallery.IsOpen)
-            sender.Send(new GalleryChanged());
 
         if (prepared is null || picture?.IsPreparingFor(command.Revision) is not true)
             return Result.Success;

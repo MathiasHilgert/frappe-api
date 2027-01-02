@@ -32,28 +32,51 @@ internal sealed class SettleGalleryHandler(
         if (looked.IsFailure)
             return looked.Error;
 
-        var settled = looked.Value ? await ShowAllAsync(cancellationToken) : Result.Success;
-        if (settled.IsFailure)
-            return settled;
+        Result settled;
+        try
+        {
+            settled = await PutAsync(looked.Value, cancellationToken);
+        }
+        catch
+        {
+            // Some were shown or taken down, and when the message came twice nobody tries this one again.
+            var asked = await unitOfWork.RunAsync(
+                token => LookAgainAsync(looked.Value, token),
+                writesInbox: false,
+                CancellationToken.None
+            );
+            if (asked.IsFailure)
+                return asked;
 
-        if (!looked.Value)
-            await store.HideAllAsync(cancellationToken);
+            throw;
+        }
 
         // It is sent on its own, and not with the word that this message is done: when the message came twice and the other
-        // one was done first, that word is refused and what goes with it is lost, and this one was the last to act.
+        // one was done first, that word is refused and what goes with it is lost, and this one was the last to act. A host
+        // that is stopping waits for it, for the same reason.
         var again = await unitOfWork.RunAsync(
             token => LookAgainAsync(looked.Value, token),
             writesInbox: false,
-            cancellationToken
+            CancellationToken.None
         );
-        if (again.IsFailure)
-            return again;
+        if (settled.IsFailure || again.IsFailure)
+            return settled.IsFailure ? settled : again;
 
         return await unitOfWork.RunAsync(
             static _ => ValueTask.FromResult(Result.Success),
             writesInbox: true,
             cancellationToken
         );
+    }
+
+    /// <summary>Shows every picture, or takes them all down.</summary>
+    private async ValueTask<Result> PutAsync(bool isOpen, CancellationToken cancellationToken)
+    {
+        if (isOpen)
+            return await ShowAllAsync(cancellationToken);
+
+        await store.HideAllAsync(cancellationToken);
+        return Result.Success;
     }
 
     private async ValueTask<Result> ShowAllAsync(CancellationToken cancellationToken)

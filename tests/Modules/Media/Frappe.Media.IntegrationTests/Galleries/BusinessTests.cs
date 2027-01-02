@@ -179,6 +179,47 @@ public sealed class BusinessTests(MediaApp app)
         await SeenAsync(told, expected: true);
     }
 
+    /// <summary>
+    /// The same picture was sent twice to be prepared. One was late and puts it up when the other told of it already and the
+    /// business closed since: it is the last to act, so it is the one that has to say that it is looked at once more. Also when
+    /// the store fails once it has copied something: nobody tries that message again, because the other one is done.
+    /// </summary>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task PictureThatIsPreparedTwice_IsNotSeen_WhenTheBusinessClosedInBetween(bool doesTheStoreFail)
+    {
+        var tenant = await app.NewTenantAsync();
+        var picture = await app.UploadPictureAsync(tenant);
+        TaskCompletionSource isLate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource goesOn = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        app.Moments.BeforeShowing(picture, () =>
+        {
+            isLate.SetResult();
+            return goesOn.Task;
+        });
+        await app.UseAsync(tenant, picture, revision: 1);
+        await isLate.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        await app.PrepareAgainAsync(tenant, picture, revision: 1);
+        var told = await app.ToldAsync(tenant, picture, revision: 1, "ready");
+        await CloseAsync(tenant, version: 2);
+        await SettledAsync(tenant, changes: 1);
+        await SeenAsync(told, expected: false);
+
+        if (doesTheStoreFail)
+            app.Moments.AfterShowing(picture, () => throw new IOException("The store went away."));
+
+        goesOn.SetResult();
+
+        // Once for whoever closed it, and once more for the one that was late.
+        await FrappeApp.WaitUntilAsync(async () => await ChangesAsync(tenant) == 2, "it is asked to look once more");
+        await SeenAsync(told, expected: false);
+        await Assert.That(await app.EventsAsync(tenant, "frappe.media.picture.ready.v1")).Count().IsEqualTo(1);
+
+        await ReopenAsync(tenant, version: 3);
+        await SeenAsync(told, expected: true);
+    }
+
     /// <summary>With no version nobody knows whether it is news, so it is kept for whoever looks at what failed.</summary>
     [Test]
     public async Task EventThatDoesNotSayItsVersion_IsNotLost()
