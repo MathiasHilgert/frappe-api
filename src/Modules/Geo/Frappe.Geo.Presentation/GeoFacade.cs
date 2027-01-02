@@ -6,6 +6,7 @@ using Frappe.Geo.Application.Holidays.ListHolidaysOfCalendars;
 using Frappe.Geo.Application.Holidays.ListHolidaysOfLocalities;
 using Frappe.Geo.Application.Languages.ListLanguages;
 using Frappe.Geo.Application.Localities.GetLocality;
+using Frappe.Geo.Application.Localities.GetSite;
 using Frappe.Geo.Application.Localities.ListLocalityNames;
 using Frappe.Geo.Application.Places;
 using Frappe.Geo.Contracts;
@@ -23,6 +24,7 @@ internal sealed class GeoFacade(
     IQueryHandler<GetCountry, Result<CountryDetails>> countries,
     IQueryHandler<GetDivision, Result<DivisionDetails>> divisions,
     IQueryHandler<GetLocality, Result<LocalityDetails>> localities,
+    IQueryHandler<GetSite, Result<Site>> sites,
     IQueryHandler<ListLocalityNames, Result<LocalityNames>> names,
     IQueryHandler<ListLanguages, Result<OffsetPage<LanguageSummary>>> languages,
     IQueryHandler<ListHolidays, Result<HolidayList>> holidays,
@@ -103,6 +105,25 @@ internal sealed class GeoFacade(
             locality.TimeZone,
             locality.Centre is { } centre ? new(centre.Latitude, centre.Longitude) : null,
             locality.IsRetired
+        );
+    }
+
+    public async ValueTask<Result<GeoSite>> GetSiteAsync(string localityCode, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(localityCode);
+        var found = await sites.Handle(new(LocalityCode.From(localityCode)), cancellationToken);
+        if (found.IsFailure)
+            return found.Error;
+
+        var site = found.Value;
+        return new GeoSite(
+            site.Code,
+            site.Name,
+            site.Country,
+            site.Currency,
+            site.TimeZone,
+            site.Centre is { } centre ? new(centre.Latitude, centre.Longitude) : null,
+            site.IsRetired
         );
     }
 

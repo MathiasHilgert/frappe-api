@@ -31,6 +31,9 @@ internal sealed class ListLocalitiesHandler(IListLocalitiesQueryService localiti
             string.IsNullOrWhiteSpace(query.Search) ? null : SearchText.Fold(query.Search)
         );
         var total = await localities.CountAsync(filter, cancellationToken);
+        if (query.Page.Skip >= total)
+            return OffsetPage.From<LocalitySummary>([], query.Page, total);
+
         var fetched = await localities.ListAsync(filter, query.Page.Skip, query.Page.PageSize, cancellationToken);
         return OffsetPage.From(fetched, query.Page, total);
     }

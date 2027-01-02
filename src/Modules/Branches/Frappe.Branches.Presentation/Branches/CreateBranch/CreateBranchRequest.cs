@@ -31,11 +31,19 @@ internal sealed record CreateBranchRequest(
         var v = new RequestValidator();
         var name = v.Field("name", BranchName.Create(Name));
         var locality = v.Field("locality", LocalityCode.Create(Locality));
-        BranchTypeCode? type = Type is null && CopyFrom is not null ? null : v.Field("type", ReadType());
-        BranchId? copied = CopyFrom is { } other ? new BranchId(other) : null;
-        return v.Build(() => new Command(name, type, locality, copied));
+        var source = v.Field("type", ReadSource());
+        return v.Build(() => new Command(name, locality, source));
     }
 
-    private Result<BranchTypeCode> ReadType() =>
-        Type is null || CopyFrom is not null ? BranchErrors.TypeOrCopy : BranchTypeCode.Create(Type);
+    private Result<BranchSource> ReadSource()
+    {
+        if (CopyFrom is { } other)
+            return Type is null ? new BranchSource.CopyOf(new(other)) : BranchErrors.TypeOrCopy;
+
+        if (Type is null)
+            return BranchErrors.TypeOrCopy;
+
+        var type = BranchTypeCode.Create(Type);
+        return type.IsSuccess ? new BranchSource.ByType(type.Value) : type.Error;
+    }
 }

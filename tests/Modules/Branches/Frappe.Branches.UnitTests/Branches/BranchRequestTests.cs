@@ -16,8 +16,8 @@ public sealed class BranchRequestTests
 
         await Assert.That(command.Name).IsEqualTo(Name("Palermo"));
         await Assert
-            .That((command.Type!.Value.Value, command.Locality.Value))
-            .IsEqualTo(("dining_room", "AR-02000010"));
+            .That((command.Source, command.Locality.Value))
+            .IsEqualTo((new BranchSource.ByType(new("dining_room")), "AR-02000010"));
     }
 
     [Test]
@@ -44,7 +44,7 @@ public sealed class BranchRequestTests
         var both = new CreateBranchRequest("Palermo", "AR-02000010", "dining_room", other).ToCommand();
         var none = new CreateBranchRequest("Palermo", "AR-02000010").ToCommand();
 
-        await Assert.That((copy.Type, copy.CopyFrom)).IsEqualTo((null, new BranchId(other)));
+        await Assert.That(copy.Source).IsEqualTo(new BranchSource.CopyOf(new(other)));
         foreach (var refused in new[] { both, none })
         {
             await Assert

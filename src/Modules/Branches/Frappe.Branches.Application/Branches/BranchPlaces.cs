@@ -17,24 +17,21 @@ internal sealed class BranchPlaces(IGeoFacade geo)
     /// <summary>The city of a new branch, with what follows from it. One that no longer exists is not chosen.</summary>
     public async ValueTask<Result<ChosenPlace>> ChooseAsync(LocalityCode code, CancellationToken cancellationToken)
     {
-        var locality = await geo.GetLocalityAsync(code.Value, cancellationToken);
-        if (locality.IsFailure || locality.Value.IsRetired)
+        var found = await geo.GetSiteAsync(code.Value, cancellationToken);
+        if (found.IsFailure || found.Value.IsRetired)
             return LocalityCode.Unknown;
 
-        var country = await geo.GetCountryAsync(locality.Value.Country, cancellationToken);
-        if (country.IsFailure || country.Value.IsRetired)
-            return LocalityCode.Unknown;
-
-        var zone = LocalZone.Create(locality.Value.TimeZone);
+        var site = found.Value;
+        var zone = LocalZone.Create(site.TimeZone);
         if (zone.IsFailure)
             return zone.Error;
 
         return new ChosenPlace(
-            new(locality.Value.Code, locality.Value.Name),
-            new(country.Value.Code),
-            new(country.Value.DefaultCurrency),
+            new(site.Code, site.Name),
+            new(site.Country),
+            new(site.Currency),
             zone.Value,
-            locality.Value.Centre is { } centre ? MapPoint.Create(centre.Latitude, centre.Longitude).Value : null
+            site.Centre is { } centre ? MapPoint.Create(centre.Latitude, centre.Longitude).Value : null
         );
     }
 

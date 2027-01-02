@@ -18,6 +18,9 @@
   <data name="action.get_division" xml:space="preserve">
     <value>Ver una división de un país</value>
   </data>
+  <data name="action.get_site" xml:space="preserve">
+    <value>Ver lo que depende de estar en una localidad</value>
+  </data>
   <data name="action.get_locality" xml:space="preserve">
     <value>Ver una localidad</value>
   </data>

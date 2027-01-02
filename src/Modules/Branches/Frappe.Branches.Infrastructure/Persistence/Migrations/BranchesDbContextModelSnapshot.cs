@@ -16,7 +16,7 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270102010959_TagGroupsCheck";
+    public override string LastMigrationId => "20270102035257_BranchTags";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -534,11 +534,6 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("text")
                     .HasColumnName("phone");
 
-                b.PrimitiveCollection<string[]>("Tags")
-                    .IsRequired()
-                    .HasColumnType("character varying(40)[]")
-                    .HasColumnName("tags");
-
                 b.Property<Guid>("TenantId")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
@@ -571,9 +566,8 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id")
                     .HasName("pk_branch_profiles");
 
-                b.HasIndex("TenantId", "Id")
-                    .IsUnique()
-                    .HasDatabaseName("ix_branch_profiles_tenant_id_id");
+                b.HasAlternateKey("TenantId", "Id")
+                    .HasName("ak_branch_profiles_tenant_id_id");
 
                 b.ToTable("branch_profiles", "branches");
             });
@@ -1001,6 +995,54 @@ partial class BranchesDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_branch_profiles_branches_tenant_id_id");
+
+                b.OwnsMany("Frappe.Branches.Domain.Profiles.BranchTag", "ChosenTags", b1 =>
+                    {
+                        b1.Property<Guid>("branch_id")
+                            .HasColumnType("uuid")
+                            .HasColumnName("branch_id");
+
+                        b1.Property<string>("Code")
+                            .HasMaxLength(40)
+                            .HasColumnType("character varying(40)")
+                            .HasColumnName("tag");
+
+                        b1.Property<int>("Position")
+                            .HasColumnType("integer")
+                            .HasColumnName("position");
+
+                        b1.Property<Guid>("TenantId")
+                            .HasColumnType("uuid")
+                            .HasColumnName("tenant_id");
+
+                        b1.HasKey("branch_id", "Code")
+                            .HasName("pk_branch_tags");
+
+                        b1.HasIndex("Code")
+                            .HasDatabaseName("ix_branch_tags_tag");
+
+                        b1.HasIndex("TenantId", "branch_id")
+                            .HasDatabaseName("ix_branch_tags_tenant_id_branch_id");
+
+                        b1.ToTable("branch_tags", "branches", t =>
+                            {
+                                t.HasCheckConstraint("ck_branch_tags_position", "position >= 0");
+                            });
+
+                        b1.HasOne("Frappe.Branches.Domain.Options.Tag", null)
+                            .WithMany()
+                            .HasForeignKey("Code")
+                            .OnDelete(DeleteBehavior.Restrict)
+                            .IsRequired()
+                            .HasConstraintName("fk_branch_tags_tags_tag");
+
+                        b1.WithOwner()
+                            .HasForeignKey("TenantId", "branch_id")
+                            .HasPrincipalKey("TenantId", "Id")
+                            .HasConstraintName("fk_branch_tags_branch_profiles_tenant_id_branch_id");
+                    });
+
+                b.Navigation("ChosenTags");
             });
 
         modelBuilder.Entity("Frappe.Branches.Domain.Schedules.Schedule", b =>

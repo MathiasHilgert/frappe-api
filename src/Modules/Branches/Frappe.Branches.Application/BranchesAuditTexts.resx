@@ -60,8 +60,15 @@
   <data name="field.branch_profile.language" xml:space="preserve">
     <value>Language</value>
   </data>
+  <!-- Entries from before the tags had a table of their own name all of them at once. -->
   <data name="field.branch_profile.tags" xml:space="preserve">
     <value>Tags</value>
+  </data>
+  <data name="field.branch_profile.chosen_tags.code" xml:space="preserve">
+    <value>Tag</value>
+  </data>
+  <data name="field.branch_profile.chosen_tags.position" xml:space="preserve">
+    <value>Place of the tag</value>
   </data>
   <data name="field.branch.launched_at" xml:space="preserve">
     <value>In service since</value>

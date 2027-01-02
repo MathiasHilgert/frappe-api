@@ -73,6 +73,24 @@ public sealed class ListLocalitiesHandlerTests
         await Assert.That(result.Value.Page).IsEqualTo(2);
     }
 
+    /// <summary>The total already says that there is nothing there.</summary>
+    [Test]
+    [Arguments(1, 1)]
+    [Arguments(2, 0)]
+    public async Task PagePastTheEnd_SaysTheTotal_AndIsNotRead(int page, int reads)
+    {
+        var localities = new Localities();
+
+        var result = await new ListLocalitiesHandler(localities).Handle(
+            new(new CountryCode("ZZ"), null, null, OffsetRequest.Create(page, 3).Value),
+            CancellationToken.None
+        );
+
+        await Assert.That((result.Value.Total, result.Value.Page)).IsEqualTo((3, page));
+        await Assert.That(result.Value.Items).Count().IsEqualTo(reads * 3);
+        await Assert.That(localities.Asked).Count().IsEqualTo(reads);
+    }
+
     private static OffsetRequest Page() => OffsetRequest.Create(1, 10).Value;
 
     private sealed class Localities : IListLocalitiesQueryService

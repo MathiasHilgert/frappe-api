@@ -74,6 +74,34 @@ public sealed class FacadeTests(GeoApp app)
         await Assert.That(town.Value.Centre).IsNull();
     }
 
+    /// <summary>It says the same as the locality and its country do, and asks for it once.</summary>
+    [Test]
+    [Arguments("ar-14014010")]
+    [Arguments("AR-06007110")]
+    public async Task Site_SaysWhatFollowsFromBeingThere_InOneStatement(string code)
+    {
+        var locality = (await AskAsync((geo, token) => geo.GetLocalityAsync(code, token))).Value;
+        var country = (await AskAsync((geo, token) => geo.GetCountryAsync(locality.Country, token))).Value;
+        using var recorder = new StatementRecorder();
+
+        var site = await AskAsync((geo, token) => geo.GetSiteAsync(code, token));
+
+        await Assert
+            .That(site.Value)
+            .IsEqualTo(
+                new GeoSite(
+                    locality.Code,
+                    locality.Name,
+                    country.Code,
+                    country.DefaultCurrency,
+                    locality.TimeZone,
+                    locality.Centre,
+                    IsRetired: false
+                )
+            );
+        await Assert.That(recorder.Statements).Count().IsEqualTo(1);
+    }
+
     /// <summary>For whoever keeps the codes of some places and shows a list of them.</summary>
     [Test]
     public async Task SomePlaces_AreNamedInOneCall_AndACodeThatNeverWasIsLeftOut()
@@ -111,11 +139,13 @@ public sealed class FacadeTests(GeoApp app)
         var country = await AskAsync((geo, token) => geo.GetCountryAsync("FR", token));
         var currencies = await AskAsync((geo, token) => geo.ListCurrenciesOfAsync("FR", token));
         var division = await AskAsync((geo, token) => geo.GetDivisionAsync("AR-00", token));
+        var site = await AskAsync((geo, token) => geo.GetSiteAsync("AR-14", token));
 
         await Assert.That(country.Error.Code).IsEqualTo(CountryErrors.NotFoundCode);
         await Assert.That(currencies.Error.Code).IsEqualTo(CountryErrors.NotFoundCode);
         await Assert.That(division.Error.Code).IsEqualTo(DivisionErrors.NotFoundCode);
         await Assert.That(division.Error.Kind).IsEqualTo(ErrorKind.NotFound);
+        await Assert.That(site.Error.Code).IsEqualTo(LocalityErrors.NotFoundCode);
 
         // A code is of one of the two: the facade does not answer a locality as a division, nor the other way.
         var mistaken = await AskAsync((geo, token) => geo.GetDivisionAsync("AR-14014010", token));

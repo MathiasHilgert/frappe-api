@@ -33,9 +33,7 @@ public sealed class ProfileMigrationTests(BranchesApp app)
             }.ConnectionString;
             await using var context = ModuleDbContextFactory.Create(typeof(BranchesDbContext), "branches", address);
             var migrator = context.GetService<IMigrator>();
-            var before = context
-                .Database.GetMigrations()
-                .Single(name => name.EndsWith("ClosingDecisions", StringComparison.Ordinal));
+            var (before, after) = (Named("ClosingDecisions"), Named("BranchProfiles"));
             await migrator.MigrateAsync(before);
             await ExecuteAsync(
                 address,
@@ -56,7 +54,7 @@ public sealed class ProfileMigrationTests(BranchesApp app)
                 """
             );
 
-            await migrator.MigrateAsync();
+            await migrator.MigrateAsync(after);
             var moved = await ReadAsync(address, "branch_profiles");
             var ofItsBranch = await ScalarAsync(
                 address,
@@ -71,6 +69,9 @@ public sealed class ProfileMigrationTests(BranchesApp app)
             await Assert.That(moved).IsEqualTo($"{Told}\n{Told}");
             await Assert.That(ofItsBranch).IsEqualTo("2");
             await Assert.That(back).IsEqualTo(moved);
+
+            string Named(string migration) =>
+                context.Database.GetMigrations().Single(name => name.EndsWith(migration, StringComparison.Ordinal));
         }
         finally
         {

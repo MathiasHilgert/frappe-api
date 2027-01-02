@@ -6,26 +6,16 @@ namespace Frappe.Branches.UnitTests;
 /// <summary>Whatever is asked, it is a city of Argentina whose clocks follow the rules of a zone.</summary>
 internal sealed class CityOf(string timeZone) : IGeoFacade
 {
-    public ValueTask<Result<GeoLocality>> GetLocalityAsync(string code, CancellationToken cancellationToken) =>
-        ValueTask.FromResult<Result<GeoLocality>>(
-            new GeoLocality(
-                code,
-                "AR",
-                "Córdoba",
-                new("AR-X", "Córdoba", "province"),
-                Within: [],
-                Government: null,
-                PartOf: null,
-                timeZone,
-                Centre: null,
-                IsRetired: false
-            )
+    public ValueTask<Result<GeoSite>> GetSiteAsync(string localityCode, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<Result<GeoSite>>(
+            new GeoSite(localityCode, "Córdoba", "AR", "ARS", timeZone, Centre: null, IsRetired: false)
         );
 
+    public ValueTask<Result<GeoLocality>> GetLocalityAsync(string code, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
     public ValueTask<Result<GeoCountry>> GetCountryAsync(string code, CancellationToken cancellationToken) =>
-        ValueTask.FromResult<Result<GeoCountry>>(
-            new GeoCountry(code, "Argentina", "America/Argentina/Buenos_Aires", "ARS", IsRetired: false)
-        );
+        throw new NotSupportedException();
 
     public ValueTask<Result<IReadOnlyList<GeoCurrency>>> ListCurrenciesOfAsync(
         string countryCode,

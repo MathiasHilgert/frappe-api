@@ -14,7 +14,7 @@ namespace Frappe.Branches.Domain.Profiles;
 [AuditReadBy(BranchPermissions.View)]
 internal sealed class BranchProfile : AggregateRoot<BranchId>
 {
-    private readonly List<TagCode> _tags = [];
+    private readonly List<BranchTag> _chosenTags = [];
 
     private BranchProfile(BranchId id, Locale language)
         : base(id) => Language = language;
@@ -25,8 +25,11 @@ internal sealed class BranchProfile : AggregateRoot<BranchId>
     /// <summary>What it tells of itself, with its translations. None when it tells what its business does.</summary>
     public TranslatedText? Description { get; private set; }
 
-    /// <summary>What it says it has. What is not here was not said, and is not told as missing.</summary>
-    public IReadOnlyList<TagCode> Tags => _tags;
+    /// <summary>What it says it has, in no order: each one knows its place.</summary>
+    public IReadOnlyList<BranchTag> ChosenTags => _chosenTags;
+
+    /// <summary>The same in its order. What is not here was not said, and is not told as missing.</summary>
+    public IReadOnlyList<TagCode> Tags => [.. _chosenTags.OrderBy(tag => tag.Position).Select(tag => tag.Code)];
 
     /// <summary>Its own ones. What it does not say is the one of its business.</summary>
     public PhoneNumber? Phone { get; private set; }
@@ -58,7 +61,7 @@ internal sealed class BranchProfile : AggregateRoot<BranchId>
     public static BranchProfile Of(BranchId branch, Locale language, IEnumerable<TagCode> tags)
     {
         BranchProfile profile = new(branch, language);
-        profile._tags.AddRange(tags.Distinct());
+        profile.Choose(tags);
         return profile;
     }
 
@@ -90,12 +93,8 @@ internal sealed class BranchProfile : AggregateRoot<BranchId>
         Facebook = Take(Facebook, changes.Contact.Facebook.Over(Facebook));
         Tiktok = Take(Tiktok, changes.Contact.Tiktok.Over(Tiktok));
         X = Take(X, changes.Contact.X.Over(X));
-        if (changes.Tags?.Distinct().ToList() is { } tags && !_tags.SequenceEqual(tags))
-        {
-            _tags.Clear();
-            _tags.AddRange(tags);
-            isChanged = true;
-        }
+        if (changes.Tags is { } tags)
+            isChanged |= Choose(tags);
 
         if (isChanged)
             Tell(life, now);
@@ -142,6 +141,17 @@ internal sealed class BranchProfile : AggregateRoot<BranchId>
     /// Its branch begins to work: other modules hear what it tells of itself, with what they hear of the branch.
     /// </summary>
     public void Launch(DateTimeOffset now) => Raise(new BranchProfileChanged(Id, now, Facts));
+
+    /// <summary>In the order they are said, each one once. The ones that stay in their place are not written again.</summary>
+    /// <returns>Whether anything changed.</returns>
+    private bool Choose(IEnumerable<TagCode> tags)
+    {
+        List<BranchTag> chosen = [.. tags.Distinct().Select((code, position) => new BranchTag(code, position))];
+        var gone = _chosenTags.RemoveAll(tag => !chosen.Contains(tag));
+        List<BranchTag> added = [.. chosen.Except(_chosenTags)];
+        _chosenTags.AddRange(added);
+        return gone + added.Count > 0;
+    }
 
     private Result Translate(
         Func<TranslatedText, Result<TranslatedText>> change,
