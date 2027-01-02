@@ -2,6 +2,22 @@
 
 One version for the whole monolith. release-please writes this file from the titles of the merged pull requests.
 
+## [0.11.0](https://github.com/MathiasHilgert/frappe-api/compare/v0.10.0...v0.11.0) (2027-01-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* **branches:** give what a branch tells of itself a profile of its own ([#185](https://github.com/MathiasHilgert/frappe-api/issues/185))
+
+### Features
+
+* **branches:** give what a branch tells of itself a profile of its own ([#185](https://github.com/MathiasHilgert/frappe-api/issues/185)) ([9f903b3](https://github.com/MathiasHilgert/frappe-api/commit/9f903b3dcfcdeeef62239914ad15f79d846916a4))
+
+
+### Fixes
+
+* **caching:** read tuples whole, and tie holiday calendars to their division ([#188](https://github.com/MathiasHilgert/frappe-api/issues/188)) ([9a1686b](https://github.com/MathiasHilgert/frappe-api/commit/9a1686b1370bd5f42b58263342f6e5abc2a7ba94))
+
 ## [0.10.0](https://github.com/MathiasHilgert/frappe-api/compare/v0.9.1...v0.10.0) (2027-01-01)
 
 
